@@ -39,8 +39,8 @@
   verifiers accept and cofactorless verifiers reject; they make the
   cofactorless rule testable.
 - Post-quantum signatures are out of scope for v0.1.
-- Note (`warded/0.2`, M2): the `alg` rule above is unchanged and applies to
-  every signed envelope of `warded/0.2`: consents (RFC-0004 C7), delegations
+- Note (`warded/0.2` and later, M2): the `alg` rule above is unchanged and
+  applies to every signed envelope: consents (RFC-0004 C7), delegations
   (D6) and revocation statuses (S5). An unknown `alg` in an envelope that
   otherwise fits the schema is INDETERMINATE (`E_UNSUPPORTED_ALG`); a
   signature or key that does not fit the envelope syntax is `E_SCHEMA`

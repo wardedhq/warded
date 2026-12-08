@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Status | Draft (normative for milestones M1 and M2; partial) |
-| Protocol version | `warded/0.2` (unchanged since `warded/0.1`) |
+| Protocol version | `warded/0.3` (unchanged since `warded/0.1`) |
 | License | CC-BY-4.0 (see `spec/LICENSE`) |
 | Related | RFC-0006 (encodings, signatures), RFC-0004 (agreements), RFC-0003 (delegation) |
 
@@ -46,7 +46,7 @@ decoding work.
 ## 3. Validation
 
 A string `s` is a **valid actor identifier** (called "valid M1 actor
-identifier" under `warded/0.1`; the definition is unchanged in `warded/0.2`)
+identifier" under `warded/0.1`; the definition is unchanged in `warded/0.3`)
 if and only if:
 
 1. `s` matches `^did:key:z[1-9A-HJ-NP-Za-km-z]{47}$` (exactly 56
@@ -69,11 +69,11 @@ reported as `E_SCHEMA`. Rules 5–6 are **key validity** rules, reported as
 `E_KEY` (RFC-0004 §8 fixes when each is checked).
 
 This definition applies unchanged to every actor identifier in
-`warded/0.2`: agreement participants and commitment authors (RFC-0004),
+`warded/0.3`: agreement participants and commitment authors (RFC-0004),
 consent signers including the delegate key of a delegated consent, the
 `issuer`, `audience` and `counterparties` entries of a delegation, and the
 `issuer` of a revocation status (RFC-0003). No other identifier form exists
-in `warded/0.2`. Where a rule says "actor identifier (RFC-0002)", "syntax
+in `warded/0.3`. Where a rule says "actor identifier (RFC-0002)", "syntax
 rules" or "key validity rules", it refers to rules 1–4 and 5–6 above.
 Which rules are checked for which member, and at which step, is fixed by
 RFC-0004 §8 (for example, `counterparties` entries are checked for syntax
