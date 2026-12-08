@@ -1,0 +1,21 @@
+{
+  "id": "122-schema-bundle-spec-not-string",
+  "description": "RFC-0005 B1: the negotiation bundle spec is the number 4 (not a string: E_SCHEMA, not an E_UNSUPPORTED_SPEC halt) (E_SCHEMA).",
+  "category": "invalid",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_SCHEMA",
+    "negotiation_id": null,
+    "state": null,
+    "members": null,
+    "heads": null,
+    "inert": null,
+    "ignored_agreements": null,
+    "candidates": null,
+    "key_revocation": "unsupported",
+    "conflict_check": "unsupported",
+    "time": "declared"
+  }
+}

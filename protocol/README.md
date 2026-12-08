@@ -9,8 +9,9 @@ delegation chain, and verifiable revocation with explicit freshness) and
 milestone M3 (a verifiable negotiation: a signed event graph of joins,
 proposals, invitations, rejections and withdrawals, whose candidate
 agreements are verified with the M1/M2 algorithm, RFC-0005).
-M1 and M2 are also implemented, independently, in `interop/ts-verifier/`;
-the two agree on every `agreement/` and `canonical/` vector. The M3 design
+M1, M2 and M3 are also implemented, independently, in
+`interop/ts-verifier/`; the two agree on every `canonical/`, `agreement/`
+and `negotiation/` vector. The M3 design
 is `spec/adr/ADR-0007-negotiation-event-graph.md`. `warded/0.4` supersedes
 `warded/0.3` (RFC-0004 §14.1) without changing any RFC-0004 schema: only
 the `spec` value, and therefore every identifier and signature, changes.
@@ -67,10 +68,11 @@ go run ./internal/vectorgen -out ../testvectors   # regenerate the vectors
 ```
 
 The vector tests run the verifier and the canonicalizer over every vector in
-`../testvectors` (117 canonical, 305 agreement, 114 negotiation) and
+`../testvectors` (117 canonical, 305 agreement, 138 negotiation) and
 require an exact match; for every negotiation candidate they also check
-that the embedded bundle verified alone gives the same result (RFC-0005
-§9.8). Another test regenerates all
+that the embedded bundle verified alone, from its original bytes and from
+its canonical bytes, gives exactly the candidate's hand-written expected
+result (RFC-0005 §9.8). Another test regenerates all
 vectors into a temporary directory and requires byte-identical output.
 Expected results in the generator are written by hand from the
 specification, never computed by the verifier; the generator runs the

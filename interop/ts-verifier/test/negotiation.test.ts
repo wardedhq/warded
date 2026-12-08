@@ -511,7 +511,22 @@ describe("candidates and state (§10)", () => {
     r = run(nbundle([e1, e2, e3, wd2], [v2Accepted]));
     assert.equal(r.candidates![0]!.status, "UNATTRIBUTED");
     assert.deepEqual(r.candidates![0]!.unadmitted, [charlie.did]);
+    assert.equal(r.candidates![0]!.withdrawn, true);
     assert.equal(r.state, "UNDER_DISCUSSION");
+
+    // charlie never joins and alice, a participant, rejects: still UNATTRIBUTED.
+    const rejA = ev(alice, "reject", [e3], { proposal: e3.id });
+    r = run(nbundle([e1, e2, e3, rejA], [v2Accepted]));
+    assert.equal(r.candidates![0]!.status, "UNATTRIBUTED");
+    assert.deepEqual(r.candidates![0]!.rejected_by, [alice.did]);
+    assert.equal(r.state, "UNDER_DISCUSSION");
+
+    // Draft: a participant's reject and the proposer's withdraw → WITHDRAWN.
+    r = run(nbundle([...mvp, rej, wd], [v2Draft]));
+    assert.deepEqual(r.candidates![0]!.rejected_by, [charlie.did]);
+    assert.equal(r.candidates![0]!.withdrawn, true);
+    assert.equal(r.candidates![0]!.status, "WITHDRAWN");
+    assert.equal(r.state, "NO_AGREEMENT");
   });
 
   test("WITHDRAWN only when every proposal is withdrawn by its own proposer", () => {

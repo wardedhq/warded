@@ -1,0 +1,21 @@
+{
+  "id": "130-duplicate-event-first-copy-forged",
+  "description": "RFC-0005 V4, V8: charlie's join e5 appears twice, first with mallory's signature labelled with charlie's key, then the valid copy. The first copy fails at V8 before V4 reaches the second (E_SIGNATURE).",
+  "category": "adversarial",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_SIGNATURE",
+    "negotiation_id": null,
+    "state": null,
+    "members": null,
+    "heads": null,
+    "inert": null,
+    "ignored_agreements": null,
+    "candidates": null,
+    "key_revocation": "unsupported",
+    "conflict_check": "unsupported",
+    "time": "declared"
+  }
+}

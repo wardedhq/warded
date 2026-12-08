@@ -540,10 +540,18 @@ Verdict codes (RFC-0005 §15), one vector each unless stated:
 
 - `E_WRONG_NEGOTIATION` (an event of another negotiation);
   `E_DUPLICATE_EVENT` (the same payload twice, with identical and with
-  different signature bytes); `E_DUPLICATE_AGREEMENT`;
+  different signature bytes, and with a first copy noted at V6 because of
+  `alg: "X"`); a first copy with a forged signature before the valid copy
+  → `E_SIGNATURE` (V8 fails before V4 reaches the later copy);
+  `E_DUPLICATE_AGREEMENT`;
   `E_UNREFERENCED_AGREEMENT`, including two smuggling variants: a
   `warded/0.3` bundle and a `version: 2` bundle, each embedded with no
   `propose` naming its `vid`;
+- O3 counts every well-formed `propose`: an embedded bundle named only by
+  an unusable `propose` (`alg: "X"`) → INDETERMINATE `E_UNSUPPORTED_ALG`,
+  and one named only by an unresolved `propose` (a dangling `prev`) →
+  INDETERMINATE `E_EVENT_MISSING`, each with its `vid` in
+  `ignored_agreements`, never `E_UNREFERENCED_AGREEMENT`;
 - `E_EVENT_MISSING` (a dangling `prev`, INDETERMINATE, every field
   computed); `E_PROPOSAL_CONTENT_MISSING` (an admitted proposal whose bundle
   is absent, candidate `result: null`);
@@ -574,7 +582,10 @@ Schema (`E_SCHEMA`): unsorted `prev`; a duplicate entry in `prev`; an
 unknown kind; each reserved kind (`declare-conflict`, `resolve`); a member of another kind (for example `proposal` in a
 `propose`); a `role` member in an `invite`; an `authority` member on an
 event; a founder list of 0 elements; `admission` with an extra member; an
-event `spec` `"warded/0.3"` inside a `warded/0.4` negotiation bundle.
+event `spec` `"warded/0.3"` inside a `warded/0.4` negotiation bundle; a
+founder and an invitee that fail RFC-0002 §3 rules 1–4 (`E_SCHEMA` at N1
+and V1, not `E_KEY`); a negotiation bundle `spec` that is not a string
+(`E_SCHEMA` at B1, not a halt).
 
 Inert codes (each with an outer VALID; RFC-0005 §9.7):
 
@@ -582,12 +593,19 @@ Inert codes (each with an outer VALID; RFC-0005 §9.7):
   carries an invite; a join cites an invite addressed to someone else; a
   join cites a valid invite that is not in its causal past (three or four
   vectors);
-- `E_NOT_MEMBER`: an outsider (`mallory`) proposes;
+- `E_NOT_MEMBER`: an outsider (`mallory`) proposes; an outsider whose
+  join is inert proposes on top of that join (`Member` needs an admitted
+  join);
 - `E_CAUSALITY`: an invite on a concurrent branch whose proposal is not an
-  ancestor;
+  ancestor; a reject whose `proposal` names an admitted event of another
+  kind (an invite); a `propose` whose `counters` is not an ancestor;
 - `E_SELF_INVITE`: a member invites itself;
 - `E_NOT_PROPOSER`: `bob` withdraws `alice`'s proposal;
-- `E_ORIGIN_PROPOSED` (above).
+- `E_ORIGIN_PROPOSED` (above);
+- check order (the first failing check gives the code): an outsider
+  proposing an agreement listed in `origin` → `E_NOT_MEMBER`; an outsider's
+  reject whose proposal is not an ancestor → `E_NOT_MEMBER`; a self-invite
+  whose proposal is not an ancestor → `E_CAUSALITY`.
 
 Graph shapes:
 
@@ -617,6 +635,10 @@ Concurrency and status precedence (RFC-0005 §10.2, §13):
 - only one of two proposals of the same `V` withdrawn → `withdrawn: false`,
   not WITHDRAWN; both withdrawn by their proposers → WITHDRAWN;
 - a VALID bundle with a participant who never joined → UNATTRIBUTED;
+- status precedence: a participant's reject and the proposer's withdraw of
+  the same draft → WITHDRAWN (rule 3 before rule 4); a VALID bundle with a
+  participant who never joined, plus the proposer's withdraw, or plus a
+  participant's reject → UNATTRIBUTED (rule 2 before rules 3 and 4);
 - a reject by a participant (`charlie`), with the candidate's bundle
   holding `alice`'s consent and a copy of it with different signature bytes
   (inner INVALID `E_DUPLICATE_CONSENT`, RFC-0004 §13) → still REJECTED,
@@ -640,7 +662,11 @@ G1, then O4).
 
 Limits, all within 1 MiB: 256 events → accepted, 257 → `E_SCHEMA`; 16
 embedded bundles → accepted, 17 → `E_SCHEMA`; 16 `prev` entries →
-accepted, 17 → `E_SCHEMA`; 32 founders → accepted, 33 → `E_SCHEMA`; and
+accepted, 17 → `E_SCHEMA`; 32 founders → accepted, 33 → `E_SCHEMA`; 16
+`origin` entries → accepted, 17 → `E_SCHEMA`; a genesis `nonce` of 64
+bytes → accepted, 65 → `E_SCHEMA`; a genesis `title` of 256 bytes →
+accepted, 257 → `E_SCHEMA`; a genesis `intent` of 4096 bytes → accepted,
+4097 → `E_SCHEMA`; and
 the deepest legal `warded/0.4` RFC-0004 bundle (depth 5) embedded (depth 7)
 → its candidate `result` equals its standalone result.
 

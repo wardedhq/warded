@@ -321,6 +321,32 @@ var m3Checklist = map[string]string{
 	"limit-32-founders":      "VALID",
 	"limit-33-founders":      "INVALID E_SCHEMA",
 	"limit-deepest-embedded": "VALID",
+	// Further cases (RFC-0005 §20): status precedence, O3, identifier
+	// syntax, Member, G2 kinds and check order, V4, genesis limits.
+	"status-withdrawn-over-rejected":           "VALID",
+	"status-unattributed-over-withdrawn":       "VALID",
+	"status-unattributed-over-rejected":        "VALID",
+	"o3-unusable-propose":                      "INDETERMINATE E_UNSUPPORTED_ALG",
+	"o3-unresolved-propose":                    "INDETERMINATE E_EVENT_MISSING",
+	"schema-founder-not-did-key":               "INVALID E_SCHEMA",
+	"schema-invitee-not-did-key":               "INVALID E_SCHEMA",
+	"schema-bundle-spec-not-string":            "INVALID E_SCHEMA",
+	"inert-not-member-after-inert-join":        "VALID",
+	"inert-causality-reject-names-invite":      "VALID",
+	"inert-order-not-member-before-origin":     "VALID",
+	"inert-order-not-member-before-causality":  "VALID",
+	"inert-order-causality-before-self-invite": "VALID",
+	"inert-causality-counters-not-in-past":     "VALID",
+	"duplicate-event-first-copy-alg-x":         "INVALID E_DUPLICATE_EVENT",
+	"duplicate-event-first-copy-forged":        "INVALID E_SIGNATURE",
+	"limit-16-origin":                          "VALID",
+	"limit-17-origin":                          "INVALID E_SCHEMA",
+	"limit-64-byte-nonce":                      "VALID",
+	"limit-65-byte-nonce":                      "INVALID E_SCHEMA",
+	"limit-256-byte-title":                     "VALID",
+	"limit-257-byte-title":                     "INVALID E_SCHEMA",
+	"limit-4096-byte-intent":                   "VALID",
+	"limit-4097-byte-intent":                   "INVALID E_SCHEMA",
 }
 
 // TestCheckAgainstVerifierDetectsMismatch makes sure the generator's

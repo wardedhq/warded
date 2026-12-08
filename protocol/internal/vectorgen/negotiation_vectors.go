@@ -684,6 +684,142 @@ func (g *gen) negotiationVectors() []negVector {
 		"RFC-0005 P1 / RFC-0006 §2.2: an extra bundle member with the value 1.0 is E_NUMBER, checked before the schema (B2).",
 		inv(), replaceOnce(p1Base, `"type": "warded.negotiation-bundle",`, `"type": "warded.negotiation-bundle", "x": 1.0,`), expNegInvalid("E_NUMBER"))
 
+	// ------------------------------------------------------------------
+	// Further precedence, admission-order, O3, V4 and limit cases
+	// (RFC-0005 §20). Appended after the P1 vectors so that the numbering
+	// of the vectors above is unchanged.
+	// ------------------------------------------------------------------
+
+	// Status precedence (§10.2): UNATTRIBUTED (rule 2) before WITHDRAWN
+	// (rule 3) and REJECTED (rule 4); WITHDRAWN before REJECTED.
+	add("status-withdrawn-over-rejected", "valid",
+		"RFC-0005 §10.2 rules 3–4: the MVP with the draft; charlie, a participant, rejects e3 and bob withdraws e3, both after e5. V2 has rejected_by [charlie] and withdrawn true; rule 3 comes first, so V2 is WITHDRAWN, not REJECTED; NO_AGREEMENT.",
+		inv("NEG-011"), s.bytes(plus(charlieReject, withdrawE3), ags(b2draft)),
+		s.expect("", outcome{state: stNoAgree, members: abc, heads: []nev{charlieReject, withdrawE3},
+			cands: []candExp{g.cand(candSpec{v: v2, props: []nev{e3}, participants: abc, rejectedBy: []string{"charlie"}, withdrawn: true, status: withdrawnSt, result: v2Draft})}}))
+	withdrawUnattr := s.withdraw("bob", tm(16), e3, e3)
+	add("status-unattributed-over-withdrawn", "adversarial",
+		"RFC-0005 §10.2 rules 2–3: e1, e2, e3 with the V2 bundle holding all three consents (VALID inner); charlie never joins; bob withdraws e3. withdrawn true, but rule 2 comes first: V2 is UNATTRIBUTED with unadmitted [charlie]; UNDER_DISCUSSION.",
+		inv("AN-003"), s.bytes([]nev{e1, e2, e3, withdrawUnattr}, ags(b2full)),
+		s.expect("", outcome{state: stDiscussion, members: ab, heads: []nev{withdrawUnattr},
+			cands: []candExp{g.cand(candSpec{v: v2, props: []nev{e3}, participants: abc, unadmitted: []string{"charlie"}, withdrawn: true, status: unattributed, result: v2Valid})}}))
+	aliceRejectUnattr := s.reject("alice", tm(16), e3, "", e3)
+	add("status-unattributed-over-rejected", "adversarial",
+		"RFC-0005 §10.2 rules 2 and 4: e1, e2, e3 with the V2 bundle holding all three consents (VALID inner); charlie never joins; alice, a participant, rejects e3. rejected_by [alice], but rule 2 comes first: V2 is UNATTRIBUTED with unadmitted [charlie]; UNDER_DISCUSSION.",
+		inv("AN-003", "NEG-011"), s.bytes([]nev{e1, e2, e3, aliceRejectUnattr}, ags(b2full)),
+		s.expect("", outcome{state: stDiscussion, members: ab, heads: []nev{aliceRejectUnattr},
+			cands: []candExp{g.cand(candSpec{v: v2, props: []nev{e3}, participants: abc, unadmitted: []string{"charlie"}, rejectedBy: []string{"alice"}, status: unattributed, result: v2Valid})}}))
+
+	// O3 counts every well-formed propose, usable and resolved or not.
+	unusableV3 := algX(s.propose("alice", tm(20), v3, nil, e5))
+	add("o3-unusable-propose", "indeterminate",
+		`RFC-0005 O3, V6: the only propose naming V3 has signature alg "X" (well-formed, unusable); the V3 draft is embedded. O3 passes (an unusable propose counts), V3 is not a candidate and is listed in ignored_agreements. INDETERMINATE E_UNSUPPORTED_ALG, RESOLVED, heads [e5].`,
+		inv(), s.bytes(plus(unusableV3), ags(b2full, b3draft)),
+		s.expect("E_UNSUPPORTED_ALG", resolved([]nev{e5}, nil, []string{v3}, v2Cand(accepted, v2Valid))))
+	unresolvedV3 := s.propose("alice", tm(20), v3, nil, e5, nev{id: fillerID("dangling propose prev")})
+	add("o3-unresolved-propose", "indeterminate",
+		"RFC-0005 O3, G1: the only propose naming V3 cites e5 and a dangling prev (well-formed, unresolved); the V3 draft is embedded. O3 passes (an unresolved propose counts), V3 is not a candidate and is listed in ignored_agreements. INDETERMINATE E_EVENT_MISSING, RESOLVED, heads [e5].",
+		inv(), s.bytes(plus(unresolvedV3), ags(b2full, b3draft)),
+		s.expect("E_EVENT_MISSING", resolved([]nev{e5}, nil, []string{v3}, v2Cand(accepted, v2Valid))))
+
+	// Identifier syntax (RFC-0002 §3 rules 1–4) is N1/V1, E_SCHEMA, not E_KEY.
+	webFounder := g.mvpGenesis(v1)
+	webFounder.Founders = []string{g.did("alice"), "did:web:example.com"}
+	schema("schema-founder-not-did-key", `RFC-0005 N1: the second founder is "did:web:example.com" (RFC-0002 §3 rules 1–4 fail: N1, not N3 E_KEY)`,
+		pretty(negotiation.Bundle(webFounder.Value(), nil, nil)))
+	schema("schema-invitee-not-did-key", `RFC-0005 V1: alice's correctly signed invite names the invitee "did:web:example.com" (RFC-0002 §3 rules 1–4 fail: V1, not V3 E_KEY)`,
+		s.bytes([]nev{e1, e2, e3, g.signEvent("alice", set(e4.payload, "invitee", S("did:web:example.com")))}, ags(b2draft)))
+	schema("schema-bundle-spec-not-string", "RFC-0005 B1: the negotiation bundle spec is the number 4 (not a string: E_SCHEMA, not an E_UNSUPPORTED_SPEC halt)",
+		pretty(set(s.value([]nev{e1, e2}, nil), "spec", canonical.Int(4))))
+
+	// Member(a, e) needs an admitted join (§8): an inert join does not count.
+	malloryAfterInertJoin := s.propose("mallory", tm(21), v3, nil, malloryJoin)
+	add("inert-not-member-after-inert-join", "adversarial",
+		"RFC-0005 §8 Member, §9.7: mallory joins without an invite (inert E_NOT_INVITED), then proposes V3 with prev [that join]; the V3 draft is embedded. An inert join never makes its actor a member, so the propose is inert E_NOT_MEMBER and V3 is listed in ignored_agreements; RESOLVED.",
+		inv("NEG-001"), s.bytes(plus(malloryJoin, malloryAfterInertJoin), ags(b2full, b3draft)),
+		s.expect("", resolved([]nev{malloryAfterInertJoin}, []inertSpec{{malloryJoin, "E_NOT_INVITED"}, {malloryAfterInertJoin, "E_NOT_MEMBER"}}, []string{v3}, v2Cand(accepted, v2Valid))))
+
+	// G2 check 2 needs an admitted event of the right kind.
+	rejectNamesInvite := s.reject("charlie", tm(20), e4, "", e5)
+	add("inert-causality-reject-names-invite", "adversarial",
+		"RFC-0005 §9.7 check 2: charlie's reject names e4 (an admitted invite in its causal past, not a propose) as its proposal. Inert E_CAUSALITY; rejected_by stays []; RESOLVED.",
+		inv(), s.bytes(plus(rejectNamesInvite), ags(b2full)),
+		s.expect("", resolved([]nev{rejectNamesInvite}, []inertSpec{{rejectNamesInvite, "E_CAUSALITY"}}, nil, v2Cand(accepted, v2Valid))))
+
+	// G2 check order (§9.7): the first failing check gives the code.
+	malloryOrigin := s.propose("mallory", tm(20), v1, nil, e5)
+	add("inert-order-not-member-before-origin", "adversarial",
+		"RFC-0005 §9.7 checks 1 and 5: mallory, not a member, proposes V1 (listed in genesis.origin), with AGR-001's bundle embedded. Check 1 fails first: inert E_NOT_MEMBER, not E_ORIGIN_PROPOSED; V1 is listed in ignored_agreements; RESOLVED.",
+		inv("NEG-001", "NEG-006"), s.bytes(plus(malloryOrigin), ags(b2full, b1)),
+		s.expect("", resolved([]nev{malloryOrigin}, []inertSpec{{malloryOrigin, "E_NOT_MEMBER"}}, []string{v1}, v2Cand(accepted, v2Valid))))
+	malloryRejectNoPast := s.reject("mallory", tm(20), e3, "", e2)
+	add("inert-order-not-member-before-causality", "adversarial",
+		"RFC-0005 §9.7 checks 1 and 2: mallory, not a member, rejects e3 with prev [e2], so e3 is not in its causal past either. Check 1 fails first: inert E_NOT_MEMBER, not E_CAUSALITY; heads [e5, the reject]; RESOLVED.",
+		inv("NEG-001"), s.bytes(plus(malloryRejectNoPast), ags(b2full)),
+		s.expect("", resolved([]nev{e5, malloryRejectNoPast}, []inertSpec{{malloryRejectNoPast, "E_NOT_MEMBER"}}, nil, v2Cand(accepted, v2Valid))))
+	selfInviteNoPast := s.invite("alice", tm(20), "alice", e3, e1)
+	add("inert-order-causality-before-self-invite", "adversarial",
+		"RFC-0005 §9.7 checks 2 and 3: alice (a member through e1) invites herself for e3 with prev [e1], so e3 is not in its causal past. Check 2 fails first: inert E_CAUSALITY, not E_SELF_INVITE; heads [e5, the invite]; RESOLVED.",
+		inv(), s.bytes(plus(selfInviteNoPast), ags(b2full)),
+		s.expect("", resolved([]nev{e5, selfInviteNoPast}, []inertSpec{{selfInviteNoPast, "E_CAUSALITY"}}, nil, v2Cand(accepted, v2Valid))))
+	countersNoPast := s.propose("alice", tm(20), v3, &e3, e1)
+	add("inert-causality-counters-not-in-past", "adversarial",
+		"RFC-0005 §9.7 check 2: alice (a member through e1) proposes V3 with counters e3 and prev [e1], so the countered proposal is not in its causal past. Inert E_CAUSALITY; V3 is not a candidate; heads [e5, the propose]; RESOLVED.",
+		inv(), s.bytes(plus(countersNoPast), ags(b2full)),
+		s.expect("", resolved([]nev{e5, countersNoPast}, []inertSpec{{countersNoPast, "E_CAUSALITY"}}, nil, v2Cand(accepted, v2Valid))))
+
+	// V4: a later copy of an event fails E_DUPLICATE_EVENT even when the
+	// first copy was only noted at V6; a first copy with a forged
+	// signature fails with its own code.
+	add("duplicate-event-first-copy-alg-x", "adversarial",
+		`RFC-0005 V4, V6: charlie's join e5 appears twice, first with signature alg "X" (noted at V6, the run continues), then the valid copy. The later copy fails at V4 (E_DUPLICATE_EVENT).`,
+		inv(), s.bytes([]nev{e1, e2, e3, e4, algX(e5), e5}, ags(b2full)), expNegInvalid("E_DUPLICATE_EVENT"))
+	forgedE5 := e5.withEnv(set(g.signEvent("mallory", e5.payload).env, "signature.key", S(g.did("charlie"))))
+	add("duplicate-event-first-copy-forged", "adversarial",
+		"RFC-0005 V4, V8: charlie's join e5 appears twice, first with mallory's signature labelled with charlie's key, then the valid copy. The first copy fails at V8 before V4 reaches the second (E_SIGNATURE).",
+		inv(), s.bytes([]nev{e1, e2, e3, e4, forgedE5, e5}, ags(b2full)), expNegInvalid("E_SIGNATURE"))
+
+	// Genesis limits (§5.1), each with one item past it.
+	limitGenesis := func(name, desc string, mod func(*negotiation.Genesis), valid bool) {
+		gl := g.mvpGenesis(v1)
+		mod(&gl)
+		sl := g.scenario(gl.Value())
+		ev := sl.mvpEvents(v2)
+		if !valid {
+			add(name, "invalid", desc+" (E_SCHEMA).", inv(), sl.bytes(ev, ags(b2full)), expNegInvalid("E_SCHEMA"))
+			return
+		}
+		add(name, "valid", desc+". The MVP under that genesis: VALID, RESOLVED.", inv(), sl.bytes(ev, ags(b2full)),
+			sl.expect("", outcome{state: stResolved, members: abc, heads: []nev{ev[4]},
+				cands: []candExp{g.cand(candSpec{v: v2, props: []nev{ev[2]}, participants: abc, status: accepted, result: v2Valid})}}))
+	}
+	originN := func(n int) func(*negotiation.Genesis) {
+		return func(gl *negotiation.Genesis) {
+			gl.Origin = append([]string{v1}, fillers("limit origin", n-1)...)
+		}
+	}
+	nonceN := func(n int) func(*negotiation.Genesis) {
+		return func(gl *negotiation.Genesis) {
+			var b []byte
+			for i := 0; len(b) < n; i++ {
+				b = append(b, nonce(fmt.Sprintf("limit nonce %d", i))...)
+			}
+			gl.Nonce = b[:n]
+		}
+	}
+	limitGenesis("limit-16-origin", "RFC-0005 §5.1: genesis origin with 16 entries (AGR-001 and 15 other agreement_ids)", originN(16), true)
+	limitGenesis("limit-17-origin", "RFC-0005 §5.1, N1: genesis origin with 17 entries", originN(17), false)
+	limitGenesis("limit-64-byte-nonce", "RFC-0005 §5.1: a genesis nonce decoding to 64 bytes", nonceN(64), true)
+	limitGenesis("limit-65-byte-nonce", "RFC-0005 §5.1, N1: a genesis nonce decoding to 65 bytes", nonceN(65), false)
+	limitGenesis("limit-256-byte-title", "RFC-0005 §5.1: a genesis title of 256 bytes",
+		func(gl *negotiation.Genesis) { gl.Title = strings.Repeat("t", 256) }, true)
+	limitGenesis("limit-257-byte-title", "RFC-0005 §5.1, N1: a genesis title of 257 bytes",
+		func(gl *negotiation.Genesis) { gl.Title = strings.Repeat("t", 257) }, false)
+	limitGenesis("limit-4096-byte-intent", "RFC-0005 §5.1: a genesis intent of 4096 bytes",
+		func(gl *negotiation.Genesis) { gl.Intent = strings.Repeat("i", 4096) }, true)
+	limitGenesis("limit-4097-byte-intent", "RFC-0005 §5.1, N1: a genesis intent of 4097 bytes",
+		func(gl *negotiation.Genesis) { gl.Intent = strings.Repeat("i", 4097) }, false)
+
 	return vs
 }
 

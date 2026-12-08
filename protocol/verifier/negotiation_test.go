@@ -62,10 +62,11 @@ func loadNegVector(t *testing.T, path string) (negDescriptor, []byte) {
 
 // TestNegotiationVectors runs VerifyNegotiation over every negotiation
 // vector and requires an exact match of every result field. For every
-// candidate with a result, it also checks standalone versus embedded
-// equivalence (RFC-0005 §9.8, testvectors/README.md): the embedded
-// bundle's canonical bytes verified alone with Verify give exactly the
-// candidate's result.
+// candidate, it also checks standalone versus embedded equivalence
+// (RFC-0005 §9.8, testvectors/README.md): the embedded element verified
+// alone with Verify, both from its original bytes in negotiation.json and
+// from its canonical bytes, gives exactly the hand-written result of the
+// candidate with that version_id in the vector's expected object.
 func TestNegotiationVectors(t *testing.T) {
 	for _, path := range readNegVectors(t) {
 		t.Run(filepath.Base(path), func(t *testing.T) {
@@ -80,37 +81,57 @@ func TestNegotiationVectors(t *testing.T) {
 				t.Fatalf("result mismatch\n got: %s\nwant: %s", gj, ej)
 			}
 			checkNegConsistent(t, got)
-			if len(got.Candidates) == 0 {
+			if len(d.Expected.Candidates) == 0 {
 				return
 			}
-			root, err := canonical.Parse(b)
+			checkStandaloneEquivalence(t, b, d)
+		})
+	}
+}
+
+// checkStandaloneEquivalence checks RFC-0005 §9.8 for the vector bytes b:
+// for each expected candidate, the element of agreements with that vid,
+// verified alone from its original byte substring and from its canonical
+// bytes, gives exactly the expected candidate result. The element's
+// original bytes are taken from the raw file (json.RawMessage keeps them
+// verbatim), so this does not reuse the verifier's own encoding.
+func checkStandaloneEquivalence(t *testing.T, b []byte, d negDescriptor) {
+	t.Helper()
+	var raw struct {
+		Agreements []json.RawMessage `json:"agreements"`
+	}
+	if err := json.Unmarshal(b, &raw); err != nil {
+		t.Fatal(err)
+	}
+	byVID := map[string]json.RawMessage{}
+	for _, el := range raw.Agreements {
+		v, err := canonical.Parse(el)
+		if err != nil {
+			t.Fatalf("embedded element does not parse alone: %v", err)
+		}
+		agr, _ := v.Get("agreement")
+		byVID[agreement.VersionID(agr)] = el
+	}
+	for _, c := range d.Expected.Candidates {
+		el, present := byVID[c.VersionID]
+		if present != (c.Result != nil) {
+			t.Fatalf("candidate %s: content present %v, expected result %v", c.VersionID, present, c.Result)
+		}
+		if !present {
+			continue
+		}
+		v, _ := canonical.Parse(el)
+		for what, input := range map[string][]byte{"original bytes": el, "canonical bytes": canonical.Encode(v)} {
+			alone, err := Verify(input, d.VerificationTime)
 			if err != nil {
 				t.Fatal(err)
 			}
-			byVID := map[string]canonical.Value{}
-			if ags, ok := root.Get("agreements"); ok {
-				for _, a := range ags.Elems {
-					agr, _ := a.Get("agreement")
-					byVID[agreement.VersionID(agr)] = a
-				}
+			if !reflect.DeepEqual(alone, *c.Result) {
+				aj, _ := json.Marshal(alone)
+				ej, _ := json.Marshal(*c.Result)
+				t.Fatalf("candidate %s: standalone (%s) %s, expected embedded %s", c.VersionID, what, aj, ej)
 			}
-			for _, c := range got.Candidates {
-				a, present := byVID[c.VersionID]
-				if present != (c.Result != nil) {
-					t.Fatalf("candidate %s: content present %v, result %v", c.VersionID, present, c.Result)
-				}
-				if !present {
-					continue
-				}
-				alone, err := Verify(canonical.Encode(a), d.VerificationTime)
-				if err != nil {
-					t.Fatal(err)
-				}
-				if !reflect.DeepEqual(alone, *c.Result) {
-					t.Fatalf("candidate %s: standalone %+v, embedded %+v", c.VersionID, alone, *c.Result)
-				}
-			}
-		})
+		}
 	}
 }
 

@@ -53,6 +53,15 @@ const canon = (x) => JSON.stringify(x, (_k, val) =>
 const EXIT = { VALID: 0, INVALID: 1, INDETERMINATE: 2 };
 
 const index = JSON.parse(readFileSync(join(vecDir, 'index.json'), 'utf8'));
+// Every category must be present and non-empty, as the Go vector tests
+// require: a missing or misspelled key must fail the gate, not skip it.
+for (const cat of ['canonical', 'agreement', 'negotiation']) {
+  if (!Array.isArray(index[cat]) || index[cat].length === 0) {
+    console.error(`FAIL index: no ${cat} vectors in index.json`);
+    process.exit(1);
+  }
+}
+
 let failures = 0;
 let total = 0;
 const fail = (id, msg) => { failures++; console.error(`FAIL ${id}: ${msg}`); };
@@ -128,7 +137,7 @@ const negView = (r) => ({
     : r.candidates,
 });
 
-for (const id of index.negotiation ?? []) {
+for (const id of index.negotiation) {
   total++;
   const dir = join(vecDir, id);
   const v = JSON.parse(readFileSync(join(dir, 'vector.json'), 'utf8'));
@@ -215,5 +224,5 @@ for (const [name, cmd] of [['go', shellQuote(goBin)], ['ts', `${shellQuote(proce
   }
 }
 
-console.log(`conformance: ${total} cases (canonical ${index.canonical.length}, agreement ${index.agreement.length}, negotiation ${(index.negotiation ?? []).length}), ${failures} failures (go and ts)`);
+console.log(`conformance: ${total} cases (canonical ${index.canonical.length}, agreement ${index.agreement.length}, negotiation ${index.negotiation.length}), ${failures} failures (go and ts)`);
 process.exit(failures === 0 ? 0 : 1);
