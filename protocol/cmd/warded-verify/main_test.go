@@ -56,7 +56,7 @@ func TestVerifyVectors(t *testing.T) {
 }
 
 func TestVerifyStdinAndUsage(t *testing.T) {
-	code, out, _ := runCLI(t, []byte(`{"spec":"warded/0.3"}`), "verify", "--at", "2026-12-08T12:00:00Z", "-")
+	code, out, _ := runCLI(t, []byte(`{"spec":"warded/0.4"}`), "verify", "--at", "2026-12-08T12:00:00Z", "-")
 	if code != 2 || !strings.HasPrefix(out, `{"verdict":"INDETERMINATE","error":"E_UNSUPPORTED_SPEC"`) {
 		t.Fatalf("stdin: %d %s", code, out)
 	}

@@ -448,6 +448,11 @@ func checkDelegation(e canonical.Value) (*parsedDelegation, bool) {
 			return nil, false
 		}
 	}
+	// A root (no parent) carries agreements or counterparties, or both
+	// (RFC-0003 §4.1, warded/0.3): no delegation is open-ended.
+	if d.parent == "" && d.agreements == nil && d.counterparties == nil {
+		return nil, false
+	}
 	val, _ := p.Get("validity")
 	if !hasExactly(val, []string{"not_before", "not_after"}, nil) {
 		return nil, false

@@ -5,7 +5,8 @@
   capabilities use an existing system). Section 2 names UCAN as the
   reference candidate for M5; the M5 ADR confirms it, or switches to
   Biscuit, against the criteria listed there.
-- Depends on: ADR-0004 and ADR-0005, both *Proposed*. If ADR-0005's
+- Depends on: ADR-0004 (*Proposed*) and ADR-0005 (*Accepted* on
+  2026-12-08). If ADR-0005's
   freshness model or its `check: "none"` cap changes, the revocation
   argument of section 1 is re-examined.
 - License of this document: CC-BY-4.0
@@ -28,7 +29,7 @@ Warded therefore needs two different kinds of authority:
 1. **Consent authority (M2).** The authority to consent to an agreement on
    behalf of a participant: "Agent A may accept, for Alice, agreements of
    this kind, in this role, with these counterparties". It is checked by
-   any verifier, offline, from a bundle (RFC-0003, RFC-0004 `warded/0.2`).
+   any verifier, offline, from a bundle (RFC-0003, RFC-0004).
 2. **Resource capabilities (M5).** The authority to perform an operation on
    a resource: "this agent may read these WhatsApp chats" or "may send to
    this contact after confirmation". It is checked by the system that
@@ -234,7 +235,7 @@ each backed by test vectors:
 
 ## Consequences
 
-- M2 (RFC-0003, `warded/0.2`) is unchanged. ADR-0005's deferred item
+- M2 (RFC-0003) is unchanged by this ADR. ADR-0005's deferred item
   "resource caveats (M5), reusing VerifyChain" is replaced by this ADR; the
   standalone authority check stays deferred, for consent authority only.
   ADR-0002's planned `capability/` package in `protocol/` is no longer

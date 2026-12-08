@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Status | Draft (normative for milestone M2) |
-| Protocol version | `warded/0.2` |
+| Protocol version | `warded/0.3` |
 | License | CC-BY-4.0 (see `spec/LICENSE`) |
 | Related | RFC-0002 (identity), RFC-0004 (agreements, validation algorithm), RFC-0006 (canonical JSON, time arithmetic, signatures), ADR-0005 |
 
@@ -39,7 +39,7 @@ Out of scope for M2:
   applies to delegations only (§11.4);
 - delegation of anything other than consent to an agreement. Actions other
   than `agreement.consent` may be written and are attenuated, but grant
-  nothing in `warded/0.2` (§7.1). Resource capabilities are M5 and use an
+  nothing in `warded/0.3` (§7.1). Resource capabilities are M5 and use an
   existing capability system, not this document (ADR-0006); a standalone
   authority result is deferred;
 - revocation of a link by anyone other than its own issuer (ancestor
@@ -95,7 +95,7 @@ function `secs()` of RFC-0006 §4.2 and nothing else.
 ```json
 {
   "type": "warded.delegation",
-  "spec": "warded/0.2",
+  "spec": "warded/0.3",
   "issuer": "did:key:z6Mk...alice",
   "audience": "did:key:z6Mk...agent",
   "nonce": "q83vEjRWeJCrze8SNFZ4kA",
@@ -115,7 +115,7 @@ A non-root link additionally carries `"parent": "sha256:…"`.
 | Member | Req. | Rule |
 |---|---|---|
 | `type` | yes | exactly `"warded.delegation"` |
-| `spec` | yes | exactly `"warded/0.2"` |
+| `spec` | yes | exactly `"warded/0.3"` |
 | `issuer` | yes | actor identifier (RFC-0002). The actor granting authority. |
 | `audience` | yes | actor identifier, different from `issuer` (string comparison). The actor receiving authority. |
 | `nonce` | yes | `b64url` decoding to 16–64 bytes. Chosen at random (≥ 128 bits of entropy) by the issuer, so that two otherwise identical grants get distinct identifiers and can be revoked separately. |
@@ -150,6 +150,11 @@ Schema notes (all checked at RFC-0004 step D1, all `E_SCHEMA`):
   participant identifiers whose keys were checked at RFC-0004 step A3.
 - `issued_at` does not exist on a delegation. A delegation carrying it is
   `E_SCHEMA`.
+- A root link (no `parent`) MUST have `agreements` or `counterparties`, or
+  both; a root with neither is `E_SCHEMA`. No delegation is open-ended: by
+  attenuation (§7.3, §7.4), every link below a root keeps the root's
+  `agreements` or `counterparties` restriction (ADR-0005, decision of
+  2026-12-08).
 
 Not checked at D1: issuer and audience key validity (D2), `not_before <
 not_after` and the `check=none` window cap (D3).
@@ -179,7 +184,7 @@ The signature is computed over `M("warded/v1/delegation", payload)`
 ```json
 {
   "type": "warded.revocation-status",
-  "spec": "warded/0.2",
+  "spec": "warded/0.3",
   "issuer": "did:key:z6Mk...alice",
   "issued_at": "2026-12-08T09:00:00Z",
   "active": ["sha256:…"],
@@ -190,7 +195,7 @@ The signature is computed over `M("warded/v1/delegation", payload)`
 | Member | Req. | Rule |
 |---|---|---|
 | `type` | yes | exactly `"warded.revocation-status"` |
-| `spec` | yes | exactly `"warded/0.2"` |
+| `spec` | yes | exactly `"warded/0.3"` |
 | `issuer` | yes | actor identifier (RFC-0002) |
 | `issued_at` | yes | `timestamp`. A **declaration** by the issuer (AN-007); used only for freshness (§9). |
 | `active` | yes | array of 0–256 unique `hashref` |
@@ -254,7 +259,7 @@ steps.
 | `warded/v1/revocation-status` | signature (RFC-0006 §6.2) | status signatures |
 
 The `v1` in these tags names the hashing and signing construction, not the
-protocol version: it stays `v1` under `warded/0.2`.
+protocol version: it stays `v1` under `warded/0.3`.
 
 `parent` (§4.1), `authority` (RFC-0004 §6.1), and the entries of `active`
 and `revoked` (§5.1) are `delegation_id` values. Because an id commits to the
@@ -283,7 +288,7 @@ Actions are opaque strings. No prefix, wildcard, hierarchy or implication
 semantics exist in any `warded/0.x` verifier: `"agreement"` does not imply
 `"agreement.consent"`, and `"agreement.*"` is not a valid action (it fails
 the pattern). `agreement.consent` is the only action with a meaning in
-`warded/0.2`.
+`warded/0.3`.
 
 ### 7.2 `roles`
 
@@ -297,18 +302,20 @@ the pattern). `agreement.consent` is the only action with a meaning in
 
 - Attenuation: if P has `agreements`, C MUST have `agreements` and
   `C.agreements ⊆ P.agreements`. If P has none, C may have any or none.
+- Root: a root has `agreements` or `counterparties`, or both (§4.1).
 - Scope: if the leaf has `agreements`, the agreement's `agreement_id`
   (RFC-0004 §5) is in it.
 
 The caveat is matched against `agreement_id`, not `version_id`. It therefore
 covers **every version** of that agreement, including versions created by
 later amendments (M3). A principal who wants to authorize consent to one
-exact version only has no way to say so in `warded/0.2`; it SHOULD use a
+exact version only has no way to say so in `warded/0.3`; it SHOULD use a
 short validity window instead.
 
 ### 7.4 `counterparties`
 
 - Attenuation: as `agreements` (if P has it, C has it and is a subset).
+- Root: a root has `agreements` or `counterparties`, or both (§4.1).
 - Scope: if the leaf has `counterparties`, every actor in
   `agreement.participants` other than the consent's `payload.participant`
   is in `leaf.counterparties`.
@@ -343,19 +350,22 @@ enforces the same bound earlier, without reading `delegate`.
   the chain, `L.audience` is not an actor of `agreement.participants`. This
   forbids an agent from consenting for a principal in an agreement in which
   the agent itself, or any intermediate delegate, is also a party, which would
-  let it negotiate with itself on the principal's behalf. This rule is
-  **subject to maintainer confirmation** against the MVP actor layout
-  (ADR-0005); relaxing it later requires a new `spec` value.
+  let it negotiate with itself on the principal's behalf. The maintainer
+  confirmed this rule against the MVP actor layout on 2026-12-08 (ADR-0005);
+  relaxing it requires a new `spec` value.
   The rule compares keys only. It does **not** prevent self-dealing through
   keys that are not parties: one delegate holding delegations from several
   participants of the same agreement may consent for all of them (dual
   agency), and a delegate may write an agreement whose counterparty is a key
-  it controls and sign that counterparty's consent itself. Without
-  `agreements` or `counterparties`, a delegation lets its delegate bind the
-  principal, in the listed roles, to any agreement and any counterparty the
-  delegate chooses, including agreements and counterparty keys the delegate
-  creates itself. Only the principal's own caveats limit this (§12,
-  ADR-0005).
+  it controls and sign that counterparty's consent itself. Since every
+  root carries `agreements` or `counterparties` (§4.1), the second case is
+  possible only within those lists: a delegate cannot bind the principal to
+  a counterparty key it creates unless the principal listed that key, or to
+  an agreement it writes unless the principal listed its `agreement_id`
+  (which a principal should do only after reading the agreement; note that
+  the id covers every version, §7.3). Dual agency remains possible and is
+  visible in the result: the same `signer` appears in the `authority`
+  entries of several participants (§12, ADR-0005).
 - No attenuation rule applies to `revocation`: a `check=none` child of a
   `check=status` parent is allowed. It is still bounded: it lasts at most
   24 hours (D3) and stops counting when the parent is revoked (C14) or stale
@@ -630,23 +640,24 @@ chain, with which status times, and whether any link was unchecked
 
 ### 11.3 Revocation, withdrawal, expiration and termination (principle 3.4)
 
-`warded/0.2` distinguishes:
+`warded/0.3` distinguishes:
 
 | Event | What it acts on | Effect on a verification |
 |---|---|---|
 | **Revocation** | one delegation, by its issuer, through a status (§8) | INVALID `E_REVOKED` for every bundle that contains the revoking status and a consent made through the link; retroactive |
 | **Staleness** | one `check=status` delegation with no recent positive status (§9) | INDETERMINATE `E_REVOCATION_STALE` |
 | **Expiration** | one delegation whose window has ended at `at` | INDETERMINATE `E_AUTHORITY_EXPIRED` |
-| **Withdrawal** of consent from an agreement | not defined in `warded/0.2` (negotiation and lifecycle, M3+) | none |
-| **Termination** of an agreement | not defined in `warded/0.2` | none |
+| **Withdrawal** of consent from an agreement | not defined in `warded/0.3` (negotiation and lifecycle, M3+) | none |
+| **Termination** of an agreement | not defined in `warded/0.3` | none |
 
 Revoking a delegation is not withdrawing a consent. A self-signed consent
-cannot be revoked by any `warded/0.2` mechanism. A delegated consent,
+cannot be revoked by any `warded/0.3` mechanism. A delegated consent,
 however, is established only as long as the chain behind it stands:
 revocation un-establishes it retroactively. No deterministic, anchor-free
 mechanism separates "the agent's authority was revoked after it consented"
 from "the agent consented without authority". Until evidence of time or
-countersigned consent receipts exist (ADR-0005, open questions), delegated
+countersigned consent receipts exist (ADR-0005, decision of 2026-12-08 on
+retroactive revocation), delegated
 consents are weaker than self-signed ones. A relying party that needs durable
 acceptance SHOULD require the principal's own consent.
 
@@ -654,7 +665,7 @@ acceptance SHOULD require the principal's own consent.
 
 M2 revocation covers delegations only, never identity keys. A party holding
 a principal's private key can mint delegations and statuses for it, including
-statuses that list links as active; nothing in `warded/0.2` detects that.
+statuses that list links as active; nothing in `warded/0.3` detects that.
 Every result carries `"key_revocation": "unsupported"` (RFC-0004 §9.3) so
 that this limit stays explicit (NEG-010). Key compromise, rotation and
 recovery are M2b.
@@ -672,14 +683,16 @@ recovery are M2b.
   party and as a delegate in the same agreement. It does not forbid
   self-dealing in general (§7.7). A delegate that holds delegations from
   several participants may consent for each of them in one agreement (dual
-  agency), and a delegate whose delegation has no `counterparties` may
-  create a key, make it the counterparty of an agreement the delegate writes
-  itself, and sign for both sides; the result is VALID in both cases,
-  because each principal's grant allowed it. Since the delegate writes the
-  agreement, `roles` gives no protection here: the delegate chooses which
-  role the principal holds. Principals SHOULD restrict `counterparties` (to
-  keys they know) and `agreements` (to agreements they have read) on every
-  root; a delegation with neither is an open grant.
+  agency); the result is VALID, because each principal's grant allowed it,
+  and the shared `signer` is visible in the `authority` entries. Open grants
+  do not exist: every root carries `agreements` or `counterparties` (§4.1).
+  A root restricted by `agreements` only still lets the delegate choose the
+  counterparties of the listed agreements, and one restricted by
+  `counterparties` only lets it write any agreement with those
+  counterparties. Since the delegate may write the agreement, `roles` gives
+  no protection here: the delegate chooses which role the principal holds.
+  Principals SHOULD list in `counterparties` only keys they know, and in
+  `agreements` only agreements they have read.
 - **Commitments not attributed to the principal.** `commitments: "none"`
   (§7.5) checks only the `by` member of commitments. An agreement written
   by the delegate can still describe obligations of the principal in
@@ -687,9 +700,9 @@ recovery are M2b.
   consent counts. Principals that need protection against such text SHOULD
   restrict `agreements` to agreements they have read.
 - **Confused deputy across agreements.** Without `agreements`, a delegation
-  authorizes consent to any agreement in which the principal holds one of the
-  listed roles. Principals SHOULD restrict `agreements`, `counterparties` or
-  the window.
+  authorizes consent to any agreement with the listed counterparties in
+  which the principal holds one of the listed roles. Principals SHOULD also
+  restrict `agreements` or the window.
 - **Unbounded authority.** `check=none` links need no freshness evidence, so
   their revocation takes effect only when the revoking status is in the
   bundle (C14 applies to them like to any link; there is no `max_age` bound
@@ -750,10 +763,10 @@ recovery are M2b.
 
 | Invariant | How M2 enforces it | Steps |
 |---|---|---|
-| NEG-003 no commitment without valid authority | A consent signed by another key counts only through a verified chain rooted in the participant's own key, scoped to this agreement and role; a key that is a party cannot also be a delegate in the same agreement. Self-dealing through keys that are not parties is limited only by the principal's caveats (§7.7, §12) | C6, C10–C14 |
+| NEG-003 no commitment without valid authority | A consent signed by another key counts only through a verified chain rooted in the participant's own key, scoped to this agreement and role; a key that is a party cannot also be a delegate in the same agreement. Self-dealing through keys that are not parties is limited by the principal's caveats, and every root carries `agreements` or `counterparties` (§4.1, §7.7, §12) | D1, C6, C10–C14 |
 | NEG-005 delegation cannot amplify | Subset attenuation of every caveat, strictly decreasing depth, nested windows | C12 |
 | NEG-010 revocation freshness explicit | Positive freshness with a per-link `max_age`; `status_times` and `delegation_revocation` in the result; `key_revocation: "unsupported"` | C15, RFC-0004 §9.3 |
 | Principle 3.4 revocability | Only the legitimate issuer can revoke a link; revocation is verifiable offline; revocation, staleness, expiration, withdrawal and termination are distinct | C14, C15, §11.3 |
-| Principle 3.3 least authority | Optional caveats `agreements`, `counterparties`, `commitments`; 24-hour cap on links that need no freshness evidence | D3, C12, C13 |
+| Principle 3.3 least authority | Caveats `agreements`, `counterparties` (at least one on every root), `commitments`; 24-hour cap on links that need no freshness evidence | D1, D3, C12, C13 |
 | AN-007 declarations vs facts | `issued_at` and `signed_at` are declarations; `status_times` reports them as such | §9, §11.2 |
 | AN-008 privacy (guidance) | Narrow delegations and statuses | §13 |

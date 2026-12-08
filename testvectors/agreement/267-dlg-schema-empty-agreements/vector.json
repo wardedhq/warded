@@ -1,6 +1,6 @@
 {
   "id": "267-dlg-schema-empty-agreements",
-  "description": "RFC-0003 §4.1, RFC-0004 D1: agreements is [] (E_SCHEMA).",
+  "description": "RFC-0003 §4.1, RFC-0004 D1: agreements is [] (the root keeps counterparties [bob]) (E_SCHEMA).",
   "category": "invalid",
   "invariants": [],
   "verification_time": "2026-12-08T12:00:00Z",

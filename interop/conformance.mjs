@@ -35,7 +35,7 @@ const impls = {
   go: (args) => run(goBin, args),
   ts: (args) => run(process.execPath, [tsCli, ...args]),
 };
-// RFC-0004 §9.3 (warded/0.2): the result object has exactly these keys, plus
+// RFC-0004 §9.3 (warded/0.3): the result object has exactly these keys, plus
 // an optional free-form `detail` that is never compared.
 const FIELDS = [
   'verdict', 'error', 'agreement_id', 'version_id', 'state', 'missing_consents', 'window',
@@ -86,7 +86,7 @@ for (const id of index.agreement) {
     for (const k of keys) if (!FIELDS.includes(k) && !OPTIONAL.has(k)) fail(id, `${name}: unexpected result key ${k}`);
     for (const f of FIELDS) if (!keys.includes(f)) fail(id, `${name}: missing result key ${f}`);
     const wantKeys = Object.keys(v.expected);
-    if (wantKeys.length !== FIELDS.length || !FIELDS.every((f) => wantKeys.includes(f))) fail(id, `descriptor: expected key set is not the warded/0.2 result key set`);
+    if (wantKeys.length !== FIELDS.length || !FIELDS.every((f) => wantKeys.includes(f))) fail(id, `descriptor: expected key set is not the warded/0.3 result key set`);
     if (r.code !== EXIT[v.expected.verdict]) fail(id, `${name}: exit ${r.code}, want ${EXIT[v.expected.verdict]}`);
     for (const f of FIELDS) {
       if (canon(got[f]) !== canon(v.expected[f])) {

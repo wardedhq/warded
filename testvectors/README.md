@@ -3,7 +3,7 @@
 License: CC0-1.0 (see `LICENSE`). Normative references: RFC-0006 (canonical
 JSON, time arithmetic, signatures), RFC-0002 (identity), RFC-0003
 (delegation, revocation), RFC-0004 (agreements, verification). Protocol
-version: `warded/0.2`.
+version: `warded/0.3`.
 
 Every conforming implementation MUST reproduce every expected result below
 **exactly**. CI runs the Go and TypeScript implementations over all vectors
@@ -39,7 +39,7 @@ conversion. (`.gitattributes` marks the directory `-text`.)
 
 ```json
 {
-  "spec": "warded/0.2",
+  "spec": "warded/0.3",
   "canonical": ["canonical/001-key-order", "..."],
   "agreement": ["agreement/001-valid-two-party", "..."]
 }
@@ -155,14 +155,14 @@ Agreement (`agreement/`):
   `commitments`; each `window` value.
 - one vector per error code of RFC-0004 §11, and for `E_SCHEMA` at least:
   unknown member, missing member, wrong `type`, `spec` `"warded/0.1"`
-  inside the agreement or a consent of a `warded/0.2` bundle, `null` value,
+  inside the agreement or a consent of a `warded/0.3` bundle, `null` value,
   `version: 0`, `consent.rule` `"Unanimous"`, empty `validity`, duplicate commitment id, nonce decoding
   to 15 and to 65 bytes, invalid timestamp (`2026-02-29`, `24:00:00`,
   offset), trailing `\n` in a role, an alg, a timestamp, a hashref, a commitment
   id; a did:key of 55, 57 and 100,000 characters; a did:key with a
   non-Ed25519 multicodec; a non-canonical base58 did:key; a consents array of
   33 elements; a non-object consent element.
-- indeterminate: bundle `spec` `"warded/0.3"` with arbitrary content; a
+- indeterminate: bundle `spec` `"warded/0.4"` with arbitrary content; a
   well-formed `warded/0.1` bundle (an M1 bundle, including its `warded/0.1`
   agreement and consents) → halt `E_UNSUPPORTED_SPEC`;
   `version: 2` with valid validity; `version: 2` with `not_before ≥
@@ -205,12 +205,14 @@ Each descriptor's `description` names the spec rule it exercises.
 
 ## Required coverage for M2 (normative)
 
-Every M1 vector above is regenerated under `warded/0.2` (all `spec` values
-`"warded/0.2"`, result objects with the new keys). In addition, the vector
+Every M1 vector above is regenerated under `warded/0.3` (all `spec` values
+`"warded/0.3"`, result objects with the M2 keys). In addition, the vector
 set MUST contain at least the following agreement vectors. Unless stated
 otherwise, each is an otherwise valid bundle whose consent for `alice` is
 delegated to `agent-a` by a one-link chain (`check=status`, with a fresh
-status), with one change; `agent-a` and `agent-b` are never participants
+status; since `warded/0.3` every link of a principal's chain carries
+`counterparties` listing the other participant, `bob` for `alice` and `alice`
+for `bob`, unless a vector states otherwise), with one change; `agent-a` and `agent-b` are never participants
 except where stated. Each item is one vector unless it lists several.
 
 Valid baselines:
@@ -405,11 +407,23 @@ Schema (D1, S1, B2, C1):
   `null` → `E_SCHEMA`; a non-object element → `E_SCHEMA`;
 - consent `authority` not a hashref → `E_SCHEMA`.
 
+Root caveat rule (D1, `warded/0.3`, RFC-0003 §4.1):
+
+- a root delegation with neither `agreements` nor `counterparties` →
+  `E_SCHEMA`, also when no consent uses it;
+- a root with `agreements` only, and a root with `counterparties` only →
+  VALID (the second has the same bytes as the baseline, kept as a named
+  vector for the rule);
+- a non-root link with neither (its parent restricted) → not `E_SCHEMA`
+  but `E_AMPLIFICATION` (C12).
+
 Spec and identifiers:
 
-- a `warded/0.1` bundle → halt `E_UNSUPPORTED_SPEC`,
+- a `warded/0.1` bundle and a well-formed `warded/0.2` bundle (an M2
+  bundle with a delegated consent) → halt `E_UNSUPPORTED_SPEC`,
   `delegation_revocation: null`, `authority: null`;
-- a delegation or status with `spec` `"warded/0.1"` → `E_SCHEMA`;
+- a delegation or status with `spec` `"warded/0.1"` or `"warded/0.2"` →
+  `E_SCHEMA`;
 - the fixed `delegation_id` vector (see "Valid baselines").
 
 ## Test identities

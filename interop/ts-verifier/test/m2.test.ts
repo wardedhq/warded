@@ -392,9 +392,9 @@ describe("C12 attenuation → E_AMPLIFICATION", () => {
   const cases: [string, { [k: string]: Plain | undefined }, { [k: string]: Plain | undefined }][] = [
     ["child action not in parent", {}, { actions: ["agreement.consent", "agreement.read"] }],
     ["child role not in parent", {}, { roles: ["resource-owner", "observer"] }],
-    ["child without agreements under a parent with it", { agreements: [AID] }, {}],
+    ["child without agreements under a parent with it", { agreements: [AID] }, { agreements: undefined }],
     ["child agreements not a subset", { agreements: [AID] }, { agreements: [AID, OTHER_ID] }],
-    ["child without counterparties under a parent with it", { counterparties: [bob.did] }, {}],
+    ["child without counterparties under a parent with it", { counterparties: [bob.did] }, { counterparties: undefined }],
     ["child counterparties not a subset", { counterparties: [bob.did] }, { counterparties: [bob.did, charlie.did] }],
     ["child without commitments none under a parent with it", { commitments: "none" }, {}],
     ["parent delegate 0 with a child", { delegate: 0 }, { delegate: 0 }],
@@ -859,6 +859,7 @@ describe("E_SCHEMA for delegations, statuses, bundle members and authority", () 
     ["counterparties not a did:key", d({ counterparties: [bob.did.slice(0, 55)] })],
     ["issuer == audience", makeDelegation(alice, alice)],
     ["spec warded/0.1", d({ spec: "warded/0.1" })],
+    ["spec warded/0.2", d({ spec: "warded/0.2" })],
     ["wrong type", d({ type: "warded.delegation-status" })],
     ["nonce 15 bytes", d({ nonce: b64urlEncode(new Uint8Array(15)) })],
     ["nonce 65 bytes", d({ nonce: b64urlEncode(new Uint8Array(65)) })],
@@ -881,6 +882,7 @@ describe("E_SCHEMA for delegations, statuses, bundle members and authority", () 
     ["257 revoked", st({ active: [], revoked: ids(257) })],
     ["duplicate active id", st({ active: [root1.id, root1.id] })],
     ["spec warded/0.1", st({ spec: "warded/0.1" })],
+    ["spec warded/0.2", st({ spec: "warded/0.2" })],
     ["invalid issued_at", st({ issued_at: "2026-12-08T09:00:00+00:00" })],
     ["missing revoked", { ...status, payload: (({ revoked: _r, ...rest }) => rest)(status.payload) }],
     ["non-object element", "x"],
@@ -916,19 +918,95 @@ describe("E_SCHEMA for delegations, statuses, bundle members and authority", () 
 
 // ---------------------------------------------------------------------------
 describe("spec value", () => {
-  test("warded/0.1 bundle → halt E_UNSUPPORTED_SPEC with null authority fields", () => {
-    const b = { ...(bundleVia({ links: [root1] }) as { [k: string]: Plain }), spec: "warded/0.1" };
-    assert.deepEqual(JSON.parse(resultToJson(run(b))), {
-      verdict: "INDETERMINATE",
-      error: "E_UNSUPPORTED_SPEC",
-      agreement_id: null,
-      version_id: null,
-      state: null,
-      missing_consents: null,
-      window: null,
-      key_revocation: "unsupported",
-      delegation_revocation: null,
-      authority: null,
+  for (const spec of ["warded/0.2", "warded/0.1"]) {
+    test(spec + " bundle → halt E_UNSUPPORTED_SPEC with null authority fields", () => {
+      const b = { ...(bundleVia({ links: [root1] }) as { [k: string]: Plain }), spec };
+      assert.deepEqual(JSON.parse(resultToJson(run(b))), {
+        verdict: "INDETERMINATE",
+        error: "E_UNSUPPORTED_SPEC",
+        agreement_id: null,
+        version_id: null,
+        state: null,
+        missing_consents: null,
+        window: null,
+        key_revocation: "unsupported",
+        delegation_revocation: null,
+        authority: null,
+      });
     });
+  }
+  test("warded/0.2 bundle with an open root still halts at B1, before D1", () => {
+    const open = makeDelegation(alice, agentA, { counterparties: undefined });
+    const b = { ...(bundleVia({ links: [open] }) as { [k: string]: Plain }), spec: "warded/0.2" };
+    expectError(run(b), "INDETERMINATE", "E_UNSUPPORTED_SPEC");
+  });
+});
+
+// ---------------------------------------------------------------------------
+// warded/0.3: a root (no `parent`) carries `agreements` or `counterparties`,
+// or both (RFC-0003 §4.1, RFC-0004 §8.5 D1); otherwise E_SCHEMA at D1.
+describe("D1 root caveat (warded/0.3)", () => {
+  const openRoot = makeDelegation(alice, agentA, { counterparties: undefined });
+
+  test("helper: an open root has neither caveat and no parent", () => {
+    for (const k of ["agreements", "counterparties", "parent"]) assert.ok(!(k in openRoot.payload), k);
+  });
+  test("root with neither agreements nor counterparties → E_SCHEMA", () => {
+    expectError(via({ links: [openRoot] }), "INVALID", "E_SCHEMA");
+  });
+  test("open root unused by any consent → E_SCHEMA (self-signed consents only)", () => {
+    const cA = makeConsent(ag, alice, "resource-owner");
+    const cB = makeConsent(ag, bob, "counterparty");
+    expectError(run(makeBundle(ag, [cA, cB], [openRoot], [])), "INVALID", "E_SCHEMA");
+  });
+  test("open root unused, next to a valid used chain → E_SCHEMA, in either array order", () => {
+    const other = makeDelegation(alice, agentB, { counterparties: undefined });
+    expectError(via({ links: [root1], delegations: [root1, other] }), "INVALID", "E_SCHEMA");
+    expectError(via({ links: [root1], delegations: [other, root1] }), "INVALID", "E_SCHEMA");
+  });
+  test("open root with check=none → E_SCHEMA", () => {
+    const l = makeDelegation(alice, agentA, { counterparties: undefined, validity: window24h, revocation: NONE });
+    expectError(via({ links: [l] }), "INVALID", "E_SCHEMA");
+  });
+  test("root with agreements only → VALID", () => {
+    const l = makeDelegation(alice, agentA, { agreements: [AID] });
+    assert.ok(!("counterparties" in l.payload));
+    expectError(via({ links: [l] }), "VALID", null);
+  });
+  test("root with counterparties only → VALID", () => {
+    const l = makeDelegation(alice, agentA, { counterparties: [bob.did] });
+    assert.ok(!("agreements" in l.payload));
+    expectError(via({ links: [l] }), "VALID", null);
+  });
+  test("root with both → VALID", () => {
+    expectError(via({ links: [makeDelegation(alice, agentA, { agreements: [AID], counterparties: [bob.did] })] }), "VALID", null);
+  });
+  test("non-root without caveats under a restricted parent → E_AMPLIFICATION, not E_SCHEMA", () => {
+    for (const rootOver of [{ agreements: [AID] }, { counterparties: [bob.did] }, { agreements: [AID], counterparties: [bob.did] }]) {
+      const root = makeDelegation(alice, agentA, { delegate: 1, ...rootOver });
+      const child = makeDelegation(agentA, agentB, { parent: root.id });
+      for (const k of ["agreements", "counterparties"]) assert.ok(!(k in child.payload), k);
+      expectError(via({ links: [root, child], signer: agentB }), "INVALID", "E_AMPLIFICATION");
+    }
+  });
+  test("non-root without caveats is not checked by the root rule: missing parent → E_AUTHORITY_MISSING", () => {
+    const root = makeDelegation(alice, agentA, { delegate: 1 });
+    const child = makeDelegation(agentA, agentB, { parent: root.id });
+    const r = via({ links: [root, child], signer: agentB, delegations: [child] });
+    expectError(r, "INDETERMINATE", "E_AUTHORITY_MISSING");
+  });
+  test("D1 precedes D2 (E_KEY) and D6 (E_UNSUPPORTED_ALG)", () => {
+    const badIssuer = {
+      ...openRoot,
+      payload: { ...openRoot.payload, issuer: SMALL_ORDER },
+      signature: { ...openRoot.signature, key: SMALL_ORDER },
+    };
+    expectError(via({ links: [root1], delegations: [badIssuer] }), "INVALID", "E_SCHEMA");
+    const algX = makeDelegation(alice, agentA, { counterparties: undefined }, { alg: "X" });
+    expectError(via({ links: [algX] }), "INVALID", "E_SCHEMA");
+  });
+  test("an unusable delegation (D6) before an open root → INVALID E_SCHEMA", () => {
+    const x = makeDelegation(alice, agentB, {}, { alg: "X" });
+    expectError(via({ links: [root1], delegations: [x, root1, openRoot] }), "INVALID", "E_SCHEMA");
   });
 });

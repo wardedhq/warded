@@ -2,15 +2,16 @@
 
 This directory is the independent Go module
 `github.com/wardedhq/warded/protocol`. It implements protocol version
-`warded/0.2`: milestone M1 (signed multi-party agreements that any party can
+`warded/0.3`: milestone M1 (signed multi-party agreements that any party can
 verify offline, with identical results across implementations) and
 milestone M2 (consent given by a delegate through a verifiable, attenuating
 delegation chain, and verifiable revocation with explicit freshness).
 Both milestones are implemented here and, independently, in
 `interop/ts-verifier/`; the two agree on every vector in `testvectors/`.
 The M2 design (`spec/adr/ADR-0005-delegation-and-revocation.md`) is
-*Proposed* and awaits the maintainer's decision, so its wire format may
-still change under a new `spec` value.
+*Accepted* (maintainer decisions of 2026-12-08). `warded/0.3` supersedes
+`warded/0.2` (RFC-0004 §14.1): every root delegation carries `agreements`
+or `counterparties`; a verifier halts on any other bundle `spec` value.
 
 Normative documents: `spec/RFC-0006-canonical-json-and-signatures.md`,
 `spec/RFC-0002-identity.md`, `spec/RFC-0003-delegation-and-revocation.md`,

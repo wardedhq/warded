@@ -60,7 +60,7 @@ function show(b: Uint8Array): string {
   return s + (b.length > max ? `... (${b.length} bytes)` : "");
 }
 
-// RFC-0004 §9.3 result keys (warded/0.2).
+// RFC-0004 §9.3 result keys (warded/0.3).
 const FIELDS = [
   "verdict",
   "error",

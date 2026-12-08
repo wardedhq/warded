@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Status | Draft (normative for milestones M1 and M2) |
-| Protocol version | `warded/0.2` |
+| Protocol version | `warded/0.3` |
 | License | CC-BY-4.0 (see `spec/LICENSE`) |
 | Related | ADR-0003 (canonicalization), ADR-0004 (signature profile), RFC-0002, RFC-0003, RFC-0004 |
 
@@ -266,7 +266,7 @@ H(tag, v) = SHA-256( UTF8(tag) || 0x00 || C(v) )
 hashref(tag, v) = "sha256:" || lowercase-hex( H(tag, v) )
 ```
 
-Hash tags defined for `warded/0.2`:
+Hash tags defined for `warded/0.3`:
 
 | Tag | Used for |
 |---|---|
@@ -303,7 +303,7 @@ The signature is `Ed25519-Sign(sk, M(tag, payload))`. The signed bytes are the
 that a Warded signature can never be reinterpreted as a signature over another
 kind of object or another protocol's message (ADR-0004).
 
-Signature tags defined for `warded/0.2`:
+Signature tags defined for `warded/0.3`:
 
 | Tag | Used for |
 |---|---|

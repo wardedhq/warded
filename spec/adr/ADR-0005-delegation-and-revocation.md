@@ -1,6 +1,6 @@
 # ADR-0005 — Delegated consent and verifiable revocation (M2)
 
-- Status: Proposed (specified in RFC-0003 and RFC-0004 `warded/0.2`; participant-audience rule decided 2026-12-08, other points awaiting maintainer decision)
+- Status: Accepted (2026-12-08, maintainer decisions below; specified in RFC-0003 and RFC-0004, `warded/0.2`, amended in `warded/0.3`)
 - License of this document: CC-BY-4.0
 - Handoff §18 questions addressed: 5 (capability representation), 12 (offline verification and revocation freshness). Question 11 (key compromise) is explicitly deferred to M2b.
 
@@ -49,7 +49,9 @@ principle 3.4, NEG-005, NEG-010). Constraints inherited from M1:
    consent signer; at most 8 links; no actor-based cycle checks.
 3. **Caveats.** `actions` (exact strings; only `agreement.consent` has
    meaning), `roles` (required), optional `agreements` (matched against
-   `agreement_id`, so every version), `counterparties`, `commitments:"none"`;
+   `agreement_id`, so every version), `counterparties`, `commitments:"none"`
+   (amended in `warded/0.3`: every root carries `agreements` or
+   `counterparties`, see "Maintainer decisions");
    `delegate` depth 0–7 strictly decreasing; nested validity windows.
    Attenuation is checked on every pair, scope on the leaf. Fixed rule: no
    link audience may be a participant of the agreement.
@@ -70,7 +72,8 @@ principle 3.4, NEG-005, NEG-010). Constraints inherited from M1:
    (`none` / `fresh` / `unchecked`); `authority` entries with chain ids and
    the `issued_at` used per link.
 9. **Spec bump.** Everything moves to `warded/0.2`; `warded/0.1` bundles
-   halt with `E_UNSUPPORTED_SPEC`. The protocol is pre-release.
+   halt with `E_UNSUPPORTED_SPEC`. The protocol is pre-release. (Superseded
+   by `warded/0.3`, RFC-0004 §14.1.)
 10. **Acceptance with notes (R4 and the result table).** The consolidated M2
    decisions kept R1–R4 unchanged from `warded/0.1`. Review found that this
    left the specification non-deterministic: under `warded/0.1` every note
@@ -120,7 +123,7 @@ Conceptual alignment only; **no wire compatibility is claimed**.
 | `delegate` | no direct equivalent (UCAN has no depth limit field) |
 | revocation status `revoked` | UCAN revocation records (by CID) |
 | revocation status `active` + `max_age` | no direct equivalent |
-| participant (root issuer) | `sub` (implicit: Warded has no `subject` member in `warded/0.2`) |
+| participant (root issuer) | `sub` (implicit: Warded has no `subject` member in `warded/0.x`) |
 
 ## Maintainer decisions
 
@@ -136,54 +139,53 @@ Conceptual alignment only; **no wire compatibility is claimed**.
   `dlg-self-dealing-*`). Revisiting this (for instance with an `allow_self`
   flag) requires a new `spec` value.
 
-## Open for maintainer decision
+- **2026-12-08 — Retroactive revocation: kept.** Revoking a link
+  un-establishes every consent made through it, including consents given
+  before the revocation (RFC-0003 §11.2–§11.3). Without evidence of time, a
+  non-retroactive rule would trust the delegate's declared `signed_at`,
+  which a revoked delegate can backdate. A way to make a delegated consent
+  durable (for example a consent receipt countersigned by the principal or
+  a counterparty, handoff Q11/Q12) is deferred to M3 or the evidence work.
+- **2026-12-08 — 24-hour `check=none` cap: kept** (D3). Every authority
+  either expires within a day or depends on recent positive statuses.
+- **2026-12-08 — Self-dealing through keys that are not parties: option
+  (b), "no open-ended delegation".** Every root delegation must carry
+  `agreements` or `counterparties`, or both (RFC-0003 §4.1, D1,
+  `E_SCHEMA`), so that no delegation is
+  open-ended. This closes the *self-made counterparty* case for
+  `counterparties` (the delegate cannot bind the principal to a key it
+  creates unless the principal listed it), and for `agreements` as long as
+  the principal reads an agreement before listing its id (the id covers
+  every version, including M3 amendments). *Dual agency* (one non-party
+  delegate holding delegations from several participants of the same
+  agreement) stays VALID: it has legitimate uses (one assistant serving a
+  household) and is visible in the result, where the same `signer` appears
+  in several `authority` entries. The other options were not adopted: (a) a
+  bundle-level rule against dual agency (no key may be an audience in the
+  chains of two counted consents of different participants), and (c)
+  documentation only. This change is `warded/0.3` (RFC-0004 §14.1).
+- **2026-12-08 — Status: Accepted.**
 
-1. **Retroactive revocation.** Revoking a link un-establishes every consent
-   made through it, including consents given before the revocation (RFC-0003
-   §11.2–§11.3). Alternatives (time evidence, countersigned consent receipts,
-   handoff Q11/Q12) are not designed yet.
-2. **24-hour `check=none` cap.** Chosen so that every authority either
-   expires quickly or depends on recent positive statuses (a `check=none`
-   link can be revoked, but a withheld revocation is bounded only by its
-   window). Confirm the value, or require `check=status`
-   everywhere.
-3. **Self-dealing through keys that are not parties.** The
-   participant-audience rule (decided above) only stops the same key from
-   being a party and a delegate. Two cases remain VALID (RFC-0003 §7.7, §12):
-   *dual agency*, where one non-party delegate holds delegations from
-   several participants of the same agreement and consents for each; and a
-   *self-made counterparty*, where a delegate with no `counterparties`
-   caveat writes an agreement whose counterparty is a key it controls and
-   signs for both sides. Neither is a false VALID with respect to the
-   grants (each principal's delegation allowed it), so `warded/0.2` only
-   documents it, and advises principals to restrict `counterparties` and
-   `agreements` on every root. Options for the maintainer, each requiring a
-   spec value change:
-   - (a) a deterministic bundle-level rule: no key may be an audience in the
-     chains of two counted consents of different participants (dual
-     agency, `E_SCOPE`); this needs a cross-consent check after C15 and a
-     defined order for its error;
-   - (b) require at least one of `agreements` or `counterparties` on every
-     root, so that no delegation is open-ended (closes the self-made
-     counterparty case for `counterparties`, and for `agreements` as long as
-     the principal reads the agreement before listing its id; note that
-     `agreements` covers every version, including M3 amendments);
-   - (c) keep the `warded/0.2` behaviour (documentation only).
-4. **Deferred items**, each needing a later spec value:
-   - ancestor revocation (an issuer revoking links below its own) and a
-     `subject` member naming the original principal;
-   - scoping by `version_id` (or a `versions` caveat) instead of
-     `agreement_id`, which today covers every version of an agreement;
-   - a standalone authority check and result object for consent authority,
-     reusing VerifyChain (resource caveats are no longer planned here:
-     ADR-0006 assigns resource capabilities to an existing system);
-   - identity key revocation, rotation and recovery (M2b);
-   - reporting delegated consents that were not counted in the result
-     object (rejected for M2: `error` and `missing_consents` already show
-     what is missing);
-   - a verified check that `signed_at` lies within every link window
-     (rejected for M2: it only catches delegates that do not backdate, and
-     suggests that time is verified when it is not).
+## Deferred items
+
+Each needs a later spec value:
+
+- ancestor revocation (an issuer revoking links below its own) and a
+  `subject` member naming the original principal;
+- scoping by `version_id` (or a `versions` caveat) instead of
+  `agreement_id`, which today covers every version of an agreement;
+- a standalone authority check and result object for consent authority,
+  reusing VerifyChain (resource caveats are no longer planned here:
+  ADR-0006 assigns resource capabilities to an existing system);
+- identity key revocation, rotation and recovery (M2b);
+- reporting delegated consents that were not counted in the result
+  object (rejected for M2: `error` and `missing_consents` already show
+  what is missing);
+- time evidence or countersigned consent receipts that would make a
+  delegated consent survive a later revocation (M3 or evidence work);
+- a verified check that `signed_at` lies within every link window
+  (rejected for M2: it only catches delegates that do not backdate, and
+  suggests that time is verified when it is not).
 
 ## Consequences
 
@@ -193,5 +195,7 @@ Conceptual alignment only; **no wire compatibility is claimed**.
   VerifyChain C10–C15 (`chain.go`). The TypeScript verifier does the same
   independently.
 - All M1 test vectors are regenerated under `warded/0.2`, with the new result
-  fields; new vectors cover every M2 rule (`testvectors/README.md`).
+  fields; new vectors cover every M2 rule (`testvectors/README.md`). They
+  are regenerated again under `warded/0.3`, with roots that carry
+  `agreements` or `counterparties` and vectors for the root rule.
 - Revisiting any decision above after release requires a new `spec` value.
