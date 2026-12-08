@@ -17,7 +17,7 @@ import (
 )
 
 // keyNames are the public test identities (testvectors/README.md).
-var keyNames = []string{"alice", "agent-a", "bob", "charlie", "mallory"}
+var keyNames = []string{"alice", "agent-a", "agent-b", "bob", "charlie", "mallory"}
 
 // Fixed times used by the vectors.
 const (

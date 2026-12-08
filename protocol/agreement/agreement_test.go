@@ -133,3 +133,29 @@ func TestNewNonce(t *testing.T) {
 		t.Fatal("expected an error")
 	}
 }
+
+func TestConsentAuthorityAndBundleWith(t *testing.T) {
+	agr := sample().Value()
+	c := NewConsent(agr, did(key("alice")), "a", "2026-12-08T10:05:00Z")
+	if _, ok := c.Value().Get("authority"); ok {
+		t.Fatal("self-signed consent must not carry authority")
+	}
+	c.Authority = "sha256:" + strings.Repeat("a", 64)
+	v := c.Value()
+	if a, ok := v.Get("authority"); !ok || a.Str != c.Authority || v.Members[len(v.Members)-1].Name != "authority" {
+		t.Fatalf("authority member: %s", canonical.Encode(v))
+	}
+	if s, _ := v.Get("spec"); s.Str != "warded/0.2" {
+		t.Fatalf("spec %q", s.Str)
+	}
+	b := BundleWith(agr, nil, nil, nil)
+	for _, m := range []string{"delegations", "revocations", "consents"} {
+		x, ok := b.Get(m)
+		if !ok || x.Kind != canonical.KindArray || len(x.Elems) != 0 {
+			t.Fatalf("%s: %s", m, canonical.Encode(b))
+		}
+	}
+	if _, ok := Bundle(agr).Get("delegations"); ok {
+		t.Fatal("Bundle must omit delegations")
+	}
+}

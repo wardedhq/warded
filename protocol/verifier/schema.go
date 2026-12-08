@@ -5,16 +5,18 @@ package verifier
 
 import (
 	"github.com/wardedhq/warded/protocol/agreement"
+	"github.com/wardedhq/warded/protocol/authority"
 	"github.com/wardedhq/warded/protocol/canonical"
 	"github.com/wardedhq/warded/protocol/identity"
 )
 
-// Schema checks of RFC-0004 §4, §6 and §7. Every function here reports
-// only "fits the schema" or not; the caller maps "not" to E_SCHEMA.
+// Schema checks of RFC-0004 §4, §6 and §7 and RFC-0003 §4–§5. Every
+// function here reports only "fits the schema" or not; the caller maps
+// "not" to E_SCHEMA.
 
 // hasExactly reports whether v is an object whose member names are all in
 // required or optional, with every required name present. null is never a
-// valid member value in M1 objects; members are checked individually by
+// valid member value in protocol objects; members are checked individually by
 // the callers, which never accept null.
 func hasExactly(v canonical.Value, required, optional []string) bool {
 	if v.Kind != canonical.KindObject {
@@ -247,6 +249,7 @@ func checkAgreement(a canonical.Value) (parsedAgreement, bool) {
 
 type parsedConsent struct {
 	payload     canonical.Value
+	authority   string // "" when absent (self-signed)
 	agreementID string
 	versionID   string
 	participant string
@@ -263,8 +266,15 @@ func checkConsent(e canonical.Value) (parsedConsent, bool) {
 		return pc, false
 	}
 	p, _ := e.Get("payload")
-	if !hasExactly(p, []string{"type", "spec", "agreement_id", "version_id", "participant", "role", "decision", "signed_at"}, nil) {
+	if !hasExactly(p, []string{"type", "spec", "agreement_id", "version_id", "participant", "role", "decision", "signed_at"}, []string{"authority"}) {
 		return pc, false
+	}
+	if _, present := p.Get("authority"); present {
+		a, ok := getString(p, "authority")
+		if !ok || !canonical.IsHashRef(a) {
+			return pc, false
+		}
+		pc.authority = a
 	}
 	if !isExactly(p, "type", agreement.TypeConsent) || !isExactly(p, "spec", agreement.Spec) ||
 		!isExactly(p, "decision", agreement.DecisionAccept) {
@@ -286,17 +296,252 @@ func checkConsent(e canonical.Value) (parsedConsent, bool) {
 		!isDIDSyntax(pc.participant) || !isRole(pc.role) || !canonical.IsTimestamp(signedAt) {
 		return pc, false
 	}
-	s, _ := e.Get("signature")
-	if !hasExactly(s, []string{"alg", "key", "value"}, nil) {
+	sig, sigOK := checkSignature(e)
+	if !sigOK {
 		return pc, false
 	}
-	var ok1, ok2, ok3 bool
-	pc.alg, ok1 = getString(s, "alg")
-	pc.key, ok2 = getString(s, "key")
-	pc.value, ok3 = getString(s, "value")
-	if !ok1 || !ok2 || !ok3 || !isAlg(pc.alg) || !isDIDSyntax(pc.key) || !isSigValue(pc.value) {
-		return pc, false
-	}
+	pc.alg, pc.key, pc.value = sig.alg, sig.key, sig.value
 	pc.payload = p
 	return pc, true
+}
+
+// parsedSignature is the signature member of an envelope.
+type parsedSignature struct{ alg, key, value string }
+
+// checkSignature checks the signature member of envelope e (RFC-0004
+// §6.2, shared by RFC-0003 §4.2 and §5.2): exactly alg, key and value with
+// their patterns, key an actor identifier (syntax rules).
+func checkSignature(e canonical.Value) (parsedSignature, bool) {
+	var ps parsedSignature
+	s, _ := e.Get("signature")
+	if !hasExactly(s, []string{"alg", "key", "value"}, nil) {
+		return ps, false
+	}
+	var ok1, ok2, ok3 bool
+	ps.alg, ok1 = getString(s, "alg")
+	ps.key, ok2 = getString(s, "key")
+	ps.value, ok3 = getString(s, "value")
+	if !ok1 || !ok2 || !ok3 || !isAlg(ps.alg) || !isDIDSyntax(ps.key) || !isSigValue(ps.value) {
+		return ps, false
+	}
+	return ps, true
+}
+
+// isAction matches ^[a-z][a-z0-9-]{0,62}(\.[a-z][a-z0-9-]{0,62}){0,3}$
+// (RFC-0003 §4.1): one to four dot-separated segments, each matching the
+// role pattern.
+func isAction(s string) bool {
+	segs := 0
+	start := 0
+	for i := 0; i <= len(s); i++ {
+		if i == len(s) || s[i] == '.' {
+			if !isRole(s[start:i]) {
+				return false
+			}
+			segs++
+			start = i + 1
+		}
+	}
+	return segs <= 4
+}
+
+// stringSet checks that v is an array of min..max unique strings each
+// accepted by ok, and returns them in order.
+func stringSet(v canonical.Value, min, max int, ok func(string) bool) ([]string, bool) {
+	if v.Kind != canonical.KindArray || len(v.Elems) < min || len(v.Elems) > max {
+		return nil, false
+	}
+	out := make([]string, 0, len(v.Elems))
+	seen := map[string]bool{}
+	for _, e := range v.Elems {
+		if e.Kind != canonical.KindString || !ok(e.Str) || seen[e.Str] {
+			return nil, false
+		}
+		seen[e.Str] = true
+		out = append(out, e.Str)
+	}
+	return out, true
+}
+
+// parsedDelegation holds a delegation that passed D1, and what later steps
+// compute for it.
+type parsedDelegation struct {
+	payload        canonical.Value
+	issuer         string
+	audience       string
+	actions        []string
+	roles          []string
+	agreements     []string // nil when absent
+	counterparties []string // nil when absent
+	commitNone     bool
+	delegate       int64
+	parent         string // "" when absent (root)
+	notBefore      string
+	notAfter       string
+	checkStatus    bool  // revocation.check == "status"
+	maxAge         int64 // when checkStatus
+	sig            parsedSignature
+
+	id     string // delegation_id (D4)
+	usable bool   // passed D8
+}
+
+// checkDelegation is step D1: RFC-0003 §4.2 envelope and §4.1 payload.
+func checkDelegation(e canonical.Value) (*parsedDelegation, bool) {
+	d := &parsedDelegation{}
+	if !hasExactly(e, []string{"payload", "signature"}, nil) {
+		return nil, false
+	}
+	p, _ := e.Get("payload")
+	if !hasExactly(p,
+		[]string{"type", "spec", "issuer", "audience", "nonce", "actions", "roles", "delegate", "validity", "revocation"},
+		[]string{"agreements", "counterparties", "commitments", "parent"}) {
+		return nil, false
+	}
+	if !isExactly(p, "type", authority.TypeDelegation) || !isExactly(p, "spec", agreement.Spec) {
+		return nil, false
+	}
+	var ok1, ok2 bool
+	d.issuer, ok1 = getString(p, "issuer")
+	d.audience, ok2 = getString(p, "audience")
+	if !ok1 || !ok2 || !isDIDSyntax(d.issuer) || !isDIDSyntax(d.audience) || d.issuer == d.audience {
+		return nil, false
+	}
+	nonce, ok := getString(p, "nonce")
+	if !ok {
+		return nil, false
+	}
+	if nb, ok := identity.DecodeB64URL(nonce); !ok || len(nb) < 16 || len(nb) > 64 {
+		return nil, false
+	}
+	a, _ := p.Get("actions")
+	if d.actions, ok = stringSet(a, 1, 16, isAction); !ok {
+		return nil, false
+	}
+	r, _ := p.Get("roles")
+	if d.roles, ok = stringSet(r, 1, 16, isRole); !ok {
+		return nil, false
+	}
+	if v, present := p.Get("agreements"); present {
+		if d.agreements, ok = stringSet(v, 1, 16, canonical.IsHashRef); !ok {
+			return nil, false
+		}
+	}
+	if v, present := p.Get("counterparties"); present {
+		if d.counterparties, ok = stringSet(v, 1, 16, isDIDSyntax); !ok {
+			return nil, false
+		}
+	}
+	if _, present := p.Get("commitments"); present {
+		if !isExactly(p, "commitments", authority.CommitmentsNone) {
+			return nil, false
+		}
+		d.commitNone = true
+	}
+	dl, _ := p.Get("delegate")
+	if dl.Kind != canonical.KindNumber || dl.Int < 0 || dl.Int > authority.MaxDelegate {
+		return nil, false
+	}
+	d.delegate = dl.Int
+	if _, present := p.Get("parent"); present {
+		if d.parent, ok = getString(p, "parent"); !ok || !canonical.IsHashRef(d.parent) {
+			return nil, false
+		}
+	}
+	val, _ := p.Get("validity")
+	if !hasExactly(val, []string{"not_before", "not_after"}, nil) {
+		return nil, false
+	}
+	d.notBefore, ok1 = getString(val, "not_before")
+	d.notAfter, ok2 = getString(val, "not_after")
+	if !ok1 || !ok2 || !canonical.IsTimestamp(d.notBefore) || !canonical.IsTimestamp(d.notAfter) {
+		return nil, false
+	}
+	rev, _ := p.Get("revocation")
+	check, ok := getString(rev, "check")
+	switch {
+	case !ok:
+		return nil, false
+	case check == authority.CheckNone:
+		if !hasExactly(rev, []string{"check"}, nil) {
+			return nil, false
+		}
+	case check == authority.CheckStatus:
+		if !hasExactly(rev, []string{"check", "max_age"}, nil) {
+			return nil, false
+		}
+		ma, _ := rev.Get("max_age")
+		if ma.Kind != canonical.KindNumber || ma.Int < authority.MinMaxAge || ma.Int > authority.MaxMaxAge {
+			return nil, false
+		}
+		d.checkStatus, d.maxAge = true, ma.Int
+	default:
+		return nil, false
+	}
+	if d.sig, ok = checkSignature(e); !ok {
+		return nil, false
+	}
+	d.payload = p
+	return d, true
+}
+
+// parsedStatus holds a revocation status that passed S1.
+type parsedStatus struct {
+	payload  canonical.Value
+	issuer   string
+	issuedAt string
+	active   map[string]bool
+	revoked  []string
+	sig      parsedSignature
+
+	id     string // status_id (S3)
+	usable bool   // passed S7
+}
+
+// maxStatusIDs is the maximum length of active and of revoked.
+const maxStatusIDs = 256
+
+// checkStatus is step S1: RFC-0003 §5.2 envelope and §5.1 payload.
+func checkStatus(e canonical.Value) (*parsedStatus, bool) {
+	st := &parsedStatus{}
+	if !hasExactly(e, []string{"payload", "signature"}, nil) {
+		return nil, false
+	}
+	p, _ := e.Get("payload")
+	if !hasExactly(p, []string{"type", "spec", "issuer", "issued_at", "active", "revoked"}, nil) {
+		return nil, false
+	}
+	if !isExactly(p, "type", authority.TypeRevocationStatus) || !isExactly(p, "spec", agreement.Spec) {
+		return nil, false
+	}
+	var ok bool
+	if st.issuer, ok = getString(p, "issuer"); !ok || !isDIDSyntax(st.issuer) {
+		return nil, false
+	}
+	if st.issuedAt, ok = getString(p, "issued_at"); !ok || !canonical.IsTimestamp(st.issuedAt) {
+		return nil, false
+	}
+	av, _ := p.Get("active")
+	active, ok := stringSet(av, 0, maxStatusIDs, canonical.IsHashRef)
+	if !ok {
+		return nil, false
+	}
+	rv, _ := p.Get("revoked")
+	if st.revoked, ok = stringSet(rv, 0, maxStatusIDs, canonical.IsHashRef); !ok {
+		return nil, false
+	}
+	st.active = map[string]bool{}
+	for _, id := range active {
+		st.active[id] = true
+	}
+	for _, id := range st.revoked {
+		if st.active[id] {
+			return nil, false // active and revoked must be disjoint
+		}
+	}
+	if st.sig, ok = checkSignature(e); !ok {
+		return nil, false
+	}
+	st.payload = p
+	return st, true
 }

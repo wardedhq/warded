@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 The Warded Authors
 
-// Package agreement builds M1 protocol objects (RFC-0004): agreement
-// versions, consent payloads, signed consent envelopes and bundles, and
-// computes their identifiers and signing inputs.
+// Package agreement builds warded/0.2 protocol objects of RFC-0004:
+// agreement versions, consent payloads (self-signed or delegated), signed
+// envelopes and bundles, and computes their identifiers and signing
+// inputs. Delegations and revocation statuses (RFC-0003) are built by the
+// authority package.
 //
 // It is the producer side. It does not validate what it builds; the
 // verifier package decides whether a bundle is VALID.
@@ -20,7 +22,7 @@ import (
 
 // Protocol constants (RFC-0004, RFC-0006).
 const (
-	Spec                = "warded/0.1"
+	Spec                = "warded/0.2"
 	TypeAgreement       = "warded.agreement"
 	TypeConsent         = "warded.consent"
 	TypeBundle          = "warded.bundle"
@@ -135,13 +137,16 @@ func AgreementID(agreement canonical.Value) string {
 }
 
 // Consent is a consent payload (RFC-0004 §6.1). Decision is always
-// "accept".
+// "accept". Authority is the delegation_id of the leaf of the delegation
+// chain for a delegated consent, and "" (member absent) for a self-signed
+// one.
 type Consent struct {
 	AgreementID string
 	VersionID   string
 	Participant string
 	Role        string
 	SignedAt    string
+	Authority   string
 }
 
 // NewConsent returns a consent by participant in role to the given first
@@ -154,7 +159,7 @@ func NewConsent(agreement canonical.Value, participant, role, signedAt string) C
 // Value returns the consent payload, members in the order of RFC-0004 §6.1.
 func (c Consent) Value() canonical.Value {
 	S, M := canonical.String, canonical.M
-	return canonical.Object(
+	v := canonical.Object(
 		M("type", S(TypeConsent)),
 		M("spec", S(Spec)),
 		M("agreement_id", S(c.AgreementID)),
@@ -164,6 +169,10 @@ func (c Consent) Value() canonical.Value {
 		M("decision", S(DecisionAccept)),
 		M("signed_at", S(c.SignedAt)),
 	)
+	if c.Authority != "" {
+		v.Set("authority", S(c.Authority))
+	}
+	return v
 }
 
 // SigningInput returns M(tag, payload) = UTF8(tag) || 0x00 || C(payload)
@@ -193,14 +202,23 @@ func Envelope(payload canonical.Value, alg, key, value string) canonical.Value {
 
 // Sign signs a consent payload with sk (deterministic Ed25519 over
 // M("warded/v1/consent", payload)) and returns the signed envelope. The
-// signature key is the did:key of sk's public key.
+// signature key is the did:key of sk's public key: the participant for a
+// self-signed consent, the delegate for a delegated one.
 func Sign(payload canonical.Value, sk ed25519.PrivateKey) canonical.Value {
-	sig := ed25519.Sign(sk, SigningInput(TagConsent, payload))
+	return SignTagged(TagConsent, payload, sk)
+}
+
+// SignTagged signs payload with sk over M(tag, payload) (RFC-0006 §6.2)
+// and returns the signed envelope {payload, signature}. It is shared by
+// every signed object kind; each kind has its own signature tag.
+func SignTagged(tag string, payload canonical.Value, sk ed25519.PrivateKey) canonical.Value {
+	sig := ed25519.Sign(sk, SigningInput(tag, payload))
 	pub := sk.Public().(ed25519.PublicKey)
 	return Envelope(payload, AlgEd25519, identity.EncodeDIDKey(pub), identity.EncodeB64URL(sig))
 }
 
-// Bundle returns a bundle (RFC-0004 §7) holding agreement and consents.
+// Bundle returns a bundle (RFC-0004 §7) holding agreement and consents,
+// without the optional delegations and revocations members.
 func Bundle(agreement canonical.Value, consents ...canonical.Value) canonical.Value {
 	S, M := canonical.String, canonical.M
 	return canonical.Object(
@@ -209,4 +227,14 @@ func Bundle(agreement canonical.Value, consents ...canonical.Value) canonical.Va
 		M("agreement", agreement),
 		M("consents", canonical.Array(consents...)),
 	)
+}
+
+// BundleWith returns a bundle (RFC-0004 §7) holding agreement, consents,
+// and the delegations and revocations members, both always present (an
+// empty slice gives []).
+func BundleWith(agreement canonical.Value, consents, delegations, revocations []canonical.Value) canonical.Value {
+	b := Bundle(agreement, consents...)
+	b.Set("delegations", canonical.Array(delegations...))
+	b.Set("revocations", canonical.Array(revocations...))
+	return b
 }

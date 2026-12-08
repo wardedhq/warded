@@ -62,7 +62,7 @@ func (g *gen) agreementVectors() []agrVector {
 		inv("AN-003", "AN-004", "NEG-002"), resigned(mvp), expValid(agreement.VersionID(mvp), "WITHIN_VALIDITY"))
 
 	add("valid-consents-reversed-order", "valid",
-		"RFC-0004 §8.5: consents may appear in any order relative to participants.",
+		"RFC-0004 §8.7: consents may appear in any order relative to participants.",
 		inv("AN-003"), pretty(agreement.Bundle(tp, bobC, aliceC)), expValid(tpID, "WITHIN_VALIDITY"))
 
 	minimal := agreement.Agreement{
@@ -152,8 +152,8 @@ func (g *gen) agreementVectors() []agrVector {
 		"RFC-0004 P1 / RFC-0006 §2.1: an extra bundle member nests arrays to depth 33 (E_DEPTH, checked before the schema).",
 		inv(), replaceOnce(tpPretty, `"type": "warded.bundle",`, `"type": "warded.bundle", "x": `+strings.Repeat("[", 32)+strings.Repeat("]", 32)+`,`), expInvalid("E_DEPTH"))
 	add("p1-before-spec", "adversarial",
-		"RFC-0004 P1 precedes B1: a bundle declaring warded/0.2 that contains 1e3 is E_NUMBER, not INDETERMINATE.",
-		inv(), []byte(`{"spec":"warded/0.2","n":1e3}`), expInvalid("E_NUMBER"))
+		"RFC-0004 P1 precedes B1: a bundle declaring the unsupported spec warded/0.3 that contains 1e3 is E_NUMBER, not INDETERMINATE.",
+		inv(), []byte(`{"spec":"warded/0.3","n":1e3}`), expInvalid("E_NUMBER"))
 
 	// ------------------------------------------------------------------
 	// B1 / B2
@@ -206,7 +206,7 @@ func (g *gen) agreementVectors() []agrVector {
 	a1("schema-agreement-unknown-member", "objects are closed; an unknown agreement member", set(tp, "extensions", canonical.Object()))
 	a1("schema-agreement-missing-member", "the required member title is missing", del(tp, "title"))
 	a1("schema-agreement-wrong-type", `agreement type "warded.consent"`, set(tp, "type", S("warded.consent")))
-	a1("schema-agreement-wrong-spec", `agreement spec "warded/0.2" inside a warded/0.1 bundle`, set(tp, "spec", S("warded/0.2")))
+	a1("schema-agreement-wrong-spec", `agreement spec "warded/0.1" inside a warded/0.2 bundle`, set(tp, "spec", S("warded/0.1")))
 	a1("schema-agreement-null-value", "intent is null (null is never valid)", set(tp, "intent", canonical.Null()))
 	a1("schema-version-zero", "version 0 (must be an integer >= 1)", set(tp, "version", canonical.Int(0)))
 	a1("schema-version-negative", "version -1", set(tp, "version", canonical.Int(-1)))
@@ -302,8 +302,8 @@ func (g *gen) agreementVectors() []agrVector {
 	// INDETERMINATE
 	// ------------------------------------------------------------------
 	add("unsupported-spec", "indeterminate",
-		`RFC-0004 B1: bundle spec "warded/0.2" with arbitrary content halts with E_UNSUPPORTED_SPEC.`,
-		inv(), []byte("{\n  \"type\": \"warded.bundle\",\n  \"spec\": \"warded/0.2\",\n  \"agreement\": \"opaque\",\n  \"proofs\": [1, 2, 3]\n}\n"),
+		`RFC-0004 B1: bundle spec "warded/0.3" with arbitrary content halts with E_UNSUPPORTED_SPEC.`,
+		inv(), []byte("{\n  \"type\": \"warded.bundle\",\n  \"spec\": \"warded/0.3\",\n  \"agreement\": \"opaque\",\n  \"proofs\": [1, 2, 3]\n}\n"),
 		expIndet("E_UNSUPPORTED_SPEC", "", nil))
 	add("unsupported-spec-only-member", "indeterminate",
 		`RFC-0004 B1: {"spec":"warded/1.0"} halts with E_UNSUPPORTED_SPEC; nothing else is checked.`,
@@ -316,7 +316,7 @@ func (g *gen) agreementVectors() []agrVector {
 		"RFC-0004 A5 precedes A6: version 2 with not_before >= not_after is INVALID E_VALIDITY.",
 		inv(), withAgreement(set(v2, "validity.not_before", S(notAfter))), expInvalid("E_VALIDITY"))
 	add("unsupported-version-unknown-member", "invalid",
-		"RFC-0004 §3, A1 precedes A6: version 2 with an unknown member does not fit the M1 schema (E_SCHEMA).",
+		"RFC-0004 §3, A1 precedes A6: version 2 with an unknown member does not fit the warded/0.2 schema (E_SCHEMA).",
 		inv(), withAgreement(set(v2, "amends", S(tpID))), expInvalid("E_SCHEMA"))
 
 	maj := set(tp, "consent.rule", S("majority"))
@@ -327,7 +327,7 @@ func (g *gen) agreementVectors() []agrVector {
 	majAlice := g.consent(maj, "alice", "resource-owner")
 	majBobAlgX := agreement.Envelope(g.payload(maj, "bob", "counterparty"), "X", bob, sigValue(g.consent(maj, "bob", "counterparty")))
 	add("unsupported-consent-rule-then-alg", "indeterminate",
-		"RFC-0004 §8.7, §9.3: E_UNSUPPORTED_CONSENT_RULE (A8) is noted before E_UNSUPPORTED_ALG (C7); the first noted reason is reported.",
+		"RFC-0004 §8.9, §9.3: E_UNSUPPORTED_CONSENT_RULE (A8) is noted before E_UNSUPPORTED_ALG (C7); the first noted reason is reported.",
 		inv(), pretty(agreement.Bundle(maj, majAlice, majBobAlgX)), expIndet("E_UNSUPPORTED_CONSENT_RULE", majID, nil))
 	majBad := g.signAs(g.payload(maj, "bob", "counterparty"), "bob")
 	majBad = set(majBad, "payload.signed_at", S("2026-12-08T11:11:11Z"))
@@ -345,7 +345,7 @@ func (g *gen) agreementVectors() []agrVector {
 		inv(), withBob(bobES), expIndet("E_UNSUPPORTED_ALG", tpID, []string{bob}))
 	aliceMod := set(aliceC, "payload.signed_at", S("2026-12-08T11:11:11Z"))
 	add("unsupported-alg-then-invalid", "adversarial",
-		"RFC-0004 §8.7: an E_UNSUPPORTED_ALG consent followed by a consent whose payload was modified after signing is INVALID E_SIGNATURE.",
+		"RFC-0004 §8.1, §8.7: an E_UNSUPPORTED_ALG consent followed by a consent whose payload was modified after signing is INVALID E_SIGNATURE.",
 		inv("NEG-009"), pretty(agreement.Bundle(tp, bobAlgX, aliceMod)), expInvalid("E_SIGNATURE"))
 	add("unsupported-alg-then-duplicate", "adversarial",
 		"RFC-0004 C5: a valid Ed25519 consent by Bob after his alg \"X\" consent is a duplicate (E_DUPLICATE_CONSENT).",
@@ -375,9 +375,9 @@ func (g *gen) agreementVectors() []agrVector {
 		"RFC-0004 C1: a consents element is the number 42, not an object (E_SCHEMA).",
 		inv(), pretty(agreement.Bundle(tp, aliceC, canonical.Int(42))), expInvalid("E_SCHEMA"))
 	c1p("schema-consent-unknown-member", "the payload has an unknown member", set(bobP, "comment", S("ok")))
-	c1p("schema-consent-wrong-spec", `payload spec "warded/0.2"`, set(bobP, "spec", S("warded/0.2")))
+	c1p("schema-consent-wrong-spec", `payload spec "warded/0.1" inside a warded/0.2 bundle`, set(bobP, "spec", S("warded/0.1")))
 	c1p("schema-consent-wrong-type", `payload type "warded.agreement"`, set(bobP, "type", S("warded.agreement")))
-	c1p("schema-consent-decision-reject", `decision "reject" (only "accept" exists in M1)`, set(bobP, "decision", S("reject")))
+	c1p("schema-consent-decision-reject", `decision "reject" (only "accept" exists in warded/0.2)`, set(bobP, "decision", S("reject")))
 	c1p("schema-consent-null-member", "signed_at is null", set(bobP, "signed_at", canonical.Null()))
 	c1p("schema-consent-timestamp-trailing-newline", `signed_at with a trailing "\n"`, set(bobP, "signed_at", S(g.actors["bob"].signedAt+"\n")))
 	c1p("schema-consent-hashref-uppercase", "version_id with uppercase hex", set(bobP, "version_id", S("sha256:"+strings.ToUpper(tpID[7:]))))
@@ -525,6 +525,7 @@ func (g *gen) agreementVectors() []agrVector {
 		"RFC-0006 §6.4 step 5: Bob's valid signature with R replaced by R + T8 and S unchanged (E_SIGNATURE).",
 		inv(), withBob(agreement.Envelope(bobP, agreement.AlgEd25519, bob, identity.EncodeB64URL(rt.literal))), expInvalid("E_SIGNATURE"))
 
+	vs = append(vs, g.m2Vectors()...)
 	return vs
 }
 

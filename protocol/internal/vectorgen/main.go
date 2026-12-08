@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 The Warded Authors
 
-// Command vectorgen regenerates the Warded M1 conformance vectors
-// deterministically:
+// Command vectorgen regenerates the Warded conformance vectors (M1 and M2,
+// protocol version warded/0.2) deterministically:
 //
 //	go run ./internal/vectorgen -out ../testvectors
 //
@@ -13,8 +13,9 @@
 // Expected results are written by hand in this generator from the
 // specification. They are never obtained by running the verifier or the
 // canonicalizer, so that the vectors test those implementations instead of
-// mirroring them. Identifiers (agreement_id, version_id) in expected
-// results are computed with the agreement package hash function.
+// mirroring them. Identifiers (agreement_id, version_id, delegation_id) in
+// expected results are computed with the agreement and authority package
+// hash functions.
 package main
 
 import (
@@ -67,41 +68,66 @@ type agrVector struct {
 
 // expected is the RFC-0004 §9.3 result, without detail.
 type expected struct {
-	Verdict         string   `json:"verdict"`
-	Error           *string  `json:"error"`
-	AgreementID     *string  `json:"agreement_id"`
-	VersionID       *string  `json:"version_id"`
-	State           *string  `json:"state"`
-	MissingConsents []string `json:"missing_consents"`
-	Window          *string  `json:"window"`
-	Revocation      string   `json:"revocation"`
+	Verdict              string      `json:"verdict"`
+	Error                *string     `json:"error"`
+	AgreementID          *string     `json:"agreement_id"`
+	VersionID            *string     `json:"version_id"`
+	State                *string     `json:"state"`
+	MissingConsents      []string    `json:"missing_consents"`
+	Window               *string     `json:"window"`
+	KeyRevocation        string      `json:"key_revocation"`
+	DelegationRevocation *string     `json:"delegation_revocation"`
+	Authority            []authEntry `json:"authority"`
+}
+
+// authEntry is one authority entry (RFC-0003 §10.3). A nil StatusTimes
+// element is a check=none link.
+type authEntry struct {
+	Participant string    `json:"participant"`
+	Signer      string    `json:"signer"`
+	Chain       []string  `json:"chain"`
+	StatusTimes []*string `json:"status_times"`
 }
 
 func ptr(s string) *string { return &s }
 
 // expInvalid: INVALID results carry only the error code (§9.3 table).
 func expInvalid(code string) expected {
-	return expected{Verdict: "INVALID", Error: ptr(code), Revocation: "none"}
+	return expected{Verdict: "INVALID", Error: ptr(code), KeyRevocation: "unsupported"}
 }
 
-// expValid: ACCEPTED, no missing consents, the given window.
+// expValid: ACCEPTED, no missing consents, the given window, no counted
+// delegated consent.
 func expValid(id, window string) expected {
 	return expected{Verdict: "VALID", AgreementID: ptr(id), VersionID: ptr(id),
-		State: ptr("ACCEPTED"), MissingConsents: []string{}, Window: ptr(window), Revocation: "none"}
+		State: ptr("ACCEPTED"), MissingConsents: []string{}, Window: ptr(window), KeyRevocation: "unsupported",
+		DelegationRevocation: ptr("none"), Authority: []authEntry{}}
 }
 
-// expIndet: INDETERMINATE with the first noted reason. id is "" when A7 was
-// not reached; missing is nil when R2 did not run (then state is null),
-// otherwise the state is PROPOSED.
+// expIndet: INDETERMINATE with the first noted reason. id is "" when the
+// run halted at B1 or A6 (A7 not reached: identifiers,
+// delegation_revocation and authority are null); missing is nil when R2
+// did not run (then state is null), otherwise the state is PROPOSED. A
+// run that did not halt and counted no delegated consent has
+// delegation_revocation "none" and authority [].
 func expIndet(code, id string, missing []string) expected {
-	e := expected{Verdict: "INDETERMINATE", Error: ptr(code), Revocation: "none"}
+	e := expected{Verdict: "INDETERMINATE", Error: ptr(code), KeyRevocation: "unsupported"}
 	if id != "" {
 		e.AgreementID, e.VersionID = ptr(id), ptr(id)
+		e.DelegationRevocation, e.Authority = ptr("none"), []authEntry{}
 	}
 	if missing != nil {
 		e.State = ptr("PROPOSED")
 		e.MissingConsents = missing
 	}
+	return e
+}
+
+// withAuth returns e with delegation_revocation dr and the given authority
+// entries (in participants order, as written by the caller).
+func withAuth(e expected, dr string, entries ...authEntry) expected {
+	e.DelegationRevocation = ptr(dr)
+	e.Authority = append([]authEntry{}, entries...)
 	return e
 }
 
@@ -116,7 +142,7 @@ func generate(out string) error {
 		Spec      string   `json:"spec"`
 		Canonical []string `json:"canonical"`
 		Agreement []string `json:"agreement"`
-	}{Spec: "warded/0.1", Canonical: []string{}, Agreement: []string{}}
+	}{Spec: "warded/0.2", Canonical: []string{}, Agreement: []string{}}
 
 	for _, sub := range []string{"canonical", "agreement"} {
 		if err := clean(filepath.Join(out, sub)); err != nil {

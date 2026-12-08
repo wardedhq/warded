@@ -72,8 +72,10 @@ func listFiles(t *testing.T, root string) map[string][]byte {
 	return out
 }
 
-// TestCoverage checks the parts of the README coverage list that can be
-// checked mechanically: every RFC-0004 §11 error code and every category.
+// TestCoverage checks the parts of the README coverage lists that can be
+// checked mechanically: every RFC-0004 §11 error code, every category,
+// the shape of every expected result, and one named vector per item of
+// the M2 checklist.
 func TestCoverage(t *testing.T) {
 	g := newGen()
 	codes := map[string]bool{}
@@ -91,7 +93,10 @@ func TestCoverage(t *testing.T) {
 		"E_SCHEMA", "E_DUPLICATE_PARTICIPANT", "E_KEY", "E_UNKNOWN_PARTICIPANT", "E_VALIDITY", "E_WRONG_AGREEMENT",
 		"E_NOT_PARTICIPANT", "E_ROLE_MISMATCH", "E_DUPLICATE_CONSENT", "E_SIGNER_MISMATCH", "E_SIGNATURE_ENCODING",
 		"E_SIGNATURE", "E_UNSUPPORTED_SPEC", "E_UNSUPPORTED_VERSION", "E_UNSUPPORTED_CONSENT_RULE", "E_UNSUPPORTED_ALG",
-		"E_CONSENT_MISSING"} {
+		"E_CONSENT_MISSING",
+		// M2 (RFC-0004 §11).
+		"E_DUPLICATE_DELEGATION", "E_DUPLICATE_REVOCATION", "E_AUTHORITY_CHAIN", "E_AMPLIFICATION", "E_SCOPE",
+		"E_REVOKED", "E_AUTHORITY_MISSING", "E_AUTHORITY_NOT_YET_VALID", "E_AUTHORITY_EXPIRED", "E_REVOCATION_STALE"} {
 		if !codes[c] {
 			t.Errorf("no agreement vector for %s", c)
 		}
@@ -99,6 +104,38 @@ func TestCoverage(t *testing.T) {
 	for _, c := range []string{"valid", "invalid", "indeterminate", "adversarial"} {
 		if !cats[c] {
 			t.Errorf("no agreement vector in category %s", c)
+		}
+	}
+	byName := map[string]agrVector{}
+	for _, v := range g.agreementVectors() {
+		byName[v.name] = v
+		checkExpectedShape(t, v)
+	}
+	// testvectors/README.md "Required coverage for M2": vector name →
+	// expected first code ("" for VALID).
+	for name, code := range m2Checklist {
+		v, ok := byName[name]
+		if !ok {
+			t.Errorf("M2 checklist: no vector %s", name)
+			continue
+		}
+		got := ""
+		if v.exp.Error != nil {
+			got = *v.exp.Error
+		}
+		if got != code {
+			t.Errorf("M2 checklist: %s expects %q, checklist says %q", name, got, code)
+		}
+	}
+	// Spec version: every VALID or INDETERMINATE vector, except the
+	// deliberate unsupported-spec ones, declares warded/0.2 and never
+	// warded/0.1.
+	for _, v := range g.agreementVectors() {
+		if v.exp.Verdict == "INVALID" || (v.exp.Error != nil && *v.exp.Error == "E_UNSUPPORTED_SPEC") {
+			continue
+		}
+		if !bytes.Contains(v.bundle, []byte(`"warded/0.2"`)) || bytes.Contains(v.bundle, []byte(`"warded/0.1"`)) {
+			t.Errorf("%s: bundle is not a warded/0.2 bundle", v.name)
 		}
 	}
 	ccodes := map[string]bool{}
@@ -126,4 +163,194 @@ func TestCoverage(t *testing.T) {
 		}
 		names["a/"+v.name] = true
 	}
+}
+
+// checkExpectedShape enforces the RFC-0004 §9.3 table on a hand-written
+// expected result.
+func checkExpectedShape(t *testing.T, v agrVector) {
+	t.Helper()
+	e := v.exp
+	if e.KeyRevocation != "unsupported" {
+		t.Errorf("%s: key_revocation %q", v.name, e.KeyRevocation)
+	}
+	if (e.DelegationRevocation == nil) != (e.Authority == nil) {
+		t.Errorf("%s: delegation_revocation and authority must be null together", v.name)
+	}
+	switch e.Verdict {
+	case "INVALID":
+		if e.AgreementID != nil || e.State != nil || e.MissingConsents != nil || e.Window != nil || e.Authority != nil {
+			t.Errorf("%s: INVALID with non-null fields", v.name)
+		}
+	case "VALID":
+		if e.Error != nil || e.Window == nil || e.Authority == nil || e.State == nil || *e.State != "ACCEPTED" {
+			t.Errorf("%s: VALID shape", v.name)
+		}
+	case "INDETERMINATE":
+		if e.Error == nil || e.Window != nil {
+			t.Errorf("%s: INDETERMINATE shape", v.name)
+		}
+	default:
+		t.Errorf("%s: verdict %q", v.name, e.Verdict)
+	}
+	if e.Authority != nil {
+		dr := *e.DelegationRevocation
+		if (len(e.Authority) == 0) != (dr == "none") {
+			t.Errorf("%s: delegation_revocation %q with %d entries", v.name, dr, len(e.Authority))
+		}
+		unchecked := false
+		for _, a := range e.Authority {
+			if len(a.Chain) == 0 || len(a.Chain) != len(a.StatusTimes) {
+				t.Errorf("%s: chain and status_times lengths", v.name)
+			}
+			for _, st := range a.StatusTimes {
+				if st == nil {
+					unchecked = true
+				}
+			}
+		}
+		if len(e.Authority) > 0 && unchecked != (dr == "unchecked") {
+			t.Errorf("%s: delegation_revocation %q inconsistent with status_times", v.name, dr)
+		}
+	}
+}
+
+// m2Checklist maps each item of the README M2 coverage list to the vector
+// that covers it and its expected first code ("" for VALID).
+var m2Checklist = map[string]string{
+	// Valid baselines.
+	"dlg-valid-one-link-status":             "",
+	"dlg-valid-one-link-check-none":         "",
+	"dlg-valid-two-link-mixed":              "",
+	"dlg-valid-two-delegated-reverse-order": "",
+	"dlg-valid-unused-objects":              "",
+	"dlg-valid-empty-members":               "",
+	"dlg-valid-absent-members":              "",
+	"dlg-status-times-greatest":             "",
+	"dlg-fixed-delegation-id":               "",
+	// Integer time arithmetic.
+	"dlg-fresh-at-max-age-bound":        "",
+	"dlg-stale-one-second-before-bound": "E_REVOCATION_STALE",
+	"dlg-fresh-issued-at-equals-at":     "",
+	"dlg-stale-issued-after-at":         "E_REVOCATION_STALE",
+	"dlg-fresh-year-0001":               "",
+	"dlg-fresh-year-9999":               "",
+	"dlg-fresh-max-age-60-bound":        "",
+	"dlg-fresh-max-age-31536000-bound":  "",
+	"dlg-schema-max-age-59":             "E_SCHEMA",
+	"dlg-schema-max-age-31536001":       "E_SCHEMA",
+	"dlg-check-none-leap-day-86400":     "",
+	"dlg-check-none-leap-day-86401":     "E_VALIDITY",
+	"dlg-check-none-2100-86400":         "",
+	"dlg-check-none-2100-86401":         "E_VALIDITY",
+	// Validity bounds.
+	"dlg-at-equals-not-before":  "",
+	"dlg-not-yet-valid":         "E_AUTHORITY_NOT_YET_VALID",
+	"dlg-expired-at-not-after":  "E_AUTHORITY_EXPIRED",
+	"dlg-check-none-86401":      "E_VALIDITY",
+	"dlg-validity-equal-bounds": "E_VALIDITY",
+	// Chain length.
+	"dlg-chain-8-links":                         "",
+	"dlg-chain-9-links":                         "E_AUTHORITY_CHAIN",
+	"dlg-chain-9-links-root-missing":            "E_AUTHORITY_CHAIN",
+	"dlg-chain-9-links-root-missing-truncation": "E_AUTHORITY_CHAIN",
+	// Ordering conflicts.
+	"dlg-order-missing-link-bad-signature":   "E_SIGNATURE",
+	"dlg-order-missing-before-amplification": "E_AUTHORITY_MISSING",
+	"dlg-order-revoked-and-expired":          "E_REVOKED",
+	"dlg-order-stale-and-revoked":            "E_REVOKED",
+	"dlg-order-scope-then-amplification":     "E_SCOPE",
+	"dlg-order-amplification-then-scope":     "E_AMPLIFICATION",
+	"dlg-revoked-root-other-time":            "E_REVOKED",
+	// Revocation and freshness.
+	"dlg-revoked-root":                 "E_REVOKED",
+	"dlg-revoked-root-revoking-first":  "E_REVOKED",
+	"dlg-revoked-root-revoking-last":   "E_REVOKED",
+	"dlg-revoked-intermediate":         "E_REVOKED",
+	"dlg-revoked-by-other-issuer":      "",
+	"dlg-r1-attack-omitted-revocation": "E_REVOCATION_STALE",
+	"dlg-status-active-and-revoked":    "E_SCHEMA",
+	"dlg-duplicate-status":             "E_DUPLICATE_REVOCATION",
+	"dlg-duplicate-delegation":         "E_DUPLICATE_DELEGATION",
+	"dlg-unused-status-alg-x":          "E_UNSUPPORTED_ALG",
+	"dlg-used-delegation-alg-x":        "E_UNSUPPORTED_ALG",
+	"dlg-revoking-status-alg-x":        "E_UNSUPPORTED_ALG",
+	"dlg-status-256-ids":               "",
+	"dlg-status-257-active":            "E_SCHEMA",
+	"dlg-status-257-revoked":           "E_SCHEMA",
+	"dlg-active-by-delegate":           "E_REVOCATION_STALE",
+	"dlg-active-by-third-party":        "E_REVOCATION_STALE",
+	"dlg-active-leaf-by-root-issuer":   "E_REVOCATION_STALE",
+	"dlg-stale-root-check-none-leaf":   "E_REVOCATION_STALE",
+	"dlg-stale-root-fresh-leaf":        "E_REVOCATION_STALE",
+	"dlg-stale-intermediate":           "E_REVOCATION_STALE",
+	"dlg-revoked-check-none-root":      "E_REVOKED",
+	"dlg-revoked-check-none-leaf":      "E_REVOKED",
+	// Signers and keys.
+	"dlg-consent-small-order-signer":    "E_KEY",
+	"dlg-consent-signer-is-participant": "E_SIGNER_MISMATCH",
+	"dlg-issuer-equals-audience":        "E_SCHEMA",
+	"dlg-issuer-key-rejected":           "E_KEY",
+	"dlg-audience-key-rejected":         "E_KEY",
+	"dlg-status-issuer-key-rejected":    "E_KEY",
+	"dlg-delegation-signer-mismatch":    "E_SIGNER_MISMATCH",
+	"dlg-status-signer-mismatch":        "E_SIGNER_MISMATCH",
+	"dlg-delegation-sig-s-equals-l":     "E_SIGNATURE_ENCODING",
+	"dlg-delegation-wrong-tag-consent":  "E_SIGNATURE",
+	"dlg-status-sig-s-equals-l":         "E_SIGNATURE_ENCODING",
+	"dlg-status-wrong-tag-delegation":   "E_SIGNATURE",
+	// Shape and attenuation.
+	"dlg-root-issuer-not-participant":     "E_AUTHORITY_CHAIN",
+	"dlg-link-issuer-not-parent-audience": "E_AUTHORITY_CHAIN",
+	"dlg-leaf-audience-not-signer":        "E_AUTHORITY_CHAIN",
+	"dlg-amp-action":                      "E_AMPLIFICATION",
+	"dlg-amp-role":                        "E_AMPLIFICATION",
+	"dlg-amp-agreements-dropped":          "E_AMPLIFICATION",
+	"dlg-amp-agreements-not-subset":       "E_AMPLIFICATION",
+	"dlg-amp-counterparties-dropped":      "E_AMPLIFICATION",
+	"dlg-amp-counterparties-not-subset":   "E_AMPLIFICATION",
+	"dlg-amp-commitments-dropped":         "E_AMPLIFICATION",
+	"dlg-amp-delegate-zero-parent":        "E_AMPLIFICATION",
+	"dlg-amp-delegate-not-smaller":        "E_AMPLIFICATION",
+	"dlg-amp-not-before-earlier":          "E_AMPLIFICATION",
+	"dlg-amp-not-after-later":             "E_AMPLIFICATION",
+	// Caveats and scope.
+	"dlg-scope-action-missing":               "E_SCOPE",
+	"dlg-scope-role":                         "E_SCOPE",
+	"dlg-scope-agreements":                   "E_SCOPE",
+	"dlg-scope-counterparties":               "E_SCOPE",
+	"dlg-scope-commitments-none":             "E_SCOPE",
+	"dlg-self-dealing-leaf-audience":         "E_SCOPE",
+	"dlg-self-dealing-intermediate-audience": "E_SCOPE",
+	"dlg-dual-agency":                        "",
+	"dlg-schema-empty-roles":                 "E_SCHEMA",
+	"dlg-schema-empty-actions":               "E_SCHEMA",
+	"dlg-schema-empty-agreements":            "E_SCHEMA",
+	"dlg-schema-empty-counterparties":        "E_SCHEMA",
+	"dlg-schema-action-trailing-newline":     "E_SCHEMA",
+	"dlg-schema-action-uppercase":            "E_SCHEMA",
+	"dlg-schema-action-wildcard":             "E_SCHEMA",
+	// Schema.
+	"dlg-schema-issued-at":                     "E_SCHEMA",
+	"dlg-schema-unknown-member":                "E_SCHEMA",
+	"dlg-schema-no-not-before":                 "E_SCHEMA",
+	"dlg-schema-none-with-max-age":             "E_SCHEMA",
+	"dlg-schema-status-without-max-age":        "E_SCHEMA",
+	"dlg-schema-check-crl":                     "E_SCHEMA",
+	"dlg-schema-delegate-8":                    "E_SCHEMA",
+	"dlg-schema-commitments-all":               "E_SCHEMA",
+	"dlg-schema-status-unknown-member":         "E_SCHEMA",
+	"dlg-schema-status-non-hashref":            "E_SCHEMA",
+	"dlg-schema-delegations-33":                "E_SCHEMA",
+	"dlg-schema-delegations-object":            "E_SCHEMA",
+	"dlg-schema-delegations-null":              "E_SCHEMA",
+	"dlg-schema-revocations-33":                "E_SCHEMA",
+	"dlg-schema-revocations-object":            "E_SCHEMA",
+	"dlg-schema-revocations-null":              "E_SCHEMA",
+	"dlg-schema-delegation-not-object":         "E_SCHEMA",
+	"dlg-schema-status-not-object":             "E_SCHEMA",
+	"dlg-schema-consent-authority-not-hashref": "E_SCHEMA",
+	// Spec and identifiers.
+	"dlg-warded-0-1-bundle":      "E_UNSUPPORTED_SPEC",
+	"dlg-schema-spec-0-1":        "E_SCHEMA",
+	"dlg-schema-status-spec-0-1": "E_SCHEMA",
 }
