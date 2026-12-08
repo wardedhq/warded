@@ -1,0 +1,21 @@
+{
+  "id": "277-dlg-nonroot-no-caveats",
+  "description": "RFC-0003 §7, C12: chain alice -> agent-a -> agent-b whose root carries counterparties [bob] and whose leaf carries neither agreements nor counterparties; the root rule of D1 does not apply to a non-root link (not E_SCHEMA), but the leaf drops the root's counterparties; E_AMPLIFICATION.",
+  "category": "adversarial",
+  "invariants": [
+    "NEG-005"
+  ],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_AMPLIFICATION",
+    "agreement_id": null,
+    "version_id": null,
+    "state": null,
+    "missing_consents": null,
+    "window": null,
+    "key_revocation": "unsupported",
+    "delegation_revocation": null,
+    "authority": null
+  }
+}

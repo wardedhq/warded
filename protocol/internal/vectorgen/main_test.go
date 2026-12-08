@@ -128,14 +128,15 @@ func TestCoverage(t *testing.T) {
 		}
 	}
 	// Spec version: every VALID or INDETERMINATE vector, except the
-	// deliberate unsupported-spec ones, declares warded/0.2 and never
-	// warded/0.1.
+	// deliberate unsupported-spec ones, declares warded/0.3 and never
+	// warded/0.1 or warded/0.2.
 	for _, v := range g.agreementVectors() {
 		if v.exp.Verdict == "INVALID" || (v.exp.Error != nil && *v.exp.Error == "E_UNSUPPORTED_SPEC") {
 			continue
 		}
-		if !bytes.Contains(v.bundle, []byte(`"warded/0.2"`)) || bytes.Contains(v.bundle, []byte(`"warded/0.1"`)) {
-			t.Errorf("%s: bundle is not a warded/0.2 bundle", v.name)
+		if !bytes.Contains(v.bundle, []byte(`"warded/0.3"`)) || bytes.Contains(v.bundle, []byte(`"warded/0.1"`)) ||
+			bytes.Contains(v.bundle, []byte(`"warded/0.2"`)) {
+			t.Errorf("%s: bundle is not a warded/0.3 bundle", v.name)
 		}
 	}
 	ccodes := map[string]bool{}
@@ -351,6 +352,15 @@ var m2Checklist = map[string]string{
 	"dlg-schema-consent-authority-not-hashref": "E_SCHEMA",
 	// Spec and identifiers.
 	"dlg-warded-0-1-bundle":      "E_UNSUPPORTED_SPEC",
+	"dlg-warded-0-2-bundle":      "E_UNSUPPORTED_SPEC",
 	"dlg-schema-spec-0-1":        "E_SCHEMA",
+	"dlg-schema-spec-0-2":        "E_SCHEMA",
 	"dlg-schema-status-spec-0-1": "E_SCHEMA",
+	"dlg-schema-status-spec-0-2": "E_SCHEMA",
+	// Root caveat rule (D1, warded/0.3).
+	"dlg-root-no-caveats":          "E_SCHEMA",
+	"dlg-root-no-caveats-unused":   "E_SCHEMA",
+	"dlg-root-agreements-only":     "",
+	"dlg-root-counterparties-only": "",
+	"dlg-nonroot-no-caveats":       "E_AMPLIFICATION",
 }

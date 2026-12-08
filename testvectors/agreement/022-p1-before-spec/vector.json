@@ -1,6 +1,6 @@
 {
   "id": "022-p1-before-spec",
-  "description": "RFC-0004 P1 precedes B1: a bundle declaring the unsupported spec warded/0.3 that contains 1e3 is E_NUMBER, not INDETERMINATE.",
+  "description": "RFC-0004 P1 precedes B1: a bundle declaring the unsupported spec warded/0.4 that contains 1e3 is E_NUMBER, not INDETERMINATE.",
   "category": "adversarial",
   "invariants": [],
   "verification_time": "2026-12-08T12:00:00Z",

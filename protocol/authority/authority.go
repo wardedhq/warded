@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 The Warded Authors
 
-// Package authority builds the warded/0.2 objects of RFC-0003: delegations
+// Package authority builds the warded/0.3 objects of RFC-0003: delegations
 // (signed, attenuating links of authority) and revocation statuses, and
 // computes their identifiers and signatures.
 //
@@ -21,7 +21,7 @@ import (
 const (
 	TypeDelegation       = "warded.delegation"
 	TypeRevocationStatus = "warded.revocation-status"
-	ActionConsent        = "agreement.consent" // the only action with a meaning in warded/0.2
+	ActionConsent        = "agreement.consent" // the only action with a meaning in warded/0.3
 	CommitmentsNone      = "none"
 	CheckStatus          = "status"
 	CheckNone            = "none"
@@ -41,6 +41,11 @@ const (
 // omitted when nil (Agreements, Counterparties) or false
 // (CommitmentsNone); Parent is omitted when "" (a root). Check is
 // CheckStatus (MaxAge is then written) or CheckNone (MaxAge is ignored).
+//
+// A root (Parent "") MUST carry Agreements or Counterparties, or both
+// (RFC-0003 §4.1, warded/0.3); a verifier rejects an open root with
+// E_SCHEMA at D1. Like the rest of this package, Value does not enforce
+// it (negative test vectors need open roots); use IsOpenRoot to check.
 type Delegation struct {
 	Issuer          string
 	Audience        string
@@ -64,6 +69,12 @@ func strArray(list []string) canonical.Value {
 		out[i] = canonical.String(s)
 	}
 	return canonical.Array(out...)
+}
+
+// IsOpenRoot reports whether d is a root with neither Agreements nor
+// Counterparties, which warded/0.3 forbids (RFC-0003 §4.1).
+func (d Delegation) IsOpenRoot() bool {
+	return d.Parent == "" && d.Agreements == nil && d.Counterparties == nil
 }
 
 // Value returns the delegation payload, members in the order of RFC-0003

@@ -1,6 +1,6 @@
 {
   "id": "263-dlg-self-dealing-intermediate-audience",
-  "description": "RFC-0003 §7.7, C13: in the MVP agreement, chain alice -> agent-a -> agent-b with agent-b signing; the intermediate audience agent-a is a participant: E_SCOPE.",
+  "description": "RFC-0003 §7.7, C13: in the MVP agreement, chain alice -> agent-a -> agent-b with agent-b signing, both links restricted to agreements [MVP agreement_id]; the intermediate audience agent-a is a participant: E_SCOPE.",
   "category": "adversarial",
   "invariants": [
     "NEG-003"

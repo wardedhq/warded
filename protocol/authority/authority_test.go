@@ -75,7 +75,7 @@ func TestIDsAndTags(t *testing.T) {
 		t.Fatal("delegation_id")
 	}
 	s := Status{Issuer: did(key("alice")), IssuedAt: "2026-12-08T09:00:00Z"}.Value()
-	if string(canonical.Encode(s)) != `{"active":[],"issued_at":"2026-12-08T09:00:00Z","issuer":"`+did(key("alice"))+`","revoked":[],"spec":"warded/0.2","type":"warded.revocation-status"}` {
+	if string(canonical.Encode(s)) != `{"active":[],"issued_at":"2026-12-08T09:00:00Z","issuer":"`+did(key("alice"))+`","revoked":[],"spec":"warded/0.3","type":"warded.revocation-status"}` {
 		t.Fatalf("status %s", canonical.Encode(s))
 	}
 	sum = sha256.Sum256(append([]byte("warded/v1/revocation-status-id\x00"), canonical.Encode(s)...))
@@ -114,5 +114,24 @@ func TestSign(t *testing.T) {
 		if ed25519.Verify(sk.Public().(ed25519.PublicKey), agreement.SigningInput(agreement.TagConsent, tc.p), raw) {
 			t.Fatalf("%s: signature verifies under the consent tag", tc.tag)
 		}
+	}
+}
+
+func TestIsOpenRoot(t *testing.T) {
+	d := sample()
+	if !d.IsOpenRoot() {
+		t.Fatal("root without caveats is open")
+	}
+	d.Counterparties = []string{"k"}
+	if d.IsOpenRoot() {
+		t.Fatal("root with counterparties is not open")
+	}
+	d.Counterparties, d.Agreements = nil, []string{"sha256:x"}
+	if d.IsOpenRoot() {
+		t.Fatal("root with agreements is not open")
+	}
+	d.Agreements, d.Parent = nil, "sha256:p"
+	if d.IsOpenRoot() {
+		t.Fatal("a non-root link is never an open root")
 	}
 }

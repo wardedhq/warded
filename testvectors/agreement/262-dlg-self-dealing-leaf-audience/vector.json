@@ -1,6 +1,6 @@
 {
   "id": "262-dlg-self-dealing-leaf-audience",
-  "description": "RFC-0003 §7.7, C13: in the MVP agreement agent-a is a participant; Alice's consent is delegated to agent-a. A link audience is a participant: E_SCOPE.",
+  "description": "RFC-0003 §7.7, C13: in the MVP agreement agent-a is a participant; Alice's consent is delegated to agent-a by a root restricted to agreements [MVP agreement_id] (fresh Alice status). A link audience is a participant: E_SCOPE.",
   "category": "adversarial",
   "invariants": [
     "NEG-003"

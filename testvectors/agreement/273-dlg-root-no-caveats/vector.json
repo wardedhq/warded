@@ -1,0 +1,21 @@
+{
+  "id": "273-dlg-root-no-caveats",
+  "description": "RFC-0003 §4.1, RFC-0004 D1 (warded/0.3): the root used by Alice's consent has neither agreements nor counterparties (an open grant, VALID under warded/0.2); E_SCHEMA.",
+  "category": "invalid",
+  "invariants": [
+    "NEG-003"
+  ],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_SCHEMA",
+    "agreement_id": null,
+    "version_id": null,
+    "state": null,
+    "missing_consents": null,
+    "window": null,
+    "key_revocation": "unsupported",
+    "delegation_revocation": null,
+    "authority": null
+  }
+}

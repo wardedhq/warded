@@ -1,4 +1,4 @@
-// Package verifier implements the warded/0.2 validation algorithm of
+// Package verifier implements the warded/0.3 validation algorithm of
 // RFC-0004 §8, including the delegation and revocation steps (D1–D8,
 // S1–S7) and the VerifyChain sub-procedure of RFC-0003 §10 (C10–C15), and
 // the verification result of RFC-0004 §9.3.
@@ -164,7 +164,7 @@ func (r *run) exec(bundle []byte, at string) {
 		return
 	}
 
-	// B1. An object with a string spec; spec must be warded/0.2.
+	// B1. An object with a string spec; spec must be warded/0.3.
 	if root.Kind != canonical.KindObject {
 		r.fail(ESchema)
 		return

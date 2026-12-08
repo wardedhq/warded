@@ -9,7 +9,10 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"strings"
 	"testing"
+
+	"github.com/wardedhq/warded/protocol/authority"
 )
 
 func TestIsAction(t *testing.T) {
@@ -219,6 +222,42 @@ func TestInvalidIndependentOfTime(t *testing.T) {
 			if err != nil || !reflect.DeepEqual(got, d.Expected) {
 				t.Errorf("%s at %s: %+v", p, at, got)
 			}
+		}
+	}
+}
+
+// TestCheckDelegationRootCaveat checks the warded/0.3 D1 rule of RFC-0003
+// §4.1: a root carries agreements or counterparties, or both; a non-root
+// link is not constrained by this rule (C12 handles it).
+func TestCheckDelegationRootCaveat(t *testing.T) {
+	alice, agent := key("alice"), key("agent-a")
+	base := authority.Delegation{
+		Issuer: didOf(alice), Audience: didOf(agent), Nonce: make([]byte, 16),
+		Actions: []string{authority.ActionConsent}, Roles: []string{"member"},
+		NotBefore: "2026-12-08T00:00:00Z", NotAfter: "2027-01-08T00:00:00Z",
+		Check: authority.CheckStatus, MaxAge: 86400,
+	}
+	aid := "sha256:" + strings.Repeat("ab", 32)
+	for _, tc := range []struct {
+		name string
+		mod  func(d *authority.Delegation)
+		want bool
+	}{
+		{"root without caveats", func(d *authority.Delegation) {}, false},
+		{"root with agreements", func(d *authority.Delegation) { d.Agreements = []string{aid} }, true},
+		{"root with counterparties", func(d *authority.Delegation) { d.Counterparties = []string{didOf(key("bob"))} }, true},
+		{"root with both", func(d *authority.Delegation) {
+			d.Agreements, d.Counterparties = []string{aid}, []string{didOf(key("bob"))}
+		}, true},
+		{"root with only commitments none", func(d *authority.Delegation) { d.CommitmentsNone = true }, false},
+		{"root with empty agreements", func(d *authority.Delegation) { d.Agreements = []string{} }, false},
+		{"non-root without caveats", func(d *authority.Delegation) { d.Parent = aid }, true},
+	} {
+		d := base
+		tc.mod(&d)
+		_, ok := checkDelegation(authority.SignDelegation(d.Value(), alice))
+		if ok != tc.want {
+			t.Errorf("%s: checkDelegation ok = %v, want %v", tc.name, ok, tc.want)
 		}
 	}
 }

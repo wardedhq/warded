@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 The Warded Authors
 
-// Package agreement builds warded/0.2 protocol objects of RFC-0004:
+// Package agreement builds warded/0.3 protocol objects of RFC-0004:
 // agreement versions, consent payloads (self-signed or delegated), signed
 // envelopes and bundles, and computes their identifiers and signing
 // inputs. Delegations and revocation statuses (RFC-0003) are built by the
@@ -22,7 +22,7 @@ import (
 
 // Protocol constants (RFC-0004, RFC-0006).
 const (
-	Spec                = "warded/0.2"
+	Spec                = "warded/0.3"
 	TypeAgreement       = "warded.agreement"
 	TypeConsent         = "warded.consent"
 	TypeBundle          = "warded.bundle"

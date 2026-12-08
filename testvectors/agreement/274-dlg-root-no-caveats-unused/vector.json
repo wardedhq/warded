@@ -1,0 +1,21 @@
+{
+  "id": "274-dlg-root-no-caveats-unused",
+  "description": "RFC-0003 §4.1, RFC-0004 §8.5 D1 (warded/0.3): the baseline bundle plus a second root (alice -> agent-b) with neither agreements nor counterparties that no consent uses; every delegation is checked, E_SCHEMA.",
+  "category": "invalid",
+  "invariants": [
+    "NEG-003"
+  ],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_SCHEMA",
+    "agreement_id": null,
+    "version_id": null,
+    "state": null,
+    "missing_consents": null,
+    "window": null,
+    "key_revocation": "unsupported",
+    "delegation_revocation": null,
+    "authority": null
+  }
+}

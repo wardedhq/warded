@@ -2,7 +2,7 @@
 // Copyright 2026 The Warded Authors
 
 // Command vectorgen regenerates the Warded conformance vectors (M1 and M2,
-// protocol version warded/0.2) deterministically:
+// protocol version warded/0.3) deterministically:
 //
 //	go run ./internal/vectorgen -out ../testvectors
 //
@@ -142,7 +142,7 @@ func generate(out string) error {
 		Spec      string   `json:"spec"`
 		Canonical []string `json:"canonical"`
 		Agreement []string `json:"agreement"`
-	}{Spec: "warded/0.2", Canonical: []string{}, Agreement: []string{}}
+	}{Spec: "warded/0.3", Canonical: []string{}, Agreement: []string{}}
 
 	for _, sub := range []string{"canonical", "agreement"} {
 		if err := clean(filepath.Join(out, sub)); err != nil {

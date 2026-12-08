@@ -1,6 +1,6 @@
 {
   "id": "247-dlg-amp-agreements-dropped",
-  "description": "RFC-0003 §7, C12: the root restricts agreements and the leaf has none; E_AMPLIFICATION.",
+  "description": "RFC-0003 §7, C12: the root restricts agreements (and counterparties) and the leaf has no agreements (it keeps counterparties); E_AMPLIFICATION.",
   "category": "adversarial",
   "invariants": [
     "NEG-005"

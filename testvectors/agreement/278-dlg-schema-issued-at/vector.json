@@ -1,0 +1,19 @@
+{
+  "id": "278-dlg-schema-issued-at",
+  "description": "RFC-0003 §4.1, RFC-0004 D1: the delegation carries issued_at (listed for statuses only) (E_SCHEMA).",
+  "category": "invalid",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_SCHEMA",
+    "agreement_id": null,
+    "version_id": null,
+    "state": null,
+    "missing_consents": null,
+    "window": null,
+    "key_revocation": "unsupported",
+    "delegation_revocation": null,
+    "authority": null
+  }
+}

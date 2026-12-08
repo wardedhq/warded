@@ -28,7 +28,7 @@ const (
 // fixedRootID is the delegation_id of the baseline root delegation, written
 // here literally so that any change to the warded/v1/delegation-id hashing
 // or to canonicalization breaks the generator (and the fixed-id vector).
-const fixedRootID = "sha256:0d3ae4b9e4d356d0148447e1968671bad45dc08a0f26a779aa348c9f991c6208"
+const fixedRootID = "sha256:2a92a331a86ea1652d6574a373a2c12a0a3283e26ec7fecbbd75707f93794b64"
 
 // link is one signed delegation and its identifier.
 type link struct {
@@ -38,13 +38,22 @@ type link struct {
 }
 
 // dbase returns the default delegation from issuer to audience (test
-// identity names): agreement.consent for resource-owner, delegate 0, the
-// default window, check=status with max_age 86400.
+// identity names): agreement.consent for resource-owner, counterparties
+// [bob], delegate 0, the default window, check=status with max_age 86400.
+//
+// warded/0.3 requires every root to carry agreements or counterparties
+// (RFC-0003 §4.1). The default is counterparties [bob]: in the reference
+// two-party agreement Bob is the only participant other than Alice, so the
+// caveat holds whatever the agreement content (unlike agreements, which
+// would pin one agreement_id), and every link below a root keeps it, as
+// attenuation requires (§7.4). Delegations whose principal is Bob set
+// counterparties [alice] instead.
 func (g *gen) dbase(issuer, audience, label string) authority.Delegation {
 	return authority.Delegation{
 		Issuer: g.did(issuer), Audience: g.did(audience), Nonce: nonce("delegation " + label),
 		Actions: []string{authority.ActionConsent}, Roles: []string{"resource-owner"},
-		Delegate: 0, NotBefore: dNB, NotAfter: dNA, Check: authority.CheckStatus, MaxAge: dayAge,
+		Counterparties: []string{g.did("bob")},
+		Delegate:       0, NotBefore: dNB, NotAfter: dNA, Check: authority.CheckStatus, MaxAge: dayAge,
 	}
 }
 
@@ -251,7 +260,7 @@ func (g *gen) m2Vectors() []agrVector {
 			authEntry{Participant: alice, Signer: agentB, Chain: ids(mixed), StatusTimes: times(stAt, "")}))
 
 	bobRootD := g.dbase("bob", "agent-b", "bob-root")
-	bobRootD.Roles = []string{"counterparty"}
+	bobRootD.Roles, bobRootD.Counterparties = []string{"counterparty"}, []string{alice}
 	bobRoot := g.link(bobRootD)
 	bobD := g.dconsent(tp, "bob", "counterparty", "agent-b", bobRoot.id)
 	bobSt := g.status("bob", stAt, []string{bobRoot.id}, nil)
@@ -469,9 +478,9 @@ func (g *gen) m2Vectors() []agrVector {
 	scopeD.Roles = []string{"owner"}
 	scopeL := g.link(scopeD)
 	ampR := g.dbase("bob", "agent-b", "two-consents-bob-root")
-	ampR.Roles, ampR.Delegate = []string{"counterparty"}, 1
+	ampR.Roles, ampR.Delegate, ampR.Counterparties = []string{"counterparty"}, 1, []string{alice}
 	ampL := g.dbase("agent-b", "agent-a", "two-consents-bob-leaf")
-	ampL.Roles = []string{"counterparty", "resource-owner"}
+	ampL.Roles, ampL.Counterparties = []string{"counterparty", "resource-owner"}, []string{alice}
 	ampCh := g.chain(ampR, ampL)
 	aliceScope := g.dconsent(tp, "alice", "resource-owner", "agent-a", scopeL.id)
 	bobAmp := g.dconsent(tp, "bob", "counterparty", "agent-a", ampCh[1].id)
@@ -722,13 +731,14 @@ func (g *gen) m2Vectors() []agrVector {
 		func(d *authority.Delegation) { d.Actions = []string{authority.ActionConsent, "agreement.amend"} })
 	amplify("dlg-amp-role", "the leaf adds the role counterparty not in the root", nil,
 		func(d *authority.Delegation) { d.Roles = []string{"resource-owner", "counterparty"} })
-	amplify("dlg-amp-agreements-dropped", "the root restricts agreements and the leaf has none",
+	amplify("dlg-amp-agreements-dropped", "the root restricts agreements (and counterparties) and the leaf has no agreements (it keeps counterparties)",
 		func(d *authority.Delegation) { d.Agreements = []string{tpID} }, nil)
 	amplify("dlg-amp-agreements-not-subset", "the leaf's agreements add one not in the root's",
 		func(d *authority.Delegation) { d.Agreements = []string{tpID} },
 		func(d *authority.Delegation) { d.Agreements = []string{tpID, mvpID} })
-	amplify("dlg-amp-counterparties-dropped", "the root restricts counterparties and the leaf has none",
-		func(d *authority.Delegation) { d.Counterparties = []string{bob} }, nil)
+	amplify("dlg-amp-counterparties-dropped", "the root restricts counterparties (and agreements) and the leaf has no counterparties (it keeps agreements)",
+		func(d *authority.Delegation) { d.Agreements, d.Counterparties = []string{tpID}, []string{bob} },
+		func(d *authority.Delegation) { d.Agreements, d.Counterparties = []string{tpID}, nil })
 	amplify("dlg-amp-counterparties-not-subset", "the leaf's counterparties add Charlie, not in the root's",
 		func(d *authority.Delegation) { d.Counterparties = []string{bob} },
 		func(d *authority.Delegation) { d.Counterparties = []string{bob, g.did("charlie")} })
@@ -775,20 +785,33 @@ func (g *gen) m2Vectors() []agrVector {
 		inv("NEG-003"), bw(tpCommit, vals(g.dconsent(tpCommit, "alice", "resource-owner", "agent-a", cn.id), g.consent(tpCommit, "bob", "counterparty")),
 			vals(cn.env), vals(g.status("alice", stAt, []string{cn.id}, nil))), expInvalid("E_SCOPE"))
 	mvpOthers := vals(g.consent(mvp, "agent-a", "agent"), g.consent(mvp, "bob", "counterparty"), g.consent(mvp, "charlie", "participant"))
+	// The self-dealing roots restrict agreements to the MVP agreement and
+	// carry no counterparties, so every other C13 check passes and only the
+	// participant-audience rule fails.
+	mvpOnly := func(d *authority.Delegation) { d.Agreements, d.Counterparties = []string{mvpID}, nil }
+	sdRootD := g.dbase("alice", "agent-a", "sd-leaf-root")
+	mvpOnly(&sdRootD)
+	sdRoot := g.link(sdRootD)
 	add("dlg-self-dealing-leaf-audience", "adversarial",
-		"RFC-0003 §7.7, C13: in the MVP agreement agent-a is a participant; Alice's consent is delegated to agent-a. A link audience is a participant: E_SCOPE.",
-		inv("NEG-003"), bw(mvp, append(vals(g.dconsent(mvp, "alice", "resource-owner", "agent-a", root.id)), mvpOthers...), vals(root.env), vals(aliceSt)),
+		"RFC-0003 §7.7, C13: in the MVP agreement agent-a is a participant; Alice's consent is delegated to agent-a by a root restricted to agreements [MVP agreement_id] (fresh Alice status). A link audience is a participant: E_SCOPE.",
+		inv("NEG-003"), bw(mvp, append(vals(g.dconsent(mvp, "alice", "resource-owner", "agent-a", sdRoot.id)), mvpOthers...), vals(sdRoot.env),
+			vals(g.status("alice", stAt, []string{sdRoot.id}, nil))),
 		expInvalid("E_SCOPE"))
-	sd := g.chain(func() authority.Delegation { d := g.dbase("alice", "agent-a", "sd-root"); d.Delegate = 1; return d }(),
-		g.dbase("agent-a", "agent-b", "sd-leaf"))
+	sd := g.chain(func() authority.Delegation {
+		d := g.dbase("alice", "agent-a", "sd-root")
+		d.Delegate = 1
+		mvpOnly(&d)
+		return d
+	}(),
+		func() authority.Delegation { d := g.dbase("agent-a", "agent-b", "sd-leaf"); mvpOnly(&d); return d }())
 	add("dlg-self-dealing-intermediate-audience", "adversarial",
-		"RFC-0003 §7.7, C13: in the MVP agreement, chain alice -> agent-a -> agent-b with agent-b signing; the intermediate audience agent-a is a participant: E_SCOPE.",
+		"RFC-0003 §7.7, C13: in the MVP agreement, chain alice -> agent-a -> agent-b with agent-b signing, both links restricted to agreements [MVP agreement_id]; the intermediate audience agent-a is a participant: E_SCOPE.",
 		inv("NEG-003"), bw(mvp, append(vals(g.dconsent(mvp, "alice", "resource-owner", "agent-b", sd[1].id)), mvpOthers...), envs(sd), vals(
 			g.status("alice", stAt, []string{sd[0].id}, nil), g.status("agent-a", stAt, []string{sd[1].id}, nil))),
 		expInvalid("E_SCOPE"))
 
 	bobToA := g.dbase("bob", "agent-a", "dual-bob")
-	bobToA.Roles = []string{"counterparty"}
+	bobToA.Roles, bobToA.Counterparties = []string{"counterparty"}, []string{alice}
 	dual := g.link(bobToA)
 	add("dlg-dual-agency", "valid",
 		"RFC-0003 §7.7, §12: Alice and Bob each delegate to agent-a (not a participant), which signs both consents. The participant-audience rule compares keys only, so VALID with two entries, both with signer agent-a, ordered as participants.",
@@ -803,12 +826,38 @@ func (g *gen) m2Vectors() []agrVector {
 	}
 	schemaD("dlg-schema-empty-roles", "roles is []", func(d *authority.Delegation) { d.Roles = []string{} })
 	schemaD("dlg-schema-empty-actions", "actions is []", func(d *authority.Delegation) { d.Actions = []string{} })
-	schemaD("dlg-schema-empty-agreements", "agreements is []", func(d *authority.Delegation) { d.Agreements = []string{} })
-	schemaD("dlg-schema-empty-counterparties", "counterparties is []", func(d *authority.Delegation) { d.Counterparties = []string{} })
+	schemaD("dlg-schema-empty-agreements", "agreements is [] (the root keeps counterparties [bob])", func(d *authority.Delegation) { d.Agreements = []string{} })
+	schemaD("dlg-schema-empty-counterparties", "counterparties is [] (the root has agreements [this agreement_id])", func(d *authority.Delegation) {
+		d.Agreements, d.Counterparties = []string{tpID}, []string{}
+	})
 	schemaD("dlg-schema-action-trailing-newline", `action "agreement.consent\n"`, func(d *authority.Delegation) { d.Actions = []string{"agreement.consent\n"} })
 	schemaD("dlg-schema-action-uppercase", `action "Agreement.consent"`, func(d *authority.Delegation) { d.Actions = []string{"Agreement.consent"} })
 	schemaD("dlg-schema-action-wildcard", `action "agreement.*" (no wildcard semantics; fails the pattern)`, func(d *authority.Delegation) { d.Actions = []string{"agreement.*"} })
 	schemaD("dlg-schema-delegate-8", "delegate 8 (maximum 7)", func(d *authority.Delegation) { d.Delegate = 8 })
+
+	// ------------------------------------------------------------------
+	// Root caveat rule (D1, warded/0.3, RFC-0003 §4.1)
+	// ------------------------------------------------------------------
+	openRoot := func(d *authority.Delegation) { d.Agreements, d.Counterparties = nil, nil }
+	_, b = oneLink(openRoot, aliceAt(stAt))
+	add("dlg-root-no-caveats", "invalid",
+		"RFC-0003 §4.1, RFC-0004 D1 (warded/0.3): the root used by Alice's consent has neither agreements nor counterparties (an open grant, VALID under warded/0.2); E_SCHEMA.",
+		inv("NEG-003"), b, expInvalid("E_SCHEMA"))
+	openD := g.dbase("alice", "agent-b", "open-unused")
+	openRoot(&openD)
+	add("dlg-root-no-caveats-unused", "invalid",
+		"RFC-0003 §4.1, RFC-0004 §8.5 D1 (warded/0.3): the baseline bundle plus a second root (alice -> agent-b) with neither agreements nor counterparties that no consent uses; every delegation is checked, E_SCHEMA.",
+		inv("NEG-003"), bw(tp, vals(aliceD, bobC), vals(root.env, g.link(openD).env), vals(aliceSt)), expInvalid("E_SCHEMA"))
+	l, b = oneLink(func(d *authority.Delegation) { d.Agreements, d.Counterparties = []string{tpID}, nil }, aliceAt(stAt))
+	add("dlg-root-agreements-only", "valid",
+		"RFC-0003 §4.1, §7.3: the root carries agreements [this agreement_id] and no counterparties; it satisfies the root rule and the scope, VALID.",
+		inv("NEG-003"), b, withAuth(expValid(tpID, "WITHIN_VALIDITY"), "fresh", entry1(l.id, stAt)))
+	l, b = oneLink(func(d *authority.Delegation) { d.Agreements, d.Counterparties = nil, []string{bob} }, aliceAt(stAt))
+	add("dlg-root-counterparties-only", "valid",
+		"RFC-0003 §4.1, §7.4: the root carries counterparties [bob] and no agreements (the baseline root); it satisfies the root rule and the scope, VALID.",
+		inv("NEG-003"), b, withAuth(expValid(tpID, "WITHIN_VALIDITY"), "fresh", entry1(l.id, stAt)))
+	amplify("dlg-nonroot-no-caveats", "chain alice -> agent-a -> agent-b whose root carries counterparties [bob] and whose leaf carries neither agreements nor counterparties; the root rule of D1 does not apply to a non-root link (not E_SCHEMA), but the leaf drops the root's counterparties",
+		nil, openRoot)
 
 	// ------------------------------------------------------------------
 	// Schema (D1, S1, B2, C1)
@@ -829,7 +878,8 @@ func (g *gen) m2Vectors() []agrVector {
 		set(rootP, "revocation", canonical.Object(canonical.M("check", S("status")))))
 	schemaP("dlg-schema-check-crl", `revocation check "crl"`, set(rootP, "revocation.check", S("crl")))
 	schemaP("dlg-schema-commitments-all", `commitments "all" (only "none" exists)`, set(rootP, "commitments", S("all")))
-	schemaP("dlg-schema-spec-0-1", `delegation spec "warded/0.1" inside a warded/0.2 bundle`, set(rootP, "spec", S("warded/0.1")))
+	schemaP("dlg-schema-spec-0-1", `delegation spec "warded/0.1" inside a warded/0.3 bundle`, set(rootP, "spec", S("warded/0.1")))
+	schemaP("dlg-schema-spec-0-2", `delegation spec "warded/0.2" (the previous protocol version) inside a warded/0.3 bundle`, set(rootP, "spec", S("warded/0.2")))
 
 	schemaS := func(name, desc string, p canonical.Value) {
 		add(name, "invalid", "RFC-0003 §5.1, RFC-0004 S1: "+desc+" (E_SCHEMA).", inv(),
@@ -838,7 +888,8 @@ func (g *gen) m2Vectors() []agrVector {
 	schemaS("dlg-schema-status-unknown-member", "the status has an unknown member sequence", set(stP, "sequence", canonical.Int(1)))
 	schemaS("dlg-schema-status-non-hashref", "an active id with uppercase hex is not a hashref",
 		set(stP, "active", canonical.Array(S("sha256:"+strings.ToUpper(root.id[7:])))))
-	schemaS("dlg-schema-status-spec-0-1", `status spec "warded/0.1" inside a warded/0.2 bundle`, set(stP, "spec", S("warded/0.1")))
+	schemaS("dlg-schema-status-spec-0-1", `status spec "warded/0.1" inside a warded/0.3 bundle`, set(stP, "spec", S("warded/0.1")))
+	schemaS("dlg-schema-status-spec-0-2", `status spec "warded/0.2" (the previous protocol version) inside a warded/0.3 bundle`, set(stP, "spec", S("warded/0.2")))
 
 	baseB := agreement.BundleWith(tp, vals(aliceD, bobC), vals(root.env), vals(aliceSt))
 	b2 := func(name, desc string, bundle canonical.Value) {
@@ -879,6 +930,23 @@ func (g *gen) m2Vectors() []agrVector {
 	add("dlg-warded-0-1-bundle", "indeterminate",
 		`RFC-0004 B1, §14: a well-formed warded/0.1 (M1) bundle, with a warded/0.1 agreement and consents, halts with E_UNSUPPORTED_SPEC; delegation_revocation and authority are null.`,
 		inv(), pretty(b01), expIndet("E_UNSUPPORTED_SPEC", "", nil))
+
+	// A well-formed warded/0.2 (M2) bundle: every object declares
+	// warded/0.2 and is correctly signed; Alice's consent is delegated to
+	// agent-a by an open root (valid under warded/0.2) with a fresh status.
+	const v02 = "warded/0.2"
+	tp02 := set(tp, "spec", S(v02))
+	open02D := g.dbase("alice", "agent-a", "root")
+	openRoot(&open02D)
+	root02P := set(open02D.Value(), "spec", S(v02))
+	root02ID := authority.DelegationID(root02P)
+	alice02 := agreement.Sign(set(g.dpayload(tp02, "alice", "resource-owner", "agent-a", root02ID), "spec", S(v02)), g.actors["agent-a"].sk)
+	bob02 := g.signAs(set(g.payload(tp02, "bob", "counterparty"), "spec", S(v02)), "bob")
+	st02 := authority.SignStatus(set(authority.Status{Issuer: alice, IssuedAt: stAt, Active: []string{root02ID}}.Value(), "spec", S(v02)), g.actors["alice"].sk)
+	b02 := set(agreement.BundleWith(tp02, vals(alice02, bob02), vals(authority.SignDelegation(root02P, g.actors["alice"].sk)), vals(st02)), "spec", S(v02))
+	add("dlg-warded-0-2-bundle", "indeterminate",
+		`RFC-0004 B1, §14.1: a well-formed warded/0.2 (M2) bundle, with a warded/0.2 agreement, consents, delegation (an open root) and status, and a delegated consent, halts with E_UNSUPPORTED_SPEC; delegation_revocation and authority are null.`,
+		inv(), pretty(b02), expIndet("E_UNSUPPORTED_SPEC", "", nil))
 
 	return vs
 }
