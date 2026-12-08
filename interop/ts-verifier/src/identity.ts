@@ -40,6 +40,30 @@ export function isTimestamp(s: string): boolean {
   return true;
 }
 
+const CUM = [0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334];
+
+/**
+ * RFC-0006 §4.2 integer time arithmetic: seconds since 0001-01-01T00:00:00Z
+ * in the proleptic Gregorian calendar, no leap seconds. Computed with integer
+ * arithmetic only (no platform date library). Every value and intermediate
+ * value is a non-negative integer below 2^53, hence exact as a Number.
+ * Throws if `t` is not a valid timestamp (callers pass validated values).
+ */
+export function secs(t: string): number {
+  if (!isTimestamp(t)) throw new Error("secs: invalid timestamp " + JSON.stringify(t));
+  const Y = Number(t.slice(0, 4));
+  const M = Number(t.slice(5, 7));
+  const D = Number(t.slice(8, 10));
+  const h = Number(t.slice(11, 13));
+  const mi = Number(t.slice(14, 16));
+  const s = Number(t.slice(17, 19));
+  const leap = (Y % 4 === 0 && Y % 100 !== 0) || Y % 400 === 0;
+  const y = Y - 1; // >= 0: floor equals truncating division
+  const days =
+    365 * y + Math.floor(y / 4) - Math.floor(y / 100) + Math.floor(y / 400) + CUM[M - 1]! + (M > 2 && leap ? 1 : 0) + (D - 1);
+  return days * 86400 + h * 3600 + mi * 60 + s;
+}
+
 /** RFC-0006 §4.1 `hashref`. */
 export function isHashref(s: string): boolean {
   return fullMatch(HASHREF_RE, s);

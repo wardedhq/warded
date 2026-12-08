@@ -1,0 +1,329 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 The Warded Authors
+
+// Delegations, revocation statuses and the VerifyChain sub-procedure
+// (RFC-0003): object schemas (RFC-0004 steps D1, S1), revocation and
+// freshness semantics (RFC-0003 §8–§9), and steps C10–C15 (RFC-0003 §10).
+
+import type { JsonObject, JsonValue } from "./canonical.ts";
+import { fullMatch, secs } from "./identity.ts";
+import {
+  SPEC,
+  envelopeOk,
+  hasExactMembers,
+  isHashrefValue,
+  isIdentifier,
+  isIntegerIn,
+  isNonce,
+  isObject,
+  isRole,
+  isTimestampValue,
+  isUniqueStringArray,
+} from "./schema.ts";
+
+export const TAG_DELEGATION_ID = "warded/v1/delegation-id";
+export const TAG_REVOCATION_STATUS_ID = "warded/v1/revocation-status-id";
+export const TAG_DELEGATION = "warded/v1/delegation";
+export const TAG_REVOCATION_STATUS = "warded/v1/revocation-status";
+
+export const MAX_CHAIN = 8;
+export const CHECK_NONE_MAX_WINDOW = 86400;
+const ACTION_RE = /^[a-z][a-z0-9-]{0,62}(\.[a-z][a-z0-9-]{0,62}){0,3}$/;
+const ACTION_CONSENT = "agreement.consent";
+
+// ---------------------------------------------------------------------------
+// Objects
+
+/** A delegation payload as read after D1 (RFC-0003 §4.1). */
+export interface DelegationPayload {
+  issuer: string;
+  audience: string;
+  actions: string[];
+  roles: string[];
+  agreements: string[] | null;
+  counterparties: string[] | null;
+  commitmentsNone: boolean;
+  delegate: number;
+  parent: string | null;
+  notBefore: string;
+  notAfter: string;
+  check: "status" | "none";
+  maxAge: number | null;
+}
+
+/** A delegation after D1–D8: its id and usable flag (RFC-0004 §8.5). */
+export interface Delegation extends DelegationPayload {
+  id: string;
+  usable: boolean;
+}
+
+/** A revocation status after S1–S7 (RFC-0004 §8.6). */
+export interface RevocationStatus {
+  id: string;
+  usable: boolean;
+  issuer: string;
+  issuedAt: string;
+  active: Set<string>;
+  revoked: Set<string>;
+}
+
+// ---------------------------------------------------------------------------
+// D1: RFC-0003 §4.2 envelope and §4.1 payload.
+
+export function delegationSchemaOk(e: JsonValue): e is JsonObject {
+  if (!envelopeOk(e)) return false;
+  const p = e.get("payload") as JsonObject;
+  if (
+    !hasExactMembers(
+      p,
+      ["type", "spec", "issuer", "audience", "nonce", "actions", "roles", "delegate", "validity", "revocation"],
+      ["agreements", "counterparties", "commitments", "parent"],
+    )
+  )
+    return false;
+  if (p.get("type") !== "warded.delegation") return false;
+  if (p.get("spec") !== SPEC) return false;
+  const issuer = p.get("issuer");
+  const audience = p.get("audience");
+  if (!isIdentifier(issuer) || !isIdentifier(audience)) return false;
+  if (issuer === audience) return false;
+  if (!isNonce(p.get("nonce"), 16, 64)) return false;
+  if (!isUniqueStringArray(p.get("actions"), 1, 16, (s) => typeof s === "string" && fullMatch(ACTION_RE, s))) return false;
+  if (!isUniqueStringArray(p.get("roles"), 1, 16, isRole)) return false;
+  if (p.has("agreements") && !isUniqueStringArray(p.get("agreements"), 1, 16, isHashrefValue)) return false;
+  if (p.has("counterparties") && !isUniqueStringArray(p.get("counterparties"), 1, 16, isIdentifier)) return false;
+  if (p.has("commitments") && p.get("commitments") !== "none") return false;
+  if (!isIntegerIn(p.get("delegate"), 0, 7)) return false;
+  if (p.has("parent") && !isHashrefValue(p.get("parent"))) return false;
+
+  const v = p.get("validity");
+  if (!isObject(v) || !hasExactMembers(v, ["not_before", "not_after"])) return false;
+  if (!isTimestampValue(v.get("not_before")) || !isTimestampValue(v.get("not_after"))) return false;
+
+  const r = p.get("revocation");
+  if (!isObject(r)) return false;
+  const check = r.get("check");
+  if (check === "none") {
+    if (!hasExactMembers(r, ["check"])) return false;
+  } else if (check === "status") {
+    if (!hasExactMembers(r, ["check", "max_age"])) return false;
+    if (!isIntegerIn(r.get("max_age"), 60, 31536000)) return false;
+  } else {
+    return false;
+  }
+  return true;
+}
+
+/** Reads a payload that passed D1. */
+export function readDelegationPayload(p: JsonObject): DelegationPayload {
+  const v = p.get("validity") as JsonObject;
+  const r = p.get("revocation") as JsonObject;
+  const check = r.get("check") as "status" | "none";
+  return {
+    issuer: p.get("issuer") as string,
+    audience: p.get("audience") as string,
+    actions: p.get("actions") as string[],
+    roles: p.get("roles") as string[],
+    agreements: p.has("agreements") ? (p.get("agreements") as string[]) : null,
+    counterparties: p.has("counterparties") ? (p.get("counterparties") as string[]) : null,
+    commitmentsNone: p.get("commitments") === "none",
+    delegate: p.get("delegate") as number,
+    parent: p.has("parent") ? (p.get("parent") as string) : null,
+    notBefore: v.get("not_before") as string,
+    notAfter: v.get("not_after") as string,
+    check,
+    maxAge: check === "status" ? (r.get("max_age") as number) : null,
+  };
+}
+
+/** D3: window order, and the 24-hour cap on `check=none` links. */
+export function delegationValidityOk(d: DelegationPayload): boolean {
+  if (!(d.notBefore < d.notAfter)) return false;
+  if (d.check === "none" && secs(d.notAfter) - secs(d.notBefore) > CHECK_NONE_MAX_WINDOW) return false;
+  return true;
+}
+
+// ---------------------------------------------------------------------------
+// S1: RFC-0003 §5.2 envelope and §5.1 payload.
+
+export function statusSchemaOk(e: JsonValue): e is JsonObject {
+  if (!envelopeOk(e)) return false;
+  const p = e.get("payload") as JsonObject;
+  if (!hasExactMembers(p, ["type", "spec", "issuer", "issued_at", "active", "revoked"])) return false;
+  if (p.get("type") !== "warded.revocation-status") return false;
+  if (p.get("spec") !== SPEC) return false;
+  if (!isIdentifier(p.get("issuer"))) return false;
+  if (!isTimestampValue(p.get("issued_at"))) return false;
+  const active = p.get("active");
+  const revoked = p.get("revoked");
+  if (!isUniqueStringArray(active, 0, 256, isHashrefValue)) return false;
+  if (!isUniqueStringArray(revoked, 0, 256, isHashrefValue)) return false;
+  const a = new Set(active);
+  for (const id of revoked) if (a.has(id)) return false;
+  return true;
+}
+
+// ---------------------------------------------------------------------------
+// Revocation (RFC-0003 §8) and freshness (RFC-0003 §9)
+
+function pairKey(issuer: string, id: string): string {
+  return issuer + " " + id; // neither contains a space
+}
+
+/** RevokedSet = {(S.issuer, id) | S usable, id ∈ S.revoked}. */
+export class RevokedSet {
+  private readonly pairs = new Set<string>();
+  constructor(statuses: readonly RevocationStatus[]) {
+    for (const s of statuses) {
+      if (!s.usable) continue;
+      for (const id of s.revoked) this.pairs.add(pairKey(s.issuer, id));
+    }
+  }
+  has(issuer: string, id: string): boolean {
+    return this.pairs.has(pairKey(issuer, id));
+  }
+}
+
+/**
+ * For a `check=status` link, the greatest `issued_at` among the usable
+ * statuses that make it fresh at `at` (§9 conditions 1–4), or null if it is
+ * not fresh.
+ */
+export function freshStatusTime(d: Delegation, statuses: readonly RevocationStatus[], at: string): string | null {
+  if (d.check !== "status" || d.maxAge === null) throw new Error("freshStatusTime: not a check=status link");
+  const lower = secs(at) - d.maxAge; // signed; may be negative
+  let best: string | null = null;
+  for (const s of statuses) {
+    if (!s.usable) continue;
+    if (s.issuer !== d.issuer) continue; // 1
+    if (!s.active.has(d.id)) continue; // 2
+    if (!(s.issuedAt <= at)) continue; // 3
+    if (!(lower <= secs(s.issuedAt))) continue; // 4
+    if (best === null || s.issuedAt > best) best = s.issuedAt;
+  }
+  return best;
+}
+
+// ---------------------------------------------------------------------------
+// VerifyChain (RFC-0003 §10)
+
+export interface AuthorityEntry {
+  participant: string;
+  signer: string;
+  chain: string[];
+  status_times: (string | null)[];
+}
+
+export type ChainOutcome =
+  | { kind: "counted"; entry: AuthorityEntry }
+  | { kind: "uncounted" }
+  | { kind: "note"; code: string }
+  | { kind: "fail"; code: string };
+
+export interface ChainContext {
+  authority: string;
+  role: string;
+  agreementId: string;
+  participantActors: readonly string[];
+  commitmentAuthors: readonly string[];
+}
+
+function subset(c: readonly string[], p: readonly string[]): boolean {
+  const ps = new Set(p);
+  return c.every((x) => ps.has(x));
+}
+
+/** Optional caveat attenuation: if P has it, C has it and C ⊆ P. */
+function optionalSubset(c: readonly string[] | null, p: readonly string[] | null): boolean {
+  if (p === null) return true;
+  return c !== null && subset(c, p);
+}
+
+export function verifyChain(
+  participant: string,
+  signer: string,
+  context: ChainContext,
+  delegations: ReadonlyMap<string, Delegation>,
+  statuses: readonly RevocationStatus[],
+  revokedSet: RevokedSet,
+  at: string,
+): ChainOutcome {
+  // C10. Resolve, from leaf to root.
+  const collected: Delegation[] = [];
+  let id = context.authority;
+  for (let k = 1; k <= MAX_CHAIN; k++) {
+    const d = delegations.get(id);
+    if (d === undefined) return { kind: "note", code: "E_AUTHORITY_MISSING" };
+    if (!d.usable) return { kind: "uncounted" };
+    collected.push(d);
+    if (d.parent === null) break;
+    if (k === MAX_CHAIN) return { kind: "fail", code: "E_AUTHORITY_CHAIN" };
+    id = d.parent;
+  }
+  const chain = collected.reverse();
+  const n = chain.length;
+  const root = chain[0]!;
+  const leaf = chain[n - 1]!;
+
+  // C11. Shape.
+  {
+    let ok = root.issuer === participant && leaf.audience === signer;
+    for (let i = 1; i < n; i++) if (chain[i]!.issuer !== chain[i - 1]!.audience) ok = false;
+    if (!ok) return { kind: "fail", code: "E_AUTHORITY_CHAIN" };
+  }
+
+  // C12. Attenuation.
+  for (let i = 1; i < n; i++) {
+    const P = chain[i - 1]!;
+    const C = chain[i]!;
+    const ok =
+      subset(C.actions, P.actions) &&
+      subset(C.roles, P.roles) &&
+      optionalSubset(C.agreements, P.agreements) &&
+      optionalSubset(C.counterparties, P.counterparties) &&
+      (!P.commitmentsNone || C.commitmentsNone) &&
+      P.delegate >= 1 &&
+      C.delegate <= P.delegate - 1 &&
+      C.notBefore >= P.notBefore &&
+      C.notAfter <= P.notAfter;
+    if (!ok) return { kind: "fail", code: "E_AMPLIFICATION" };
+  }
+
+  // C13. Leaf scope.
+  {
+    const actors = new Set(context.participantActors);
+    let ok = leaf.actions.includes(ACTION_CONSENT) && leaf.roles.includes(context.role);
+    if (leaf.agreements !== null && !leaf.agreements.includes(context.agreementId)) ok = false;
+    if (leaf.counterparties !== null) {
+      for (const a of context.participantActors) {
+        if (a !== participant && !leaf.counterparties.includes(a)) ok = false;
+      }
+    }
+    if (leaf.commitmentsNone && context.commitmentAuthors.includes(participant)) ok = false;
+    for (const l of chain) if (actors.has(l.audience)) ok = false;
+    if (!ok) return { kind: "fail", code: "E_SCOPE" };
+  }
+
+  // C14. Revocation.
+  for (const l of chain) {
+    if (revokedSet.has(l.issuer, l.id)) return { kind: "fail", code: "E_REVOKED" };
+  }
+
+  // C15. Time-dependent checks (the only steps that read `at`).
+  if (at < leaf.notBefore) return { kind: "note", code: "E_AUTHORITY_NOT_YET_VALID" };
+  if (at >= leaf.notAfter) return { kind: "note", code: "E_AUTHORITY_EXPIRED" };
+  const statusTimes: (string | null)[] = [];
+  for (const l of chain) {
+    if (l.check === "none") {
+      statusTimes.push(null);
+      continue;
+    }
+    const t = freshStatusTime(l, statuses, at);
+    if (t === null) return { kind: "note", code: "E_REVOCATION_STALE" };
+    statusTimes.push(t);
+  }
+  return {
+    kind: "counted",
+    entry: { participant, signer, chain: chain.map((l) => l.id), status_times: statusTimes },
+  };
+}

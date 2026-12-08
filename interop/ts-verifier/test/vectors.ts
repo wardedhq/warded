@@ -11,8 +11,7 @@ import process from "node:process";
 import { fileURLToPath } from "node:url";
 import { canonicalize, firstInvalidUtf8 } from "../src/canonical.ts";
 import { isTimestamp } from "../src/identity.ts";
-import { verifyBundle } from "../src/verify.ts";
-import type { Result } from "../src/verify.ts";
+import { resultToJson, verifyBundle } from "../src/verify.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = process.argv[2] ?? join(here, "..", "..", "..", "testvectors");
@@ -61,7 +60,39 @@ function show(b: Uint8Array): string {
   return s + (b.length > max ? `... (${b.length} bytes)` : "");
 }
 
-const FIELDS = ["verdict", "error", "agreement_id", "version_id", "state", "missing_consents", "window", "revocation"] as const;
+// RFC-0004 §9.3 result keys (warded/0.2).
+const FIELDS = [
+  "verdict",
+  "error",
+  "agreement_id",
+  "version_id",
+  "state",
+  "missing_consents",
+  "window",
+  "key_revocation",
+  "delegation_revocation",
+  "authority",
+] as const;
+
+/**
+ * Structural equality of parsed JSON: arrays in order, objects with exactly
+ * the same key set (member order irrelevant).
+ */
+function sameJson(a: unknown, b: unknown): boolean {
+  if (a === null || b === null || typeof a !== "object" || typeof b !== "object") return a === b;
+  if (Array.isArray(a) || Array.isArray(b)) {
+    if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length) return false;
+    return a.every((x, i) => sameJson(x, b[i]));
+  }
+  const ka = Object.keys(a as object);
+  const kb = Object.keys(b as object);
+  if (ka.length !== kb.length) return false;
+  for (const k of ka) {
+    if (!Object.prototype.hasOwnProperty.call(b, k)) return false;
+    if (!sameJson((a as Record<string, unknown>)[k], (b as Record<string, unknown>)[k])) return false;
+  }
+  return true;
+}
 
 if (!existsSync(join(root, "index.json"))) {
   out(`no vectors: ${join(root, "index.json")} does not exist`);
@@ -105,7 +136,7 @@ for (const id of (index.agreement ?? []) as string[]) {
       continue;
     }
     const input = readFileSync(join(dir, "bundle.json"));
-    const got: Result = verifyBundle(input, at);
+    const got = JSON.parse(resultToJson(verifyBundle(input, at)));
     const expected = desc.expected;
     const diffs: string[] = [];
     for (const f of FIELDS) {
@@ -113,9 +144,9 @@ for (const id of (index.agreement ?? []) as string[]) {
         diffs.push(`${f}: missing from descriptor`);
         continue;
       }
-      const e = JSON.stringify(expected[f]);
-      const g = JSON.stringify(got[f]);
-      if (e !== g) diffs.push(`${f}: expected ${e}, got ${g}`);
+      if (!sameJson(expected[f], got[f])) {
+        diffs.push(`${f}: expected ${JSON.stringify(expected[f])}, got ${JSON.stringify(got[f])}`);
+      }
     }
     for (const k of Object.keys(expected)) {
       if (!(FIELDS as readonly string[]).includes(k) && k !== "detail") diffs.push(`${k}: unknown field in descriptor`);

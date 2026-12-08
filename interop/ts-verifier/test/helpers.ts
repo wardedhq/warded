@@ -9,7 +9,13 @@ import type { KeyObject } from "node:crypto";
 import { hashref, serialize, sha256, taggedInput, utf8Encode } from "../src/canonical.ts";
 import type { JsonValue } from "../src/canonical.ts";
 import { b64urlDecode, b64urlEncode, didKeyFromPublicKey } from "../src/identity.ts";
-import { TAG_AGREEMENT_VERSION, TAG_CONSENT } from "../src/verify.ts";
+import { SPEC, TAG_AGREEMENT_VERSION, TAG_CONSENT } from "../src/verify.ts";
+import {
+  TAG_DELEGATION,
+  TAG_DELEGATION_ID,
+  TAG_REVOCATION_STATUS,
+  TAG_REVOCATION_STATUS_ID,
+} from "../src/authority.ts";
 
 export interface TestKey {
   name: string;
@@ -34,7 +40,7 @@ export function testKey(name: string): TestKey {
   return { name, did: didKeyFromPublicKey(publicKey), publicKey, privateKey };
 }
 
-type Plain = null | boolean | number | string | Plain[] | { [k: string]: Plain };
+export type Plain = null | boolean | number | string | Plain[] | { [k: string]: Plain };
 
 /** Converts a plain JS value into the parser's representation (Maps). */
 export function toJson(v: Plain): JsonValue {
@@ -62,7 +68,7 @@ export function makeAgreement(parts: { key: TestKey; role: string }[], extra: { 
 } {
   return {
     type: "warded.agreement",
-    spec: "warded/0.1",
+    spec: SPEC,
     version: 1,
     nonce: "3q2-7wAAAAAAAAAAAAAAAA",
     created_at: "2026-12-08T10:00:00Z",
@@ -78,12 +84,12 @@ export function makeConsent(
   agreement: Plain,
   key: TestKey,
   role: string,
-  opts: { alg?: string; signer?: TestKey; tag?: string } = {},
-): { payload: { [k: string]: Plain }; signature: { alg: string; key: string; value: string } } {
+  opts: { alg?: string; signer?: TestKey; tag?: string; authority?: string } = {},
+): Envelope {
   const id = agreementVersionId(agreement);
-  const payload = {
+  const payload: { [k: string]: Plain } = {
     type: "warded.consent",
-    spec: "warded/0.1",
+    spec: SPEC,
     agreement_id: id,
     version_id: id,
     participant: key.did,
@@ -91,6 +97,7 @@ export function makeConsent(
     decision: "accept",
     signed_at: "2026-12-08T10:05:00Z",
   };
+  if (opts.authority !== undefined) payload.authority = opts.authority;
   const signer = opts.signer ?? key;
   return {
     payload,
@@ -102,8 +109,118 @@ export function makeConsent(
   };
 }
 
-export function makeBundle(agreement: Plain, consents: Plain[]): { [k: string]: Plain } {
-  return { type: "warded.bundle", spec: "warded/0.1", agreement, consents };
+export function makeBundle(
+  agreement: Plain,
+  consents: Plain[],
+  delegations?: Plain[],
+  revocations?: Plain[],
+): { [k: string]: Plain } {
+  const b: { [k: string]: Plain } = { type: "warded.bundle", spec: SPEC, agreement, consents };
+  if (delegations !== undefined) b.delegations = delegations;
+  if (revocations !== undefined) b.revocations = revocations;
+  return b;
+}
+
+// Type aliases (not interfaces) so that envelopes are assignable to Plain.
+export type Envelope = {
+  payload: { [k: string]: Plain };
+  signature: { alg: string; key: string; value: string };
+};
+
+/** Signs `payload` under `tag` and wraps it in an envelope. */
+export function envelope(
+  key: TestKey,
+  payload: { [k: string]: Plain },
+  tag: string,
+  opts: { alg?: string; signer?: TestKey; tag?: string } = {},
+): Envelope {
+  const signer = opts.signer ?? key;
+  return {
+    payload,
+    signature: {
+      alg: opts.alg ?? "Ed25519",
+      key: signer.did,
+      value: b64urlEncode(sign(null, taggedInput(opts.tag ?? tag, toJson(payload)), signer.privateKey)),
+    },
+  };
+}
+
+export function delegationId(payload: Plain): string {
+  return hashref(TAG_DELEGATION_ID, toJson(payload));
+}
+
+export function statusId(payload: Plain): string {
+  return hashref(TAG_REVOCATION_STATUS_ID, toJson(payload));
+}
+
+/** A delegation envelope with its (non-serialized) delegation_id. */
+export type Link = Envelope & { readonly id: string };
+
+export const DEFAULT_NONCE = "q83vEjRWeJCrze8SNFZ4kA";
+
+/**
+ * A delegation from `issuer` to `audience`. Defaults: one action
+ * `agreement.consent`, `roles` given, `delegate` 0, window
+ * 2026-12-01..2027-01-01, `check=status` with `max_age` 86400. `over`
+ * replaces members (a value of `undefined` removes the member).
+ */
+export function makeDelegation(
+  issuer: TestKey,
+  audience: TestKey,
+  over: { [k: string]: Plain | undefined } = {},
+  opts: { alg?: string; signer?: TestKey; tag?: string } = {},
+): Link {
+  const base: { [k: string]: Plain | undefined } = {
+    type: "warded.delegation",
+    spec: SPEC,
+    issuer: issuer.did,
+    audience: audience.did,
+    nonce: DEFAULT_NONCE,
+    actions: ["agreement.consent"],
+    roles: ["resource-owner"],
+    delegate: 0,
+    validity: { not_before: "2026-12-01T00:00:00Z", not_after: "2027-01-01T00:00:00Z" },
+    revocation: { check: "status", max_age: 86400 },
+    ...over,
+  };
+  const payload: { [k: string]: Plain } = {};
+  for (const [k, v] of Object.entries(base)) if (v !== undefined) payload[k] = v;
+  // `id` is non-enumerable so that the envelope serializes without it.
+  const link = envelope(issuer, payload, TAG_DELEGATION, opts) as Link;
+  Object.defineProperty(link, "id", { value: delegationId(payload), enumerable: false });
+  return link;
+}
+
+/**
+ * A chain root→leaf. `links[i]` gives issuer, audience and overrides;
+ * `parent` is filled in from the previous link.
+ */
+export function makeChain(links: { issuer: TestKey; audience: TestKey; over?: { [k: string]: Plain | undefined } }[]): Link[] {
+  const out: Link[] = [];
+  for (const l of links) {
+    const parent = out.length > 0 ? out[out.length - 1]!.id : undefined;
+    out.push(makeDelegation(l.issuer, l.audience, { ...(parent !== undefined ? { parent } : {}), ...(l.over ?? {}) }));
+  }
+  return out;
+}
+
+export function makeStatus(
+  issuer: TestKey,
+  issuedAt: string,
+  active: string[],
+  revoked: string[] = [],
+  opts: { alg?: string; signer?: TestKey; tag?: string; extra?: { [k: string]: Plain } } = {},
+): Envelope {
+  const payload: { [k: string]: Plain } = {
+    type: "warded.revocation-status",
+    spec: SPEC,
+    issuer: issuer.did,
+    issued_at: issuedAt,
+    active,
+    revoked,
+    ...(opts.extra ?? {}),
+  };
+  return envelope(issuer, payload, TAG_REVOCATION_STATUS, opts);
 }
 
 export function hex(s: string): Uint8Array {
