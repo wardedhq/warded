@@ -1,0 +1,89 @@
+name: Protocol
+
+# Warded Protocol (Apache-2.0): Go reference implementation, independent
+# TypeScript verifier and their cross-implementation conformance check.
+# The gateway has its own workflow (ci.yml).
+
+on:
+  push:
+    branches: [main]
+    paths: [protocol/**, interop/**, testvectors/**, spec/**, .github/workflows/protocol.yml]
+  pull_request:
+    branches: [main]
+    paths: [protocol/**, interop/**, testvectors/**, spec/**, .github/workflows/protocol.yml]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: protocol-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  go:
+    name: Go module (test, vet, fuzz smoke, deps)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: protocol
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: protocol/go.mod
+      - name: No dependencies outside the standard library (ADR-0001)
+        run: test "$(go list -m all)" = "github.com/wardedhq/warded/protocol"
+      - name: gofmt
+        run: test -z "$(gofmt -l .)"
+      - name: go vet
+        run: go vet ./...
+      - name: go test -race (includes vector conformance and regeneration check)
+        run: go test -race ./...
+      - name: Fuzz smoke
+        run: |
+          go test -run '^$' -fuzz=FuzzCanonicalize -fuzztime=20s ./canonical
+          go test -run '^$' -fuzz=FuzzVerify -fuzztime=20s ./verifier
+
+  govulncheck:
+    name: govulncheck (protocol)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: golang/govulncheck-action@032d45514ae346b1db93c04b0c90b841c370344f # v1.1.0
+        with:
+          repo-checkout: false
+          work-dir: protocol
+          go-version-file: protocol/go.mod
+          go-package: ./...
+
+  conformance:
+    name: Go/TypeScript conformance
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: protocol/go.mod
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+      - name: TypeScript unit tests
+        working-directory: interop/ts-verifier
+        run: npm test
+      - name: TypeScript typecheck
+        working-directory: interop/ts-verifier
+        run: npm run typecheck
+      - name: TypeScript vectors
+        working-directory: interop/ts-verifier
+        run: npm run vectors
+      - name: Build Go verifier
+        working-directory: protocol
+        run: go build -trimpath -o "${RUNNER_TEMP}/warded-verify" ./cmd/warded-verify
+      - name: Cross-implementation conformance (CLI outputs and exit codes)
+        run: node interop/conformance.mjs "${RUNNER_TEMP}/warded-verify"
