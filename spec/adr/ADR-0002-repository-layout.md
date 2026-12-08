@@ -25,6 +25,10 @@ Packages for later milestones (`negotiation/`, `capability/`, `delegation/`,
 `revocation/`, `evidence/`) are created when their milestone starts, not as
 empty placeholders.
 
+> Note (2026-12-08): M2 placed delegation and revocation statuses in a single
+> `authority/` package, and ADR-0006 drops the planned `capability/` package:
+> resource capabilities use an existing system, outside `protocol/`.
+
 ## Deviation from the maintainer's sketch
 
 The maintainer's sketch moved the gateway under `gateway/`. M1 keeps the
