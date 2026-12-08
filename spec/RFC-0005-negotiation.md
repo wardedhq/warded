@@ -31,10 +31,10 @@ The negotiation adds provenance, admission evidence, attribution,
 recorded disagreement and declared conflicts, nothing else (ADR-0007,
 decision D2; ADR-0008). A conflict declaration and its resolution never
 change any embedded result, any candidate status or the negotiation
-state, and never change the verdict, with one exception: an admitted
-declaration whose subject content is absent or fails RFC-0004 A1–A5 makes
-the outer verdict INDETERMINATE (O5, `E_CONFLICT_CONTENT_MISSING`), as an
-admitted proposal without content does (O4). Conflicts are reported beside
+state, and never change the verdict. A declaration whose subject content
+is absent or fails RFC-0004 A1–A5 adds no note: that subject is reported
+with `agreement_id: null`, its conflict with `affected: null`, and the
+conflict can never be RESOLVED (O5, §10.4). Conflicts are reported beside
 the candidates (§10.4).
 
 Amendments (agreement versions 2 and later) and declared dependencies are
@@ -257,11 +257,11 @@ Notes:
 - A `declare-conflict` is a **unilateral, non-binding label**: its actor
   states that the listed versions are incompatible. It has no body event
   reference, needs no agreement of anyone, binds no one, and changes no
-  embedded result, candidate status or state (§10.4). It changes the
-  verdict only when its subject content is missing: an admitted
-  declaration naming a version whose element is absent, or whose agreement
-  fails RFC-0004 A1–A5, makes the outer verdict INDETERMINATE (O5), as an
-  admitted proposal without content does. It cannot be withdrawn; a
+  embedded result, candidate status, state or verdict (§10.4). If it names
+  a version whose element is absent, or whose agreement fails RFC-0004
+  A1–A5, that subject is reported with `agreement_id: null` and the
+  conflict with `affected: null`, so the conflict can never be RESOLVED
+  (O5, §10.4.2); no note is added. It cannot be withdrawn; a
   second declaration of the same versions merges into the same conflict.
   Its `versions` name agreement versions, never negotiations or events,
   and may name versions that are not candidates of this negotiation (for
@@ -367,14 +367,11 @@ Clients that sign events:
   or has among its ancestors, an admitted `propose` whose embedded bundle
   (an element `a` with `vid(a)` equal to its `agreement`) they do not hold.
   A proposal whose content was never published therefore has no honest
-  descendants (§17, withholding agreement content);
-- MUST NOT cite in `prev` an event that is, or has among its ancestors, an
-  admitted `declare-conflict` naming a subject `S` for which they do not
-  hold an element `a` with `vid(a) = S` whose agreement passes RFC-0004
-  A1–A5.
-  A declaration naming content that was never published therefore has no
-  honest descendants, and an assembler can drop it together with its
-  descendants only (§17, declaration poisoning).
+  descendants (§17, withholding agreement content).
+
+No client rule applies to declarations: a declaration whose subject
+content is missing never changes the verdict (O5), so clients may build on
+it (§17, declaration poisoning).
 
 ### 7.3 Nesting depth
 
@@ -632,12 +629,20 @@ Then:
   - otherwise: note `E_PROPOSAL_CONTENT_MISSING`, and `result(V) = null`.
 - **O5.** The **subjects** are the distinct `version_id` values named in
   the `versions` of at least one **admitted** `declare-conflict`, in
-  ascending order. For each subject `S`, in that order: if no element `a`
-  has `vid(a) = S`, or `Structure(a).participants` is `null` (§9.8.1),
-  note `E_CONFLICT_CONTENT_MISSING`. Subjects are **never** run through
-  RFC-0004 (a subject that is also a candidate is run once, as a
-  candidate, in O4): whether a subject agreement is accepted is the
-  business of its own bundle, and a declaration needs only its structure.
+  ascending order. For each subject `S`, `Structure(S)` is computed
+  (§9.8.1). O5 never fails and adds no note: if no element `a` has
+  `vid(a) = S`, or `Structure(a).participants` is `null`, the subject is
+  reported with `agreement_id: null` and its conflicts with `affected:
+  null`, so they can never be RESOLVED (§10.4.2). If
+  `Structure(a).participants` is set but `Structure(a).agreement_id` is
+  `null` (the agreement passes A1–A5, but RFC-0004 A7.1–A7.5 do not pass
+  on it and its `lineage`, for example a version n ≥ 2 embedded without
+  its `lineage`), only the subject's `agreement_id` is `null`: `affected`
+  is computed from `participants`, and its conflicts can be RESOLVED
+  (§10.4.2). Subjects are **never** run through RFC-0004 (a subject that
+  is also a candidate is run once, as a candidate, in O4): whether a
+  subject agreement is accepted is the business of its own bundle, and a
+  declaration needs only its structure.
 
 An element whose `vid` is neither a candidate nor a subject (it is named
 only by proposes and declarations that are not admitted) passed O1–O3 and
@@ -711,14 +716,12 @@ These steps never fail and add no notes.
 - Else if `indeterminate` is non-empty: verdict **INDETERMINATE**. The
   possible reasons are `E_UNSUPPORTED_SPEC` (B1, halt),
   `E_UNSUPPORTED_ADMISSION_POLICY` (N5, halt), `E_UNSUPPORTED_ALG` (V6),
-  `E_EVENT_MISSING` (G1), `E_PROPOSAL_CONTENT_MISSING` (O4) and
-  `E_CONFLICT_CONTENT_MISSING` (O5).
+  `E_EVENT_MISSING` (G1) and `E_PROPOSAL_CONTENT_MISSING` (O4).
 - Else: verdict **VALID**.
 
-Inert events and the embedded results never affect the verdict. Conflicts
-affect it only through O5: an admitted declaration whose subject content
-is absent or fails RFC-0004 A1–A5 adds `E_CONFLICT_CONTENT_MISSING`; the
-conflict objects, their resolutions and their statuses never do.
+Inert events, the embedded results and conflicts never affect the
+verdict: a declaration, its subjects (present or not), the conflict
+objects, their resolutions and their statuses never add a note.
 
 ## 10. Candidates and negotiation state
 
@@ -749,7 +752,7 @@ For a candidate `V`, let `P(V)` be the admitted `propose` events whose
 |---|---|
 | `version_id` | `V` |
 | `version` | `Structure(V).version` (§9.8.1): the agreement's `version`, or `null` |
-| `agreement_id` | `Structure(V).agreement_id` (§9.8.1): for a version 1 it equals `V`; for a version n ≥ 2 the `version_id` of its version 1, derived from its lineage. It is `null` unless the agreement passes RFC-0004 A1–A5 and A7.1–A7.5, including the self-dependency check of A7.5, pass on it and its `lineage` with no fail and no halt (so also `null` for an absent content, a missing, extra or defective lineage element, a `lineage` that is not an array of at most 31 elements, or a self-dependent `depends_on`). It is read from the bytes, not from `result`, so it does not depend on the inner verdict. |
+| `agreement_id` | `Structure(V).agreement_id` (§9.8.1). It is `null` unless the agreement passes RFC-0004 A1–A5 and A7.1–A7.5, including the self-dependency check of A7.5, pass on it and its `lineage` with no fail and no halt (so also `null` for an absent content, a missing, extra or defective lineage element, including any lineage element of a version 1, a `lineage` that is not an array of at most 31 elements, or a self-dependent `depends_on`). When it is not `null`, it is `V` for a version 1 and, for a version n ≥ 2, the `version_id` of its version 1, derived from its lineage. It is read from the bytes of the agreement and its `lineage`, not from `result`, so it does not depend on the inner verdict. |
 | `amends_origin` | `true` if `Structure(V).agreement_id` is not `null` and at least one element of `Structure(V).lineage` ∪ {`Structure(V).agreement_id`} is listed in `genesis.origin`; otherwise `false` (§12.4) |
 | `proposals` | the `event_id`s of `P(V)`, sorted (never empty) |
 | `proposers` | the `actor`s of `P(V)`, sorted |
@@ -772,8 +775,18 @@ consent, RFC-0004 §13) or halted at B1 or A7.1 still reports the
 participants of its agreement, so a participant's recorded rejection is
 never hidden (§10.2 rule 4). For the same reason `version`,
 `agreement_id` and `amends_origin` come from `Structure` (§9.8.1), never
-from `result`: poisoning a candidate's bundle cannot hide which agreement
-it belongs to, or that it amends an origin agreement. `participants` is `null` only when the content
+from `result`. `Structure` reads only `agreement` and `lineage`, so
+poisoning any other part of a candidate's bundle (a junk consent,
+delegation or status, or another bundle `spec`) cannot hide which
+agreement it belongs to, or that it amends an origin agreement. The
+`lineage` is different: `V` fixes `a.agreement` only, so a holder can
+withhold the `lineage`, or add, drop or modify one of its elements, and
+`agreement_id` is then `null` and `amends_origin` `false` (`version` and
+`participants` are unchanged). The inner run then fails or halts as well,
+at B2 or A7 if not earlier, so `result.verdict` is not `"VALID"` and the
+candidate is neither ACCEPTED nor UNATTRIBUTED (§17, lineage poisoning).
+A non-null `agreement_id` cannot be forged: every lineage that passes A7
+gives the same value (§9.8.1). `participants` is `null` only when the content
 is absent or the agreement object itself fails A1–A5, in which case the
 inner result cannot be VALID either. Whenever `result.verdict` is `"VALID"`, A1–A5
 passed, so `participants` is not `null`.
@@ -1003,8 +1016,9 @@ of the subject agreements never change. `"UNRESOLVED"` is a valid, stable
 outcome (NEG-011), and a declaration has no veto over any agreement:
 consumers MUST NOT treat UNRESOLVED as a reason to consider a subject
 agreement not established. (A declaration whose subject content is
-missing makes the record INDETERMINATE, O5; it never changes the result
-or status of any agreement.)
+missing keeps its conflict UNRESOLVED, with `affected: null`, in every
+bundle that lacks that content, O5; it never changes the verdict or the
+result or status of any agreement.)
 
 The conflicts reported are **relative to the material held** (§17):
 
@@ -1033,14 +1047,15 @@ The conflicts reported are **relative to the material held** (§17):
 authenticated by its actor's own key over its exact canonical payload;
 every event's ancestry is present (the event set is closed under `prev`);
 every candidate's agreement bundle is present and was verified by RFC-0004
-(its result, whatever it is, is reported in the candidate); the agreement
-of every subject of an admitted conflict declaration is present and passes
-RFC-0004 A1–A5; every other embedded bundle is listed in
-`ignored_agreements` and was not verified; nothing outside the embedded
-bundles was unsupported. *VALID establishes,
-from the bundle alone, that the recorded events were made by the stated
-actors, with the stated causal links, and that the derived members,
-candidates, statuses and conflicts are as reported.*
+(its result, whatever it is, is reported in the candidate); the subjects
+of admitted conflict declarations were read for their structure only (a
+subject whose agreement is absent or fails RFC-0004 A1–A5 is reported
+with `agreement_id: null`, and its conflict with `affected: null`); every
+other embedded bundle is listed in `ignored_agreements` and was not
+verified; nothing outside the embedded bundles was unsupported. *VALID
+establishes, from the bundle alone, that the recorded events were made by
+the stated actors, with the stated causal links, and that the derived
+members, candidates, statuses and conflicts are as reported.*
 
 **INVALID**: the bundle bytes are defective: malformed or
 non-canonicalizable input, a schema violation (including one in a signed
@@ -1055,9 +1070,8 @@ not on the negotiation.
 
 **INDETERMINATE**: no defect was found in what could be checked, but the
 record cannot be fully evaluated: an unsupported `spec`, admission policy or
-signature algorithm, an event whose parent is absent, a candidate whose
-agreement bundle is absent, or a subject of a conflict declaration whose
-agreement is absent or fails RFC-0004 A1–A5. A bundle with more events or agreements may
+signature algorithm, an event whose parent is absent, or a candidate whose
+agreement bundle is absent. A bundle with more events or agreements may
 reach VALID. A halt stops checking early, so INDETERMINATE does not assert
 the absence of defects.
 
@@ -1126,8 +1140,8 @@ events and the agreements present.
 
 **Order of notes.** Notes are appended in step order: V6 notes in `events`
 array order, then G1 notes in `events` array order, then O4 notes in
-candidate (`version_id`) order, then O5 notes in subject (`version_id`)
-order. `error` is the first. Halts occur before any note can exist.
+candidate (`version_id`) order. `error` is the first. Halts occur before
+any note can exist. O5 adds no notes.
 
 An implementation MAY add a non-normative human-readable `detail` string to
 the result object and to each non-null candidate `result`. Conformance
@@ -1262,9 +1276,8 @@ or `agreements` changes at most `error`, and only when an INVALID bundle has
 several defects and the first one in array order is reported. Notes cannot
 cause such a change: they are ordered by step (§11.3), and all notes of one
 step carry the same code (V6 `E_UNSUPPORTED_ALG`, G1 `E_EVENT_MISSING`, O4
-`E_PROPOSAL_CONTENT_MISSING`, O5 `E_CONFLICT_CONTENT_MISSING`), so the first
-note's code does not depend on array order. Permutation twins (§20) check
-this.
+`E_PROPOSAL_CONTENT_MISSING`), so the first note's code does not depend on
+array order. Permutation twins (§20) check this.
 
 - Concurrent proposals coexist as distinct candidates. The same version
   proposed twice is one candidate.
@@ -1327,7 +1340,6 @@ Verdict codes (`error`):
 | `E_UNSUPPORTED_ALG` | INDETERMINATE | V6 |
 | `E_EVENT_MISSING` | INDETERMINATE | G1 |
 | `E_PROPOSAL_CONTENT_MISSING` | INDETERMINATE | O4 |
-| `E_CONFLICT_CONTENT_MISSING` | INDETERMINATE | O5 |
 
 Inert codes (`inert[].code`, never `error`):
 
@@ -1345,11 +1357,12 @@ Inert codes (`inert[].code`, never `error`):
 RFC-0004 §11 it names a duplicate `participants[].actor` (A2). The outer
 code always refers to founders, an inner one always to participants.
 
-`E_CONFLICT_CONTENT_MISSING` follows the rule for missing proposal content
-(ADR-0007, decision R3): a declaration whose subjects cannot be read keeps
-the whole record INDETERMINATE rather than being reported per conflict, so
-that an outer VALID always means every reported conflict was computed from
-present content.
+A conflict subject whose content is absent or fails RFC-0004 A1–A5 has no
+verdict code, unlike a candidate without content
+(`E_PROPOSAL_CONTENT_MISSING`, ADR-0007 decision R3): declarations never
+change the verdict, and the subject is reported per conflict instead
+(`subjects[].agreement_id: null`, `affected: null`, never RESOLVED;
+ADR-0008).
 
 Codes inside `candidates[].result` are RFC-0004 §11 codes and belong to that
 embedded result only. New codes are unprefixed, in the style of RFC-0004.
@@ -1372,8 +1385,8 @@ embedded result only. New codes are unprefixed, in the style of RFC-0004.
 | NEG-004 own lifecycle | The embedded result equals the standalone result; the negotiation never changes it | §9.8, §12.1 |
 | NEG-005 delegation cannot amplify | Unchanged RFC-0003 inside each candidate | §9.8 |
 | NEG-006 no silent modification | No kind targets an existing agreement; version 1 of an origin agreement cannot be proposed (`E_ORIGIN_PROPOSED`); an amendment is a new version, flagged `amends_origin`, that needs every earlier actor's consent; AGR-001 invariance vectors | §12.4 |
-| NEG-007 no automatic veto for the unaffected | Only a participant's rejection makes a candidate REJECTED, and a rejection never blocks consent (ACCEPTED dominates); a conflict declaration changes no candidate status and no agreement result. Limit: a declaration naming content that is not published makes the record INDETERMINATE until an assembler drops it, as an unpublished proposal does (§17, declaration poisoning) | §10.2, §10.4, O5 |
-| NEG-008 refusal does not invalidate unrelated agreements | Per-candidate results and statuses; inert events, inner results and dependencies never change the verdict, other candidates or any subject agreement; conflict declarations never change other candidates or any subject agreement, and change the verdict only through O5 (missing subject content) | §3 P-d, §9.10, §10.4 |
+| NEG-007 no automatic veto for the unaffected | Only a participant's rejection makes a candidate REJECTED, and a rejection never blocks consent (ACCEPTED dominates); a conflict declaration changes no candidate status, no agreement result and no verdict | §10.2, §10.4 |
+| NEG-008 refusal does not invalidate unrelated agreements | Per-candidate results and statuses; inert events, inner results, dependencies and conflict declarations never change the verdict, other candidates or any subject agreement | §3 P-d, §9.10, §10.4 |
 | NEG-009 signatures bound to exact versions | Event signatures over canonical payloads with a domain tag; join → invite → proposal → `version_id` hash chain | §6, §14 |
 | NEG-010 explicit revocation freshness | `key_revocation: "unsupported"`; each candidate `result` carries RFC-0004 `delegation_revocation` and `authority` | §11.3 |
 | NEG-011 disagreement is a valid outcome | `reject` events, REJECTED, NO_AGREEMENT, UNRESOLVED conflicts, all in a VALID record | §10 |
@@ -1395,7 +1408,8 @@ embedded result only. New codes are unprefixed, in the style of RFC-0004.
 | **Outsider spam** | Outsider events that verify are inert (`E_NOT_MEMBER`, or `E_NOT_INVITED` for a join) and the record stays VALID; at most 256 events; assemblers SHOULD drop such events. Outsider events that do not verify are covered by the next row. |
 | **Poisoning with unverifiable or defective events** | Anyone, member or not, can make the record INDETERMINATE by adding an event with an unsupported `alg` (V6; no key is needed, so the event can name any actor, including a member) or an authentic event with a dangling `prev` (G1), and INVALID by adding an event with a bad signature or a signed event that violates the schema (§3 P-c). Never a false VALID. The only mitigation is assembler hygiene, as for RFC-0004 bundle poisoning: verify signatures, include only events closed under `prev`, and drop such elements (§7.2). Honest clients never cite them, so dropping them orphans no honest event. |
 | **Member griefing with rule-breaking events** | Authentic, schema-conforming events that break a negotiation rule are inert per event (decision D1); descendants are affected only if their body references the inert event. A member can still produce INVALID with a signed event that violates the schema (row above). |
-| **Bundle poisoning with defective bytes** | INVALID, as in RFC-0004 §13. Never a false VALID. An assembler can drop the defective element without orphaning honest events, because clients never cite unverified or inert events (§7.2). A mangled copy of an honest event (same `event_id`, defective signature) is dropped as a copy: the assembler keeps a verifying copy (§7.2), so the honest event survives. An embedded bundle can be poisoned in the same way (a junk consent, delegation or status, or a different bundle `spec`): its candidate `result` becomes INVALID or halted and an ACCEPTED candidate falls to PENDING, while the outer verdict stays VALID. "Never a false VALID" therefore holds for the outer verdict and for each inner result, not for every status. `participants` is read from the agreement bytes (§10.1), so poisoning never hides a recorded rejection. An inner INVALID with a code other than `E_REVOKED` signals a defective bundle to rebuild, not a failed agreement. |
+| **Bundle poisoning with defective bytes** | INVALID, as in RFC-0004 §13. Never a false VALID. An assembler can drop the defective element without orphaning honest events, because clients never cite unverified or inert events (§7.2). A mangled copy of an honest event (same `event_id`, defective signature) is dropped as a copy: the assembler keeps a verifying copy (§7.2), so the honest event survives. An embedded bundle can be poisoned in the same way (a junk consent, delegation or status, a different bundle `spec`, or a defective `lineage`, next row): its candidate `result` becomes INVALID or halted and an ACCEPTED candidate falls to PENDING, while the outer verdict stays VALID. "Never a false VALID" therefore holds for the outer verdict and for each inner result, not for every status. `participants` is read from the agreement bytes (§10.1), so poisoning never hides a recorded rejection. An inner INVALID with a code other than `E_REVOKED` signals a defective bundle to rebuild, not a failed agreement. |
+| **Lineage poisoning** (withholding or altering the `lineage` of an embedded bundle) | The `lineage` member is not covered by the element's `vid` (RFC-0004 §5, §7), so any holder can drop it, or add, remove or modify an element, and O1 still names the same version. `Structure` then has `agreement_id` and `lineage` `null` (§9.8.1): a candidate is reported with `agreement_id: null` and `amends_origin: false`, a subject with `agreement_id: null`, and the version is no longer listed in the `later_versions` of its earlier versions (§10.4.2). Never a false VALID, ACCEPTED or RESOLVED: the inner run of a candidate fails or halts on the same `lineage` (B2 or A7), so its `result` is not VALID, it is neither ACCEPTED nor UNATTRIBUTED, and as an instrument it is not in force (§10.4.3). `version` and `participants` are read from the agreement bytes alone, so the version number and a recorded rejection stay visible. A non-null `agreement_id` cannot be forged: every lineage that passes A7 yields the same values (§9.8.1). Consequently `agreement_id: null` and `amends_origin: false` on a candidate whose `result` is not VALID do not show that it is a new agreement or that it leaves the origin agreements untouched; an assembler restores them by embedding the full `lineage` (§7.2). |
 | **Proposal hijacking** (front-running someone's draft) | Candidates are keyed by `version_id`: a hijacker only adds itself to `proposers`, cannot withdraw others' proposals (`E_NOT_PROPOSER`), and cannot make the record INVALID. It can, however, block the withdrawal of the candidate: a candidate is WITHDRAWN only when every proposal of it is withdrawn by its own proposer (next row). |
 | **State pinning by members** | Members can keep the state from reaching RESOLVED or NO_AGREEMENT with events that follow the rules: (a) a VALID candidate with a participant who never joins stays UNATTRIBUTED, which is open-like and takes precedence over WITHDRAWN and REJECTED (§10.2); (b) a co-proposal of someone else's version keeps it from WITHDRAWN while the co-proposal stands; (c) a member can propose a draft whose other participants never join or reject, which only it can withdraw. Limit, by design: states are derived, relative to the event set and never terminal (decision D6). Consumers MUST base decisions on the per-candidate `status` and inner `result`, not on `state`. |
 | **Clock games** | No rule reads `created_at` or `signed_at`; `time: "declared"`. Only embedded runs read `at`, exactly as standalone. |
@@ -1404,18 +1418,18 @@ embedded result only. New codes are unprefixed, in the style of RFC-0004.
 | **Circumventing a restriction through a new negotiation** (handoff §9) | A negotiation grants no authority: every delegated consent inside a candidate is checked by RFC-0003 against the delegation's own caveats (for example a delegation scoped `agreements: [AGR-001]` used for AGR-002, or for a version 2 of AGR-001, is `E_SCOPE`). Restrictions that are not delegation caveats (conflicting agreements, policies) are not detected; a member can declare a conflict, and only declared conflicts are reported (`conflict_check: "declared"`, §10.4). |
 | **Delegation over-grant** | Once a draft exists, its `version_id` is known, so a principal SHOULD scope a delegated consent to `agreements: [V]` rather than to `counterparties`, which is wider than least authority. For an amendment or a resolution agreement this exact scope is required on the root of the chain, which the principal signs, hence on every link (RFC-0003 §7.3): a delegate under a `counterparties`-only root, even one that re-delegates to a child listing the version, or under a root scoped to an earlier version, cannot consent to it (`E_SCOPE`). The instruments of a resolution are ordinary agreements and need no exact scope (§10.4.3, RFC-0003 §12). A negotiation-scoped caveat comes with delegated events (ADR-0007, decision D5). |
 | **Amendment forks** | Two amendments on the same `base` can both be candidates and both be VALID; nothing reports which is current (RFC-0004 §10.2, `supersession: "unchecked"`). Each needs every earlier actor's consent, so a fork cannot exclude anyone. Consumers MUST NOT infer currency from a negotiation result. |
-| **Declaration spam and label griefing** | Any member can declare a conflict between any versions, with any reason, as often as it likes (each declaration with the same key merges into one conflict). A declaration has no veto over any agreement: it changes no embedded result, candidate status or state, and consumers MUST NOT gate any decision on UNRESOLVED. It changes the verdict only when its subject content is missing (next row). A declaration cannot be withdrawn (§18). At most 256 events bound the work. |
-| **Declaration poisoning** (naming content that is not published) | A member can declare a conflict naming a `version_id` whose content it never publishes, or whose agreement fails RFC-0004 A1–A5; the record stays INDETERMINATE (`E_CONFLICT_CONTENT_MISSING`), as for unpublished proposals (ADR-0007, R3). This is the one way a declaration affects the verdict, and it gives a member no power it lacks without declarations: any member can already keep a record INDETERMINATE with a proposal of unpublished content. It also means that an honest declarer naming a private agreement must disclose that agreement to every holder for the record to be VALID (privacy row). Because clients never build on a declaration whose subjects they do not hold (§7.2), an assembler can drop the declaration and its descendants, all signed by rule-breaking clients. |
+| **Declaration spam and label griefing** | Any member can declare a conflict between any versions, with any reason, as often as it likes (each declaration with the same key merges into one conflict). A declaration has no veto over any agreement: it changes no embedded result, candidate status or state, and consumers MUST NOT gate any decision on UNRESOLVED. It never changes the verdict, even when its subject content is missing (next row). A declaration cannot be withdrawn (§18). At most 256 events bound the work. |
+| **Declaration poisoning** (naming content that is not published) | A member can declare a conflict naming a `version_id` whose content it never publishes, or whose agreement fails RFC-0004 A1–A5. The verdict is unaffected (no note, O5): the subject is reported with `agreement_id: null`, the conflict with `affected: null`, and no resolution of the conflict is effective (§10.4.3): it stays UNRESOLVED until the content is embedded, or for good if that content fails A1–A5. The conflict stays visibly unresolvable rather than blocking the record, and consumers MUST NOT gate any decision on UNRESOLVED (row above). An honest declarer naming a private agreement need not disclose it for the record to be VALID, but its conflict is never RESOLVED until the subject is embedded (privacy row). |
 | **Members gatekeep declarations** | Only a member can declare a conflict in a negotiation (§9.7); an actor affected by an agreement made elsewhere cannot declare in that negotiation. Remedy: the actor opens its own negotiation and declares there. Standalone declarations and conflicts outside negotiations are deferred (§18). |
-| **Stale-version keying** | A conflict names exact versions, and `affected` is computed from those versions only. Once a subject has a later version (for example one that adds a participant), a resolution of the old key says nothing about it and needs no consent from the actors the later version added: the conflict can be RESOLVED while `subjects[].later_versions` lists that version. Consumers MUST NOT read RESOLVED as resolving the conflict between the agreements as a whole (§10.4.4); the later version needs its own declaration and resolution. `later_versions` lists only the later versions present in the material. |
+| **Stale-version keying** | A conflict names exact versions, and `affected` is computed from those versions only. Once a subject has a later version (for example one that adds a participant), a resolution of the old key says nothing about it and needs no consent from the actors the later version added: the conflict can be RESOLVED while `subjects[].later_versions` lists that version. Consumers MUST NOT read RESOLVED as resolving the conflict between the agreements as a whole (§10.4.4); the later version needs its own declaration and resolution. `later_versions` lists only the later versions present in the material, each with a lineage that passes A7 (lineage poisoning row). |
 | **Unilateral resolution** | A resolution among a subset of the affected actors is reported with a non-empty `missing_affected` and is never effective (§10.4.3). Approval is an RFC-0004 consent; a delegated approval needs exact-version scope. |
 | **Withholding declarations, resolutions or instruments** | Not detectable offline, as for any event: a holder can present a record without a declaration (no conflict reported) or without an effective resolution (UNRESOLVED). `conflicts` is relative to the material (§10.4.4). |
-| **Large affected sets and large keys** | A conflict whose `affected` set has more than 32 actors cannot be resolved, because an agreement has at most 32 participants (RFC-0004 §4). Narrower, commitment-level affected sets are deferred (§18). A key may name up to 16 versions (§6.2, RFC-0004 §4), but a negotiation bundle embeds at most 16 elements (§7.1), and an effective resolution needs an element for every subject (otherwise `affected` is `null` and O5 notes `E_CONFLICT_CONTENT_MISSING`), one for the resolution agreement, and one for each instrument that is not itself a subject. The largest key that can be RESOLVED in one bundle therefore has 15 − m versions, where m is the number of such instruments; a key of 16 versions can be declared, and the record can be VALID if all 16 subjects are embedded, but it is never RESOLVED. |
+| **Large affected sets and large keys** | A conflict whose `affected` set has more than 32 actors cannot be resolved, because an agreement has at most 32 participants (RFC-0004 §4). Narrower, commitment-level affected sets are deferred (§18). A key may name up to 16 versions (§6.2, RFC-0004 §4), but a negotiation bundle embeds at most 16 elements (§7.1), and an effective resolution needs an element for every subject (otherwise `affected` is `null`), one for the resolution agreement, and one for each instrument that is not itself a subject. The largest key that can be RESOLVED in one bundle therefore has 15 − m versions, where m is the number of such instruments; a key of 16 versions can be declared, in a VALID record, but it is never RESOLVED. |
 | **No exit through amendment** | An amendment cannot remove a participant (RFC-0004 A7.4). Until lifecycle work (EPIC 5), a new replacement agreement among the remaining actors, listing the old one in `origin`, is the workaround; it does not end the old one. |
 | **Unsigned genesis** | Listing as founder grants nothing (§5.3); a founder's `join` commits to the whole genesis; applications MUST display it first. |
-| **Privacy** (AN-008) | The genesis, every event, every embedded agreement (including lineages and the agreements named as conflict subjects), delegation and status are visible to every holder of the bundle: declaring a conflict discloses the subject agreements to every holder. Agreements remain provable without the transcript (extract the RFC-0004 bundle of a candidate; elements listed in `ignored_agreements` carry no meaning). Reject and conflict reasons SHOULD be digests. Selective disclosure is future work. |
+| **Privacy** (AN-008) | The genesis, every event, every embedded agreement (including lineages and the agreements named as conflict subjects), delegation and status are visible to every holder of the bundle: embedding the subjects of a conflict, which an effective resolution needs, discloses them to every holder; a declaration whose subjects are not embedded discloses only their `version_id`s and stays UNRESOLVED. Agreements remain provable without the transcript (extract the RFC-0004 bundle of a candidate; elements listed in `ignored_agreements` carry no meaning). Reject and conflict reasons SHOULD be digests. Selective disclosure is future work. |
 | **Human display** | `title`, `intent` and `reason` are signed or hashed verbatim; applications SHOULD flag invisible, bidirectional and confusable characters (RFC-0004 §13). |
-| **Denial of service** | 1 MiB input, at most 256 events with 16 parents each (at most 4096 edges; G1 is linear in them, and G2, which needs ancestor sets, is polynomial and small, at most about 256 × 4096 steps with a naive closure), 16 embedded bundles each bounded by RFC-0004 (`Structure` runs A1–A5 and A7 at most once per element), at most 256 declarations of 16 versions each, depth ≤ 7 for legal content (§7.3). |
+| **Denial of service** | 1 MiB input, at most 256 events with 16 parents each (at most 4096 edges; G1 is linear in them, and G2, which needs ancestor sets, is polynomial and small, at most about 256 × 4096 steps with a naive closure), 16 embedded bundles each bounded by RFC-0004 (`Structure` runs A1–A5 and A7 at most once per element), at most 256 declarations of 16 versions each (up to about 4000 subjects, most of them without an element; only the at most 16 elements have a non-null lineage, so `later_versions` can be computed from one index of those lineages instead of a scan of every candidate and subject per subject, §10.4.2), depth ≤ 7 for legal content (§7.3). |
 | **Unsupported features** | Fail safe: another `spec` (B1), another admission policy (N5) or another `alg` (V6) yields INDETERMINATE; any unknown kind, member or shape is `E_SCHEMA`. Nothing unknown ever yields VALID or ACCEPTED. |
 | **Misreading VALID** | VALID describes the record, not acceptance; `status` per candidate and the markers `conflict_check` (`"declared"`), `time`, `key_revocation` are in every result, and each candidate `result` carries `dependency_check` and `supersession` (§11.2). |
 | **Key compromise** | Undetectable (M2b); `key_revocation: "unsupported"`. |
@@ -1601,14 +1615,18 @@ vector set MUST include:
   UNATTRIBUTED (no join needed);
 - conflict edge cases: an outsider's declaration (inert `E_NOT_MEMBER`, no
   conflict entry), a missing subject and a subject failing RFC-0004 A1–A5
-  (`E_CONFLICT_CONTENT_MISSING`, `affected: null`), a subject named only
-  by an inert declaration (`ignored_agreements`), redeclaration merging,
+  (verdict VALID, subject `agreement_id: null`, `affected: null`, never
+  RESOLVED), a subject named only by an inert declaration
+  (`ignored_agreements`), redeclaration merging,
   overlapping keys as separate conflicts with exact-key matching, a
-  resolution outside its window, each `missing_instruments` case, and a
-  stale key with `later_versions`;
+  resolution outside its window, each `missing_instruments` case, a
+  stale key with `later_versions`, and a subject with two later versions
+  (sorted by `version_id`);
 - amendment candidates: `version`, `agreement_id` and `amends_origin`
   read from the bytes, an origin listing an amendment's `version_id`, a
-  candidate whose lineage is missing, and a poisoned amendment bundle;
+  candidate whose lineage is missing, a poisoned amendment bundle, and
+  candidates whose lineage is poisoned (an extra element on a version 2,
+  and any element on a version 1);
 - standalone versus embedded equivalence for every embedded candidate
   bundle, including the deepest legal `warded/0.5` bundle with and without
   a `lineage`, and an embedded `warded/0.6` element of depth 31 that makes
@@ -1626,8 +1644,8 @@ vector set MUST include:
   shuffled `events` and `agreements` and identical expected results (§13),
   including twins of vectors with several notes, which pin the order of
   notes (§11.3), and at least six more among the M4 vectors, including
-  ones with several notes and several conflicts, which pin the order of
-  conflicts, `affected`, `declared_by` and `resolutions`.
+  ones with several conflicts and one with a missing subject, which pin
+  the order of conflicts, `affected`, `declared_by` and `resolutions`.
 
 ## 21. Version history
 
@@ -1646,7 +1664,7 @@ RFC-0003, RFC-0004 and RFC-0006 (RFC-0004 §14.1).
 - New event kind `declare-conflict` (§6.2), admitted for any member
   (§9.7); `resolve` stays reserved and unused (§6.5).
 - O3 also accepts an element named by a well-formed `declare-conflict`;
-  new step O5 (subjects, `E_CONFLICT_CONTENT_MISSING`); new function
+  new step O5 (subjects, no note); new function
   `Structure` (§9.8.1); new step Z5 (conflicts). The order is P1, B1–B2,
   N1–N5, V1–V8, G1, G2, O1–O3, O4, O5, Z1–Z5.
 - Candidate object (§10.1): new members `version` and `amends_origin`;
@@ -1661,9 +1679,12 @@ RFC-0003, RFC-0004 and RFC-0006 (RFC-0004 §14.1).
 - `ignored_agreements` lists the elements that are neither candidates nor
   subjects.
 - Result object (§11.3): new key `conflicts` (§10.4); `conflict_check` is
-  `"declared"` instead of `"unsupported"`; notes of O5 follow those of O4.
-- New verdict code `E_CONFLICT_CONTENT_MISSING` (INDETERMINATE, O5);
-  `E_NOT_MEMBER` also applies to `declare-conflict`.
+  `"declared"` instead of `"unsupported"`.
+- No new verdict code: a conflict subject whose content is absent or fails
+  RFC-0004 A1–A5 adds no note (O5) and is reported with `agreement_id:
+  null`, its conflict with `affected: null` (never RESOLVED); declarations
+  never change the verdict. `E_NOT_MEMBER` also applies to
+  `declare-conflict`.
 - Origin check (§12.4, ADR-0008 decision D5): G2 still compares the
   proposed `version_id` with `genesis.origin`; the `warded/0.4`
   requirement that M4 compare the candidate's `agreement_id` instead is
@@ -1673,17 +1694,15 @@ RFC-0003, RFC-0004 and RFC-0006 (RFC-0004 §14.1).
 - Consumer rules (§10.4.4): consumers MUST NOT treat UNRESOLVED as a
   reason to consider a subject agreement not established, and MUST NOT
   read RESOLVED as resolving the subject agreements as a whole; §17 gains
-  the M4 rows (amendment forks, declarations, stale keys, large keys,
-  instruments).
+  the M4 rows (amendment forks, lineage poisoning, declarations, stale
+  keys, large keys, instruments).
 - Delegated consent inside a candidate is matched on exact versions, and
   requires exact-version scope, on the root of the chain and hence on
   every link, for amendments and resolutions (RFC-0003 §7.3).
 - Assembly and clients (§7.2): assemblers SHOULD include an embedded
   bundle for every subject of an admitted `declare-conflict`, and the full
   `lineage` of every embedded version n ≥ 2; a subject's bundle MAY have
-  `consents: []`. New client rule: clients MUST NOT cite in `prev` an event
-  that is, or descends from, an admitted `declare-conflict` naming a
-  subject whose agreement they do not hold.
+  `consents: []`. No client rule applies to declarations.
 - Nesting depth (§7.3): the depth bound now covers the path through a
   `lineage`; the depth vector's oversized element is a `warded/0.6`
   bundle (it was `warded/0.5` under `warded/0.4`).

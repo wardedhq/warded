@@ -277,7 +277,12 @@ inclusion under that equality. Caveats are enforced twice inside VerifyChain:
 between every parent P and child C (attenuation, step C12, `E_AMPLIFICATION`)
 and on the leaf against the consent being verified (scope, step C13,
 `E_SCOPE`). Because attenuation holds on every pair, checking the leaf is
-enough: the leaf grants nothing its ancestors did not.
+enough to bound what a chain grants: the leaf grants nothing its ancestors
+did not. One scope rule is placed on the root instead: a delegated consent
+to an agreement with `base` or `resolves` requires an `agreements` caveat
+on `chain[0]` (§7.3, C13). A check of the leaf alone cannot establish it,
+because a root without `agreements` lets its audience add that caveat to a
+child.
 
 ### 7.1 `actions`
 

@@ -1,7 +1,8 @@
 # ADR-0008 — Amendments, dependencies and conflicts (M4)
 
-- Status: Accepted (2026-12-08, maintainer decisions D1–D6 below; specified
-  in RFC-0004, RFC-0005 and RFC-0003, `warded/0.5`)
+- Status: Accepted (2026-12-08, maintainer decisions D1–D6 and
+  confirmations 1–7 below; specified in RFC-0004, RFC-0005 and RFC-0003,
+  `warded/0.5`)
 - License of this document: CC-BY-4.0
 - Handoff §18 questions addressed: 4 (agreement identifier derivation, for
   versions 2 and later), 8 (dependency invalidation semantics: declaration
@@ -82,12 +83,11 @@ Constraints inherited from M1–M3:
    one resolution is effective: its participants include every actor of
    every conflicting version, it is in force (inner VALID and within its
    window), and its instruments are in force. Declarations and resolutions
-   never change any inner result, candidate status or negotiation state,
-   and never change the verdict, except that an admitted declaration whose
-   subject content is absent or fails RFC-0004 A1–A5 makes the outer
-   verdict INDETERMINATE (`E_CONFLICT_CONTENT_MISSING`, RFC-0005 O5), as an
-   admitted proposal without content does. `resolve` stays reserved and
-   unused.
+   never change any inner result, candidate status, negotiation state or
+   verdict. A subject whose content is absent or fails RFC-0004 A1–A5 adds
+   no note: it is reported with `agreement_id: null`, its conflict with
+   `affected: null`, and that conflict is never RESOLVED (RFC-0005 O5;
+   confirmation 2 below). `resolve` stays reserved and unused.
 5. **Dependencies (D6).** `depends_on` is a sorted list of `{agreement,
    version?}` targets, consented as part of the version, echoed in every
    RFC-0004 result, rejected when self-referential, never evaluated
@@ -234,7 +234,7 @@ every later link then has `agreements`, and the leaf rule makes each list
 the `version_id`; the leaf requirement of D2 still holds, and is implied.
 This is a strict strengthening that follows D2's stated purpose (the
 principal names the exact version); no M2 or M3 vector and no one-link
-chain changes. It is listed for confirmation below.
+chain changes. The maintainer confirmed it (confirmation 1 below).
 
 ## Amendment of RFC-0005 §12.4 (`warded/0.4`)
 
@@ -268,21 +268,24 @@ of §12.4 item 2 does not conform to `warded/0.5`.
 - **RFC-0003 §7.3 scope change** (D2): the `agreements` caveat names
   exact versions. For a version 1 agreement without `resolves` every
   outcome is unchanged.
-- **`E_CONFLICT_CONTENT_MISSING` reuses the R3 precedent** of ADR-0007: a
-  declaration whose subject content is absent or unusable is an outer
-  INDETERMINATE note, like an admitted proposal without content, and the
-  client rule (never cite a declaration whose subjects one does not hold)
-  lets an assembler drop it with its descendants only. Consequence, stated
-  in RFC-0005 §1, §6.2, §9.10, §16 and §17: one member's declaration can
-  keep the record from being established (any verdict other than VALID)
-  until an assembler drops it, and an honest declarer naming a private
-  agreement must disclose it for the record to be VALID. It gives a member
-  no power it lacks without declarations (an unpublished proposal does the
-  same). Listed for confirmation below.
-- **Candidate `agreement_id`** is read from the agreement bytes through
-  `Structure()`, no longer copied from the inner result (ADR-0007
-  clarification superseded), in line with R1: poisoning a candidate's
-  bundle can no longer hide which agreement it belongs to.
+- **Missing subject content changes no verdict** (confirmation 2 below).
+  Unlike an admitted proposal without content (ADR-0007, R3), a
+  declaration whose subject content is absent or fails RFC-0004 A1–A5 adds
+  no note and has no verdict code: the subject is reported with
+  `agreement_id: null`, the conflict with `affected: null`, and the
+  conflict can never be RESOLVED. Declarations stay purely non-binding
+  (RFC-0005 §1, §6.2, §9.10, §16, §17), an honest declarer naming a
+  private agreement need not disclose it for the record to be VALID, and
+  no client rule applies to declarations.
+- **Candidate `agreement_id`** is read from the bytes of the agreement and
+  its `lineage` through `Structure()`, no longer copied from the inner
+  result (ADR-0007 clarification superseded), in line with R1: a junk
+  consent, delegation or status, or another bundle `spec`, can no longer
+  hide which agreement a candidate belongs to. The `lineage` is not
+  covered by the `version_id`, so withholding or altering it still makes
+  `agreement_id` `null` and `amends_origin` `false`, but only on a
+  candidate whose inner result is then not VALID and which cannot be
+  ACCEPTED (RFC-0005 §10.1, §17 lineage poisoning).
 
 ## Clarifications made while specifying
 
@@ -332,8 +335,8 @@ the more conservative direction:
 - **Outcome labels.** `instruments` is optional for every outcome, so a
   resolution with the outcome `"amendment"` or `"replacement"` and no
   instruments is effective on consent and force alone; the label is
-  checked only through the instruments listed (RFC-0005 §10.4.3). Listed
-  for confirmation below.
+  checked only through the instruments listed (RFC-0005 §10.4.3).
+  Confirmed by the maintainer (confirmation 4 below).
 - **Instruments are ordinary agreements**: their own consents need no
   exact-version scope (a replacement agreement can be consented by a
   `counterparties`-only delegate); the exact-version consent of every
@@ -348,9 +351,9 @@ the more conservative direction:
 - **Subjects are never verified.** A subject that is also a candidate is
   run once, as a candidate. An element that is neither a candidate nor a
   subject is listed in `ignored_agreements`.
-- **Note order.** O5 notes (`E_CONFLICT_CONTENT_MISSING`) come after O4
-  notes, in subject (`version_id`) order; every note of one step carries
-  one code, so the first note does not depend on array order.
+- **Note order.** O5 adds no notes, so the order of notes is that of
+  `warded/0.4` (V6, G1, O4); every note of one step carries one code, so
+  the first note does not depend on array order.
 - **A7 details.** Each lineage element is checked completely (A1 to A5,
   then its `version`) before the next. Self-dependency (`E_DEPENDENCY`) is
   checked for the agreement being verified only; the `depends_on`,
@@ -366,9 +369,6 @@ the more conservative direction:
 - **`resolves` is unconstrained against the agreement's own lineage.** No
   rule forbids an amendment from also declaring `resolves`; it is then
   evaluated as any resolution. No rule was added beyond the design.
-- **The client rule for declarations** (RFC-0005 §7.2) reads "hold" as
-  holding an element for the subject whose agreement passes RFC-0004 A1–A5,
-  the same condition whose failure raises `E_CONFLICT_CONTENT_MISSING`.
 - **Reserved name.** The retired code `E_UNSUPPORTED_VERSION` MUST NOT be
   reused with another meaning, and the reserved kind `resolve` MUST NOT be
   given a meaning other than conflict resolution, restating the
@@ -377,10 +377,71 @@ the more conservative direction:
   does not check that they are `version_id`s; a value that is not the
   consented version's `version_id` simply does not match.
 
-## Points for maintainer confirmation
+## Maintainer confirmations (2026-12-08)
 
-No new foundational decision was taken. The following choices were made
-conservatively while writing and are flagged for confirmation:
+The adversarial review of the written specification raised seven points
+on which the texts had taken a provisional position. The maintainer
+confirmed each on 2026-12-08, with the recommended option; the
+alternatives are kept for the record.
+
+1. **D2 on the root: (A).** The root of the chain must carry the exact
+   `agreements` caveat, hence every link (RFC-0003 §7.3, "D2 as specified"
+   above). Rejected: (B) the literal leaf-only rule, bypassable by
+   re-delegation from a `counterparties`-only root; (C) additionally
+   allowing only one-link chains for amendments and resolutions, which
+   closes the same hole but forbids legitimate sub-delegation under an
+   exact root.
+2. **Missing conflict subject content: (B), no note.** A declaration whose
+   subject content is absent, or whose subject fails RFC-0004 A1–A5, adds
+   no note: the subject is reported with `agreement_id: null` and the
+   conflict with `affected: null`, so it can never be RESOLVED, and the
+   verdict is unaffected (VALID if nothing else). O5 still computes the
+   subjects. The verdict code that the review had added for this case,
+   and the client rule of RFC-0005 §7.2 that existed for it, are removed.
+   This keeps declarations purely non-binding, needs no disclosure of a
+   private subject, and removes a client MUST; `affected: null` already
+   makes explicit that a conflict was not computed from present content.
+   Rejected: (A) keep an O5 note making the record INDETERMINATE (the R3
+   precedent of ADR-0007), which let one member's declaration keep the
+   record from being established until an assembler dropped it.
+3. **Stale keys: (A).** `affected` is the union of the participants of
+   the exact key versions (D3); RESOLVED covers those versions only, and
+   consumers MUST NOT read it as resolving the agreements as a whole
+   (RFC-0005 §10.4.4). Rejected: (B) include in `affected` the
+   participants of every later version present in the material; (C) make
+   a resolution ineffective while any subject has `later_versions`. Both
+   depend on which later versions are presented, so a holder can withhold
+   them, and (C) would block every amendment resolution whose instrument
+   is a later version of a subject; currency is EPIC 5.
+4. **Outcome labels without instruments: (A).** `instruments` stays
+   optional for every outcome; the label is consented, and checked only
+   through the instruments listed (RFC-0005 §10.4.3). Rejected: (B) for
+   `"amendment"`, require that the resolution agreement or at least one
+   instrument be a later version of a key version; (C) require
+   `instruments` for `"amendment"` and `"replacement"` at RFC-0004 A1,
+   which breaks a resolution agreement that is itself the amendment.
+5. **Keys larger than 15 versions: (A).** `versions` stays at 2–16 and
+   `agreements` at 0–16; a key of 16 versions can be declared but never
+   RESOLVED in one bundle (RFC-0005 §17). Rejected: (B) cap `versions` and
+   `resolves.versions` at 15; (C) raise the `agreements` limit (for
+   example to 48), which changes an M3 limit and the denial of service
+   bound for an edge case.
+6. **Delegated consent to instruments: (A).** Instruments are ordinary
+   agreements (RFC-0003 §12). Rejected: (B) an instrument counts only if
+   every delegated consent in its result is under a root scoped to its
+   `version_id`: a new result fact, and D2 extended to agreements that do
+   not carry `base` or `resolves`.
+7. **Origin listing a later version only: (A).** An authoring rule:
+   a genesis that lists any version of an agreement SHOULD also list its
+   `agreement_id` (RFC-0005 §12.4 item 4). Rejected: (B) the same rule as
+   a MUST, still unverifiable; (C) flag earlier versions by reading origin
+   content, which admission never does.
+
+### Editorial choices recorded
+
+Two further choices were made conservatively while writing. They are
+editorial, not protocol decisions, and are not among the confirmations
+above:
 
 - **Milestone labels in RFC-0005 §18.** Items that `warded/0.4` labelled
   "M4" but that the M4 scope excludes (closure and sealing, leave and
@@ -393,62 +454,6 @@ conservatively while writing and are flagged for confirmation:
   privacy, affected sets above 32, no exit through amendment). They are
   written in RFC-0004 §13 and RFC-0005 §17, but `THREAT_MODEL.md` itself,
   outside `spec/`, is not updated by this change.
-
-The adversarial review of the written specification raised the following
-points. Each is specified as stated (the first option) and needs
-confirmation:
-
-- **D2 on the root (applied).** (A) The root of the chain must carry the
-  exact `agreements` caveat, hence every link (RFC-0003 §7.3, "D2 as
-  specified" above). (B) Keep the literal leaf-only rule: bypassable by
-  re-delegation from a `counterparties`-only root. (C) Additionally allow
-  only one-link chains for amendments and resolutions: closes the same
-  hole, but forbids legitimate sub-delegation under an exact root.
-  Recommendation: (A).
-- **`E_CONFLICT_CONTENT_MISSING` (kept).** (A) Keep the O5 note: a
-  declaration whose subject content is missing makes the record
-  INDETERMINATE (R3 precedent; the texts now say so). (B) Drop the note:
-  such a subject is reported with `agreement_id: null` and the conflict
-  with `affected: null`, hence never RESOLVED, while the record stays
-  VALID; the code and the client rule of RFC-0005 §7.2 go away. (B) keeps
-  declarations purely non-binding, needs no disclosure of a private
-  subject, and removes a client MUST; (A) keeps the guarantee that a VALID
-  record computed every reported conflict from present content, which
-  `affected: null` already makes explicit. Recommendation: (B), before the
-  verifiers implement O5.
-- **Stale keys (kept).** (A) `affected` is the union of the participants
-  of the exact key versions (D3); RESOLVED covers those versions only, and
-  consumers MUST NOT read it as resolving the agreements as a whole
-  (RFC-0005 §10.4.4). (B) Include in `affected` the participants of every
-  later version present in the material. (C) Make a resolution
-  ineffective while any subject has `later_versions`. (B) and (C) depend
-  on which later versions are presented, so a holder can withhold them,
-  and (C) would block every amendment resolution whose instrument is a
-  later version of a subject; currency is EPIC 5. Recommendation: (A).
-- **Outcome labels without instruments (kept).** (A) `instruments` stays
-  optional for every outcome; the label is consented, checked only
-  through the instruments listed. (B) For `"amendment"`, require that the
-  resolution agreement or at least one instrument be a later version of a
-  key version. (C) Require `instruments` for `"amendment"` and
-  `"replacement"` at RFC-0004 A1. (C) breaks a resolution agreement that
-  is itself the amendment. Recommendation: (A); (B) if the maintainer
-  wants the label checked.
-- **Keys larger than 15 versions (documented).** (A) Keep `versions` at
-  2–16 and `agreements` at 0–16, and document that a key of 16 versions can
-  be declared but never RESOLVED in one bundle (RFC-0005 §17). (B) Cap
-  `versions` and `resolves.versions` at 15. (C) Raise the `agreements`
-  limit (for example to 48). (C) changes an M3 limit and the denial of
-  service bound for an edge case. Recommendation: (A).
-- **Delegated consent to instruments (documented).** (A) Instruments are
-  ordinary agreements (RFC-0003 §12). (B) An instrument counts only if
-  every delegated consent in its result is under a root scoped to its
-  `version_id`: a new result fact, and D2 extended to agreements that do
-  not carry `base` or `resolves`. Recommendation: (A).
-- **Origin listing a later version only (documented).** (A) A SHOULD
-  authoring rule: list the `agreement_id` too (RFC-0005 §12.4 item 4).
-  (B) The same rule as a MUST, still unverifiable. (C) Flag earlier
-  versions by reading origin content, which admission never does.
-  Recommendation: (A).
 
 ## Debt recorded (D4)
 
@@ -474,8 +479,9 @@ under an earlier one (or otherwise carry an agreement's identity across
 - RFC-0005 is revised in place to `warded/0.5`: the `declare-conflict`
   kind, O3 and the new O5, `Structure()`, the new Z5, candidate members
   `version` and `amends_origin`, the `conflicts` result key,
-  `conflict_check: "declared"`, the new code `E_CONFLICT_CONTENT_MISSING`,
-  §12.4 rewritten, the MVP steps 10 and 11 (RFC-0005 §21.1).
+  `conflict_check: "declared"`, no new verdict code (a missing subject
+  adds no note), §12.4 rewritten, the MVP steps 10 and 11 (RFC-0005
+  §21.1).
 - RFC-0003 changes the `agreements` scope rule and VerifyChain's context
   (RFC-0003 §15). RFC-0002 and RFC-0006 change only their `spec` value; the
   domain tag registry is unchanged.

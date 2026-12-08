@@ -8,8 +8,10 @@ The protocol vision, principles and backlog are in
 Current protocol version: **`warded/0.5`** (pre-release; it supersedes
 `warded/0.4`, `warded/0.3`, `warded/0.2` and `warded/0.1`, see RFC-0004
 §14). The `warded/0.5` bump comes with M4 (amendments, dependencies,
-conflicts; ADR-0008). The verifiers implement `warded/0.4` until the M4
-implementation lands.
+conflicts; ADR-0008). Both verifiers, the Go reference verifier
+(`protocol/`) and the clean-room TypeScript verifier
+(`interop/ts-verifier/`), implement `warded/0.5` and agree on every shared
+vector.
 
 ## Milestone M1 — signed agreements, verified independently
 
@@ -31,9 +33,10 @@ independent verifier sees it, with explicit freshness.
 
 State: specified (RFC-0003, RFC-0004; `warded/0.3`, carried unchanged into
 `warded/0.4`) and implemented by both verifiers (`protocol/`,
-`interop/ts-verifier/`), which agree on every vector; the design (ADR-0005)
-is *Accepted* (maintainer decisions of 2026-12-08). The implementations
-move to `warded/0.4` with M3.
+`interop/ts-verifier/`), which agree on every vector, re-minted under
+`warded/0.5`; the design (ADR-0005) is *Accepted* (maintainer decisions of
+2026-12-08). `warded/0.5` (M4) matches the `agreements` caveat on exact
+versions (RFC-0003 §7.3).
 
 | Document | Content | Status |
 |---|---|---|
@@ -54,7 +57,8 @@ same result with no server (handoff §12 steps 2–9).
 State: specified (RFC-0005, `warded/0.4`); design and maintainer decisions
 D1–D6 recorded in ADR-0007 (*Accepted*, 2026-12-08). The Go reference
 verifier, the clean-room TypeScript verifier and the `negotiation/` vectors
-implement it; both verifiers reproduce every vector.
+implement it; both verifiers reproduce every vector, re-minted under
+`warded/0.5`.
 
 | Document | Content | Status |
 |---|---|---|
@@ -75,13 +79,15 @@ affected actor consented to; two independent verifiers derive the same
 result with no server (handoff §6.3 Decision C, §12 steps 10–11, EPIC 4).
 
 State: specified (`warded/0.5`); design and maintainer decisions D1–D6
-recorded in ADR-0008 (*Accepted*, 2026-12-08). Implementation in both
-verifiers and the re-minted vectors are pending.
+recorded in ADR-0008 (*Accepted*, 2026-12-08). The Go reference verifier
+and the clean-room TypeScript verifier implement it; both reproduce every
+`agreement/` and `negotiation/` vector, re-minted under `warded/0.5` with
+the M4 coverage added.
 
 | Document | Content | Status |
 |---|---|---|
 | [RFC-0004](RFC-0004-agreements.md) | Versions 1–32 with `base` and a bundle `lineage`, `agreement_id` derived from the lineage, no removal of an actor (A7), `depends_on` (declared, never evaluated), `resolves`, result keys `lineage`, `depends_on`, `dependency_check`, `supersession`, codes `E_LINEAGE`, `E_PARTICIPANT_DROPPED`, `E_DEPENDENCY`, `E_LINEAGE_MISSING` (`E_UNSUPPORTED_VERSION` retired); §14.1 | Draft, normative for M1 to M4; embedded unchanged by RFC-0005 |
-| [RFC-0005](RFC-0005-negotiation.md) | `declare-conflict` kind, `Structure()`, steps O5 and Z5, candidate `version`, `agreement_id` from the bytes and `amends_origin`, `conflicts` and `conflict_check: "declared"`, `E_CONFLICT_CONTENT_MISSING`, origin and amendments (§12.4 rewritten), MVP steps 10–11; §21.1 | Draft, normative for M3 and M4 |
+| [RFC-0005](RFC-0005-negotiation.md) | `declare-conflict` kind, `Structure()`, steps O5 and Z5, candidate `version`, `agreement_id` from the bytes and `amends_origin`, `conflicts` and `conflict_check: "declared"` (declarations never change the verdict), origin and amendments (§12.4 rewritten), MVP steps 10–11; §21.1 | Draft, normative for M3 and M4 |
 | [RFC-0003](RFC-0003-delegation-and-revocation.md) | `agreements` caveat matched on `version_id`; exact-version scope, on the root of the chain, required for amendments and resolutions (§7.3, C13); §15 | Draft, normative for M2 to M4 |
 | [RFC-0002](RFC-0002-identity.md), [RFC-0006](RFC-0006-canonical-json-and-signatures.md) | `spec` value only; no new domain tag | Draft, normative for M1 to M4 |
 | [ADR-0008](adr/ADR-0008-amendments-dependencies-conflicts.md) | Design, alternatives, decisions D1–D6, amendment of RFC-0005 §12.4, cross-spec continuity debt | Accepted |
@@ -119,7 +125,8 @@ interpretation (Q14); whether the gateway moves under `gateway/`
 (ADR-0002); a cross-spec continuity mechanism for agreement identities,
 required before 1.0 (ADR-0008, D4).
 
-Decided for M4 (ADR-0008, Accepted, decisions D1–D6):
+Decided for M4 (ADR-0008, Accepted, decisions D1–D6 and maintainer
+confirmations 1–7):
 
 - amendments (D1): versions 2 to 32 keep every earlier actor, carry a
   hash-linked lineage of earlier agreement objects, share the
@@ -129,7 +136,10 @@ Decided for M4 (ADR-0008, Accepted, decisions D1–D6):
   amendments and resolution agreements need such a caveat;
 - conflicts (D3): declared by a member with `declare-conflict`, resolved
   only by a candidate agreement with `resolves` that every affected actor
-  consented to and that is in force; nothing is detected;
+  consented to and that is in force; nothing is detected; declarations
+  never change the verdict: a subject whose content is missing is
+  reported with `agreement_id: null`, its conflict with `affected: null`,
+  never RESOLVED (confirmation 2);
 - `warded/0.4` agreements must be re-minted to be amended (D4);
 - the origin check stays a hash comparison and amendments of an origin
   agreement are flagged (D5);
