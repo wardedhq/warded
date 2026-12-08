@@ -33,7 +33,7 @@ RFC-0005 Autonomous negotiation as a signed event graph (M3).
 
 ## Open questions carried forward
 
-From handoff §18, not decided by M1: identity rotation and recovery (M2),
+From handoff §18, not decided by M1: identity rotation and recovery (M2b),
 capability representation (M2), revocation freshness sources (M2),
 partial-agreement semantics and amendments (M3), negotiation concurrency
 (M3, event graph agreed in principle), dependency and conflict semantics

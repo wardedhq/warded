@@ -19,7 +19,7 @@ specification) restricted to Ed25519.
 Out of scope for M1, and deliberately left open (handoff §18 questions 1 and
 11): key rotation, recovery, compromise handling, human-readable names,
 organizational identities, and identities that are not a single key. These
-are the subject of milestone M2. In M1 **an actor is its key**: losing or
+are the subject of a later milestone (M2b). In M1 **an actor is its key**: losing or
 leaking the key loses or leaks the identity, and nothing in M1 can detect a
 compromise (RFC-0004 §9).
 
@@ -79,7 +79,7 @@ strings. Because of rule 4 there is exactly one valid string per key.
 ## 5. Security considerations
 
 - `did:key` is self-certifying: the identifier *is* the public key, so no
-  resolver can lie about it, and no rotation is possible. M2 will introduce
+  resolver can lie about it, and no rotation is possible. M2b will introduce
   an identity layer with rotation; M1 identifiers will remain valid as
   single-key identities.
 - Small-order and non-canonical keys are rejected so that no identifier can
