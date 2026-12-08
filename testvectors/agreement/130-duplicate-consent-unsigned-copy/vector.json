@@ -1,0 +1,17 @@
+{
+  "id": "130-duplicate-consent-unsigned-copy",
+  "description": "RFC-0004 C5, §13 bundle poisoning: an unsigned copy (all-zero signature) of Bob's consent after the valid one is E_DUPLICATE_CONSENT (C5 precedes C8).",
+  "category": "adversarial",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_DUPLICATE_CONSENT",
+    "agreement_id": null,
+    "version_id": null,
+    "state": null,
+    "missing_consents": null,
+    "window": null,
+    "revocation": "none"
+  }
+}

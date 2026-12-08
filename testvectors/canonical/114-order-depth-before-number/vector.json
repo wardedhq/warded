@@ -1,0 +1,6 @@
+{
+  "id": "114-order-depth-before-number",
+  "description": "§2.1: 33 nested arrays containing 1.0 is E_DEPTH (the opening bracket precedes the number).",
+  "category": "adversarial",
+  "expected_error": "E_DEPTH"
+}

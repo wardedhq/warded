@@ -1,0 +1,6 @@
+{
+  "id": "110-order-fraction-before-surrogate",
+  "description": "§2.1: [1.0,\"\\ud800\"] is E_NUMBER (first detection point).",
+  "category": "adversarial",
+  "expected_error": "E_NUMBER"
+}

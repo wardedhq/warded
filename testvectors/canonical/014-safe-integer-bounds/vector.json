@@ -1,0 +1,6 @@
+{
+  "id": "014-safe-integer-bounds",
+  "description": "§2.2/§3: integers up to ±(2^53-1) are accepted and emitted in shortest decimal form.",
+  "category": "valid",
+  "expected_error": null
+}

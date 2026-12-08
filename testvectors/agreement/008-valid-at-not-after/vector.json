@@ -1,0 +1,17 @@
+{
+  "id": "008-valid-at-not-after",
+  "description": "RFC-0004 §4, R4: not_after is exclusive (at = not_after gives AFTER_VALIDITY).",
+  "category": "valid",
+  "invariants": [],
+  "verification_time": "2027-12-08T00:00:00Z",
+  "expected": {
+    "verdict": "VALID",
+    "error": null,
+    "agreement_id": "sha256:99bb28c1d58b0d66abd5d4648a2a660e4760f5f5dc75027e695ac6eb337966ba",
+    "version_id": "sha256:99bb28c1d58b0d66abd5d4648a2a660e4760f5f5dc75027e695ac6eb337966ba",
+    "state": "ACCEPTED",
+    "missing_consents": [],
+    "window": "AFTER_VALIDITY",
+    "revocation": "none"
+  }
+}

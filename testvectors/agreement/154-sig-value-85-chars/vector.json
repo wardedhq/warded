@@ -1,0 +1,17 @@
+{
+  "id": "154-sig-value-85-chars",
+  "description": "RFC-0004 C8, RFC-0006 §4.1: an 85-character value matches the C1 pattern but its length modulo 4 is 1 (E_SIGNATURE_ENCODING).",
+  "category": "adversarial",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_SIGNATURE_ENCODING",
+    "agreement_id": null,
+    "version_id": null,
+    "state": null,
+    "missing_consents": null,
+    "window": null,
+    "revocation": "none"
+  }
+}

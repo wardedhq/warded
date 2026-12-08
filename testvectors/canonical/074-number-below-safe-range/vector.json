@@ -1,0 +1,6 @@
+{
+  "id": "074-number-below-safe-range",
+  "description": "§2.2: [-9007199254740992] is E_NUMBER.",
+  "category": "invalid",
+  "expected_error": "E_NUMBER"
+}

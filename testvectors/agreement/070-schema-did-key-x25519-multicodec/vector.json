@@ -1,0 +1,17 @@
+{
+  "id": "070-schema-did-key-x25519-multicodec",
+  "description": "RFC-0004 A1: participant actor uses multicodec 0xec01 (x25519-pub), not ed25519-pub (RFC-0002 rule 3) (E_SCHEMA).",
+  "category": "invalid",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_SCHEMA",
+    "agreement_id": null,
+    "version_id": null,
+    "state": null,
+    "missing_consents": null,
+    "window": null,
+    "revocation": "none"
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "id": "094-duplicate-key-escaped-non-ascii",
+  "description": "§2.1 rule 3: \"\\u00e9\" and a raw U+00E9 are equal after escape decoding (E_DUPLICATE_KEY).",
+  "category": "invalid",
+  "expected_error": "E_DUPLICATE_KEY"
+}

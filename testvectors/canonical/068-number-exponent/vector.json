@@ -1,0 +1,6 @@
+{
+  "id": "068-number-exponent",
+  "description": "§2.2 example: [1e3] is E_NUMBER.",
+  "category": "invalid",
+  "expected_error": "E_NUMBER"
+}

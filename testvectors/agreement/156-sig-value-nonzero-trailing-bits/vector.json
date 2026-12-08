@@ -1,0 +1,17 @@
+{
+  "id": "156-sig-value-nonzero-trailing-bits",
+  "description": "RFC-0004 C8, RFC-0006 §4.1: the last character carries non-zero unused bits, so re-encoding differs (E_SIGNATURE_ENCODING).",
+  "category": "adversarial",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_SIGNATURE_ENCODING",
+    "agreement_id": null,
+    "version_id": null,
+    "state": null,
+    "missing_consents": null,
+    "window": null,
+    "revocation": "none"
+  }
+}

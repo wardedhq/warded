@@ -1,0 +1,6 @@
+{
+  "id": "023-depth-32-accepted",
+  "description": "§2.1: 32 nested arrays (deepest at depth 32) are accepted.",
+  "category": "valid",
+  "expected_error": null
+}

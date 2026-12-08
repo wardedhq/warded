@@ -1,0 +1,6 @@
+{
+  "id": "077-number-negative-double-zero",
+  "description": "§2.2 example: [-00] is E_NUMBER (the token is -0).",
+  "category": "invalid",
+  "expected_error": "E_NUMBER"
+}

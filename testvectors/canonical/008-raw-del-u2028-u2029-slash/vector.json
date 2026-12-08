@@ -1,0 +1,6 @@
+{
+  "id": "008-raw-del-u2028-u2029-slash",
+  "description": "§3 strings: U+007F, U+2028, U+2029 and / are emitted raw; \\/ is decoded to /.",
+  "category": "valid",
+  "expected_error": null
+}

@@ -1,0 +1,19 @@
+{
+  "id": "097-unsupported-alg-short-value",
+  "description": "RFC-0004 C7 precedes C8: alg \"ES256\" with value \"A\" is not decoded (E_UNSUPPORTED_ALG, not E_SIGNATURE_ENCODING).",
+  "category": "indeterminate",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "INDETERMINATE",
+    "error": "E_UNSUPPORTED_ALG",
+    "agreement_id": "sha256:99bb28c1d58b0d66abd5d4648a2a660e4760f5f5dc75027e695ac6eb337966ba",
+    "version_id": "sha256:99bb28c1d58b0d66abd5d4648a2a660e4760f5f5dc75027e695ac6eb337966ba",
+    "state": "PROPOSED",
+    "missing_consents": [
+      "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp"
+    ],
+    "window": null,
+    "revocation": "none"
+  }
+}

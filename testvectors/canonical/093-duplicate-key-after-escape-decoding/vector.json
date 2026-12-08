@@ -1,0 +1,6 @@
+{
+  "id": "093-duplicate-key-after-escape-decoding",
+  "description": "§2.1 rule 3: \"a\" and \"\\u0061\" are equal after escape decoding (E_DUPLICATE_KEY).",
+  "category": "invalid",
+  "expected_error": "E_DUPLICATE_KEY"
+}

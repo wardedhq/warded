@@ -1,0 +1,6 @@
+{
+  "id": "102-order-number-as-member-name",
+  "description": "§2.1 detection points example: {1.0:2} is E_JSON.",
+  "category": "adversarial",
+  "expected_error": "E_JSON"
+}

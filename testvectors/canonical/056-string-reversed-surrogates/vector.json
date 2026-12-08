@@ -1,0 +1,6 @@
+{
+  "id": "056-string-reversed-surrogates",
+  "description": "§2.1 rule 3: \\udc00\\ud800 (low before high) is E_STRING.",
+  "category": "invalid",
+  "expected_error": "E_STRING"
+}

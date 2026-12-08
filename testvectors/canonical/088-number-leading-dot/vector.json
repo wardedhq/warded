@@ -1,0 +1,6 @@
+{
+  "id": "088-number-leading-dot",
+  "description": "§2.2 example: [.5] is E_JSON (a '.' at a value position).",
+  "category": "invalid",
+  "expected_error": "E_JSON"
+}

@@ -1,0 +1,6 @@
+{
+  "id": "028-utf8-encoded-surrogate",
+  "description": "§2.1 rule 2: UTF-8-encoded surrogate ED A0 80 (U+D800) is E_UTF8.",
+  "category": "invalid",
+  "expected_error": "E_UTF8"
+}

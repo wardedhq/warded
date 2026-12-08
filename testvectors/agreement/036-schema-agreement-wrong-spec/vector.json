@@ -1,0 +1,17 @@
+{
+  "id": "036-schema-agreement-wrong-spec",
+  "description": "RFC-0004 A1: agreement spec \"warded/0.2\" inside a warded/0.1 bundle (E_SCHEMA).",
+  "category": "invalid",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_SCHEMA",
+    "agreement_id": null,
+    "version_id": null,
+    "state": null,
+    "missing_consents": null,
+    "window": null,
+    "revocation": "none"
+  }
+}

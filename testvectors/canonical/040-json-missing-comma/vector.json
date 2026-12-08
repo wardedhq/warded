@@ -1,0 +1,6 @@
+{
+  "id": "040-json-missing-comma",
+  "description": "§2.1 rule 3: a missing comma between array elements is E_JSON.",
+  "category": "invalid",
+  "expected_error": "E_JSON"
+}

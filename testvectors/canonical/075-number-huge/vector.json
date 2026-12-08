@@ -1,0 +1,6 @@
+{
+  "id": "075-number-huge",
+  "description": "§2.2: a 30-digit integer is E_NUMBER.",
+  "category": "invalid",
+  "expected_error": "E_NUMBER"
+}

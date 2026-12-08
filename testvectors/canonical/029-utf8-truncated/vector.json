@@ -1,0 +1,6 @@
+{
+  "id": "029-utf8-truncated",
+  "description": "§2.1 rule 2: truncated sequence E2 82 is E_UTF8.",
+  "category": "invalid",
+  "expected_error": "E_UTF8"
+}

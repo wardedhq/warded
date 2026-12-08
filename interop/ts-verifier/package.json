@@ -1,0 +1,11 @@
+{
+  "name": "@wardedhq/ts-verifier",
+  "private": true,
+  "type": "module",
+  "license": "Apache-2.0",
+  "scripts": {
+    "test": "node --test \"test/**/*.test.ts\"",
+    "vectors": "node test/vectors.ts",
+    "typecheck": "npx --yes -p typescript@6.0.3 tsc -p ."
+  }
+}

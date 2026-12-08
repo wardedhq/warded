@@ -1,0 +1,6 @@
+{
+  "id": "018-whitespace-stripped",
+  "description": "§2.1/§3: the four JSON whitespace characters are accepted between tokens and removed.",
+  "category": "valid",
+  "expected_error": null
+}

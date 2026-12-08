@@ -1,0 +1,6 @@
+{
+  "id": "069-number-exponent-leading-zeros",
+  "description": "§2.2 example: [1e007] is grammatical and E_NUMBER.",
+  "category": "invalid",
+  "expected_error": "E_NUMBER"
+}

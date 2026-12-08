@@ -1,0 +1,97 @@
+{
+  "type": "warded.bundle",
+  "spec": "warded/0.1",
+  "agreement": {
+    "type": "warded.agreement",
+    "spec": "warded/0.1",
+    "version": 1,
+    "nonce": "DXaEyz_m-dUNeRJr4ldSIw",
+    "created_at": "2026-12-08T11:00:00Z",
+    "title": "Joint availability",
+    "intent": "Alice, Bob and Charlie share free/busy information.",
+    "participants": [
+      {
+        "actor": "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7",
+        "role": "resource-owner"
+      },
+      {
+        "actor": "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp",
+        "role": "counterparty"
+      },
+      {
+        "actor": "did:key:z6MkgWu8FzVU3VdKyakFy1ggFHTqeQYKKAJMg1P5YzDBuVWe",
+        "role": "participant"
+      }
+    ],
+    "commitments": [
+      {
+        "id": "share-1",
+        "by": "did:key:z6MkgWu8FzVU3VdKyakFy1ggFHTqeQYKKAJMg1P5YzDBuVWe",
+        "text": "Charlie publishes free/busy weekly."
+      }
+    ],
+    "consent": {
+      "rule": "unanimous"
+    },
+    "validity": {
+      "not_before": "2026-12-08T00:00:00Z",
+      "not_after": "2027-12-08T00:00:00Z"
+    },
+    "origin": [
+      "sha256:c52ddbc46f051e3435c1873ccdb4f5ed74a38eccebb0fbcf8871a924ddcea6a0"
+    ]
+  },
+  "consents": [
+    {
+      "payload": {
+        "type": "warded.consent",
+        "spec": "warded/0.1",
+        "agreement_id": "sha256:3ec6fcbe9fba2ef4c8408f1085082863802accbf71bf4987665e4925226b56a9",
+        "version_id": "sha256:3ec6fcbe9fba2ef4c8408f1085082863802accbf71bf4987665e4925226b56a9",
+        "participant": "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7",
+        "role": "resource-owner",
+        "decision": "accept",
+        "signed_at": "2026-12-08T10:05:00Z"
+      },
+      "signature": {
+        "alg": "Ed25519",
+        "key": "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7",
+        "value": "YI_T_SouUP1TAz8IjygTSunVWxMDOJjHtyWs6yWJECa_lpzFkfiRhPcfedWDjdYIGN1jqQyPmw9E4jwLOr_JBw"
+      }
+    },
+    {
+      "payload": {
+        "type": "warded.consent",
+        "spec": "warded/0.1",
+        "agreement_id": "sha256:3ec6fcbe9fba2ef4c8408f1085082863802accbf71bf4987665e4925226b56a9",
+        "version_id": "sha256:3ec6fcbe9fba2ef4c8408f1085082863802accbf71bf4987665e4925226b56a9",
+        "participant": "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp",
+        "role": "counterparty",
+        "decision": "accept",
+        "signed_at": "2026-12-08T10:07:00Z"
+      },
+      "signature": {
+        "alg": "Ed25519",
+        "key": "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp",
+        "value": "JPeAh0EfWZtieEVcGMeOODtL9H63pxXcf7qHDdmjCcXZf_cu1eifzFewbXLkq3zurv4kqw6SI59RJEeNDH1YDg"
+      }
+    },
+    {
+      "payload": {
+        "type": "warded.consent",
+        "spec": "warded/0.1",
+        "agreement_id": "sha256:3ec6fcbe9fba2ef4c8408f1085082863802accbf71bf4987665e4925226b56a9",
+        "version_id": "sha256:3ec6fcbe9fba2ef4c8408f1085082863802accbf71bf4987665e4925226b56a9",
+        "participant": "did:key:z6MkgWu8FzVU3VdKyakFy1ggFHTqeQYKKAJMg1P5YzDBuVWe",
+        "role": "participant",
+        "decision": "accept",
+        "signed_at": "2026-12-08T10:08:00Z"
+      },
+      "signature": {
+        "alg": "Ed25519",
+        "key": "did:key:z6MkgWu8FzVU3VdKyakFy1ggFHTqeQYKKAJMg1P5YzDBuVWe",
+        "value": "2iEONLW-wV2Ti6SShtUX4djB8aYD8REmn9xxhndvHItOXPUKwETIoanbj5nxSH0HJXS8vUDxz4tXHYIZLiXYDg"
+      }
+    }
+  ]
+}

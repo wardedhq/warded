@@ -1,0 +1,72 @@
+{
+  "type": "warded.bundle",
+  "spec": "warded/0.1",
+  "agreement": {
+    "type": "warded.agreement",
+    "spec": "warded/0.1",
+    "version": 1,
+    "nonce": "XwNDi-sFhqdSSGlyZWiNdw",
+    "created_at": "2026-12-08T10:00:00Z",
+    "title": "Mixed-order key",
+    "participants": [
+      {
+        "actor": "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7",
+        "role": "resource-owner"
+      },
+      {
+        "actor": "did:key:z6MkvkrREbgH56fqcQHLepuFxLe4Uc6Yx7xLCApN3ry6rmnB",
+        "role": "counterparty"
+      }
+    ],
+    "commitments": [
+      {
+        "id": "c1",
+        "by": "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7",
+        "text": "Alice shares her calendar."
+      }
+    ],
+    "consent": {
+      "rule": "unanimous"
+    },
+    "validity": {
+      "not_before": "2026-12-08T00:00:00Z",
+      "not_after": "2027-12-08T00:00:00Z"
+    }
+  },
+  "consents": [
+    {
+      "payload": {
+        "type": "warded.consent",
+        "spec": "warded/0.1",
+        "agreement_id": "sha256:7f8311b1da38dcf601c57f6a5b49d11ea3a45725ed83d788a649e0195e7d846f",
+        "version_id": "sha256:7f8311b1da38dcf601c57f6a5b49d11ea3a45725ed83d788a649e0195e7d846f",
+        "participant": "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7",
+        "role": "resource-owner",
+        "decision": "accept",
+        "signed_at": "2026-12-08T10:05:00Z"
+      },
+      "signature": {
+        "alg": "Ed25519",
+        "key": "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7",
+        "value": "q5wC7KxGJoNFalokt6ia1tDoNcboP7ne9Zf4t8A59AEaNjgd7lKsxyeX-HWvtAic0LxqAxm9RLsJu_qN1xgCCQ"
+      }
+    },
+    {
+      "payload": {
+        "type": "warded.consent",
+        "spec": "warded/0.1",
+        "agreement_id": "sha256:7f8311b1da38dcf601c57f6a5b49d11ea3a45725ed83d788a649e0195e7d846f",
+        "version_id": "sha256:7f8311b1da38dcf601c57f6a5b49d11ea3a45725ed83d788a649e0195e7d846f",
+        "participant": "did:key:z6MkvkrREbgH56fqcQHLepuFxLe4Uc6Yx7xLCApN3ry6rmnB",
+        "role": "counterparty",
+        "decision": "accept",
+        "signed_at": "2026-12-08T10:10:07Z"
+      },
+      "signature": {
+        "alg": "Ed25519",
+        "key": "did:key:z6MkvkrREbgH56fqcQHLepuFxLe4Uc6Yx7xLCApN3ry6rmnB",
+        "value": "yWUc_w4AXs3mcY-phEIq5JlxkcD6No8zT05uTlJpXVCCI7fDP_SCfWJa2aZtOE_a2DlSrTSWfEM3qkKCcajlDQ"
+      }
+    }
+  ]
+}

@@ -1,0 +1,6 @@
+{
+  "id": "107-order-lone-surrogate-then-garbage",
+  "description": "§2.1: [\"\\ud800\" x is E_STRING (closing quote precedes 'x').",
+  "category": "adversarial",
+  "expected_error": "E_STRING"
+}

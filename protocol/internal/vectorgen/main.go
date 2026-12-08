@@ -1,0 +1,274 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 The Warded Authors
+
+// Command vectorgen regenerates the Warded M1 conformance vectors
+// deterministically:
+//
+//	go run ./internal/vectorgen -out ../testvectors
+//
+// It writes canonical/, agreement/, index.json and keys.json under the
+// output directory, and removes stale NNN-* vector directories under
+// canonical/ and agreement/ only.
+//
+// Expected results are written by hand in this generator from the
+// specification. They are never obtained by running the verifier or the
+// canonicalizer, so that the vectors test those implementations instead of
+// mirroring them. Identifiers (agreement_id, version_id) in expected
+// results are computed with the agreement package hash function.
+package main
+
+import (
+	"bytes"
+	"encoding/json"
+	"flag"
+	"fmt"
+	"os"
+	"path/filepath"
+	"regexp"
+	"strconv"
+
+	"github.com/wardedhq/warded/protocol/canonical"
+)
+
+func main() {
+	out := flag.String("out", "", "output directory (the testvectors directory)")
+	flag.Parse()
+	if *out == "" {
+		fmt.Fprintln(os.Stderr, "usage: vectorgen -out <testvectors-dir>")
+		os.Exit(64)
+	}
+	if err := generate(*out); err != nil {
+		fmt.Fprintln(os.Stderr, "vectorgen:", err)
+		os.Exit(1)
+	}
+}
+
+// canonVector is one canonicalization vector. Output is the expected
+// canonical bytes, written by hand; it is nil when err is set.
+type canonVector struct {
+	name     string
+	desc     string
+	category string
+	input    []byte
+	err      string // "" when valid
+	output   []byte
+}
+
+// agrVector is one verification vector.
+type agrVector struct {
+	name       string
+	desc       string
+	category   string
+	invariants []string
+	at         string
+	bundle     []byte
+	exp        expected
+}
+
+// expected is the RFC-0004 §9.3 result, without detail.
+type expected struct {
+	Verdict         string   `json:"verdict"`
+	Error           *string  `json:"error"`
+	AgreementID     *string  `json:"agreement_id"`
+	VersionID       *string  `json:"version_id"`
+	State           *string  `json:"state"`
+	MissingConsents []string `json:"missing_consents"`
+	Window          *string  `json:"window"`
+	Revocation      string   `json:"revocation"`
+}
+
+func ptr(s string) *string { return &s }
+
+// expInvalid: INVALID results carry only the error code (§9.3 table).
+func expInvalid(code string) expected {
+	return expected{Verdict: "INVALID", Error: ptr(code), Revocation: "none"}
+}
+
+// expValid: ACCEPTED, no missing consents, the given window.
+func expValid(id, window string) expected {
+	return expected{Verdict: "VALID", AgreementID: ptr(id), VersionID: ptr(id),
+		State: ptr("ACCEPTED"), MissingConsents: []string{}, Window: ptr(window), Revocation: "none"}
+}
+
+// expIndet: INDETERMINATE with the first noted reason. id is "" when A7 was
+// not reached; missing is nil when R2 did not run (then state is null),
+// otherwise the state is PROPOSED.
+func expIndet(code, id string, missing []string) expected {
+	e := expected{Verdict: "INDETERMINATE", Error: ptr(code), Revocation: "none"}
+	if id != "" {
+		e.AgreementID, e.VersionID = ptr(id), ptr(id)
+	}
+	if missing != nil {
+		e.State = ptr("PROPOSED")
+		e.MissingConsents = missing
+	}
+	return e
+}
+
+var vectorDir = regexp.MustCompile(`^[0-9]{3}-`)
+
+func generate(out string) error {
+	g := newGen()
+	cvs := canonicalVectors()
+	avs := g.agreementVectors()
+
+	index := struct {
+		Spec      string   `json:"spec"`
+		Canonical []string `json:"canonical"`
+		Agreement []string `json:"agreement"`
+	}{Spec: "warded/0.1", Canonical: []string{}, Agreement: []string{}}
+
+	for _, sub := range []string{"canonical", "agreement"} {
+		if err := clean(filepath.Join(out, sub)); err != nil {
+			return err
+		}
+	}
+	for i, v := range cvs {
+		id := fmt.Sprintf("%03d-%s", i+1, v.name)
+		dir := filepath.Join(out, "canonical", id)
+		desc := struct {
+			ID            string  `json:"id"`
+			Description   string  `json:"description"`
+			Category      string  `json:"category"`
+			ExpectedError *string `json:"expected_error"`
+		}{ID: id, Description: v.desc, Category: v.category}
+		if v.err != "" {
+			desc.ExpectedError = ptr(v.err)
+		}
+		if err := writeFile(filepath.Join(dir, "input.json"), v.input); err != nil {
+			return err
+		}
+		if v.err == "" {
+			if err := writeFile(filepath.Join(dir, "output.json"), v.output); err != nil {
+				return err
+			}
+		}
+		if err := writeJSON(filepath.Join(dir, "vector.json"), desc); err != nil {
+			return err
+		}
+		index.Canonical = append(index.Canonical, "canonical/"+id)
+	}
+	for i, v := range avs {
+		id := fmt.Sprintf("%03d-%s", i+1, v.name)
+		dir := filepath.Join(out, "agreement", id)
+		inv := v.invariants
+		if inv == nil {
+			inv = []string{}
+		}
+		desc := struct {
+			ID               string   `json:"id"`
+			Description      string   `json:"description"`
+			Category         string   `json:"category"`
+			Invariants       []string `json:"invariants"`
+			VerificationTime string   `json:"verification_time"`
+			Expected         expected `json:"expected"`
+		}{id, v.desc, v.category, inv, v.at, v.exp}
+		if err := writeFile(filepath.Join(dir, "bundle.json"), v.bundle); err != nil {
+			return err
+		}
+		if err := writeJSON(filepath.Join(dir, "vector.json"), desc); err != nil {
+			return err
+		}
+		index.Agreement = append(index.Agreement, "agreement/"+id)
+	}
+	if err := writeJSON(filepath.Join(out, "index.json"), index); err != nil {
+		return err
+	}
+	// keys.json, in a fixed order.
+	var kb bytes.Buffer
+	kb.WriteString("{\n")
+	for i, name := range keyNames {
+		kb.WriteString("  " + strconv.Quote(name) + ": " + strconv.Quote(g.actors[name].did))
+		if i < len(keyNames)-1 {
+			kb.WriteString(",")
+		}
+		kb.WriteString("\n")
+	}
+	kb.WriteString("}\n")
+	return writeFile(filepath.Join(out, "keys.json"), kb.Bytes())
+}
+
+// clean removes NNN-* vector directories under dir (and nothing else).
+func clean(dir string) error {
+	entries, err := os.ReadDir(dir)
+	if os.IsNotExist(err) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	for _, e := range entries {
+		if e.IsDir() && vectorDir.MatchString(e.Name()) {
+			if err := os.RemoveAll(filepath.Join(dir, e.Name())); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
+func writeFile(path string, data []byte) error {
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		return err
+	}
+	return os.WriteFile(path, data, 0o644)
+}
+
+// writeJSON writes an indented descriptor with a final newline, without
+// HTML escaping.
+func writeJSON(path string, v any) error {
+	var buf bytes.Buffer
+	enc := json.NewEncoder(&buf)
+	enc.SetEscapeHTML(false)
+	enc.SetIndent("", "  ")
+	if err := enc.Encode(v); err != nil {
+		return err
+	}
+	return writeFile(path, buf.Bytes())
+}
+
+// pretty renders v with two-space indentation, members in insertion order
+// (not canonical order), and a final newline. Bundles are stored this way
+// on purpose: verifiers must not depend on the transport formatting.
+func pretty(v canonical.Value) []byte {
+	b := appendPretty(nil, v, "")
+	return append(b, '\n')
+}
+
+func appendPretty(dst []byte, v canonical.Value, indent string) []byte {
+	inner := indent + "  "
+	switch v.Kind {
+	case canonical.KindArray:
+		if len(v.Elems) == 0 {
+			return append(dst, "[]"...)
+		}
+		dst = append(dst, "[\n"...)
+		for i, e := range v.Elems {
+			dst = append(dst, inner...)
+			dst = appendPretty(dst, e, inner)
+			if i < len(v.Elems)-1 {
+				dst = append(dst, ',')
+			}
+			dst = append(dst, '\n')
+		}
+		return append(append(dst, indent...), ']')
+	case canonical.KindObject:
+		if len(v.Members) == 0 {
+			return append(dst, "{}"...)
+		}
+		dst = append(dst, "{\n"...)
+		for i, m := range v.Members {
+			dst = append(dst, inner...)
+			dst = canonical.AppendString(dst, m.Name)
+			dst = append(dst, ": "...)
+			dst = appendPretty(dst, m.Value, inner)
+			if i < len(v.Members)-1 {
+				dst = append(dst, ',')
+			}
+			dst = append(dst, '\n')
+		}
+		return append(append(dst, indent...), '}')
+	default:
+		return append(dst, canonical.Encode(v)...)
+	}
+}

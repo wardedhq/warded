@@ -1,0 +1,20 @@
+{
+  "id": "124-consent-for-other-agreement",
+  "description": "RFC-0004 C2: Bob's valid consent to the MVP agreement is placed in the two-party bundle (E_WRONG_AGREEMENT).",
+  "category": "adversarial",
+  "invariants": [
+    "NEG-009",
+    "AN-006"
+  ],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_WRONG_AGREEMENT",
+    "agreement_id": null,
+    "version_id": null,
+    "state": null,
+    "missing_consents": null,
+    "window": null,
+    "revocation": "none"
+  }
+}

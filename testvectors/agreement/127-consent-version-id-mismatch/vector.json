@@ -1,0 +1,19 @@
+{
+  "id": "127-consent-version-id-mismatch",
+  "description": "RFC-0004 C2: Bob's signed payload has the right agreement_id but another version_id (E_WRONG_AGREEMENT).",
+  "category": "adversarial",
+  "invariants": [
+    "NEG-009"
+  ],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_WRONG_AGREEMENT",
+    "agreement_id": null,
+    "version_id": null,
+    "state": null,
+    "missing_consents": null,
+    "window": null,
+    "revocation": "none"
+  }
+}

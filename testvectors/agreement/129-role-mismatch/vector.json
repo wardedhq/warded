@@ -1,0 +1,17 @@
+{
+  "id": "129-role-mismatch",
+  "description": "RFC-0004 C4: Bob consents as resource-owner while his role is counterparty (E_ROLE_MISMATCH).",
+  "category": "adversarial",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_ROLE_MISMATCH",
+    "agreement_id": null,
+    "version_id": null,
+    "state": null,
+    "missing_consents": null,
+    "window": null,
+    "revocation": "none"
+  }
+}

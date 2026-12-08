@@ -1,0 +1,6 @@
+{
+  "id": "051-json-truncated-literal",
+  "description": "§2.1 rule 3: a truncated literal at end of input is E_JSON.",
+  "category": "invalid",
+  "expected_error": "E_JSON"
+}

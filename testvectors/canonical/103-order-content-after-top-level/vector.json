@@ -1,0 +1,6 @@
+{
+  "id": "103-order-content-after-top-level",
+  "description": "§2.1 detection points example: {} \"\\uDFFF\" is E_JSON.",
+  "category": "adversarial",
+  "expected_error": "E_JSON"
+}

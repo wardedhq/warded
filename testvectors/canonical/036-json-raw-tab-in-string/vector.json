@@ -1,0 +1,6 @@
+{
+  "id": "036-json-raw-tab-in-string",
+  "description": "§2.1 rule 3: an unescaped tab inside a string is E_JSON.",
+  "category": "invalid",
+  "expected_error": "E_JSON"
+}

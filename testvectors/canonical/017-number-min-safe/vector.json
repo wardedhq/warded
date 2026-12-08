@@ -1,0 +1,6 @@
+{
+  "id": "017-number-min-safe",
+  "description": "§2.2 example: [-9007199254740991] is valid.",
+  "category": "valid",
+  "expected_error": null
+}

@@ -1,0 +1,6 @@
+{
+  "id": "076-number-negative-leading-zero",
+  "description": "§2.2 example: [-01] is E_NUMBER (the token is -0).",
+  "category": "invalid",
+  "expected_error": "E_NUMBER"
+}

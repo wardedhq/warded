@@ -1,0 +1,6 @@
+{
+  "id": "115-order-utf8-before-json",
+  "description": "§2.1 rule 2 runs over the whole input before parsing: [1,] followed by FF is E_UTF8, not E_JSON.",
+  "category": "adversarial",
+  "expected_error": "E_UTF8"
+}

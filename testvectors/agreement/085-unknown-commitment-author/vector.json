@@ -1,0 +1,19 @@
+{
+  "id": "085-unknown-commitment-author",
+  "description": "RFC-0004 A4: commitment c1 is by Mallory, who is not a participant (E_UNKNOWN_PARTICIPANT).",
+  "category": "invalid",
+  "invariants": [
+    "NEG-003"
+  ],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_UNKNOWN_PARTICIPANT",
+    "agreement_id": null,
+    "version_id": null,
+    "state": null,
+    "missing_consents": null,
+    "window": null,
+    "revocation": "none"
+  }
+}

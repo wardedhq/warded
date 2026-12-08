@@ -1,0 +1,6 @@
+{
+  "id": "067-number-fraction",
+  "description": "§2.2 example: [1.0] is E_NUMBER.",
+  "category": "invalid",
+  "expected_error": "E_NUMBER"
+}

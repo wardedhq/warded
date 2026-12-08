@@ -1,0 +1,6 @@
+{
+  "id": "043-json-unterminated-string",
+  "description": "§2.1 rule 3: an unterminated string is E_JSON.",
+  "category": "invalid",
+  "expected_error": "E_JSON"
+}

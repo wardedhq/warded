@@ -1,0 +1,17 @@
+{
+  "id": "131-duplicate-consent-exact-copy",
+  "description": "RFC-0004 C5: Bob's valid consent appears twice (E_DUPLICATE_CONSENT).",
+  "category": "adversarial",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_DUPLICATE_CONSENT",
+    "agreement_id": null,
+    "version_id": null,
+    "state": null,
+    "missing_consents": null,
+    "window": null,
+    "revocation": "none"
+  }
+}

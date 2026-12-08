@@ -1,0 +1,6 @@
+{
+  "id": "027-utf8-overlong-three-bytes",
+  "description": "§2.1 rule 2: overlong three-byte encoding E0 80 AF is E_UTF8.",
+  "category": "invalid",
+  "expected_error": "E_UTF8"
+}

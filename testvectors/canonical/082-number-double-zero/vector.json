@@ -1,0 +1,6 @@
+{
+  "id": "082-number-double-zero",
+  "description": "§2.2 example: [00] is E_JSON.",
+  "category": "invalid",
+  "expected_error": "E_JSON"
+}

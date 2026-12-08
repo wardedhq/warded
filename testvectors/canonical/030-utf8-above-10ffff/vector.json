@@ -1,0 +1,6 @@
+{
+  "id": "030-utf8-above-10ffff",
+  "description": "§2.1 rule 2: F4 90 80 80 (above U+10FFFF) is E_UTF8.",
+  "category": "invalid",
+  "expected_error": "E_UTF8"
+}

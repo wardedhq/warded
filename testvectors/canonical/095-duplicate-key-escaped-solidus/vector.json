@@ -1,0 +1,6 @@
+{
+  "id": "095-duplicate-key-escaped-solidus",
+  "description": "§2.1 rule 3: \"a\\/b\" and \"a/b\" are equal after escape decoding (E_DUPLICATE_KEY).",
+  "category": "invalid",
+  "expected_error": "E_DUPLICATE_KEY"
+}

@@ -1,0 +1,17 @@
+{
+  "id": "011-valid-only-not-after",
+  "description": "RFC-0004 §4: validity with only not_after; at >= not_after gives AFTER_VALIDITY.",
+  "category": "valid",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "VALID",
+    "error": null,
+    "agreement_id": "sha256:0570f23104cf731cfb2a7b466c27b947ba94d84f5cd6ee747fc695335639cd8a",
+    "version_id": "sha256:0570f23104cf731cfb2a7b466c27b947ba94d84f5cd6ee747fc695335639cd8a",
+    "state": "ACCEPTED",
+    "missing_consents": [],
+    "window": "AFTER_VALIDITY",
+    "revocation": "none"
+  }
+}

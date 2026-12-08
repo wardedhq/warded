@@ -1,0 +1,6 @@
+{
+  "id": "112-order-duplicate-before-fraction",
+  "description": "§2.1: {\"a\":1,\"a\":1.0} is E_DUPLICATE_KEY (the name is detected before the value).",
+  "category": "adversarial",
+  "expected_error": "E_DUPLICATE_KEY"
+}

@@ -1,0 +1,6 @@
+{
+  "id": "109-order-lone-surrogate-name-at-end",
+  "description": "§2.1: {\"\\ud800\" (end of input) is E_STRING (closing quote precedes end of input).",
+  "category": "adversarial",
+  "expected_error": "E_STRING"
+}

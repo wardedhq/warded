@@ -1,0 +1,6 @@
+{
+  "id": "001-key-order-ascii",
+  "description": "§3 objects: members sorted by UTF-16 code units; a proper prefix sorts first; uppercase before lowercase.",
+  "category": "valid",
+  "expected_error": null
+}

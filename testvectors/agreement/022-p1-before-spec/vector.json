@@ -1,0 +1,17 @@
+{
+  "id": "022-p1-before-spec",
+  "description": "RFC-0004 P1 precedes B1: a bundle declaring warded/0.2 that contains 1e3 is E_NUMBER, not INDETERMINATE.",
+  "category": "adversarial",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_NUMBER",
+    "agreement_id": null,
+    "version_id": null,
+    "state": null,
+    "missing_consents": null,
+    "window": null,
+    "revocation": "none"
+  }
+}

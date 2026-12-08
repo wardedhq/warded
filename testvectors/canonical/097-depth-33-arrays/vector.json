@@ -1,0 +1,6 @@
+{
+  "id": "097-depth-33-arrays",
+  "description": "§2.1 rule 3: opening an array at depth 33 is E_DEPTH.",
+  "category": "invalid",
+  "expected_error": "E_DEPTH"
+}

@@ -1,0 +1,6 @@
+{
+  "id": "019-idempotence",
+  "description": "§3: canonicalizing canonical bytes returns them unchanged.",
+  "category": "valid",
+  "expected_error": null
+}

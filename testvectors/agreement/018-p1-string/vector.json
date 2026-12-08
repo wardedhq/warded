@@ -1,0 +1,17 @@
+{
+  "id": "018-p1-string",
+  "description": "RFC-0004 P1 / RFC-0006 §2.1: a lone surrogate \\ud800 in the title is E_STRING.",
+  "category": "invalid",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_STRING",
+    "agreement_id": null,
+    "version_id": null,
+    "state": null,
+    "missing_consents": null,
+    "window": null,
+    "revocation": "none"
+  }
+}

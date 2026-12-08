@@ -1,0 +1,17 @@
+{
+  "id": "071-schema-did-key-leading-one",
+  "description": "RFC-0004 A1: participant actor is a non-canonical 'did:key:z1...' form: the leading '1' decodes to a zero byte, so the 34 bytes do not start with ed01 (RFC-0002 rule 3; with the fixed 47-digit length every non-canonical base58 string has a leading '1') (E_SCHEMA).",
+  "category": "invalid",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_SCHEMA",
+    "agreement_id": null,
+    "version_id": null,
+    "state": null,
+    "missing_consents": null,
+    "window": null,
+    "revocation": "none"
+  }
+}

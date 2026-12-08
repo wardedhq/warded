@@ -1,0 +1,6 @@
+{
+  "id": "041-json-empty-input",
+  "description": "§2.1 rule 3: empty input is E_JSON (detection point N = 0).",
+  "category": "invalid",
+  "expected_error": "E_JSON"
+}

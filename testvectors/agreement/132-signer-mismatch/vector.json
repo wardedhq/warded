@@ -1,0 +1,19 @@
+{
+  "id": "132-signer-mismatch",
+  "description": "RFC-0004 C6: a payload naming Bob is signed by Mallory with signature.key = Mallory (E_SIGNER_MISMATCH).",
+  "category": "adversarial",
+  "invariants": [
+    "NEG-003"
+  ],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_SIGNER_MISMATCH",
+    "agreement_id": null,
+    "version_id": null,
+    "state": null,
+    "missing_consents": null,
+    "window": null,
+    "revocation": "none"
+  }
+}

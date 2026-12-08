@@ -1,0 +1,6 @@
+{
+  "id": "078-number-two-dots",
+  "description": "§2.2 example: [1.5.3] is E_NUMBER (the token is 1.5).",
+  "category": "invalid",
+  "expected_error": "E_NUMBER"
+}

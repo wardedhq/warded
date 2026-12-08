@@ -1,0 +1,6 @@
+{
+  "id": "048-json-vertical-tab-whitespace",
+  "description": "§2.1 rule 3: U+000B is not JSON whitespace (E_JSON).",
+  "category": "invalid",
+  "expected_error": "E_JSON"
+}

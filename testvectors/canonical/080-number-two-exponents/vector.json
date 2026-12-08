@@ -1,0 +1,6 @@
+{
+  "id": "080-number-two-exponents",
+  "description": "§2.2 example: [1e5e5] is E_NUMBER (the token is 1e5).",
+  "category": "invalid",
+  "expected_error": "E_NUMBER"
+}

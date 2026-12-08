@@ -1,0 +1,17 @@
+{
+  "id": "068-schema-did-key-100000-chars",
+  "description": "RFC-0004 A1: participant actor is a did:key of 100,000 characters (rule 1 is checked before decoding) (E_SCHEMA).",
+  "category": "invalid",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_SCHEMA",
+    "agreement_id": null,
+    "version_id": null,
+    "state": null,
+    "missing_consents": null,
+    "window": null,
+    "revocation": "none"
+  }
+}

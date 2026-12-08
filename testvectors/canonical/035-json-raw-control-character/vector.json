@@ -1,0 +1,6 @@
+{
+  "id": "035-json-raw-control-character",
+  "description": "§2.1 rule 3: an unescaped U+0001 inside a string is E_JSON.",
+  "category": "invalid",
+  "expected_error": "E_JSON"
+}

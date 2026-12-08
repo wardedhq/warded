@@ -1,0 +1,6 @@
+{
+  "id": "084-number-trailing-dot",
+  "description": "§2.2 example: [1.] is E_JSON (case (a): incomplete number).",
+  "category": "invalid",
+  "expected_error": "E_JSON"
+}

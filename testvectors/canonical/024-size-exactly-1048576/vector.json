@@ -1,0 +1,6 @@
+{
+  "id": "024-size-exactly-1048576",
+  "description": "§2.1 rule 1: an input of exactly 1,048,576 bytes is accepted.",
+  "category": "valid",
+  "expected_error": null
+}

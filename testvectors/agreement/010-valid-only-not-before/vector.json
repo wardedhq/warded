@@ -1,0 +1,17 @@
+{
+  "id": "010-valid-only-not-before",
+  "description": "RFC-0004 §4: validity with only not_before; at < not_before gives BEFORE_VALIDITY.",
+  "category": "valid",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "VALID",
+    "error": null,
+    "agreement_id": "sha256:19efbf0fe198af2fdbcc89588f2de98a4738658a4d2b616ae44a819fc6fb6920",
+    "version_id": "sha256:19efbf0fe198af2fdbcc89588f2de98a4738658a4d2b616ae44a819fc6fb6920",
+    "state": "ACCEPTED",
+    "missing_consents": [],
+    "window": "BEFORE_VALIDITY",
+    "revocation": "none"
+  }
+}

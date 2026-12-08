@@ -1,0 +1,17 @@
+{
+  "id": "020-p1-duplicate-key",
+  "description": "RFC-0004 P1 / RFC-0006 §2.1: the agreement repeats its title member (E_DUPLICATE_KEY).",
+  "category": "invalid",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_DUPLICATE_KEY",
+    "agreement_id": null,
+    "version_id": null,
+    "state": null,
+    "missing_consents": null,
+    "window": null,
+    "revocation": "none"
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "id": "026-utf8-overlong",
+  "description": "§2.1 rule 2: overlong encoding C0 AF of '/' is E_UTF8.",
+  "category": "invalid",
+  "expected_error": "E_UTF8"
+}

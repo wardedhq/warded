@@ -1,0 +1,6 @@
+{
+  "id": "044-json-unterminated-array",
+  "description": "§2.1 rule 3: an unterminated array is E_JSON.",
+  "category": "invalid",
+  "expected_error": "E_JSON"
+}

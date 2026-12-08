@@ -1,0 +1,6 @@
+{
+  "id": "113-order-fraction-before-duplicate",
+  "description": "§2.1: {\"a\":1.0,\"a\":1} is E_NUMBER.",
+  "category": "adversarial",
+  "expected_error": "E_NUMBER"
+}

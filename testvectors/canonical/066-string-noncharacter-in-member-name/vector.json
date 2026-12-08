@@ -1,0 +1,6 @@
+{
+  "id": "066-string-noncharacter-in-member-name",
+  "description": "§2.1 rule 3: the rule applies to member names too (E_STRING).",
+  "category": "invalid",
+  "expected_error": "E_STRING"
+}

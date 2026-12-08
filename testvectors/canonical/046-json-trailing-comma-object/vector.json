@@ -1,0 +1,6 @@
+{
+  "id": "046-json-trailing-comma-object",
+  "description": "§2.1 rule 3: a trailing comma in an object is E_JSON.",
+  "category": "invalid",
+  "expected_error": "E_JSON"
+}

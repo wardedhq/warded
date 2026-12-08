@@ -1,0 +1,6 @@
+{
+  "id": "086-number-exponent-sign-only",
+  "description": "§2.2 example: [1e+] is E_JSON.",
+  "category": "invalid",
+  "expected_error": "E_JSON"
+}

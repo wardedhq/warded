@@ -1,0 +1,17 @@
+{
+  "id": "153-sig-r-rejected-encoding-10",
+  "description": "RFC-0006 §6.4 step 4: R = ecffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff (§6.5 entry 10) is E_SIGNATURE_ENCODING.",
+  "category": "adversarial",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_SIGNATURE_ENCODING",
+    "agreement_id": null,
+    "version_id": null,
+    "state": null,
+    "missing_consents": null,
+    "window": null,
+    "revocation": "none"
+  }
+}

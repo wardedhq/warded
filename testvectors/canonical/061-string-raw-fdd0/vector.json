@@ -1,0 +1,6 @@
+{
+  "id": "061-string-raw-fdd0",
+  "description": "§2.1 rule 3 / §2.3: raw UTF-8 noncharacter U+FDD0 is E_STRING.",
+  "category": "invalid",
+  "expected_error": "E_STRING"
+}

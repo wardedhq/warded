@@ -1,0 +1,6 @@
+{
+  "id": "047-json-single-quotes",
+  "description": "§2.1 rule 3: single-quoted strings are E_JSON.",
+  "category": "invalid",
+  "expected_error": "E_JSON"
+}

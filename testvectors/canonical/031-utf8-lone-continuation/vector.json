@@ -1,0 +1,6 @@
+{
+  "id": "031-utf8-lone-continuation",
+  "description": "§2.1 rule 2: a lone continuation byte 80 is E_UTF8.",
+  "category": "invalid",
+  "expected_error": "E_UTF8"
+}

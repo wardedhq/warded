@@ -1,0 +1,19 @@
+{
+  "id": "137-signature-wrong-domain-tag",
+  "description": "RFC-0006 §6.2, ADR-0004: Bob signed C(payload) under tag \"warded/v1/agreement-version\" instead of \"warded/v1/consent\" (E_SIGNATURE).",
+  "category": "adversarial",
+  "invariants": [
+    "NEG-009"
+  ],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_SIGNATURE",
+    "agreement_id": null,
+    "version_id": null,
+    "state": null,
+    "missing_consents": null,
+    "window": null,
+    "revocation": "none"
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "id": "010-escaped-non-ascii-reemitted-raw",
+  "description": "§2.3/§3: escaped input (\\u00e9, \\u00E9, \\/) is decoded and re-emitted raw as UTF-8.",
+  "category": "valid",
+  "expected_error": null
+}

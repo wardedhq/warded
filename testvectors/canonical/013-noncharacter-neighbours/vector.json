@@ -1,0 +1,6 @@
+{
+  "id": "013-noncharacter-neighbours",
+  "description": "§2.1: U+FDCF, U+FDF0, U+FFFD and U+10FFFD are not noncharacters and are accepted.",
+  "category": "valid",
+  "expected_error": null
+}

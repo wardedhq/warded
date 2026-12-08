@@ -1,0 +1,6 @@
+{
+  "id": "060-string-escaped-fdd0",
+  "description": "§2.1 rule 3: escaped noncharacter \\ufdd0 is E_STRING.",
+  "category": "invalid",
+  "expected_error": "E_STRING"
+}

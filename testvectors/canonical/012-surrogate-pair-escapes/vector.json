@@ -1,0 +1,6 @@
+{
+  "id": "012-surrogate-pair-escapes",
+  "description": "§2.1/§3: valid escaped surrogate pairs (any hex case) decode to one supplementary code point, emitted raw.",
+  "category": "valid",
+  "expected_error": null
+}

@@ -1,0 +1,6 @@
+{
+  "id": "050-json-literal-case",
+  "description": "§2.1 rule 3: literals are case-sensitive (E_JSON).",
+  "category": "invalid",
+  "expected_error": "E_JSON"
+}
