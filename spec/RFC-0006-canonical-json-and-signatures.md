@@ -2,10 +2,10 @@
 
 | | |
 |---|---|
-| Status | Draft (normative for milestones M1 and M2) |
-| Protocol version | `warded/0.3` |
+| Status | Draft (normative for milestones M1, M2 and M3) |
+| Protocol version | `warded/0.4` |
 | License | CC-BY-4.0 (see `spec/LICENSE`) |
-| Related | ADR-0003 (canonicalization), ADR-0004 (signature profile), RFC-0002, RFC-0003, RFC-0004 |
+| Related | ADR-0003 (canonicalization), ADR-0004 (signature profile), RFC-0002, RFC-0003, RFC-0004, RFC-0005 |
 
 The key words MUST, MUST NOT, REQUIRED, SHALL, SHOULD, SHOULD NOT, MAY are to
 be interpreted as described in RFC 2119 and RFC 8174 when, and only when, they
@@ -140,7 +140,7 @@ Examples (input → first error):
 - `[1.]`, `[1.0e]`, `[1e+]`, `[-]`, `[.5]`, `[+1]`, `[-a]` → `E_JSON`
 - `[9007199254740991]`, `[-9007199254740991]`, `[0]` → valid
 
-Rationale: protocol objects (M1, M2) contain no non-integer numbers. Rejecting fractions and
+Rationale: protocol objects (M1, M2, M3) contain no non-integer numbers. Rejecting fractions and
 exponents, even integral ones such as `1.0`, removes the ECMAScript
 number-formatting step of RFC 8785 §3.2.2.3 from the interoperability surface.
 
@@ -266,13 +266,15 @@ H(tag, v) = SHA-256( UTF8(tag) || 0x00 || C(v) )
 hashref(tag, v) = "sha256:" || lowercase-hex( H(tag, v) )
 ```
 
-Hash tags defined for `warded/0.3`:
+Hash tags defined for `warded/0.4`:
 
 | Tag | Used for |
 |---|---|
 | `warded/v1/agreement-version` | Agreement version identifier (RFC-0004 §5) |
 | `warded/v1/delegation-id` | Delegation identifier `delegation_id` (RFC-0003 §6) |
 | `warded/v1/revocation-status-id` | Revocation status identifier `status_id` (RFC-0003 §6) |
+| `warded/v1/negotiation-id` | Negotiation identifier `negotiation_id`, over the genesis object (RFC-0005 §5.2) |
+| `warded/v1/negotiation-event-id` | Negotiation event identifier `event_id`, over the event payload (RFC-0005 §6.4) |
 
 A tag never contains 0x00, so the input encoding is unambiguous.
 
@@ -303,13 +305,14 @@ The signature is `Ed25519-Sign(sk, M(tag, payload))`. The signed bytes are the
 that a Warded signature can never be reinterpreted as a signature over another
 kind of object or another protocol's message (ADR-0004).
 
-Signature tags defined for `warded/0.3`:
+Signature tags defined for `warded/0.4`:
 
 | Tag | Used for |
 |---|---|
 | `warded/v1/consent` | Consent statements (RFC-0004 §6) |
 | `warded/v1/delegation` | Delegations (RFC-0003 §4) |
 | `warded/v1/revocation-status` | Revocation statuses (RFC-0003 §5) |
+| `warded/v1/negotiation-event` | Negotiation events (RFC-0005 §6.3) |
 
 ### 6.3 Encoding
 

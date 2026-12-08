@@ -73,7 +73,7 @@ principle 3.4, NEG-005, NEG-010). Constraints inherited from M1:
    the `issued_at` used per link.
 9. **Spec bump.** Everything moves to `warded/0.2`; `warded/0.1` bundles
    halt with `E_UNSUPPORTED_SPEC`. The protocol is pre-release. (Superseded
-   by `warded/0.3`, RFC-0004 §14.1.)
+   by `warded/0.3`, RFC-0004 §14.2.)
 10. **Acceptance with notes (R4 and the result table).** The consolidated M2
    decisions kept R1–R4 unchanged from `warded/0.1`. Review found that this
    left the specification non-deterministic: under `warded/0.1` every note
@@ -146,12 +146,12 @@ Conceptual alignment only; **no wire compatibility is claimed**.
   which a revoked delegate can backdate. A way to make a delegated consent
   durable (for example a consent receipt countersigned by the principal or
   a counterparty, handoff Q11/Q12) is deferred to M3 or the evidence work.
-- **2026-12-08 — 24-hour `check=none` cap: kept** (D3). Every authority
+- **2026-12-08 — 24-hour `check=none` cap: kept** (RFC-0004 step D3). Every authority
   either expires within a day or depends on recent positive statuses.
 - **2026-12-08 — Self-dealing through keys that are not parties: option
   (b), "no open-ended delegation".** Every root delegation must carry
-  `agreements` or `counterparties`, or both (RFC-0003 §4.1, D1,
-  `E_SCHEMA`), so that no delegation is
+  `agreements` or `counterparties`, or both (RFC-0003 §4.1, RFC-0004 step
+  D1, `E_SCHEMA`), so that no delegation is
   open-ended. This closes the *self-made counterparty* case for
   `counterparties` (the delegate cannot bind the principal to a key it
   creates unless the principal listed it), and for `agreements` as long as
@@ -163,8 +163,14 @@ Conceptual alignment only; **no wire compatibility is claimed**.
   in several `authority` entries. The other options were not adopted: (a) a
   bundle-level rule against dual agency (no key may be an audience in the
   chains of two counted consents of different participants), and (c)
-  documentation only. This change is `warded/0.3` (RFC-0004 §14.1).
+  documentation only. This change is `warded/0.3` (RFC-0004 §14.2).
 - **2026-12-08 — Status: Accepted.**
+- **2026-12-08 — Milestone references updated by ADR-0007 (M3).**
+  Amendments, called "M3 amendments" above, are M4 (RFC-0003 §7.3,
+  RFC-0005 §18). Durable delegated consent (time evidence or countersigned
+  consent receipts), deferred above to "M3 or the evidence work", stays
+  with the evidence work; M3 does not provide it. The decisions above are
+  unchanged and carried into `warded/0.4`.
 
 ## Deferred items
 

@@ -2,10 +2,10 @@
 
 | | |
 |---|---|
-| Status | Draft (normative for milestone M2) |
-| Protocol version | `warded/0.3` |
+| Status | Draft (normative for milestones M2 and M3; called by RFC-0004 inside RFC-0005) |
+| Protocol version | `warded/0.4` |
 | License | CC-BY-4.0 (see `spec/LICENSE`) |
-| Related | RFC-0002 (identity), RFC-0004 (agreements, validation algorithm), RFC-0006 (canonical JSON, time arithmetic, signatures), ADR-0005 |
+| Related | RFC-0002 (identity), RFC-0004 (agreements, validation algorithm), RFC-0005 (negotiation), RFC-0006 (canonical JSON, time arithmetic, signatures), ADR-0005 |
 
 Key words as in RFC 2119 / RFC 8174.
 
@@ -39,7 +39,7 @@ Out of scope for M2:
   applies to delegations only (§11.4);
 - delegation of anything other than consent to an agreement. Actions other
   than `agreement.consent` may be written and are attenuated, but grant
-  nothing in `warded/0.3` (§7.1). Resource capabilities are M5 and use an
+  nothing in `warded/0.4` (§7.1). Resource capabilities are M5 and use an
   existing capability system, not this document (ADR-0006); a standalone
   authority result is deferred;
 - revocation of a link by anyone other than its own issuer (ancestor
@@ -95,7 +95,7 @@ function `secs()` of RFC-0006 §4.2 and nothing else.
 ```json
 {
   "type": "warded.delegation",
-  "spec": "warded/0.3",
+  "spec": "warded/0.4",
   "issuer": "did:key:z6Mk...alice",
   "audience": "did:key:z6Mk...agent",
   "nonce": "q83vEjRWeJCrze8SNFZ4kA",
@@ -115,7 +115,7 @@ A non-root link additionally carries `"parent": "sha256:…"`.
 | Member | Req. | Rule |
 |---|---|---|
 | `type` | yes | exactly `"warded.delegation"` |
-| `spec` | yes | exactly `"warded/0.3"` |
+| `spec` | yes | exactly `"warded/0.4"` |
 | `issuer` | yes | actor identifier (RFC-0002). The actor granting authority. |
 | `audience` | yes | actor identifier, different from `issuer` (string comparison). The actor receiving authority. |
 | `nonce` | yes | `b64url` decoding to 16–64 bytes. Chosen at random (≥ 128 bits of entropy) by the issuer, so that two otherwise identical grants get distinct identifiers and can be revoked separately. |
@@ -134,7 +134,7 @@ A non-root link additionally carries `"parent": "sha256:…"`.
 | Form | Rule |
 |---|---|
 | `{ "check": "status", "max_age": N }` | exactly these two members; `N` an integer, 60 ≤ `N` ≤ 31536000 (seconds). The link counts only while a fresh status lists it as active (§9). |
-| `{ "check": "none" }` | exactly this one member. The link needs no status to count (no freshness check), but it can still be revoked: a usable status from its issuer listing it in `revoked` makes it `E_REVOKED` (§8, C14). Its window MUST be at most 86400 seconds long (D3). |
+| `{ "check": "none" }` | exactly this one member. The link needs no status to count (no freshness check), but it can still be revoked: a usable status from its issuer listing it in `revoked` makes it `E_REVOKED` (§8, C14). Its window MUST be at most 86400 seconds long (checked at RFC-0004 step D3). |
 
 Schema notes (all checked at RFC-0004 step D1, all `E_SCHEMA`):
 
@@ -184,7 +184,7 @@ The signature is computed over `M("warded/v1/delegation", payload)`
 ```json
 {
   "type": "warded.revocation-status",
-  "spec": "warded/0.3",
+  "spec": "warded/0.4",
   "issuer": "did:key:z6Mk...alice",
   "issued_at": "2026-12-08T09:00:00Z",
   "active": ["sha256:…"],
@@ -195,7 +195,7 @@ The signature is computed over `M("warded/v1/delegation", payload)`
 | Member | Req. | Rule |
 |---|---|---|
 | `type` | yes | exactly `"warded.revocation-status"` |
-| `spec` | yes | exactly `"warded/0.3"` |
+| `spec` | yes | exactly `"warded/0.4"` |
 | `issuer` | yes | actor identifier (RFC-0002) |
 | `issued_at` | yes | `timestamp`. A **declaration** by the issuer (AN-007); used only for freshness (§9). |
 | `active` | yes | array of 0–256 unique `hashref` |
@@ -259,7 +259,7 @@ steps.
 | `warded/v1/revocation-status` | signature (RFC-0006 §6.2) | status signatures |
 
 The `v1` in these tags names the hashing and signing construction, not the
-protocol version: it stays `v1` under `warded/0.3`.
+protocol version: it stays `v1` under `warded/0.4`.
 
 `parent` (§4.1), `authority` (RFC-0004 §6.1), and the entries of `active`
 and `revoked` (§5.1) are `delegation_id` values. Because an id commits to the
@@ -288,7 +288,7 @@ Actions are opaque strings. No prefix, wildcard, hierarchy or implication
 semantics exist in any `warded/0.x` verifier: `"agreement"` does not imply
 `"agreement.consent"`, and `"agreement.*"` is not a valid action (it fails
 the pattern). `agreement.consent` is the only action with a meaning in
-`warded/0.3`.
+`warded/0.4`.
 
 ### 7.2 `roles`
 
@@ -308,8 +308,8 @@ the pattern). `agreement.consent` is the only action with a meaning in
 
 The caveat is matched against `agreement_id`, not `version_id`. It therefore
 covers **every version** of that agreement, including versions created by
-later amendments (M3). A principal who wants to authorize consent to one
-exact version only has no way to say so in `warded/0.3`; it SHOULD use a
+later amendments (M4). A principal who wants to authorize consent to one
+exact version only has no way to say so in `warded/0.4`; it SHOULD use a
 short validity window instead.
 
 ### 7.4 `counterparties`
@@ -368,7 +368,7 @@ enforces the same bound earlier, without reading `delegate`.
   entries of several participants (§12, ADR-0005).
 - No attenuation rule applies to `revocation`: a `check=none` child of a
   `check=status` parent is allowed. It is still bounded: it lasts at most
-  24 hours (D3) and stops counting when the parent is revoked (C14) or stale
+  24 hours (step D3) and stops counting when the parent is revoked (C14) or stale
   (C15).
 
 ## 8. Revocation semantics
@@ -640,18 +640,18 @@ chain, with which status times, and whether any link was unchecked
 
 ### 11.3 Revocation, withdrawal, expiration and termination (principle 3.4)
 
-`warded/0.3` distinguishes:
+`warded/0.4` distinguishes:
 
 | Event | What it acts on | Effect on a verification |
 |---|---|---|
 | **Revocation** | one delegation, by its issuer, through a status (§8) | INVALID `E_REVOKED` for every bundle that contains the revoking status and a consent made through the link; retroactive |
 | **Staleness** | one `check=status` delegation with no recent positive status (§9) | INDETERMINATE `E_REVOCATION_STALE` |
 | **Expiration** | one delegation whose window has ended at `at` | INDETERMINATE `E_AUTHORITY_EXPIRED` |
-| **Withdrawal** of consent from an agreement | not defined in `warded/0.3` (negotiation and lifecycle, M3+) | none |
-| **Termination** of an agreement | not defined in `warded/0.3` | none |
+| **Withdrawal** of consent from an agreement | not defined in `warded/0.4` (an RFC-0005 `withdraw` event withdraws a proposal, never a consent; lifecycle, M4+) | none |
+| **Termination** of an agreement | not defined in `warded/0.4` | none |
 
 Revoking a delegation is not withdrawing a consent. A self-signed consent
-cannot be revoked by any `warded/0.3` mechanism. A delegated consent,
+cannot be revoked by any `warded/0.4` mechanism. A delegated consent,
 however, is established only as long as the chain behind it stands:
 revocation un-establishes it retroactively. No deterministic, anchor-free
 mechanism separates "the agent's authority was revoked after it consented"
@@ -665,7 +665,7 @@ acceptance SHOULD require the principal's own consent.
 
 M2 revocation covers delegations only, never identity keys. A party holding
 a principal's private key can mint delegations and statuses for it, including
-statuses that list links as active; nothing in `warded/0.3` detects that.
+statuses that list links as active; nothing in `warded/0.4` detects that.
 Every result carries `"key_revocation": "unsupported"` (RFC-0004 §9.3) so
 that this limit stays explicit (NEG-010). Key compromise, rotation and
 recovery are M2b.
@@ -706,7 +706,7 @@ recovery are M2b.
 - **Unbounded authority.** `check=none` links need no freshness evidence, so
   their revocation takes effect only when the revoking status is in the
   bundle (C14 applies to them like to any link; there is no `max_age` bound
-  when it is withheld). They are therefore limited to a 24-hour window (D3)
+  when it is withheld). They are therefore limited to a 24-hour window (step D3)
   so that every authority either expires quickly or must be refreshed by
   positive statuses.
 - **Withholding and replay of statuses.** See §9: bounded by `max_age` and
