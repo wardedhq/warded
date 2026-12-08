@@ -860,6 +860,8 @@ describe("E_SCHEMA for delegations, statuses, bundle members and authority", () 
     ["issuer == audience", makeDelegation(alice, alice)],
     ["spec warded/0.1", d({ spec: "warded/0.1" })],
     ["spec warded/0.2", d({ spec: "warded/0.2" })],
+    ["spec warded/0.3", d({ spec: "warded/0.3" })],
+    ["spec warded/0.5", d({ spec: "warded/0.5" })],
     ["wrong type", d({ type: "warded.delegation-status" })],
     ["nonce 15 bytes", d({ nonce: b64urlEncode(new Uint8Array(15)) })],
     ["nonce 65 bytes", d({ nonce: b64urlEncode(new Uint8Array(65)) })],
@@ -883,6 +885,8 @@ describe("E_SCHEMA for delegations, statuses, bundle members and authority", () 
     ["duplicate active id", st({ active: [root1.id, root1.id] })],
     ["spec warded/0.1", st({ spec: "warded/0.1" })],
     ["spec warded/0.2", st({ spec: "warded/0.2" })],
+    ["spec warded/0.3", st({ spec: "warded/0.3" })],
+    ["spec warded/0.5", st({ spec: "warded/0.5" })],
     ["invalid issued_at", st({ issued_at: "2026-12-08T09:00:00+00:00" })],
     ["missing revoked", { ...status, payload: (({ revoked: _r, ...rest }) => rest)(status.payload) }],
     ["non-object element", "x"],
@@ -918,7 +922,8 @@ describe("E_SCHEMA for delegations, statuses, bundle members and authority", () 
 
 // ---------------------------------------------------------------------------
 describe("spec value", () => {
-  for (const spec of ["warded/0.2", "warded/0.1"]) {
+  // RFC-0004 §14.1: a warded/0.4 verifier halts on every earlier spec.
+  for (const spec of ["warded/0.3", "warded/0.2", "warded/0.1", "warded/0.5"]) {
     test(spec + " bundle → halt E_UNSUPPORTED_SPEC with null authority fields", () => {
       const b = { ...(bundleVia({ links: [root1] }) as { [k: string]: Plain }), spec };
       assert.deepEqual(JSON.parse(resultToJson(run(b))), {
@@ -935,17 +940,20 @@ describe("spec value", () => {
       });
     });
   }
-  test("warded/0.2 bundle with an open root still halts at B1, before D1", () => {
-    const open = makeDelegation(alice, agentA, { counterparties: undefined });
-    const b = { ...(bundleVia({ links: [open] }) as { [k: string]: Plain }), spec: "warded/0.2" };
-    expectError(run(b), "INDETERMINATE", "E_UNSUPPORTED_SPEC");
-  });
+  for (const spec of ["warded/0.2", "warded/0.3"]) {
+    test(spec + " bundle with an open root still halts at B1, before D1", () => {
+      const open = makeDelegation(alice, agentA, { counterparties: undefined });
+      const b = { ...(bundleVia({ links: [open] }) as { [k: string]: Plain }), spec };
+      expectError(run(b), "INDETERMINATE", "E_UNSUPPORTED_SPEC");
+    });
+  }
 });
 
 // ---------------------------------------------------------------------------
-// warded/0.3: a root (no `parent`) carries `agreements` or `counterparties`,
-// or both (RFC-0003 §4.1, RFC-0004 §8.5 D1); otherwise E_SCHEMA at D1.
-describe("D1 root caveat (warded/0.3)", () => {
+// Since warded/0.3 (unchanged in warded/0.4): a root (no `parent`) carries
+// `agreements` or `counterparties`, or both (RFC-0003 §4.1, RFC-0004 §8.5
+// D1); otherwise E_SCHEMA at D1.
+describe("D1 root caveat (warded/0.3 and later)", () => {
   const openRoot = makeDelegation(alice, agentA, { counterparties: undefined });
 
   test("helper: an open root has neither caveat and no parent", () => {

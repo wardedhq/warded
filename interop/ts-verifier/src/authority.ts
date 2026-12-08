@@ -96,7 +96,8 @@ export function delegationSchemaOk(e: JsonValue): e is JsonObject {
   if (!isIntegerIn(p.get("delegate"), 0, 7)) return false;
   if (p.has("parent") && !isHashrefValue(p.get("parent"))) return false;
   // A root (no parent) carries agreements or counterparties, or both
-  // (RFC-0003 §4.1, RFC-0004 §8.5 D1; warded/0.3).
+  // (RFC-0003 §4.1, RFC-0004 §8.5 D1; since warded/0.3, unchanged in
+  // warded/0.4).
   if (!p.has("parent") && !p.has("agreements") && !p.has("counterparties")) return false;
 
   const v = p.get("validity");
