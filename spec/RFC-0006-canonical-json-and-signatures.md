@@ -2,10 +2,10 @@
 
 | | |
 |---|---|
-| Status | Draft (normative for milestone M1) |
-| Protocol version | `warded/0.1` |
+| Status | Draft (normative for milestones M1 and M2) |
+| Protocol version | `warded/0.2` |
 | License | CC-BY-4.0 (see `spec/LICENSE`) |
-| Related | ADR-0003 (canonicalization), ADR-0004 (signature profile), RFC-0002, RFC-0004 |
+| Related | ADR-0003 (canonicalization), ADR-0004 (signature profile), RFC-0002, RFC-0003, RFC-0004 |
 
 The key words MUST, MUST NOT, REQUIRED, SHALL, SHOULD, SHOULD NOT, MAY are to
 be interpreted as described in RFC 2119 and RFC 8174 when, and only when, they
@@ -20,8 +20,10 @@ by the other. This document defines:
 1. `warded-json-v1`: a strict JSON input profile (what bytes are accepted);
 2. `warded-jcs-v1`: the canonical serialization (RFC 8785 JCS applied to that
    profile);
-3. the encodings of binary values, identifiers and timestamps;
-4. the hashing and Ed25519 signature profile.
+3. the encodings of binary values, identifiers and timestamps, and integer
+   arithmetic on timestamps;
+4. the hashing and Ed25519 signature profile, and the registry of domain
+   tags.
 
 Warded does not define a new canonicalization algorithm: canonical output is
 exactly RFC 8785 output. The profile only **restricts the input** so that the
@@ -138,7 +140,7 @@ Examples (input → first error):
 - `[1.]`, `[1.0e]`, `[1e+]`, `[-]`, `[.5]`, `[+1]`, `[-a]` → `E_JSON`
 - `[9007199254740991]`, `[-9007199254740991]`, `[0]` → valid
 
-Rationale: M1 objects contain no non-integer numbers. Rejecting fractions and
+Rationale: protocol objects (M1, M2) contain no non-integer numbers. Rejecting fractions and
 exponents, even integral ones such as `1.0`, removes the ECMAScript
 number-formatting step of RFC 8785 §3.2.2.3 from the interoperability surface.
 
@@ -195,7 +197,7 @@ from its first character to its last: `^` is the start of the string and `$`
 the end of the string; neither ever matches at a line boundary or before a
 final line feed (U+000A). Character classes such as `[a-z]` contain only the
 listed ASCII code points (no locale or Unicode classes). `{m,n}` counts code
-points (all M1 patterns are ASCII). Implementations in languages where `$`
+points (all Warded patterns are ASCII). Implementations in languages where `$`
 can match before a trailing newline (Python `re`, PCRE, Perl, Ruby, Java
 `find`) MUST use full-match semantics (`re.fullmatch`, `\A...\z`,
 `Matcher.matches`) or an equivalent check.
@@ -209,6 +211,52 @@ can match before a trailing newline (Python `re`, PCRE, Perl, Ruby, Java
 | `timestamp` | `^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$` | UTC only, no fractional seconds, no offset other than `Z`. Year 0001–9999; month 01–12; day valid for the month in the proleptic Gregorian calendar (leap years: divisible by 4 and not by 100, or divisible by 400); hour 00–23; minute 00–59; second 00–59 (no leap second). Because the format is fixed-width, timestamps compare correctly as strings (byte order). |
 | `did:key` | see RFC-0002 | Ed25519 actor identifier. |
 
+### 4.2 Integer time arithmetic
+
+Where a specification needs a duration between two timestamps (RFC-0003
+freshness and the `check=none` window), it uses the function `secs(t)`
+defined here, and nothing else. `secs(t)` maps a valid `timestamp` (§4.1) to
+the number of seconds elapsed since 0001-01-01T00:00:00Z in the proleptic
+Gregorian calendar, with no leap seconds.
+
+For `t = YYYY-MM-DDThh:mm:ssZ`, read the decimal fields `Y` (year), `M`
+(month), `D` (day), `h`, `mi`, `s` as integers. Then:
+
+```
+leap(Y) = (Y mod 4 = 0 and Y mod 100 ≠ 0) or (Y mod 400 = 0)
+CUM     = [0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334]
+y       = Y - 1
+days    = 365·y + ⌊y/4⌋ - ⌊y/100⌋ + ⌊y/400⌋
+          + CUM[M-1]                        (CUM indexed from 0)
+          + (1 if M > 2 and leap(Y), else 0)
+          + (D - 1)
+secs(t) = days·86400 + h·3600 + mi·60 + s
+```
+
+Properties and rules:
+
+- `y ≥ 0`, so every division is of non-negative integers and `⌊ ⌋` equals
+  truncating integer division.
+- `secs(0001-01-01T00:00:00Z) = 0` and `secs(9999-12-31T23:59:59Z) =
+  315537897599`. Every value is in `[0, 2^53)`, and so is every
+  intermediate value; all values are exactly representable as IEEE 754
+  doubles (JavaScript `Number`).
+- Expressions built from `secs()` values and protocol integers (such as
+  `secs(at) - max_age`) are evaluated as **signed** mathematical integers and
+  may be negative; their magnitude stays below 2^53.
+- For valid timestamps, `secs(t1) < secs(t2)` if and only if `t1 < t2` as
+  strings.
+- Implementations MUST NOT use a platform date library (for example
+  JavaScript `Date` or `Date.UTC`, which maps years 0–99 to 1900–1999) to
+  compute `secs()`. They MUST compute the formula above with integer
+  arithmetic.
+
+Examples: `secs(0001-01-01T00:01:00Z) = 60`;
+`secs(1970-01-01T00:00:00Z) = 62135596800`;
+`secs(2000-03-01T00:00:00Z) - secs(2000-02-28T00:00:00Z) = 172800`
+(2000 is a leap year); `secs(2100-03-01T00:00:00Z) -
+secs(2100-02-28T00:00:00Z) = 86400` (2100 is not).
+
 ## 5. Hashing
 
 All hashes are SHA-256 (FIPS 180-4) over a **domain-separated** input:
@@ -218,13 +266,21 @@ H(tag, v) = SHA-256( UTF8(tag) || 0x00 || C(v) )
 hashref(tag, v) = "sha256:" || lowercase-hex( H(tag, v) )
 ```
 
-Tags defined for M1:
+Hash tags defined for `warded/0.2`:
 
 | Tag | Used for |
 |---|---|
 | `warded/v1/agreement-version` | Agreement version identifier (RFC-0004 §5) |
+| `warded/v1/delegation-id` | Delegation identifier `delegation_id` (RFC-0003 §6) |
+| `warded/v1/revocation-status-id` | Revocation status identifier `status_id` (RFC-0003 §6) |
 
 A tag never contains 0x00, so the input encoding is unambiguous.
+
+Hash tags (this section) and signature tags (§6.2) are **disjoint
+namespaces**: no string is registered as both, and a new tag MUST NOT reuse a
+string registered in the other table. The `v1` in a tag names the
+construction, not the protocol version; tags do not change when the bundle
+`spec` value changes.
 
 ## 6. Signature profile `Ed25519-warded-v1`
 
@@ -247,11 +303,13 @@ The signature is `Ed25519-Sign(sk, M(tag, payload))`. The signed bytes are the
 that a Warded signature can never be reinterpreted as a signature over another
 kind of object or another protocol's message (ADR-0004).
 
-Tags defined for M1:
+Signature tags defined for `warded/0.2`:
 
 | Tag | Used for |
 |---|---|
 | `warded/v1/consent` | Consent statements (RFC-0004 §6) |
+| `warded/v1/delegation` | Delegations (RFC-0003 §4) |
+| `warded/v1/revocation-status` | Revocation statuses (RFC-0003 §5) |
 
 ### 6.3 Encoding
 
@@ -320,7 +378,8 @@ check, so their small-order aliases need no separate entries.
 A valid signature proves only that the holder of the private key for `A`
 produced it over these exact bytes. It does **not** prove that the key holder
 had the authority to commit anyone, that a declared timestamp is true, or that
-the key was not compromised or revoked (RFC-0004 §9).
+the key was not compromised (RFC-0004 §9). Authority to consent for another
+actor is established only by a delegation chain (RFC-0003).
 
 ## 7. Security considerations
 
