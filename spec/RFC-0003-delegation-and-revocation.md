@@ -2,10 +2,10 @@
 
 | | |
 |---|---|
-| Status | Draft (normative for milestones M2 and M3; called by RFC-0004 inside RFC-0005) |
-| Protocol version | `warded/0.4` |
+| Status | Draft (normative for milestones M2, M3 and M4; called by RFC-0004 inside RFC-0005) |
+| Protocol version | `warded/0.5` |
 | License | CC-BY-4.0 (see `spec/LICENSE`) |
-| Related | RFC-0002 (identity), RFC-0004 (agreements, validation algorithm), RFC-0005 (negotiation), RFC-0006 (canonical JSON, time arithmetic, signatures), ADR-0005 |
+| Related | RFC-0002 (identity), RFC-0004 (agreements, validation algorithm), RFC-0005 (negotiation), RFC-0006 (canonical JSON, time arithmetic, signatures), ADR-0005, ADR-0008 (decision D2: exact-version scope) |
 
 Key words as in RFC 2119 / RFC 8174.
 
@@ -39,7 +39,7 @@ Out of scope for M2:
   applies to delegations only (§11.4);
 - delegation of anything other than consent to an agreement. Actions other
   than `agreement.consent` may be written and are attenuated, but grant
-  nothing in `warded/0.4` (§7.1). Resource capabilities are M5 and use an
+  nothing in `warded/0.5` (§7.1). Resource capabilities are M5 and use an
   existing capability system, not this document (ADR-0006); a standalone
   authority result is deferred;
 - revocation of a link by anyone other than its own issuer (ancestor
@@ -95,7 +95,7 @@ function `secs()` of RFC-0006 §4.2 and nothing else.
 ```json
 {
   "type": "warded.delegation",
-  "spec": "warded/0.4",
+  "spec": "warded/0.5",
   "issuer": "did:key:z6Mk...alice",
   "audience": "did:key:z6Mk...agent",
   "nonce": "q83vEjRWeJCrze8SNFZ4kA",
@@ -115,13 +115,13 @@ A non-root link additionally carries `"parent": "sha256:…"`.
 | Member | Req. | Rule |
 |---|---|---|
 | `type` | yes | exactly `"warded.delegation"` |
-| `spec` | yes | exactly `"warded/0.4"` |
+| `spec` | yes | exactly `"warded/0.5"` |
 | `issuer` | yes | actor identifier (RFC-0002). The actor granting authority. |
 | `audience` | yes | actor identifier, different from `issuer` (string comparison). The actor receiving authority. |
 | `nonce` | yes | `b64url` decoding to 16–64 bytes. Chosen at random (≥ 128 bits of entropy) by the issuer, so that two otherwise identical grants get distinct identifiers and can be revoked separately. |
 | `actions` | yes | array of 1–16 unique strings, each matching `^[a-z][a-z0-9-]{0,62}(\.[a-z][a-z0-9-]{0,62}){0,3}$` (§7.1) |
 | `roles` | yes | array of 1–16 unique strings, each matching the role pattern `^[a-z][a-z0-9-]{0,62}$` (RFC-0004 §4) (§7.2) |
-| `agreements` | no | array of 1–16 unique `hashref` (§7.3) |
+| `agreements` | no | array of 1–16 unique `hashref`: agreement `version_id`s (§7.3) |
 | `counterparties` | no | array of 1–16 unique strings, each satisfying the syntax rules of RFC-0002 §3 (§7.4) |
 | `commitments` | no | exactly the string `"none"` (§7.5) |
 | `delegate` | yes | integer, 0 ≤ `delegate` ≤ 7. The number of further links that may follow this one (§7.6). |
@@ -184,7 +184,7 @@ The signature is computed over `M("warded/v1/delegation", payload)`
 ```json
 {
   "type": "warded.revocation-status",
-  "spec": "warded/0.4",
+  "spec": "warded/0.5",
   "issuer": "did:key:z6Mk...alice",
   "issued_at": "2026-12-08T09:00:00Z",
   "active": ["sha256:…"],
@@ -195,7 +195,7 @@ The signature is computed over `M("warded/v1/delegation", payload)`
 | Member | Req. | Rule |
 |---|---|---|
 | `type` | yes | exactly `"warded.revocation-status"` |
-| `spec` | yes | exactly `"warded/0.4"` |
+| `spec` | yes | exactly `"warded/0.5"` |
 | `issuer` | yes | actor identifier (RFC-0002) |
 | `issued_at` | yes | `timestamp`. A **declaration** by the issuer (AN-007); used only for freshness (§9). |
 | `active` | yes | array of 0–256 unique `hashref` |
@@ -259,7 +259,7 @@ steps.
 | `warded/v1/revocation-status` | signature (RFC-0006 §6.2) | status signatures |
 
 The `v1` in these tags names the hashing and signing construction, not the
-protocol version: it stays `v1` under `warded/0.4`.
+protocol version: it stays `v1` under `warded/0.5`.
 
 `parent` (§4.1), `authority` (RFC-0004 §6.1), and the entries of `active`
 and `revoked` (§5.1) are `delegation_id` values. Because an id commits to the
@@ -288,7 +288,7 @@ Actions are opaque strings. No prefix, wildcard, hierarchy or implication
 semantics exist in any `warded/0.x` verifier: `"agreement"` does not imply
 `"agreement.consent"`, and `"agreement.*"` is not a valid action (it fails
 the pattern). `agreement.consent` is the only action with a meaning in
-`warded/0.4`.
+`warded/0.5`.
 
 ### 7.2 `roles`
 
@@ -303,14 +303,43 @@ the pattern). `agreement.consent` is the only action with a meaning in
 - Attenuation: if P has `agreements`, C MUST have `agreements` and
   `C.agreements ⊆ P.agreements`. If P has none, C may have any or none.
 - Root: a root has `agreements` or `counterparties`, or both (§4.1).
-- Scope: if the leaf has `agreements`, the agreement's `agreement_id`
+- Scope: if the leaf has `agreements`, the agreement's `version_id`
   (RFC-0004 §5) is in it.
+- Scope, amendments and resolutions: if the agreement has a `base` member
+  (a version ≥ 2, RFC-0004 §10.2) or a `resolves` member (RFC-0004 §10.4),
+  the **root** (the link issued by the participant itself) MUST have
+  `agreements`. By the attenuation rule above, every later link then has
+  `agreements`, each a subset of its parent's, and by the previous rule the
+  leaf's contains the agreement's `version_id`; so every link of the chain
+  lists that exact `version_id`.
 
-The caveat is matched against `agreement_id`, not `version_id`. It therefore
-covers **every version** of that agreement, including versions created by
-later amendments (M4). A principal who wants to authorize consent to one
-exact version only has no way to say so in `warded/0.4`; it SHOULD use a
-short validity window instead.
+Since `warded/0.5` the caveat is matched against `version_id`, not
+`agreement_id` (ADR-0008, decision D2). For a version 1 the two are equal
+(RFC-0004 §5), so the rule is unchanged for every agreement that existed
+before amendments. A caveat therefore authorizes consent to **exact
+versions** only: a delegation listing version 1 of an agreement does not
+cover its version 2, whose `version_id` differs, and a delegation can
+authorize consent to an amendment only once the amendment's bytes, hence
+its `version_id`, exist. A chain whose root is restricted by
+`counterparties` only, or whose root `agreements` caveat does not list the
+exact version, can never authorize consent to an amendment or to a
+resolution agreement, both of which can rewrite or waive the principal's
+existing rights.
+
+The requirement is on the root, not only on the leaf, because a root
+without `agreements` lets its audience add any `agreements` caveat to a
+child (attenuation above). If only the leaf had to list the version, a
+delegate holding a `counterparties`-only root with `delegate` ≥ 1 could
+issue a child to a second key it controls, listing an amendment or a
+resolution the principal never saw, and the consent signed under that
+child would count. Requiring the root, which only the principal signs,
+makes the principal itself name the exact version.
+
+A caveat covering "every future version of this agreement" cannot be
+expressed in `warded/0.5`; a lineage-wide caveat is deferred (ADR-0008).
+The entries of `agreements` are `hashref` values and are not checked to be
+the identifiers of any particular kind of object; a value that is not the
+`version_id` of the agreement being consented to simply does not match.
 
 ### 7.4 `counterparties`
 
@@ -361,9 +390,9 @@ enforces the same bound earlier, without reading `delegate`.
   root carries `agreements` or `counterparties` (§4.1), the second case is
   possible only within those lists: a delegate cannot bind the principal to
   a counterparty key it creates unless the principal listed that key, or to
-  an agreement it writes unless the principal listed its `agreement_id`
-  (which a principal should do only after reading the agreement; note that
-  the id covers every version, §7.3). Dual agency remains possible and is
+  an agreement it writes unless the principal listed its `version_id`
+  (which a principal should do only after reading that exact version,
+  §7.3). Dual agency remains possible and is
   visible in the result: the same `signer` appears in the `authority`
   entries of several participants (§12, ADR-0005).
 - No attenuation rule applies to `revocation`: a `check=none` child of a
@@ -466,8 +495,8 @@ Inputs:
 - `participant`: the consent's `payload.participant`;
 - `signer`: the consent's `signature.key`;
 - `context`: the consent's `payload.authority` and `payload.role`, and the
-  agreement's `agreement_id`, `participants[].actor` values and
-  `commitments`;
+  agreement's `version_id`, whether it has a `base` or a `resolves` member,
+  its `participants[].actor` values and its `commitments`;
 - `delegations`: every delegation of the bundle, each with its
   `delegation_id` and its usable flag (RFC-0004 §8.5);
 - `statuses`: every revocation status of the bundle, each with its usable
@@ -540,7 +569,10 @@ note per consent.
   false, return **fail `E_SCOPE`**:
   - `"agreement.consent" ∈ leaf.actions`;
   - `payload.role ∈ leaf.roles`;
-  - if `leaf` has `agreements`: `agreement_id ∈ leaf.agreements`;
+  - if `leaf` has `agreements`: `version_id ∈ leaf.agreements`;
+  - if the agreement has `base` or `resolves`: `chain[0]` (the root) has
+    `agreements` (after C12, every link then has `agreements`, and by the
+    previous clause each lists `version_id`, §7.3);
   - if `leaf` has `counterparties`: every participant actor other than
     `participant` is in `leaf.counterparties`;
   - if `leaf.commitments == "none"`: no commitment of the agreement has
@@ -605,7 +637,10 @@ For each participant whose consent is delegated, a VALID result (RFC-0004
 - the key that signed the consent is the audience of the leaf;
 - each link grants no more than its parent (actions, roles, agreements,
   counterparties, commitments, delegation depth, validity window);
-- the leaf authorizes `agreement.consent`, in this role, for this agreement,
+- the leaf authorizes `agreement.consent`, in this role, for this exact
+  agreement version (if it lists `agreements`; for an amendment or a
+  resolution agreement, every link lists it, starting with the root signed
+  by the participant itself),
   with these counterparties and (if restricted) no commitment by the
   participant; no delegate in the chain is a participant;
 - no status in the bundle from a link's issuer revokes that link;
@@ -640,18 +675,18 @@ chain, with which status times, and whether any link was unchecked
 
 ### 11.3 Revocation, withdrawal, expiration and termination (principle 3.4)
 
-`warded/0.4` distinguishes:
+`warded/0.5` distinguishes:
 
 | Event | What it acts on | Effect on a verification |
 |---|---|---|
 | **Revocation** | one delegation, by its issuer, through a status (§8) | INVALID `E_REVOKED` for every bundle that contains the revoking status and a consent made through the link; retroactive |
 | **Staleness** | one `check=status` delegation with no recent positive status (§9) | INDETERMINATE `E_REVOCATION_STALE` |
 | **Expiration** | one delegation whose window has ended at `at` | INDETERMINATE `E_AUTHORITY_EXPIRED` |
-| **Withdrawal** of consent from an agreement | not defined in `warded/0.4` (an RFC-0005 `withdraw` event withdraws a proposal, never a consent; lifecycle, M4+) | none |
-| **Termination** of an agreement | not defined in `warded/0.4` | none |
+| **Withdrawal** of consent from an agreement | not defined in `warded/0.5` (an RFC-0005 `withdraw` event withdraws a proposal, never a consent; lifecycle, EPIC 5) | none |
+| **Termination** of an agreement | not defined in `warded/0.5` | none |
 
 Revoking a delegation is not withdrawing a consent. A self-signed consent
-cannot be revoked by any `warded/0.4` mechanism. A delegated consent,
+cannot be revoked by any `warded/0.5` mechanism. A delegated consent,
 however, is established only as long as the chain behind it stands:
 revocation un-establishes it retroactively. No deterministic, anchor-free
 mechanism separates "the agent's authority was revoked after it consented"
@@ -665,7 +700,7 @@ acceptance SHOULD require the principal's own consent.
 
 M2 revocation covers delegations only, never identity keys. A party holding
 a principal's private key can mint delegations and statuses for it, including
-statuses that list links as active; nothing in `warded/0.4` detects that.
+statuses that list links as active; nothing in `warded/0.5` detects that.
 Every result carries `"key_revocation": "unsupported"` (RFC-0004 §9.3) so
 that this limit stays explicit (NEG-010). Key compromise, rotation and
 recovery are M2b.
@@ -688,8 +723,9 @@ recovery are M2b.
   do not exist: every root carries `agreements` or `counterparties` (§4.1).
   A root restricted by `agreements` only still lets the delegate choose the
   counterparties of the listed agreements, and one restricted by
-  `counterparties` only lets it write any agreement with those
-  counterparties. Since the delegate may write the agreement, `roles` gives
+  `counterparties` only lets it write any version-1 agreement without
+  `resolves` with those counterparties (amendments and resolution
+  agreements need an exact `agreements` caveat on the root, §7.3). Since the delegate may write the agreement, `roles` gives
   no protection here: the delegate chooses which role the principal holds.
   Principals SHOULD list in `counterparties` only keys they know, and in
   `agreements` only agreements they have read.
@@ -699,9 +735,34 @@ recovery are M2b.
   `title`, `intent` or another participant's commitment `text`, and the
   consent counts. Principals that need protection against such text SHOULD
   restrict `agreements` to agreements they have read.
+- **Amendments and resolutions.** An amendment (RFC-0004 §10.2) can
+  rewrite the principal's role and commitments in an existing agreement,
+  and a resolution agreement (RFC-0004 §10.4) can waive rights the
+  principal holds in conflicting agreements. Neither is a new relationship
+  that `counterparties` describes. A delegated consent to either therefore
+  counts only under a chain whose root, signed by the principal, has an
+  `agreements` caveat listing its exact `version_id`, so that every link
+  lists it (§7.3, C13): the principal must have seen the exact bytes
+  before authorizing the delegate, and a delegate cannot add the version
+  to a child of a broader root by re-delegating. Because the caveat is
+  matched on `version_id`, a delegation issued for version 1 never covers
+  a later version.
+- **Instruments of a resolution.** The instruments named in a resolution
+  agreement's `resolves.instruments` (RFC-0005 §10.4.3) are ordinary
+  agreements: a version 1 without `resolves`, such as a replacement
+  agreement, needs no exact-version scope, so a delegate holding a
+  `counterparties`-only chain can consent to it for the principal, within
+  those counterparties, as to any new agreement. The resolution agreement
+  itself names each instrument by `version_id`, and every affected actor
+  consents to it under exact-version scope, so no instrument can be
+  substituted after that consent; but the content of a replacement
+  agreement is bound by the ordinary M2 rules only. Principals who want
+  exact-version control over every agreement SHOULD use `agreements`
+  caveats on every root.
 - **Confused deputy across agreements.** Without `agreements`, a delegation
   authorizes consent to any agreement with the listed counterparties in
-  which the principal holds one of the listed roles. Principals SHOULD also
+  which the principal holds one of the listed roles (except amendments and
+  resolution agreements, §7.3). Principals SHOULD also
   restrict `agreements` or the window.
 - **Unbounded authority.** `check=none` links need no freshness evidence, so
   their revocation takes effect only when the revoking status is in the
@@ -749,10 +810,10 @@ recovery are M2b.
 ## 13. Privacy considerations (AN-008)
 
 - A delegation reveals its issuer, audience, the roles and actions granted,
-  and every agreement id and counterparty it lists, to anyone holding a
+  and every agreement version id and counterparty it lists, to anyone holding a
   bundle containing it. Principals SHOULD issue narrow delegations per use
   rather than one broad delegation reused across relationships, and SHOULD
-  NOT list unrelated agreement ids.
+  NOT list unrelated agreement version ids.
 - A status reveals the ids it lists. Issuers SHOULD issue narrow statuses
   (listing in `active` only the delegations relevant to the relying party)
   instead of complete lists; §9 is designed so that narrow statuses are
@@ -767,6 +828,24 @@ recovery are M2b.
 | NEG-005 delegation cannot amplify | Subset attenuation of every caveat, strictly decreasing depth, nested windows | C12 |
 | NEG-010 revocation freshness explicit | Positive freshness with a per-link `max_age`; `status_times` and `delegation_revocation` in the result; `key_revocation: "unsupported"` | C15, RFC-0004 §9.3 |
 | Principle 3.4 revocability | Only the legitimate issuer can revoke a link; revocation is verifiable offline; revocation, staleness, expiration, withdrawal and termination are distinct | C14, C15, §11.3 |
-| Principle 3.3 least authority | Caveats `agreements`, `counterparties` (at least one on every root), `commitments`; 24-hour cap on links that need no freshness evidence | D1, D3, C12, C13 |
+| Principle 3.3 least authority | Caveats `agreements` (exact versions), `counterparties` (at least one on every root), `commitments`; 24-hour cap on links that need no freshness evidence | D1, D3, C12, C13 |
+| NEG-006 no silent modification | Delegated consent to an amendment or a resolution agreement counts only under a chain whose root, signed by the principal, has an `agreements` caveat listing its exact `version_id` (hence every link lists it); a delegation for one version never covers another | C12, C13 |
 | AN-007 declarations vs facts | `issued_at` and `signed_at` are declarations; `status_times` reports them as such | §9, §11.2 |
 | AN-008 privacy (guidance) | Narrow delegations and statuses | §13 |
+
+## 15. Version history
+
+- `warded/0.5` (M4, ADR-0008 decision D2): the `agreements` caveat is
+  matched against the agreement's `version_id` instead of its
+  `agreement_id` (§7.3); a delegated consent to an agreement with `base` or
+  `resolves` requires an `agreements` caveat on the root, hence on every
+  link, listing its `version_id` (§7.3, C13); VerifyChain's
+  `context` carries `version_id` and those two facts instead of
+  `agreement_id` (§10.1). The objects of this document change only in their
+  `spec` value. For a version 1 agreement without `resolves` every outcome
+  is unchanged.
+- `warded/0.4` (M3): `spec` value only.
+- `warded/0.3` (M2 as amended, ADR-0005): root caveat rule (§4.1).
+- `warded/0.2` (M2): first version of this document.
+
+RFC-0004 §14 lists the changes of each version in full.

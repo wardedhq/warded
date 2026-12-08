@@ -73,7 +73,7 @@ principle 3.4, NEG-005, NEG-010). Constraints inherited from M1:
    the `issued_at` used per link.
 9. **Spec bump.** Everything moves to `warded/0.2`; `warded/0.1` bundles
    halt with `E_UNSUPPORTED_SPEC`. The protocol is pre-release. (Superseded
-   by `warded/0.3`, RFC-0004 §14.2.)
+   by `warded/0.3`, RFC-0004 §14.3.)
 10. **Acceptance with notes (R4 and the result table).** The consolidated M2
    decisions kept R1–R4 unchanged from `warded/0.1`. Review found that this
    left the specification non-deterministic: under `warded/0.1` every note
@@ -163,7 +163,7 @@ Conceptual alignment only; **no wire compatibility is claimed**.
   in several `authority` entries. The other options were not adopted: (a) a
   bundle-level rule against dual agency (no key may be an audience in the
   chains of two counted consents of different participants), and (c)
-  documentation only. This change is `warded/0.3` (RFC-0004 §14.2).
+  documentation only. This change is `warded/0.3` (RFC-0004 §14.3).
 - **2026-12-08 — Status: Accepted.**
 - **2026-12-08 — Milestone references updated by ADR-0007 (M3).**
   Amendments, called "M3 amendments" above, are M4 (RFC-0003 §7.3,
@@ -171,6 +171,15 @@ Conceptual alignment only; **no wire compatibility is claimed**.
   consent receipts), deferred above to "M3 or the evidence work", stays
   with the evidence work; M3 does not provide it. The decisions above are
   unchanged and carried into `warded/0.4`.
+- **2026-12-08 — `agreements` scope changed by ADR-0008 (M4, decision D2,
+  `warded/0.5`).** The `agreements` caveat is matched against the
+  agreement's `version_id`, no longer its `agreement_id`, so the id listed
+  no longer covers every version (the self-dealing entry above said it
+  did); a delegated consent to an amendment or a resolution agreement
+  needs an `agreements` caveat listing its exact `version_id` on the root
+  of its chain, hence on every link (RFC-0003 §7.3, C13). The deferred
+  item on `version_id` scoping below is decided by it. For a version 1
+  agreement without `resolves` every outcome above is unchanged.
 
 ## Deferred items
 
@@ -179,7 +188,9 @@ Each needs a later spec value:
 - ancestor revocation (an issuer revoking links below its own) and a
   `subject` member naming the original principal;
 - scoping by `version_id` (or a `versions` caveat) instead of
-  `agreement_id`, which today covers every version of an agreement;
+  `agreement_id`, which today covers every version of an agreement
+  (*decided by ADR-0008, decision D2: the caveat is matched on
+  `version_id` since `warded/0.5`*);
 - a standalone authority check and result object for consent authority,
   reusing VerifyChain (resource caveats are no longer planned here:
   ADR-0006 assigns resource capabilities to an existing system);

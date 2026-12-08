@@ -171,7 +171,9 @@ in the more conservative direction:
   and is `null` whenever RFC-0004 did not compute it (INVALID or halted
   inner run, missing content), instead of being asserted equal to
   `version_id`: a version that is not version 1 has no derivable
-  `agreement_id` in `warded/0.4`.
+  `agreement_id` in `warded/0.4`. *Superseded in `warded/0.5` by
+  ADR-0008: the candidate `agreement_id` is read from the agreement bytes
+  and lineage (RFC-0005 §9.8.1), whatever the inner verdict.*
 - **`participants` and `unadmitted`** are read from the agreement object
   of the embedded element whenever it passes RFC-0004 A1–A5, checked on
   the agreement alone; they are `null` only when the content is absent or
@@ -226,6 +228,9 @@ in the more conservative direction:
   `version_id` with `origin` `agreement_id`s, which is sound only while
   every version other than 1 halts at RFC-0004 A6. M4 must compare the
   candidate's `agreement_id` instead when it lifts A6 (RFC-0005 §12.4).
+  *Superseded by ADR-0008, decision D5 (`warded/0.5`): the check stays a
+  hash comparison of the proposed `version_id`, and amendments of an
+  origin agreement are flagged `amends_origin`.*
 
 ## Maintainer decisions after review (2026-12-08)
 
@@ -269,7 +274,7 @@ settle. The maintainer decided them as follows.
   V1–V8, G1, G2, O1–O4, Z1–Z4), the result object and the codes. RFC-0006
   registers two hash tags and one signature tag. RFC-0002, RFC-0003 and
   RFC-0004 move to `warded/0.4` with unchanged schemas; `warded/0.3`
-  bundles halt with `E_UNSUPPORTED_SPEC` (RFC-0004 §14.1).
+  bundles halt with `E_UNSUPPORTED_SPEC` (RFC-0004 §14.2).
 - The RFC-0004 entry point is reused unchanged on the canonical
   re-serialization of each embedded bundle; no refactoring of the existing
   verifiers is needed to embed them.

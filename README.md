@@ -13,8 +13,8 @@ and revoke, and anyone can check the result. No common Warded server is
 needed, and no provider owns the protocol.
 
 > **Status: early, pre-release.** The specification is a draft
-> (`warded/0.4`, which supersedes `warded/0.3`, `warded/0.2` and
-> `warded/0.1`; an older bundle is reported as `E_UNSUPPORTED_SPEC`, see
+> (`warded/0.5`, which supersedes `warded/0.4`, `warded/0.3`, `warded/0.2`
+> and `warded/0.1`; an older bundle is reported as `E_UNSUPPORTED_SPEC`, see
 > [RFC-0004 §14](spec/RFC-0004-agreements.md)). Milestones M1 (signed
 > multi-party agreements), M2 (delegated consent and verifiable
 > revocation) and M3 (autonomous negotiation,
@@ -22,8 +22,8 @@ needed, and no provider owns the protocol.
 > by two independent verifiers that agree on every shared test vector; the
 > M2 and M3 designs ([ADR-0005](spec/adr/ADR-0005-delegation-and-revocation.md),
 > [ADR-0007](spec/adr/ADR-0007-negotiation-event-graph.md)) are
-> *Accepted*. Milestone M4 (dependencies, conflicts and amendments) is in
-> design. Nothing here is ready for production
+> *Accepted*. Milestone M4 (dependencies, conflicts and amendments) is
+> specified (`warded/0.5`); its implementation is pending. Nothing here is ready for production
 > signatures yet; see [Roadmap](#roadmap) and
 > [Open decisions](#open-decisions).
 
@@ -200,7 +200,7 @@ The order is deliberate: verify locally first, network last.
 | **M2** | Delegated authority: an agent consents for someone only through a verifiable, attenuating delegation chain; verifiable revocation with explicit freshness ([RFC-0003](spec/RFC-0003-delegation-and-revocation.md)) | Done: specified and implemented in both verifiers; design ([ADR-0005](spec/adr/ADR-0005-delegation-and-revocation.md)) Accepted |
 | M2b | Identity key rotation and recovery | Needs a decision |
 | **M3** | Negotiation as an append-only signed event graph with deterministic state; open but consent-based admission; independent new agreements ([RFC-0005](spec/RFC-0005-negotiation.md)) | Done: specified (`warded/0.4`) and implemented in both verifiers; design ([ADR-0007](spec/adr/ADR-0007-negotiation-event-graph.md)) Accepted |
-| **M4** | Explicit dependencies and conflicts; resolution only with the consent of affected actors; amendments (agreement versions 2 and later) | In progress: design |
+| **M4** | Explicit dependencies and conflicts; resolution only with the consent of affected actors; amendments (agreement versions 2 and later) | In progress: specified (`warded/0.5`) |
 | M3.1 | Agents in negotiations: a negotiation-scoped delegation caveat, so an agent can sign negotiation events for its principal | Planned |
 | **M5** | The WhatsApp gateway as reference resource server: it checks resource capabilities (an existing system, UCAN as reference candidate, [ADR-0006](spec/adr/ADR-0006-warded-ucan-boundary.md)) and their revocation before acting, on top of its local policy and human confirmation | Planned |
 | Later | Evidence and lifecycle events, HTTP and MCP adapters, full SDKs, then an optional shared registry | Not started |
@@ -264,7 +264,7 @@ rather than silently. Among the open ones (full list in
 - **Signature, hash and identifier profile**
   ([ADR-0004](spec/adr/ADR-0004-signature-profile.md), *Proposed*), notably
   the domain-separation prefix and `did:key` as the only identity type for
-  `warded/0.4`.
+  `warded/0.5`.
 - **Durable delegated consent**: delegated consents stay retroactively
   revocable until Warded can prove time (for example a countersigned
   consent receipt); deferred to the evidence work
