@@ -1,0 +1,19 @@
+{
+  "id": "211-dlg-duplicate-status",
+  "description": "RFC-0004 S3: the baseline status appears twice, the second copy with its payload members in another order (same canonical form, same status_id); E_DUPLICATE_REVOCATION.",
+  "category": "adversarial",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_DUPLICATE_REVOCATION",
+    "agreement_id": null,
+    "version_id": null,
+    "state": null,
+    "missing_consents": null,
+    "window": null,
+    "key_revocation": "unsupported",
+    "delegation_revocation": null,
+    "authority": null
+  }
+}

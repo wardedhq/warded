@@ -1,0 +1,21 @@
+{
+  "id": "243-dlg-link-issuer-not-parent-audience",
+  "description": "RFC-0003 C11: the leaf names the root as parent but is issued by Charlie, not by the root's audience agent-a; E_AUTHORITY_CHAIN.",
+  "category": "adversarial",
+  "invariants": [
+    "NEG-003"
+  ],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_AUTHORITY_CHAIN",
+    "agreement_id": null,
+    "version_id": null,
+    "state": null,
+    "missing_consents": null,
+    "window": null,
+    "key_revocation": "unsupported",
+    "delegation_revocation": null,
+    "authority": null
+  }
+}

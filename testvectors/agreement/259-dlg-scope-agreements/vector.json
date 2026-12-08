@@ -1,0 +1,21 @@
+{
+  "id": "259-dlg-scope-agreements",
+  "description": "RFC-0003 C13: the leaf agreements list only another agreement_id; E_SCOPE.",
+  "category": "adversarial",
+  "invariants": [
+    "NEG-003"
+  ],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_SCOPE",
+    "agreement_id": null,
+    "version_id": null,
+    "state": null,
+    "missing_consents": null,
+    "window": null,
+    "key_revocation": "unsupported",
+    "delegation_revocation": null,
+    "authority": null
+  }
+}

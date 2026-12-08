@@ -1,0 +1,32 @@
+{
+  "id": "172-dlg-fresh-at-max-age-bound",
+  "description": "RFC-0003 §9 condition 4: status issued_at = at - max_age (2026-12-07T12:00:00Z, max_age 86400); the lower bound is inclusive, fresh.",
+  "category": "valid",
+  "invariants": [
+    "NEG-010"
+  ],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "VALID",
+    "error": null,
+    "agreement_id": "sha256:bb990d5b26183e083790b5350039404733e5ae32ec5a731dc3ad4e72fb9e1a59",
+    "version_id": "sha256:bb990d5b26183e083790b5350039404733e5ae32ec5a731dc3ad4e72fb9e1a59",
+    "state": "ACCEPTED",
+    "missing_consents": [],
+    "window": "WITHIN_VALIDITY",
+    "key_revocation": "unsupported",
+    "delegation_revocation": "fresh",
+    "authority": [
+      {
+        "participant": "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7",
+        "signer": "did:key:z6MkeiBDeo3KRL84h69esRpTYb5jZ8BGC47Yg8BMRwpoNLho",
+        "chain": [
+          "sha256:0d3ae4b9e4d356d0148447e1968671bad45dc08a0f26a779aa348c9f991c6208"
+        ],
+        "status_times": [
+          "2026-12-07T12:00:00Z"
+        ]
+      }
+    ]
+  }
+}

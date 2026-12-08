@@ -12,6 +12,8 @@
     "state": null,
     "missing_consents": null,
     "window": null,
-    "revocation": "none"
+    "key_revocation": "unsupported",
+    "delegation_revocation": null,
+    "authority": null
   }
 }

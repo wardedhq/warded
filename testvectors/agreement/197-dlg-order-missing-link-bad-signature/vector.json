@@ -1,0 +1,21 @@
+{
+  "id": "197-dlg-order-missing-link-bad-signature",
+  "description": "RFC-0004 C9 precedes C10: the consent's authority names a delegation absent from the bundle and its payload was modified after signing; E_SIGNATURE (INVALID beats the C10 note).",
+  "category": "adversarial",
+  "invariants": [
+    "NEG-009"
+  ],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_SIGNATURE",
+    "agreement_id": null,
+    "version_id": null,
+    "state": null,
+    "missing_consents": null,
+    "window": null,
+    "key_revocation": "unsupported",
+    "delegation_revocation": null,
+    "authority": null
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "id": "240-dlg-status-sig-s-equals-l",
+  "description": "RFC-0004 S6, RFC-0006 §6.4 step 2: the status signature has S = L; E_SIGNATURE_ENCODING.",
+  "category": "adversarial",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_SIGNATURE_ENCODING",
+    "agreement_id": null,
+    "version_id": null,
+    "state": null,
+    "missing_consents": null,
+    "window": null,
+    "key_revocation": "unsupported",
+    "delegation_revocation": null,
+    "authority": null
+  }
+}

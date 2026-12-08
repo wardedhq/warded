@@ -1,0 +1,30 @@
+{
+  "id": "188-dlg-at-equals-not-before",
+  "description": "RFC-0003 §4.1, C15.1: the link's not_before equals at (inclusive); VALID.",
+  "category": "valid",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "VALID",
+    "error": null,
+    "agreement_id": "sha256:bb990d5b26183e083790b5350039404733e5ae32ec5a731dc3ad4e72fb9e1a59",
+    "version_id": "sha256:bb990d5b26183e083790b5350039404733e5ae32ec5a731dc3ad4e72fb9e1a59",
+    "state": "ACCEPTED",
+    "missing_consents": [],
+    "window": "WITHIN_VALIDITY",
+    "key_revocation": "unsupported",
+    "delegation_revocation": "fresh",
+    "authority": [
+      {
+        "participant": "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7",
+        "signer": "did:key:z6MkeiBDeo3KRL84h69esRpTYb5jZ8BGC47Yg8BMRwpoNLho",
+        "chain": [
+          "sha256:7317ef72161e9738b662d1e7404e693a57d5882f218f8ad11ccc2dfca303e903"
+        ],
+        "status_times": [
+          "2026-12-08T09:00:00Z"
+        ]
+      }
+    ]
+  }
+}

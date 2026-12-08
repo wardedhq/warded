@@ -1,6 +1,6 @@
 {
   "id": "160-mixed-order-key-k-not-multiple-of-8",
-  "description": "RFC-0006 §6.4 step 5: same mixed-order key, signature with k mod 8 = 5: cofactored verifiers accept, the cofactorless equation rejects (E_SIGNATURE).",
+  "description": "RFC-0006 §6.4 step 5: same mixed-order key, signature with k mod 8 = 3: cofactored verifiers accept, the cofactorless equation rejects (E_SIGNATURE).",
   "category": "adversarial",
   "invariants": [],
   "verification_time": "2026-12-08T12:00:00Z",
@@ -12,6 +12,8 @@
     "state": null,
     "missing_consents": null,
     "window": null,
-    "revocation": "none"
+    "key_revocation": "unsupported",
+    "delegation_revocation": null,
+    "authority": null
   }
 }

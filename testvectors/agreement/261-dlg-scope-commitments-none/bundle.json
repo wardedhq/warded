@@ -1,0 +1,130 @@
+{
+  "type": "warded.bundle",
+  "spec": "warded/0.2",
+  "agreement": {
+    "type": "warded.agreement",
+    "spec": "warded/0.2",
+    "version": 1,
+    "nonce": "2kLZseGKoQMqQrg4VucdQQ",
+    "created_at": "2026-12-08T10:00:00Z",
+    "title": "Calendar coordination",
+    "intent": "Alice and Bob coordinate meeting slots.",
+    "participants": [
+      {
+        "actor": "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7",
+        "role": "resource-owner"
+      },
+      {
+        "actor": "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp",
+        "role": "counterparty"
+      }
+    ],
+    "commitments": [
+      {
+        "id": "c1",
+        "by": "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp",
+        "text": "Bob answers scheduling requests within 2 business days."
+      },
+      {
+        "id": "c2",
+        "by": "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7",
+        "text": "Alice shares her calendar."
+      }
+    ],
+    "consent": {
+      "rule": "unanimous"
+    },
+    "validity": {
+      "not_before": "2026-12-08T00:00:00Z",
+      "not_after": "2027-12-08T00:00:00Z"
+    }
+  },
+  "consents": [
+    {
+      "payload": {
+        "type": "warded.consent",
+        "spec": "warded/0.2",
+        "agreement_id": "sha256:ef732cc46a0c1ed1264680d27b3d466b5409a45023875bfc222ec95c408d4be9",
+        "version_id": "sha256:ef732cc46a0c1ed1264680d27b3d466b5409a45023875bfc222ec95c408d4be9",
+        "participant": "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7",
+        "role": "resource-owner",
+        "decision": "accept",
+        "signed_at": "2026-12-08T10:06:00Z",
+        "authority": "sha256:8fd7e646fd1ac7980342ef0ce8ebe2f1b720e5c18f17df80f459113d27a2fae3"
+      },
+      "signature": {
+        "alg": "Ed25519",
+        "key": "did:key:z6MkeiBDeo3KRL84h69esRpTYb5jZ8BGC47Yg8BMRwpoNLho",
+        "value": "xdM_H0mgn_jCyJSfZpxKbOdtD9QM15fu9tgdkfrnZS9QEOgD6hK_L1g3YC7Vg6ddhaBq3DAaeeKd8iL0yZIDAA"
+      }
+    },
+    {
+      "payload": {
+        "type": "warded.consent",
+        "spec": "warded/0.2",
+        "agreement_id": "sha256:ef732cc46a0c1ed1264680d27b3d466b5409a45023875bfc222ec95c408d4be9",
+        "version_id": "sha256:ef732cc46a0c1ed1264680d27b3d466b5409a45023875bfc222ec95c408d4be9",
+        "participant": "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp",
+        "role": "counterparty",
+        "decision": "accept",
+        "signed_at": "2026-12-08T10:08:00Z"
+      },
+      "signature": {
+        "alg": "Ed25519",
+        "key": "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp",
+        "value": "NIZWQdXMW-zS-DA_iu4R24sTkDmoWVT7n03LfDy8Np3O-jJGjJPBgUYpWHbZlxO0iHO3Uq33G_XzjJSK9SyoCw"
+      }
+    }
+  ],
+  "delegations": [
+    {
+      "payload": {
+        "type": "warded.delegation",
+        "spec": "warded/0.2",
+        "issuer": "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7",
+        "audience": "did:key:z6MkeiBDeo3KRL84h69esRpTYb5jZ8BGC47Yg8BMRwpoNLho",
+        "nonce": "iK927er38ixRkd4YLVsNiQ",
+        "actions": [
+          "agreement.consent"
+        ],
+        "roles": [
+          "resource-owner"
+        ],
+        "commitments": "none",
+        "delegate": 0,
+        "validity": {
+          "not_before": "2026-12-08T00:00:00Z",
+          "not_after": "2027-01-08T00:00:00Z"
+        },
+        "revocation": {
+          "check": "status",
+          "max_age": 86400
+        }
+      },
+      "signature": {
+        "alg": "Ed25519",
+        "key": "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7",
+        "value": "D0T5-qMeppMvAz_h-Hufm748dabG-MRoqO4rbuDCT2FiwrKzwkY4h-JdWY9qIlhaW974RSiq6SH2rqoTKjn-BQ"
+      }
+    }
+  ],
+  "revocations": [
+    {
+      "payload": {
+        "type": "warded.revocation-status",
+        "spec": "warded/0.2",
+        "issuer": "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7",
+        "issued_at": "2026-12-08T09:00:00Z",
+        "active": [
+          "sha256:8fd7e646fd1ac7980342ef0ce8ebe2f1b720e5c18f17df80f459113d27a2fae3"
+        ],
+        "revoked": []
+      },
+      "signature": {
+        "alg": "Ed25519",
+        "key": "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7",
+        "value": "xG65XSZwI7i4nTKwv_E1xXFHENtPU5bcMVpUlyOlKUz7HuWMJR4ygUZFAK9BTKTIBiURaAOE6npqplHhrAbuDA"
+      }
+    }
+  ]
+}

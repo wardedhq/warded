@@ -1,0 +1,21 @@
+{
+  "id": "185-dlg-check-none-leap-day-86401",
+  "description": "RFC-0006 §4.2, RFC-0004 D3: check=none window 2028-02-29T00:00:00Z..2028-03-01T00:00:01Z is 86401 s (E_VALIDITY).",
+  "category": "invalid",
+  "invariants": [
+    "NEG-010"
+  ],
+  "verification_time": "2028-02-29T12:00:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_VALIDITY",
+    "agreement_id": null,
+    "version_id": null,
+    "state": null,
+    "missing_consents": null,
+    "window": null,
+    "key_revocation": "unsupported",
+    "delegation_revocation": null,
+    "authority": null
+  }
+}

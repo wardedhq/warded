@@ -1,0 +1,22 @@
+{
+  "id": "196-dlg-chain-9-links-root-missing-truncation",
+  "description": "RFC-0003 C10 step 5: a 9-link chain agent-b -> alice -> agent-a -> ... whose top link (issued by agent-b to Alice) is missing; the 8 links below it alone would be a valid chain rooted at Alice with fresh statuses, but the 8th link collected still has a parent: E_AUTHORITY_CHAIN (truncating to 8 links would wrongly count the consent).",
+  "category": "adversarial",
+  "invariants": [
+    "NEG-003",
+    "NEG-005"
+  ],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_AUTHORITY_CHAIN",
+    "agreement_id": null,
+    "version_id": null,
+    "state": null,
+    "missing_consents": null,
+    "window": null,
+    "key_revocation": "unsupported",
+    "delegation_revocation": null,
+    "authority": null
+  }
+}

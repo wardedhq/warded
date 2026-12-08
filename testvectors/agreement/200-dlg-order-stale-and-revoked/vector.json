@@ -1,0 +1,21 @@
+{
+  "id": "200-dlg-order-stale-and-revoked",
+  "description": "RFC-0003 C14 precedes C15: two-link chain whose root is revoked by Alice and whose leaf (check=status) has no status at all (stale); E_REVOKED.",
+  "category": "adversarial",
+  "invariants": [
+    "NEG-010"
+  ],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_REVOKED",
+    "agreement_id": null,
+    "version_id": null,
+    "state": null,
+    "missing_consents": null,
+    "window": null,
+    "key_revocation": "unsupported",
+    "delegation_revocation": null,
+    "authority": null
+  }
+}

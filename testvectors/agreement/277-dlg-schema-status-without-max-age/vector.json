@@ -1,0 +1,19 @@
+{
+  "id": "277-dlg-schema-status-without-max-age",
+  "description": "RFC-0003 §4.1, RFC-0004 D1: revocation {\"check\":\"status\"} (E_SCHEMA).",
+  "category": "invalid",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_SCHEMA",
+    "agreement_id": null,
+    "version_id": null,
+    "state": null,
+    "missing_consents": null,
+    "window": null,
+    "key_revocation": "unsupported",
+    "delegation_revocation": null,
+    "authority": null
+  }
+}

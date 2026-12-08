@@ -1,0 +1,36 @@
+{
+  "id": "165-dlg-valid-two-link-mixed",
+  "description": "RFC-0003 §7.7, §10: chain alice -> agent-a -> agent-b, agent-b signs; check=status root (fresh) and check=none leaf (24 h window inside the root's). delegation_revocation \"unchecked\", status_times [09:00, null].",
+  "category": "valid",
+  "invariants": [
+    "NEG-003",
+    "NEG-005",
+    "NEG-010"
+  ],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "VALID",
+    "error": null,
+    "agreement_id": "sha256:bb990d5b26183e083790b5350039404733e5ae32ec5a731dc3ad4e72fb9e1a59",
+    "version_id": "sha256:bb990d5b26183e083790b5350039404733e5ae32ec5a731dc3ad4e72fb9e1a59",
+    "state": "ACCEPTED",
+    "missing_consents": [],
+    "window": "WITHIN_VALIDITY",
+    "key_revocation": "unsupported",
+    "delegation_revocation": "unchecked",
+    "authority": [
+      {
+        "participant": "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7",
+        "signer": "did:key:z6MkgJWfme8e1S61vNjKFn9H38QRB6QvjMS8nEJif69kLWga",
+        "chain": [
+          "sha256:8f8df257c78f873c980c81cad08ea89274006ee64559888cbbc322cb7209071f",
+          "sha256:3510c5648d953f7f932c2110bd2258aae1951a7414df21a56414f923481a19c0"
+        ],
+        "status_times": [
+          "2026-12-08T09:00:00Z",
+          null
+        ]
+      }
+    ]
+  }
+}

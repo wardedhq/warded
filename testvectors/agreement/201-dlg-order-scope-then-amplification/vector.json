@@ -1,0 +1,21 @@
+{
+  "id": "201-dlg-order-scope-then-amplification",
+  "description": "RFC-0004 §8.7: Alice's delegated consent fails C13 (role not in the leaf roles, E_SCOPE) and Bob's fails C12 (child role not in parent, E_AMPLIFICATION); Alice's comes first in consents, so E_SCOPE.",
+  "category": "adversarial",
+  "invariants": [
+    "NEG-005"
+  ],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_SCOPE",
+    "agreement_id": null,
+    "version_id": null,
+    "state": null,
+    "missing_consents": null,
+    "window": null,
+    "key_revocation": "unsupported",
+    "delegation_revocation": null,
+    "authority": null
+  }
+}

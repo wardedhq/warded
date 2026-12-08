@@ -1,0 +1,23 @@
+{
+  "id": "173-dlg-stale-one-second-before-bound",
+  "description": "RFC-0003 §9 condition 4: status issued_at = at - max_age - 1 s; not fresh, E_REVOCATION_STALE (then E_CONSENT_MISSING); Alice is missing.",
+  "category": "indeterminate",
+  "invariants": [
+    "NEG-010"
+  ],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "INDETERMINATE",
+    "error": "E_REVOCATION_STALE",
+    "agreement_id": "sha256:bb990d5b26183e083790b5350039404733e5ae32ec5a731dc3ad4e72fb9e1a59",
+    "version_id": "sha256:bb990d5b26183e083790b5350039404733e5ae32ec5a731dc3ad4e72fb9e1a59",
+    "state": "PROPOSED",
+    "missing_consents": [
+      "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7"
+    ],
+    "window": null,
+    "key_revocation": "unsupported",
+    "delegation_revocation": "none",
+    "authority": []
+  }
+}

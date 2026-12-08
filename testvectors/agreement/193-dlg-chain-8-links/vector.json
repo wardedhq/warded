@@ -1,0 +1,47 @@
+{
+  "id": "193-dlg-chain-8-links",
+  "description": "RFC-0003 §2, C10: an 8-link chain alice -> agent-a -> agent-b -> agent-a ... (delegate 7 down to 0, every link check=status, fresh statuses from alice, agent-a and agent-b); agent-b signs. VALID with an 8-element chain.",
+  "category": "valid",
+  "invariants": [
+    "NEG-003",
+    "NEG-005"
+  ],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "VALID",
+    "error": null,
+    "agreement_id": "sha256:bb990d5b26183e083790b5350039404733e5ae32ec5a731dc3ad4e72fb9e1a59",
+    "version_id": "sha256:bb990d5b26183e083790b5350039404733e5ae32ec5a731dc3ad4e72fb9e1a59",
+    "state": "ACCEPTED",
+    "missing_consents": [],
+    "window": "WITHIN_VALIDITY",
+    "key_revocation": "unsupported",
+    "delegation_revocation": "fresh",
+    "authority": [
+      {
+        "participant": "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7",
+        "signer": "did:key:z6MkgJWfme8e1S61vNjKFn9H38QRB6QvjMS8nEJif69kLWga",
+        "chain": [
+          "sha256:b123790fa5e1560b2eaca423f88e0364aa42ba83a57089b8d738dbca634d0700",
+          "sha256:dda4125dd6de327e578319f70f9990b77f52476673649f7d241f267e5983c27b",
+          "sha256:164b85b66c124d05daab1ea09fa88f79413ee32ba5d4304cff6942ffa15a1998",
+          "sha256:29bdfae0647b7613982564cc965275c0c9f041c4d31d6bb56bf3eb4cebda6df6",
+          "sha256:e46643ea4ab3830608e853459ac9881a476f28ddc0a760141071bc86a9b4d58a",
+          "sha256:fd3b42713c01fc86c4857cff5b548580148c1fd15dc8f1e94ed34d8ad3ab720e",
+          "sha256:4d17bf2eb0244194906ef2bbe2ff584546c5e80a1d9b1169da816f045349f496",
+          "sha256:3b40dfb321a63b9ef83af8075fa76f0b17d08e79f17048a8fbdfc5c3888a0f9c"
+        ],
+        "status_times": [
+          "2026-12-08T09:00:00Z",
+          "2026-12-08T09:00:00Z",
+          "2026-12-08T09:00:00Z",
+          "2026-12-08T09:00:00Z",
+          "2026-12-08T09:00:00Z",
+          "2026-12-08T09:00:00Z",
+          "2026-12-08T09:00:00Z",
+          "2026-12-08T09:00:00Z"
+        ]
+      }
+    ]
+  }
+}

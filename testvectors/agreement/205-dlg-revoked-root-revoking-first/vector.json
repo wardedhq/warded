@@ -1,0 +1,21 @@
+{
+  "id": "205-dlg-revoked-root-revoking-first",
+  "description": "RFC-0003 §8 union: the revoking Alice status (10:00) is listed before an older Alice status (09:00) that lists the root as active; E_REVOKED.",
+  "category": "adversarial",
+  "invariants": [
+    "NEG-010"
+  ],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_REVOKED",
+    "agreement_id": null,
+    "version_id": null,
+    "state": null,
+    "missing_consents": null,
+    "window": null,
+    "key_revocation": "unsupported",
+    "delegation_revocation": null,
+    "authority": null
+  }
+}
