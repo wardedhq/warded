@@ -67,8 +67,6 @@ Specified in M2 but open for maintainer decision (ADR-0005):
 
 - capability representation (Q5) and revocation freshness (Q12): the whole
   of ADR-0005 is Proposed;
-- the rule that no delegation audience may be a participant of the
-  agreement, checked against the MVP actor layout;
 - retroactive revocation of delegated consents, and time evidence or
   countersigned consent receipts that would make them durable (Q11, Q12);
 - the 24-hour cap on `check=none` delegations;

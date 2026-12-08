@@ -1,6 +1,6 @@
 # ADR-0005 — Delegated consent and verifiable revocation (M2)
 
-- Status: Proposed (specified in RFC-0003 and RFC-0004 `warded/0.2`; awaiting maintainer decision)
+- Status: Proposed (specified in RFC-0003 and RFC-0004 `warded/0.2`; participant-audience rule decided 2026-12-08, other points awaiting maintainer decision)
 - License of this document: CC-BY-4.0
 - Handoff §18 questions addressed: 5 (capability representation), 12 (offline verification and revocation freshness). Question 11 (key compromise) is explicitly deferred to M2b.
 
@@ -121,31 +121,34 @@ Conceptual alignment only; **no wire compatibility is claimed**.
 | revocation status `active` + `max_age` | no direct equivalent |
 | participant (root issuer) | `sub` (implicit: Warded has no `subject` member in `warded/0.2`) |
 
+## Maintainer decisions
+
+- **2026-12-08 — Participant-audience rule: kept.** RFC-0003 §7.7 forbids
+  any link audience from being a participant of the agreement (C13,
+  `E_SCOPE`); no `allow_self` flag is added. Consequence for the MVP:
+  `AGR-001` has Alice, Agent A and Bob as participants, so Agent A cannot
+  consent *for Alice* in `AGR-001` (it consents for itself, and Alice signs
+  herself, or a delegate that is not a party consents for her); Agent A can
+  still consent for Alice in agreements to which it is not a party. A
+  participant that signs another participant's consent through a delegation
+  passes C6 and fails `E_SCOPE` at C13, not `E_SIGNER_MISMATCH` (vectors
+  `dlg-self-dealing-*`). Revisiting this (for instance with an `allow_self`
+  flag) requires a new `spec` value.
+
 ## Open for maintainer decision
 
-1. **Participant-audience rule.** RFC-0003 §7.7 forbids any link audience
-   from being a participant of the agreement (`E_SCOPE`). In the MVP,
-   `AGR-001` has Alice, Agent A and Bob as participants: under this rule
-   Agent A cannot consent *for Alice* in `AGR-001` (it must consent for
-   itself, and Alice must sign herself), while it can consent for Alice in
-   agreements to which it is not a party. A participant that signs another
-   participant's consent through a delegation passes C6 (it differs from
-   that consent's participant) and fails `E_SCOPE` at C13, not
-   `E_SIGNER_MISMATCH` (vectors `dlg-self-dealing-*`). Confirm this rule
-   against the MVP actor layout, or choose an `allow_self` flag (requires a
-   spec bump).
-2. **Retroactive revocation.** Revoking a link un-establishes every consent
+1. **Retroactive revocation.** Revoking a link un-establishes every consent
    made through it, including consents given before the revocation (RFC-0003
    §11.2–§11.3). Alternatives (time evidence, countersigned consent receipts,
    handoff Q11/Q12) are not designed yet.
-3. **24-hour `check=none` cap.** Chosen so that every authority either
+2. **24-hour `check=none` cap.** Chosen so that every authority either
    expires quickly or depends on recent positive statuses (a `check=none`
    link can be revoked, but a withheld revocation is bounded only by its
    window). Confirm the value, or require `check=status`
    everywhere.
-4. **Self-dealing through keys that are not parties.** The
-   participant-audience rule (item 1) only stops the same key from being a
-   party and a delegate. Two cases remain VALID (RFC-0003 §7.7, §12):
+3. **Self-dealing through keys that are not parties.** The
+   participant-audience rule (decided above) only stops the same key from
+   being a party and a delegate. Two cases remain VALID (RFC-0003 §7.7, §12):
    *dual agency*, where one non-party delegate holds delegations from
    several participants of the same agreement and consents for each; and a
    *self-made counterparty*, where a delegate with no `counterparties`
@@ -165,7 +168,7 @@ Conceptual alignment only; **no wire compatibility is claimed**.
      the principal reads the agreement before listing its id; note that
      `agreements` covers every version, including M3 amendments);
    - (c) keep the `warded/0.2` behaviour (documentation only).
-5. **Deferred items**, each needing a later spec value:
+4. **Deferred items**, each needing a later spec value:
    - ancestor revocation (an issuer revoking links below its own) and a
      `subject` member naming the original principal;
    - scoping by `version_id` (or a `versions` caveat) instead of
@@ -173,7 +176,6 @@ Conceptual alignment only; **no wire compatibility is claimed**.
    - a standalone authority check and result object, and resource caveats
      (M5), reusing VerifyChain;
    - identity key revocation, rotation and recovery (M2b);
-   - an `allow_self` flag (see 1);
    - reporting delegated consents that were not counted in the result
      object (rejected for M2: `error` and `missing_consents` already show
      what is missing);
