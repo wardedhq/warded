@@ -1,0 +1,19 @@
+{
+  "id": "292-dlg-schema-consent-authority-not-hashref",
+  "description": "RFC-0004 §6.1, C1: the consent authority is \"sha256:\" followed by 63 hex digits, not a hashref (E_SCHEMA).",
+  "category": "invalid",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_SCHEMA",
+    "agreement_id": null,
+    "version_id": null,
+    "state": null,
+    "missing_consents": null,
+    "window": null,
+    "key_revocation": "unsupported",
+    "delegation_revocation": null,
+    "authority": null
+  }
+}

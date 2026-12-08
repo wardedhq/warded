@@ -1,0 +1,21 @@
+{
+  "id": "241-dlg-status-wrong-tag-delegation",
+  "description": "RFC-0006 §6.2, RFC-0004 S7: Alice signed the status payload under \"warded/v1/delegation\" instead of \"warded/v1/revocation-status\"; E_SIGNATURE.",
+  "category": "adversarial",
+  "invariants": [
+    "NEG-009"
+  ],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_SIGNATURE",
+    "agreement_id": null,
+    "version_id": null,
+    "state": null,
+    "missing_consents": null,
+    "window": null,
+    "key_revocation": "unsupported",
+    "delegation_revocation": null,
+    "authority": null
+  }
+}

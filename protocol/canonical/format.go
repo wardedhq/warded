@@ -80,3 +80,33 @@ func IsHashRef(s string) bool {
 	}
 	return true
 }
+
+// cumDays[m-1] is the number of days in a common year before month m
+// (RFC-0006 §4.2 CUM).
+var cumDays = [12]int64{0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334}
+
+// Secs returns secs(t) of RFC-0006 §4.2: the number of seconds from
+// 0001-01-01T00:00:00Z to t in the proleptic Gregorian calendar, without
+// leap seconds, computed with integer arithmetic only. t MUST be a valid
+// timestamp (IsTimestamp); Secs panics otherwise, so that a caller cannot
+// silently compute with an unchecked value.
+func Secs(t string) int64 {
+	if !IsTimestamp(t) {
+		panic("canonical: Secs of an invalid timestamp")
+	}
+	num := func(a, b int) int64 {
+		var n int64
+		for i := a; i < b; i++ {
+			n = n*10 + int64(t[i]-'0')
+		}
+		return n
+	}
+	Y, M, D := num(0, 4), num(5, 7), num(8, 10)
+	h, mi, s := num(11, 13), num(14, 16), num(17, 19)
+	y := Y - 1
+	days := 365*y + y/4 - y/100 + y/400 + cumDays[M-1] + (D - 1)
+	if M > 2 && ((Y%4 == 0 && Y%100 != 0) || Y%400 == 0) {
+		days++
+	}
+	return days*86400 + h*3600 + mi*60 + s
+}

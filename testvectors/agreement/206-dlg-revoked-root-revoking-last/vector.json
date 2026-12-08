@@ -1,0 +1,21 @@
+{
+  "id": "206-dlg-revoked-root-revoking-last",
+  "description": "RFC-0003 §8 union: the same two statuses in the other order; E_REVOKED (order-independent).",
+  "category": "adversarial",
+  "invariants": [
+    "NEG-010"
+  ],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_REVOKED",
+    "agreement_id": null,
+    "version_id": null,
+    "state": null,
+    "missing_consents": null,
+    "window": null,
+    "key_revocation": "unsupported",
+    "delegation_revocation": null,
+    "authority": null
+  }
+}

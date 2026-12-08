@@ -10,14 +10,16 @@
   "expected": {
     "verdict": "INDETERMINATE",
     "error": "E_CONSENT_MISSING",
-    "agreement_id": "sha256:c52ddbc46f051e3435c1873ccdb4f5ed74a38eccebb0fbcf8871a924ddcea6a0",
-    "version_id": "sha256:c52ddbc46f051e3435c1873ccdb4f5ed74a38eccebb0fbcf8871a924ddcea6a0",
+    "agreement_id": "sha256:a049ebc8c7fbec66a0bca30343748c1d16a28e10100571719cdb2935d8e366fc",
+    "version_id": "sha256:a049ebc8c7fbec66a0bca30343748c1d16a28e10100571719cdb2935d8e366fc",
     "state": "PROPOSED",
     "missing_consents": [
       "did:key:z6MkeiBDeo3KRL84h69esRpTYb5jZ8BGC47Yg8BMRwpoNLho",
       "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp"
     ],
     "window": null,
-    "revocation": "none"
+    "key_revocation": "unsupported",
+    "delegation_revocation": "none",
+    "authority": []
   }
 }

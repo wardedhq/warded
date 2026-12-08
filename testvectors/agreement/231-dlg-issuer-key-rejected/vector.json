@@ -1,0 +1,19 @@
+{
+  "id": "231-dlg-issuer-key-rejected",
+  "description": "RFC-0004 D2: the delegation issuer key is ecffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f (RFC-0006 §6.5 entry 2), E_KEY.",
+  "category": "adversarial",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_KEY",
+    "agreement_id": null,
+    "version_id": null,
+    "state": null,
+    "missing_consents": null,
+    "window": null,
+    "key_revocation": "unsupported",
+    "delegation_revocation": null,
+    "authority": null
+  }
+}

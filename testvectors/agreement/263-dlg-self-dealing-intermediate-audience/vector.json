@@ -1,0 +1,21 @@
+{
+  "id": "263-dlg-self-dealing-intermediate-audience",
+  "description": "RFC-0003 §7.7, C13: in the MVP agreement, chain alice -> agent-a -> agent-b with agent-b signing; the intermediate audience agent-a is a participant: E_SCOPE.",
+  "category": "adversarial",
+  "invariants": [
+    "NEG-003"
+  ],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_SCOPE",
+    "agreement_id": null,
+    "version_id": null,
+    "state": null,
+    "missing_consents": null,
+    "window": null,
+    "key_revocation": "unsupported",
+    "delegation_revocation": null,
+    "authority": null
+  }
+}

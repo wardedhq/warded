@@ -8,13 +8,18 @@
 // Usage: node interop/conformance.mjs <go-warded-verify-binary> [testvectors-dir]
 
 import { spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const goBin = process.argv[2];
-const vecDir = resolve(process.argv[3] ?? join(here, '..', 'testvectors'));
+// The second argument may name the testvectors directory or the repository
+// root that contains it.
+let vecDir = resolve(process.argv[3] ?? join(here, '..', 'testvectors'));
+if (!existsSync(join(vecDir, 'index.json')) && existsSync(join(vecDir, 'testvectors', 'index.json'))) {
+  vecDir = join(vecDir, 'testvectors');
+}
 const tsCli = join(here, 'ts-verifier', 'src', 'cli.ts');
 if (!goBin) {
   console.error('usage: node interop/conformance.mjs <go-warded-verify-binary> [testvectors-dir]');
@@ -30,7 +35,19 @@ const impls = {
   go: (args) => run(goBin, args),
   ts: (args) => run(process.execPath, [tsCli, ...args]),
 };
-const FIELDS = ['verdict', 'error', 'agreement_id', 'version_id', 'state', 'missing_consents', 'window', 'revocation'];
+// RFC-0004 §9.3 (warded/0.2): the result object has exactly these keys, plus
+// an optional free-form `detail` that is never compared.
+const FIELDS = [
+  'verdict', 'error', 'agreement_id', 'version_id', 'state', 'missing_consents', 'window',
+  'key_revocation', 'delegation_revocation', 'authority',
+];
+const OPTIONAL = new Set(['detail']);
+// Canonical form for comparison: object members sorted by key, so member
+// order inside `authority` entries does not matter.
+const canon = (x) => JSON.stringify(x, (_k, val) =>
+  val && typeof val === 'object' && !Array.isArray(val)
+    ? Object.fromEntries(Object.keys(val).sort().map((k) => [k, val[k]]))
+    : val);
 const EXIT = { VALID: 0, INVALID: 1, INDETERMINATE: 2 };
 
 const index = JSON.parse(readFileSync(join(vecDir, 'index.json'), 'utf8'));
@@ -65,16 +82,21 @@ for (const id of index.agreement) {
     let got;
     try { got = JSON.parse(Buffer.from(r.out).toString('utf8')); } catch { fail(id, `${name}: unparsable output`); continue; }
     results[name] = got;
+    const keys = got && typeof got === 'object' && !Array.isArray(got) ? Object.keys(got) : [];
+    for (const k of keys) if (!FIELDS.includes(k) && !OPTIONAL.has(k)) fail(id, `${name}: unexpected result key ${k}`);
+    for (const f of FIELDS) if (!keys.includes(f)) fail(id, `${name}: missing result key ${f}`);
+    const wantKeys = Object.keys(v.expected);
+    if (wantKeys.length !== FIELDS.length || !FIELDS.every((f) => wantKeys.includes(f))) fail(id, `descriptor: expected key set is not the warded/0.2 result key set`);
     if (r.code !== EXIT[v.expected.verdict]) fail(id, `${name}: exit ${r.code}, want ${EXIT[v.expected.verdict]}`);
     for (const f of FIELDS) {
-      if (JSON.stringify(got[f]) !== JSON.stringify(v.expected[f])) {
+      if (canon(got[f]) !== canon(v.expected[f])) {
         fail(id, `${name}: ${f} = ${JSON.stringify(got[f])}, want ${JSON.stringify(v.expected[f])}`);
       }
     }
   }
   if (results.go && results.ts) {
     for (const f of FIELDS) {
-      if (JSON.stringify(results.go[f]) !== JSON.stringify(results.ts[f])) fail(id, `go/ts disagree on ${f}`);
+      if (canon(results.go[f]) !== canon(results.ts[f])) fail(id, `go/ts disagree on ${f}`);
     }
   }
 }

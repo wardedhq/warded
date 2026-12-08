@@ -1,0 +1,21 @@
+{
+  "id": "244-dlg-leaf-audience-not-signer",
+  "description": "RFC-0003 C11: the consent under the root (audience agent-a) is signed by agent-b; E_AUTHORITY_CHAIN.",
+  "category": "adversarial",
+  "invariants": [
+    "NEG-003"
+  ],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_AUTHORITY_CHAIN",
+    "agreement_id": null,
+    "version_id": null,
+    "state": null,
+    "missing_consents": null,
+    "window": null,
+    "key_revocation": "unsupported",
+    "delegation_revocation": null,
+    "authority": null
+  }
+}

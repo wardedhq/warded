@@ -1,0 +1,32 @@
+{
+  "id": "180-dlg-fresh-max-age-31536000-bound",
+  "description": "RFC-0003 §4.1, §9: max_age 31536000 (the maximum, 365 days) with status issued_at 2025-12-08T12:00:00Z = at - 31536000 s (no 29 February in between); fresh.",
+  "category": "valid",
+  "invariants": [
+    "NEG-010"
+  ],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "VALID",
+    "error": null,
+    "agreement_id": "sha256:bb990d5b26183e083790b5350039404733e5ae32ec5a731dc3ad4e72fb9e1a59",
+    "version_id": "sha256:bb990d5b26183e083790b5350039404733e5ae32ec5a731dc3ad4e72fb9e1a59",
+    "state": "ACCEPTED",
+    "missing_consents": [],
+    "window": "WITHIN_VALIDITY",
+    "key_revocation": "unsupported",
+    "delegation_revocation": "fresh",
+    "authority": [
+      {
+        "participant": "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7",
+        "signer": "did:key:z6MkeiBDeo3KRL84h69esRpTYb5jZ8BGC47Yg8BMRwpoNLho",
+        "chain": [
+          "sha256:c3bf0a50088363187301e004b8d6e82da12ff5bad780a37bd91e59c305eaf24a"
+        ],
+        "status_times": [
+          "2025-12-08T12:00:00Z"
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "id": "234-dlg-delegation-signer-mismatch",
+  "description": "RFC-0004 D5: the root delegation is signed by Mallory (signature.key = Mallory, not the issuer Alice); E_SIGNER_MISMATCH.",
+  "category": "adversarial",
+  "invariants": [
+    "NEG-003"
+  ],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_SIGNER_MISMATCH",
+    "agreement_id": null,
+    "version_id": null,
+    "state": null,
+    "missing_consents": null,
+    "window": null,
+    "key_revocation": "unsupported",
+    "delegation_revocation": null,
+    "authority": null
+  }
+}

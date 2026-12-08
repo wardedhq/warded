@@ -1,0 +1,21 @@
+{
+  "id": "250-dlg-amp-counterparties-not-subset",
+  "description": "RFC-0003 §7, C12: the leaf's counterparties add Charlie, not in the root's; E_AMPLIFICATION.",
+  "category": "adversarial",
+  "invariants": [
+    "NEG-005"
+  ],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_AMPLIFICATION",
+    "agreement_id": null,
+    "version_id": null,
+    "state": null,
+    "missing_consents": null,
+    "window": null,
+    "key_revocation": "unsupported",
+    "delegation_revocation": null,
+    "authority": null
+  }
+}

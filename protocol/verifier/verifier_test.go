@@ -103,8 +103,8 @@ func TestVerifyInvalidTime(t *testing.T) {
 }
 
 func TestResultJSON(t *testing.T) {
-	b, _ := json.Marshal(Result{Verdict: Invalid, Error: ptr("E_JSON"), Revocation: "none"})
-	want := `{"verdict":"INVALID","error":"E_JSON","agreement_id":null,"version_id":null,"state":null,"missing_consents":null,"window":null,"revocation":"none"}`
+	b, _ := json.Marshal(Result{Verdict: Invalid, Error: ptr("E_JSON"), KeyRevocation: "unsupported"})
+	want := `{"verdict":"INVALID","error":"E_JSON","agreement_id":null,"version_id":null,"state":null,"missing_consents":null,"window":null,"key_revocation":"unsupported","delegation_revocation":null,"authority":null}`
 	if string(b) != want {
 		t.Fatalf("got %s", b)
 	}
@@ -117,6 +117,9 @@ func TestResultJSON(t *testing.T) {
 	if mc, ok := m["missing_consents"].([]any); !ok || len(mc) != 0 {
 		t.Fatalf("VALID must carry missing_consents [] (got %s)", b)
 	}
+	if au, ok := m["authority"].([]any); !ok || len(au) != 0 || m["delegation_revocation"] != "none" {
+		t.Fatalf("VALID without delegation must carry authority [] and delegation_revocation none (got %s)", b)
+	}
 }
 
 func ptr(s string) *string { return &s }
@@ -124,21 +127,41 @@ func ptr(s string) *string { return &s }
 // checkConsistent enforces the RFC-0004 §9.3 table.
 func checkConsistent(t *testing.T, r Result) {
 	t.Helper()
-	if r.Revocation != "none" {
-		t.Fatalf("revocation %q", r.Revocation)
+	if r.KeyRevocation != "unsupported" {
+		t.Fatalf("key_revocation %q", r.KeyRevocation)
 	}
 	idsSet := r.AgreementID != nil && r.VersionID != nil
 	if (r.AgreementID == nil) != (r.VersionID == nil) || (idsSet && *r.AgreementID != *r.VersionID) {
 		t.Fatalf("identifiers inconsistent: %+v", r)
 	}
+	if (r.DelegationRevocation == nil) != (r.Authority == nil) {
+		t.Fatalf("delegation_revocation and authority must be null together: %+v", r)
+	}
+	if r.DelegationRevocation != nil {
+		dr := *r.DelegationRevocation
+		switch {
+		case len(r.Authority) == 0 && dr != DelegationNone,
+			len(r.Authority) > 0 && dr != DelegationFresh && dr != DelegationUnchecked:
+			t.Fatalf("delegation_revocation %q with %d entries", dr, len(r.Authority))
+		}
+		for _, e := range r.Authority {
+			if len(e.Chain) == 0 || len(e.Chain) > 8 || len(e.StatusTimes) != len(e.Chain) || e.Signer == e.Participant {
+				t.Fatalf("authority entry inconsistent: %+v", e)
+			}
+			if r.MissingConsents != nil && contains(r.MissingConsents, e.Participant) {
+				t.Fatalf("counted participant listed as missing: %+v", r)
+			}
+		}
+	}
 	switch r.Verdict {
 	case Valid:
 		if r.Error != nil || !idsSet || r.State == nil || *r.State != StateAccepted ||
-			r.MissingConsents == nil || len(r.MissingConsents) != 0 || r.Window == nil {
+			r.MissingConsents == nil || len(r.MissingConsents) != 0 || r.Window == nil || r.Authority == nil {
 			t.Fatalf("VALID inconsistent: %+v", r)
 		}
 	case Invalid:
-		if r.Error == nil || idsSet || r.State != nil || r.MissingConsents != nil || r.Window != nil {
+		if r.Error == nil || idsSet || r.State != nil || r.MissingConsents != nil || r.Window != nil ||
+			r.DelegationRevocation != nil || r.Authority != nil {
 			t.Fatalf("INVALID inconsistent: %+v", r)
 		}
 	case Indeterminate:
@@ -146,24 +169,29 @@ func checkConsistent(t *testing.T, r Result) {
 			t.Fatalf("INDETERMINATE inconsistent: %+v", r)
 		}
 		if r.State != nil {
-			if *r.State != StateProposed || len(r.MissingConsents) == 0 || !idsSet {
+			if !idsSet || r.MissingConsents == nil || (*r.State == StateProposed) != (len(r.MissingConsents) > 0) {
 				t.Fatalf("INDETERMINATE state inconsistent: %+v", r)
 			}
 		} else if r.MissingConsents != nil {
 			t.Fatalf("missing_consents without state: %+v", r)
+		}
+		if r.Authority == nil && (idsSet || r.State != nil) {
+			// Not halted once A7 is reached: authority must be set.
+			t.Fatalf("authority null after A7: %+v", r)
 		}
 	default:
 		t.Fatalf("verdict %q", r.Verdict)
 	}
 }
 
-// FuzzVerify checks that Verify never panics and that every result
-// satisfies the RFC-0004 §9.3 table.
+// FuzzVerify checks that Verify never panics, that every result
+// satisfies the RFC-0004 §9.3 table, and that INVALID does not depend on
+// the verification time.
 func FuzzVerify(f *testing.F) {
 	agr, cs := build(2)
 	f.Add(canonical.Encode(agreement.Bundle(agr, cs...)))
 	f.Add(canonical.Encode(agreement.Bundle(agr, cs[0])))
-	f.Add([]byte(`{"spec":"warded/0.2"}`))
+	f.Add([]byte(`{"spec":"warded/0.3"}`))
 	f.Add([]byte(`[]`))
 	if raw, err := os.ReadFile(filepath.Join(vectorsDir, "index.json")); err == nil {
 		var index struct{ Agreement []string }
@@ -186,6 +214,12 @@ func FuzzVerify(f *testing.F) {
 		j2, _ := json.Marshal(r2)
 		if string(j1) != string(j2) {
 			t.Fatal("non-deterministic result")
+		}
+		// INVALID and its code depend only on the bundle bytes (§8.1).
+		r3, _ := Verify(bundle, "9999-12-31T23:59:59Z")
+		checkConsistent(t, r3)
+		if (r.Verdict == Invalid) != (r3.Verdict == Invalid) || (r.Verdict == Invalid && *r.Error != *r3.Error) {
+			t.Fatalf("INVALID depends on at: %+v vs %+v", r, r3)
 		}
 	})
 }

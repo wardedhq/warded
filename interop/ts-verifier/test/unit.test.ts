@@ -2,7 +2,8 @@
 // Copyright 2026 The Warded Authors
 
 // Unit tests derived from the examples and rules of RFC-0006, RFC-0002 and
-// RFC-0004. They do not depend on testvectors/.
+// RFC-0004 (M1 behaviour, under warded/0.2). They do not depend on
+// testvectors/. Delegation and revocation tests are in m2.test.ts.
 
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
@@ -447,7 +448,9 @@ describe("RFC-0004 §8 verification", () => {
     assert.equal(r.state, "ACCEPTED");
     assert.deepEqual(r.missing_consents, []);
     assert.equal(r.window, "WITHIN_VALIDITY");
-    assert.equal(r.revocation, "none");
+    assert.equal(r.key_revocation, "unsupported");
+    assert.equal(r.delegation_revocation, "none");
+    assert.deepEqual(r.authority, []);
     assert.match(r.agreement_id!, /^sha256:[0-9a-f]{64}$/);
     assert.equal(r.agreement_id, r.version_id);
     assert.equal(
@@ -459,7 +462,7 @@ describe("RFC-0004 §8 verification", () => {
   test("consents in any order; non-canonical bundle formatting is irrelevant", () => {
     const b = makeBundle(ag, [cB, cA]);
     expectError(run(b), "VALID", null);
-    const pretty = ascii(' {\n "consents": ' + new TextDecoderLite().decode(bytesOf(b.consents!)) + ', "type":"warded.bundle","spec":"warded/0.1","agreement":' + new TextDecoderLite().decode(bytesOf(ag)) + "}\n");
+    const pretty = ascii(' {\n "consents": ' + new TextDecoderLite().decode(bytesOf(b.consents!)) + ', "type":"warded.bundle","spec":"warded/0.2","agreement":' + new TextDecoderLite().decode(bytesOf(ag)) + "}\n");
     expectError(verifyBundle(pretty, AT), "VALID", null);
   });
 
@@ -517,7 +520,9 @@ describe("RFC-0004 §8 verification", () => {
       state: null,
       missing_consents: null,
       window: null,
-      revocation: "none",
+      key_revocation: "unsupported",
+      delegation_revocation: null,
+      authority: null,
     });
   });
 
@@ -529,8 +534,10 @@ describe("RFC-0004 §8 verification", () => {
     expectError(r, "INDETERMINATE", "E_CONSENT_MISSING");
     assert.deepEqual(r.missing_consents, [alice.did, bob.did]);
 
-    r = run({ spec: "warded/0.2", anything: [1, 2, { x: null }] });
+    r = run({ spec: "warded/0.3", anything: [1, 2, { x: null }] });
     expectError(r, "INDETERMINATE", "E_UNSUPPORTED_SPEC");
+    assert.equal(r.delegation_revocation, null);
+    assert.equal(r.authority, null);
     assert.equal(r.agreement_id, null);
     assert.equal(r.state, null);
     assert.equal(r.missing_consents, null);
@@ -539,6 +546,8 @@ describe("RFC-0004 §8 verification", () => {
     r = run(makeBundle(v2, []));
     expectError(r, "INDETERMINATE", "E_UNSUPPORTED_VERSION");
     assert.equal(r.agreement_id, null);
+    assert.equal(r.delegation_revocation, null);
+    assert.equal(r.authority, null);
     const v2bad = { ...ag, version: 2, validity: { not_before: "2027-01-01T00:00:00Z", not_after: "2027-01-01T00:00:00Z" } };
     expectError(run(makeBundle(v2bad, [])), "INVALID", "E_VALIDITY");
 
@@ -548,6 +557,8 @@ describe("RFC-0004 §8 verification", () => {
     assert.notEqual(r.agreement_id, null);
     assert.equal(r.state, null);
     assert.equal(r.missing_consents, null);
+    assert.equal(r.delegation_revocation, "none");
+    assert.deepEqual(r.authority, []);
 
     const cX = makeConsent(ag, bob, "counterparty", { alg: "X" });
     r = run(makeBundle(ag, [cA, cX]));
@@ -569,7 +580,7 @@ describe("RFC-0004 §8 verification", () => {
       ["unknown agreement member", makeBundle({ ...ag, extra: true }, [])],
       ["missing title", makeBundle((({ title: _t, ...rest }) => rest)(ag), [])],
       ["agreement wrong type", makeBundle({ ...ag, type: "warded.agreemen" }, [])],
-      ["agreement wrong spec", makeBundle({ ...ag, spec: "warded/0.2" }, [])],
+      ["agreement wrong spec", makeBundle({ ...ag, spec: "warded/0.1" }, [])],
       ["null intent", makeBundle({ ...ag, intent: null }, [])],
       ["version 0", makeBundle({ ...ag, version: 0 }, [])],
       ["version string", makeBundle({ ...ag, version: "1" }, [])],
@@ -593,7 +604,7 @@ describe("RFC-0004 §8 verification", () => {
       ["origin hashref with newline", makeBundle({ ...ag, origin: ["sha256:" + "a".repeat(64) + "\n"] }, [])],
       ["33 consents", makeBundle(ag, new Array(33).fill(cA))],
       ["non-object consent", makeBundle(ag, [cA, 1])],
-      ["consent wrong spec", makeBundle(ag, [{ ...cA, payload: { ...cA.payload, spec: "warded/0.2" } }])],
+      ["consent wrong spec", makeBundle(ag, [{ ...cA, payload: { ...cA.payload, spec: "warded/0.1" } }])],
       ["consent alg trailing newline", makeBundle(ag, [{ ...cA, signature: { ...cA.signature, alg: "Ed25519\n" } }])],
       ["consent signed_at trailing newline", makeBundle(ag, [{ ...cA, payload: { ...cA.payload, signed_at: "2026-12-08T10:05:00Z\n" } }])],
       ["consent hashref uppercase", makeBundle(ag, [{ ...cA, payload: { ...cA.payload, version_id: String(cA.payload.version_id).toUpperCase() } }])],

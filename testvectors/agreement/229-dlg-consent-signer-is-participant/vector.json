@@ -1,0 +1,21 @@
+{
+  "id": "229-dlg-consent-signer-is-participant",
+  "description": "RFC-0004 C6: a consent carrying authority signed by the participant herself (Alice); E_SIGNER_MISMATCH.",
+  "category": "adversarial",
+  "invariants": [
+    "NEG-003"
+  ],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_SIGNER_MISMATCH",
+    "agreement_id": null,
+    "version_id": null,
+    "state": null,
+    "missing_consents": null,
+    "window": null,
+    "key_revocation": "unsupported",
+    "delegation_revocation": null,
+    "authority": null
+  }
+}

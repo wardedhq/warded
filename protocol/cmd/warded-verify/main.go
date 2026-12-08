@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 The Warded Authors
 
-// Command warded-verify verifies Warded M1 bundles and canonicalizes
+// Command warded-verify verifies Warded bundles (warded/0.2, including
+// delegated consents and revocation statuses) and canonicalizes
 // warded-json-v1 documents.
 //
 //	warded-verify verify --at <timestamp> <bundle-file>

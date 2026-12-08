@@ -1,13 +1,21 @@
-# Warded protocol — Go reference implementation (M1)
+# Warded protocol — Go reference implementation (M1, M2)
 
 This directory is the independent Go module
-`github.com/wardedhq/warded/protocol`. It implements milestone M1 of the
-Warded protocol: signed multi-party agreements that any party can verify
-offline, with identical results across implementations.
+`github.com/wardedhq/warded/protocol`. It implements protocol version
+`warded/0.2`: milestone M1 (signed multi-party agreements that any party can
+verify offline, with identical results across implementations) and
+milestone M2 (consent given by a delegate through a verifiable, attenuating
+delegation chain, and verifiable revocation with explicit freshness).
+Both milestones are implemented here and, independently, in
+`interop/ts-verifier/`; the two agree on every vector in `testvectors/`.
+The M2 design (`spec/adr/ADR-0005-delegation-and-revocation.md`) is
+*Proposed* and awaits the maintainer's decision, so its wire format may
+still change under a new `spec` value.
 
 Normative documents: `spec/RFC-0006-canonical-json-and-signatures.md`,
-`spec/RFC-0002-identity.md`, `spec/RFC-0004-agreements.md` and
-`testvectors/README.md`. The module uses the Go standard library only
+`spec/RFC-0002-identity.md`, `spec/RFC-0003-delegation-and-revocation.md`,
+`spec/RFC-0004-agreements.md` and `testvectors/README.md`. The module uses
+the Go standard library only
 (ADR-0001) and does not depend on the WhatsApp gateway at the repository
 root.
 
@@ -15,10 +23,11 @@ root.
 
 | Package | Content |
 |---|---|
-| `canonical/` | `warded-json-v1` strict parser (RFC-0006 §2), `warded-jcs-v1` canonical serializer (§3), timestamp and hashref formats (§4.1), domain-separated hash `H` / `HashRef` (§5) |
+| `canonical/` | `warded-json-v1` strict parser (RFC-0006 §2), `warded-jcs-v1` canonical serializer (§3), timestamp and hashref formats (§4.1), integer time arithmetic `Secs` (§4.2), domain-separated hash `H` / `HashRef` (§5) |
 | `identity/` | `did:key` Ed25519 identifiers (RFC-0002), base58btc, strict b64url, strict Ed25519 verification profile (RFC-0006 §6.4–§6.5) using `crypto/ed25519` |
-| `agreement/` | Builders for agreement versions, consent payloads, signed envelopes and bundles; `version_id` / `agreement_id`; signing input `M(tag, payload)` (RFC-0004 §4–§7) |
-| `verifier/` | `Verify(bundle, at)`: the RFC-0004 §8 algorithm and the §9.3 result |
+| `agreement/` | Builders for agreement versions, consent payloads (self-signed or delegated), signed envelopes and bundles; `version_id` / `agreement_id`; signing input `M(tag, payload)` (RFC-0004 §4–§7) |
+| `authority/` | Builders for delegations and revocation statuses; `delegation_id` / `status_id`; their signatures (RFC-0003 §4–§6) |
+| `verifier/` | `Verify(bundle, at)`: the RFC-0004 §8 algorithm (P, B, A, D, S, C, R steps, with VerifyChain C10–C15 of RFC-0003 §10) and the §9.3 result |
 | `cmd/warded-verify/` | Command-line verifier and canonicalizer |
 | `internal/vectorgen/` | Deterministic generator of `testvectors/` |
 

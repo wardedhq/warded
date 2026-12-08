@@ -1,0 +1,21 @@
+{
+  "id": "191-dlg-check-none-86401",
+  "description": "RFC-0004 D3: a check=none link with a window of 86401 s (one second above the cap) is E_VALIDITY.",
+  "category": "invalid",
+  "invariants": [
+    "NEG-010"
+  ],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_VALIDITY",
+    "agreement_id": null,
+    "version_id": null,
+    "state": null,
+    "missing_consents": null,
+    "window": null,
+    "key_revocation": "unsupported",
+    "delegation_revocation": null,
+    "authority": null
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "id": "293-dlg-warded-0-1-bundle",
+  "description": "RFC-0004 B1, §14: a well-formed warded/0.1 (M1) bundle, with a warded/0.1 agreement and consents, halts with E_UNSUPPORTED_SPEC; delegation_revocation and authority are null.",
+  "category": "indeterminate",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "INDETERMINATE",
+    "error": "E_UNSUPPORTED_SPEC",
+    "agreement_id": null,
+    "version_id": null,
+    "state": null,
+    "missing_consents": null,
+    "window": null,
+    "key_revocation": "unsupported",
+    "delegation_revocation": null,
+    "authority": null
+  }
+}

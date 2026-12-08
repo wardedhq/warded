@@ -1,0 +1,21 @@
+{
+  "id": "226-dlg-revoked-check-none-root",
+  "description": "RFC-0003 §4.1, C14: a check=none root listed in revoked by a usable Alice status; C14 applies whatever check, E_REVOKED.",
+  "category": "adversarial",
+  "invariants": [
+    "NEG-010"
+  ],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_REVOKED",
+    "agreement_id": null,
+    "version_id": null,
+    "state": null,
+    "missing_consents": null,
+    "window": null,
+    "key_revocation": "unsupported",
+    "delegation_revocation": null,
+    "authority": null
+  }
+}

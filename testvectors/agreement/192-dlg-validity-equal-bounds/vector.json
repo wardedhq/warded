@@ -1,0 +1,19 @@
+{
+  "id": "192-dlg-validity-equal-bounds",
+  "description": "RFC-0004 D3: delegation not_before = not_after (must be strictly before), E_VALIDITY.",
+  "category": "invalid",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_VALIDITY",
+    "agreement_id": null,
+    "version_id": null,
+    "state": null,
+    "missing_consents": null,
+    "window": null,
+    "key_revocation": "unsupported",
+    "delegation_revocation": null,
+    "authority": null
+  }
+}

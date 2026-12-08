@@ -1,0 +1,21 @@
+{
+  "id": "199-dlg-order-revoked-and-expired",
+  "description": "RFC-0003 C14 precedes C15: the link is revoked by Alice and also expired at at (not_after = at); E_REVOKED.",
+  "category": "adversarial",
+  "invariants": [
+    "NEG-010"
+  ],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_REVOKED",
+    "agreement_id": null,
+    "version_id": null,
+    "state": null,
+    "missing_consents": null,
+    "window": null,
+    "key_revocation": "unsupported",
+    "delegation_revocation": null,
+    "authority": null
+  }
+}

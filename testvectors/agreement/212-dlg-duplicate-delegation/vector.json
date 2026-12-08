@@ -1,0 +1,19 @@
+{
+  "id": "212-dlg-duplicate-delegation",
+  "description": "RFC-0004 D4: the root delegation appears twice (the second copy with payload members reordered, same delegation_id); E_DUPLICATE_DELEGATION.",
+  "category": "adversarial",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_DUPLICATE_DELEGATION",
+    "agreement_id": null,
+    "version_id": null,
+    "state": null,
+    "missing_consents": null,
+    "window": null,
+    "key_revocation": "unsupported",
+    "delegation_revocation": null,
+    "authority": null
+  }
+}

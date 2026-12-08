@@ -1,0 +1,21 @@
+{
+  "id": "227-dlg-revoked-check-none-leaf",
+  "description": "RFC-0003 C14: chain alice -> agent-a -> agent-b with a fresh check=status root and a check=none leaf that a usable agent-a status lists in revoked; E_REVOKED.",
+  "category": "adversarial",
+  "invariants": [
+    "NEG-010"
+  ],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_REVOKED",
+    "agreement_id": null,
+    "version_id": null,
+    "state": null,
+    "missing_consents": null,
+    "window": null,
+    "key_revocation": "unsupported",
+    "delegation_revocation": null,
+    "authority": null
+  }
+}

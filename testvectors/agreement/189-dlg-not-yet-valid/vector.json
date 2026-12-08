@@ -1,0 +1,23 @@
+{
+  "id": "189-dlg-not-yet-valid",
+  "description": "RFC-0003 C15.1: the same bundle one second before the link's not_before; E_AUTHORITY_NOT_YET_VALID (a note, not INVALID).",
+  "category": "indeterminate",
+  "invariants": [
+    "AN-007"
+  ],
+  "verification_time": "2026-12-08T11:59:59Z",
+  "expected": {
+    "verdict": "INDETERMINATE",
+    "error": "E_AUTHORITY_NOT_YET_VALID",
+    "agreement_id": "sha256:bb990d5b26183e083790b5350039404733e5ae32ec5a731dc3ad4e72fb9e1a59",
+    "version_id": "sha256:bb990d5b26183e083790b5350039404733e5ae32ec5a731dc3ad4e72fb9e1a59",
+    "state": "PROPOSED",
+    "missing_consents": [
+      "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7"
+    ],
+    "window": null,
+    "key_revocation": "unsupported",
+    "delegation_revocation": "none",
+    "authority": []
+  }
+}

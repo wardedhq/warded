@@ -1,17 +1,19 @@
 {
   "id": "094-unsupported-consent-rule-then-alg",
-  "description": "RFC-0004 §8.7, §9.3: E_UNSUPPORTED_CONSENT_RULE (A8) is noted before E_UNSUPPORTED_ALG (C7); the first noted reason is reported.",
+  "description": "RFC-0004 §8.9, §9.3: E_UNSUPPORTED_CONSENT_RULE (A8) is noted before E_UNSUPPORTED_ALG (C7); the first noted reason is reported.",
   "category": "indeterminate",
   "invariants": [],
   "verification_time": "2026-12-08T12:00:00Z",
   "expected": {
     "verdict": "INDETERMINATE",
     "error": "E_UNSUPPORTED_CONSENT_RULE",
-    "agreement_id": "sha256:1f56a7a3b206a3aeb57097176574c6352c2b34e00109d3857c8e4c587772a5cd",
-    "version_id": "sha256:1f56a7a3b206a3aeb57097176574c6352c2b34e00109d3857c8e4c587772a5cd",
+    "agreement_id": "sha256:95d75ed5a184a5621dcb0c5c281959bfdf51b7136855401fea88be416e406f42",
+    "version_id": "sha256:95d75ed5a184a5621dcb0c5c281959bfdf51b7136855401fea88be416e406f42",
     "state": null,
     "missing_consents": null,
     "window": null,
-    "revocation": "none"
+    "key_revocation": "unsupported",
+    "delegation_revocation": "none",
+    "authority": []
   }
 }

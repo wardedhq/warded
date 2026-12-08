@@ -1,0 +1,758 @@
+# RFC-0003 — Delegated Consent and Verifiable Revocation (M2)
+
+| | |
+|---|---|
+| Status | Draft (normative for milestone M2) |
+| Protocol version | `warded/0.2` |
+| License | CC-BY-4.0 (see `spec/LICENSE`) |
+| Related | RFC-0002 (identity), RFC-0004 (agreements, validation algorithm), RFC-0006 (canonical JSON, time arithmetic, signatures), ADR-0005 |
+
+Key words as in RFC 2119 / RFC 8174.
+
+## 1. Scope
+
+M2 lets an actor (the **principal**) authorize another actor (a
+**delegate**, typically a software agent) to consent to an agreement on the
+principal's behalf, and lets the principal revoke that authority in a way any
+verifier can check offline.
+
+This document defines:
+
+- the **delegation** object: one signed, attenuating link of authority (§4);
+- the **revocation status** object: a signed statement by an issuer of which
+  of its delegations are active and which are revoked (§5);
+- their identifiers and domain tags (§6);
+- caveats and their attenuation (§7);
+- revocation semantics (§8) and freshness semantics (§9);
+- **VerifyChain**, the normative sub-procedure that decides whether a
+  delegated consent counts (§10). RFC-0004 §8.7 calls it as steps C10–C15;
+- what a VALID result means, and does not mean, for a delegated consent
+  (§11).
+
+Where these objects sit in a bundle, the order in which they are validated
+(steps D1–D8, S1–S7) and the result object are defined by RFC-0004. This
+document and RFC-0004 together form one algorithm; neither is complete alone.
+
+Out of scope for M2:
+
+- revocation, rotation or recovery of **identity keys** (M2b). M2 revocation
+  applies to delegations only (§11.4);
+- delegation of anything other than consent to an agreement. Actions other
+  than `agreement.consent` may be written and are attenuated, but grant
+  nothing in `warded/0.2` (§7.1). Resource caveats and a standalone authority
+  result are M5;
+- revocation of a link by anyone other than its own issuer (ancestor
+  revocation), and a `subject` member naming the original principal;
+- evidence of time (trusted timestamps, receipts). Until it exists, delegated
+  consents are weaker than self-signed consents (§11.3).
+
+## 2. Concepts
+
+- **Delegation** (or **link**): a statement signed by its `issuer` granting
+  its `audience` the authority described by its caveats, within a validity
+  window. Its identifier is `delegation_id` (§6).
+- **Chain**: a sequence of links `chain[0] … chain[n-1]`, 1 ≤ n ≤ 8, from
+  **root** (`chain[0]`) to **leaf** (`chain[n-1]`), where each non-root link
+  names its predecessor in `parent`. The root has no `parent`.
+- **Principal**: the root's issuer. For a delegated consent it MUST be the
+  consenting participant (C11).
+- **Delegate**: the leaf's audience. For a delegated consent it MUST be the
+  key that signed the consent (C11).
+- **Delegated consent**: a consent envelope (RFC-0004 §6) whose payload
+  carries `authority`, the `delegation_id` of the leaf.
+- **Revocation status** (or **status**): a statement signed by its `issuer`
+  listing ids of delegations it issued, as `active` or `revoked`, at a
+  declared time `issued_at`.
+- **Usable**: a delegation or status that passed every step of RFC-0004
+  §8.5 (D1–D8) or §8.6 (S1–S7). An object whose `alg` is not `Ed25519` is
+  **unusable** (D6, S5). Any other failure makes the bundle INVALID, so no
+  other kind of unusable object exists.
+
+## 3. General rules
+
+The general rules of RFC-0004 §3 apply to every object of this document:
+`warded-json-v1` input, closed objects (a member not listed for that object
+in §4.1, §4.2, §5.1 or §5.2 is `E_SCHEMA`, even if it is listed for another
+object),
+pattern semantics of RFC-0006 §4.0, no `null` values, byte lengths after
+escape decoding, and "unique" meaning no two equal elements (strings compared
+exactly).
+
+Formats (`b64url`, `hashref`, `timestamp`) are those of RFC-0006 §4.1; actor
+identifiers are those of RFC-0002. "Syntax rules" are RFC-0002 §3 rules 1–4
+(`E_SCHEMA`), "key validity rules" are rules 5–6 (`E_KEY`).
+
+Time comparisons written `t1 < t2`, `t1 <= t2` or `t1 >= t2` between two
+`timestamp` strings are byte-order string comparisons, which equal
+chronological order (RFC-0006 §4.1). Arithmetic on time uses the integer
+function `secs()` of RFC-0006 §4.2 and nothing else.
+
+## 4. Delegation object
+
+### 4.1 Payload
+
+```json
+{
+  "type": "warded.delegation",
+  "spec": "warded/0.2",
+  "issuer": "did:key:z6Mk...alice",
+  "audience": "did:key:z6Mk...agent",
+  "nonce": "q83vEjRWeJCrze8SNFZ4kA",
+  "actions": ["agreement.consent"],
+  "roles": ["resource-owner"],
+  "agreements": ["sha256:…"],
+  "counterparties": ["did:key:z6Mk...bob"],
+  "commitments": "none",
+  "delegate": 0,
+  "validity": { "not_before": "2026-12-08T00:00:00Z", "not_after": "2027-01-08T00:00:00Z" },
+  "revocation": { "check": "status", "max_age": 86400 }
+}
+```
+
+A non-root link additionally carries `"parent": "sha256:…"`.
+
+| Member | Req. | Rule |
+|---|---|---|
+| `type` | yes | exactly `"warded.delegation"` |
+| `spec` | yes | exactly `"warded/0.2"` |
+| `issuer` | yes | actor identifier (RFC-0002). The actor granting authority. |
+| `audience` | yes | actor identifier, different from `issuer` (string comparison). The actor receiving authority. |
+| `nonce` | yes | `b64url` decoding to 16–64 bytes. Chosen at random (≥ 128 bits of entropy) by the issuer, so that two otherwise identical grants get distinct identifiers and can be revoked separately. |
+| `actions` | yes | array of 1–16 unique strings, each matching `^[a-z][a-z0-9-]{0,62}(\.[a-z][a-z0-9-]{0,62}){0,3}$` (§7.1) |
+| `roles` | yes | array of 1–16 unique strings, each matching the role pattern `^[a-z][a-z0-9-]{0,62}$` (RFC-0004 §4) (§7.2) |
+| `agreements` | no | array of 1–16 unique `hashref` (§7.3) |
+| `counterparties` | no | array of 1–16 unique strings, each satisfying the syntax rules of RFC-0002 §3 (§7.4) |
+| `commitments` | no | exactly the string `"none"` (§7.5) |
+| `delegate` | yes | integer, 0 ≤ `delegate` ≤ 7. The number of further links that may follow this one (§7.6). |
+| `parent` | no | `hashref`. The `delegation_id` of the preceding link. Absent on a root. |
+| `validity` | yes | object with exactly the members `not_before` and `not_after`, both required, each a `timestamp`. `not_before` is inclusive, `not_after` exclusive. |
+| `revocation` | yes | object, exactly one of the two forms below |
+
+`revocation` forms:
+
+| Form | Rule |
+|---|---|
+| `{ "check": "status", "max_age": N }` | exactly these two members; `N` an integer, 60 ≤ `N` ≤ 31536000 (seconds). The link counts only while a fresh status lists it as active (§9). |
+| `{ "check": "none" }` | exactly this one member. The link needs no status to count (no freshness check), but it can still be revoked: a usable status from its issuer listing it in `revoked` makes it `E_REVOKED` (§8, C14). Its window MUST be at most 86400 seconds long (D3). |
+
+Schema notes (all checked at RFC-0004 step D1, all `E_SCHEMA`):
+
+- An empty `actions`, `roles`, `agreements` or `counterparties` array is
+  `E_SCHEMA`. An absent optional caveat means "no restriction of this kind";
+  an empty one is not a way to express anything.
+- `issuer == audience` is `E_SCHEMA`.
+- A `revocation` object with `check` other than `"status"` or `"none"`, with
+  `max_age` on a `"none"` link, or without `max_age` on a `"status"` link is
+  `E_SCHEMA`.
+- `counterparties` entries are checked for syntax only. Their key validity
+  (rules 5–6) is not checked: they are only compared, as strings, with
+  participant identifiers whose keys were checked at RFC-0004 step A3.
+- `issued_at` does not exist on a delegation. A delegation carrying it is
+  `E_SCHEMA`.
+
+Not checked at D1: issuer and audience key validity (D2), `not_before <
+not_after` and the `check=none` window cap (D3).
+
+### 4.2 Signed envelope
+
+```json
+{
+  "payload": { …delegation payload… },
+  "signature": { "alg": "Ed25519", "key": "did:key:z6Mk...alice", "value": "<86 b64url characters>" }
+}
+```
+
+The envelope has exactly the members `payload` and `signature`; `signature`
+has exactly `alg`, `key` and `value`, with the same rules as the consent
+envelope (RFC-0004 §6.2): `alg` matches `^[A-Za-z0-9-]{1,32}$`, `key` is an
+actor identifier (syntax rules), `value` matches `^[A-Za-z0-9_-]{1,128}$`.
+
+The signature is computed over `M("warded/v1/delegation", payload)`
+(RFC-0006 §6.2) by `issuer`: `signature.key` MUST equal `payload.issuer`
+(D5).
+
+## 5. Revocation status object
+
+### 5.1 Payload
+
+```json
+{
+  "type": "warded.revocation-status",
+  "spec": "warded/0.2",
+  "issuer": "did:key:z6Mk...alice",
+  "issued_at": "2026-12-08T09:00:00Z",
+  "active": ["sha256:…"],
+  "revoked": ["sha256:…"]
+}
+```
+
+| Member | Req. | Rule |
+|---|---|---|
+| `type` | yes | exactly `"warded.revocation-status"` |
+| `spec` | yes | exactly `"warded/0.2"` |
+| `issuer` | yes | actor identifier (RFC-0002) |
+| `issued_at` | yes | `timestamp`. A **declaration** by the issuer (AN-007); used only for freshness (§9). |
+| `active` | yes | array of 0–256 unique `hashref` |
+| `revoked` | yes | array of 0–256 unique `hashref` |
+
+`active` and `revoked` MUST be disjoint: a `hashref` present in both is
+`E_SCHEMA` (S1). Both may be empty. Ids in either list need not identify any
+delegation in the bundle.
+
+### 5.2 Signed envelope
+
+Same envelope shape and `signature` rules as §4.2. The signature is computed
+over `M("warded/v1/revocation-status", payload)`; `signature.key` MUST equal
+`payload.issuer` (S4).
+
+### 5.3 Issuer rules
+
+These rules bind issuers. A verifier cannot check them and does not try; §8
+and §9 are designed so that breaking them never turns a revoked link back into
+a counted one.
+
+- An issuer MUST NOT list in `active` an id it has listed in `revoked` in any
+  status it has signed. Revocation is permanent.
+- An issuer MUST durably persist its set of revoked ids, and MUST make it
+  available to every device or process that signs statuses with its key
+  (including after a restore from backup), **before** signing any further
+  status. An issuer that loses or does not synchronize a revocation and
+  keeps listing the id in `active` breaks the previous rule; verifiers cannot
+  detect it, and the revocation is then effective only where the revoking
+  status itself is in the bundle (§9, §12).
+- An issuer MUST NOT sign a status whose `issued_at` is later than its own
+  current time.
+- An issuer MUST list in `active` or `revoked` only ids of delegations it
+  issued itself. (Other ids are ignored by verifiers, §8, §9.)
+- An issuer MAY sign a status that lists only part of its delegations, for
+  example one status per relying party (§13). A status is **not** required to
+  be cumulative.
+- Assemblers and relying parties that merge statuses from several sources
+  MUST deduplicate them by `status_id` (§6) before building a bundle;
+  a repeated `status_id` makes the bundle INVALID (S3). A relying party MAY
+  add statuses to a bundle it received: the bundle is not signed.
+
+## 6. Identifiers and tags
+
+```
+delegation_id = hashref("warded/v1/delegation-id",        payload)   (RFC-0006 §5)
+status_id     = hashref("warded/v1/revocation-status-id", payload)   (RFC-0006 §5)
+```
+
+`payload` is the envelope's `payload` object, canonicalized with
+`warded-jcs-v1`. The envelope (and therefore the signature) is not part of
+the identifier: two envelopes with the same payload have the same id whatever
+their signatures, which is why D4 and S3 run before the `alg` and signature
+steps.
+
+| Tag | Kind | Used for |
+|---|---|---|
+| `warded/v1/delegation-id` | hash (RFC-0006 §5) | `delegation_id` |
+| `warded/v1/revocation-status-id` | hash (RFC-0006 §5) | `status_id` |
+| `warded/v1/delegation` | signature (RFC-0006 §6.2) | delegation signatures |
+| `warded/v1/revocation-status` | signature (RFC-0006 §6.2) | status signatures |
+
+The `v1` in these tags names the hashing and signing construction, not the
+protocol version: it stays `v1` under `warded/0.2`.
+
+`parent` (§4.1), `authority` (RFC-0004 §6.1), and the entries of `active`
+and `revoked` (§5.1) are `delegation_id` values. Because an id commits to the
+whole payload, and each payload commits to its `parent`, the leaf id commits
+to the whole chain. A chain cannot contain a cycle of ids (that would require
+a SHA-256 preimage). Verifiers MUST NOT add cycle or repetition checks based
+on actors: the same actor MAY appear several times in a chain (for example
+A → B → A), subject only to `issuer != audience` on each link and to the
+participant rule of §7.7.
+
+## 7. Caveats and attenuation
+
+Every caveat is compared by exact string equality; "subset" means set
+inclusion under that equality. Caveats are enforced twice inside VerifyChain:
+between every parent P and child C (attenuation, step C12, `E_AMPLIFICATION`)
+and on the leaf against the consent being verified (scope, step C13,
+`E_SCOPE`). Because attenuation holds on every pair, checking the leaf is
+enough: the leaf grants nothing its ancestors did not.
+
+### 7.1 `actions`
+
+- Attenuation: `C.actions ⊆ P.actions`.
+- Scope: `"agreement.consent" ∈ leaf.actions`.
+
+Actions are opaque strings. No prefix, wildcard, hierarchy or implication
+semantics exist in any `warded/0.x` verifier: `"agreement"` does not imply
+`"agreement.consent"`, and `"agreement.*"` is not a valid action (it fails
+the pattern). `agreement.consent` is the only action with a meaning in
+`warded/0.2`.
+
+### 7.2 `roles`
+
+- Required on every link.
+- Attenuation: `C.roles ⊆ P.roles`.
+- Scope: the consent's `payload.role ∈ leaf.roles`. (RFC-0004 step C4 has
+  already checked that `payload.role` is the participant's role in the
+  agreement.)
+
+### 7.3 `agreements`
+
+- Attenuation: if P has `agreements`, C MUST have `agreements` and
+  `C.agreements ⊆ P.agreements`. If P has none, C may have any or none.
+- Scope: if the leaf has `agreements`, the agreement's `agreement_id`
+  (RFC-0004 §5) is in it.
+
+The caveat is matched against `agreement_id`, not `version_id`. It therefore
+covers **every version** of that agreement, including versions created by
+later amendments (M3). A principal who wants to authorize consent to one
+exact version only has no way to say so in `warded/0.2`; it SHOULD use a
+short validity window instead.
+
+### 7.4 `counterparties`
+
+- Attenuation: as `agreements` (if P has it, C has it and is a subset).
+- Scope: if the leaf has `counterparties`, every actor in
+  `agreement.participants` other than the consent's `payload.participant`
+  is in `leaf.counterparties`.
+
+### 7.5 `commitments`
+
+- Attenuation: if `P.commitments == "none"`, then `C.commitments == "none"`.
+- Scope: if `leaf.commitments == "none"`, no element of
+  `agreement.commitments` has `by == payload.participant`.
+
+`"none"` forbids the delegate from accepting an agreement in which a
+commitment is **attributed** (`by`) to the principal. It is a structural
+check on the `by` member only: verifiers do not interpret text, and
+obligations on the principal described in `title`, `intent` or the `text` of
+another participant's commitment are not detected (§12).
+
+### 7.6 `delegate`
+
+- Attenuation: `P.delegate >= 1` and `C.delegate <= P.delegate - 1`.
+- No scope check: the leaf's `delegate` value is not used.
+
+`delegate = 0` forbids any further link. Since `delegate` starts at most at 7
+and strictly decreases, no attenuating chain is longer than 8 links; C10
+enforces the same bound earlier, without reading `delegate`.
+
+### 7.7 Fixed rules (not caveats)
+
+- Validity attenuation: `C.validity.not_before >= P.validity.not_before`
+  and `C.validity.not_after <= P.validity.not_after` (C12,
+  `E_AMPLIFICATION`).
+- No link audience is a participant (C13, `E_SCOPE`): for every link L of
+  the chain, `L.audience` is not an actor of `agreement.participants`. This
+  forbids an agent from consenting for a principal in an agreement in which
+  the agent itself, or any intermediate delegate, is also a party, which would
+  let it negotiate with itself on the principal's behalf. This rule is
+  **subject to maintainer confirmation** against the MVP actor layout
+  (ADR-0005); relaxing it later requires a new `spec` value.
+  The rule compares keys only. It does **not** prevent self-dealing through
+  keys that are not parties: one delegate holding delegations from several
+  participants of the same agreement may consent for all of them (dual
+  agency), and a delegate may write an agreement whose counterparty is a key
+  it controls and sign that counterparty's consent itself. Without
+  `agreements` or `counterparties`, a delegation lets its delegate bind the
+  principal, in the listed roles, to any agreement and any counterparty the
+  delegate chooses, including agreements and counterparty keys the delegate
+  creates itself. Only the principal's own caveats limit this (§12,
+  ADR-0005).
+- No attenuation rule applies to `revocation`: a `check=none` child of a
+  `check=status` parent is allowed. It is still bounded: it lasts at most
+  24 hours (D3) and stops counting when the parent is revoked (C14) or stale
+  (C15).
+
+## 8. Revocation semantics
+
+Let `RevokedSet` be the set of pairs
+
+```
+RevokedSet = { (S.issuer, id) | S a usable status, id ∈ S.revoked }
+```
+
+built after every status has been validated (RFC-0004 §8.6). It does not
+depend on the order of statuses, nor on any `issued_at`, nor on `at`.
+
+A link L is **revoked** if and only if `(L.issuer, delegation_id(L)) ∈
+RevokedSet`. Consequences:
+
+- Revocation is a **union**: one usable status from the link's issuer that
+  lists its id in `revoked` is enough, whatever other statuses say, whatever
+  their `issued_at`, and whatever `at`.
+- A status from any other issuer has no effect on L, even if it lists L's id.
+  Only the issuer of a link can revoke that link. A principal revokes the
+  whole authority it granted by revoking its root link; every link below it
+  then fails C14.
+- Ids in `revoked` that are not links of a chain reached from a consent have
+  no effect.
+- A revoked link in a chain reached from a consent is `E_REVOKED` (C14),
+  which is **INVALID**. Because `RevokedSet` depends only on the bundle, so
+  does this verdict (RFC-0004 §9.1).
+- Revocation is retroactive: it un-establishes every consent ever made
+  through the link, including consents signed before the revocation (§11.2).
+
+Unusable statuses (unsupported `alg`) contribute nothing to `RevokedSet`.
+Their presence already makes the result INDETERMINATE (S5), so ignoring them
+cannot produce VALID.
+
+## 9. Freshness semantics
+
+Freshness is a positive statement: a link with `check=status` counts only if
+its issuer recently and explicitly said it is still active.
+
+A link D with `D.revocation.check == "status"` is **fresh at `at`** if and
+only if there exists a usable status S such that all of the following hold:
+
+1. `S.issuer == D.issuer`;
+2. `delegation_id(D) ∈ S.active`;
+3. `S.issued_at <= at` (string comparison);
+4. `secs(at) - D.revocation.max_age <= secs(S.issued_at)` (integer
+   arithmetic, RFC-0006 §4.2).
+
+Both bounds are inclusive: a status issued exactly at `at`, or exactly
+`max_age` seconds before `at`, makes D fresh. The left side of condition 4
+may be negative (for `at` near 0001-01-01T00:00:00Z); it is compared as a
+signed integer. A link with `check=none` is neither fresh nor stale: rule
+C15(b) does not apply to it.
+
+Properties:
+
+- **A forgotten active id fails closed.** If an issuer omits an active D from
+  a later status (pruning, a narrow status), D is simply not in that
+  status's `active` list; D becomes stale once its last positive status is
+  older than `max_age`, and is never "un-revoked".
+- **A forgotten revocation does not fail closed.** If an issuer loses the
+  fact that it revoked D (a second device that never learned of it, a
+  restore from a backup made before it) and keeps listing D in `active`, it
+  breaks §5.3. A bundle that contains the revoking status still yields
+  `E_REVOKED` (union, §8); a bundle from which the revoking status is
+  withheld keeps D fresh for as long as the issuer keeps signing such
+  statuses, not only for `max_age`. §5.3 therefore requires issuers to
+  persist and synchronize revocations before signing any status.
+- **Withheld revocation is bounded by `max_age`** for issuers that follow
+  §5.3. Whoever assembles a bundle can leave out a status that revokes D.
+  Because the issuer stops listing D as active after revoking it (§5.3), the
+  link becomes stale at most `max_age` seconds after the last status listing
+  it as active.
+- **Replay of an old status** is allowed within `max_age` and is visible: the
+  result reports the `issued_at` used for each link (`status_times`,
+  RFC-0004 §9.3).
+- **No sequence numbers.** Statuses are not ordered. A verifier never compares
+  two statuses with each other; it only checks each against D and `at`.
+
+`issued_at` is a declaration. A status with an `issued_at` later than `at`
+(condition 3) does not make D fresh at `at`; it is not an error.
+
+## 10. VerifyChain
+
+### 10.1 Signature
+
+```
+VerifyChain(participant, signer, context, delegations, statuses, at)
+    → counted(entry) | uncounted | note X | fail X
+```
+
+Inputs:
+
+- `participant`: the consent's `payload.participant`;
+- `signer`: the consent's `signature.key`;
+- `context`: the consent's `payload.authority` and `payload.role`, and the
+  agreement's `agreement_id`, `participants[].actor` values and
+  `commitments`;
+- `delegations`: every delegation of the bundle, each with its
+  `delegation_id` and its usable flag (RFC-0004 §8.5);
+- `statuses`: every revocation status of the bundle, each with its usable
+  flag (RFC-0004 §8.6), and `RevokedSet` (§8) derived from them. An
+  implementation MAY compute `RevokedSet` once per bundle;
+- `at`: the verification time.
+
+Outcomes:
+
+- `counted(entry)`: the consent counts. `entry` is the authority entry of
+  RFC-0004 §9.3: `participant`, `signer`, `chain` (the `delegation_id`
+  values from root to leaf) and `status_times` (§10.3).
+- `uncounted`: the consent does not count and no new reason is noted. This
+  happens only when resolution reaches an unusable delegation, whose
+  `E_UNSUPPORTED_ALG` was already noted at D6, so the result cannot be VALID.
+- `note X`: the consent does not count; `X` is appended to the notes
+  (INDETERMINATE reason).
+- `fail X`: the bundle is INVALID with code `X`; the algorithm stops.
+
+The caller (RFC-0004 step C9) invokes VerifyChain only for a consent whose
+payload carries `authority` and whose envelope checks (C1–C9) all passed.
+
+Steps C10 to C15 run in this order. Each of C10–C14 is a **group** with a
+single error code (C10 has one INVALID and one INDETERMINATE code, decided by
+the rule text): the order of checks inside a group does not change the
+outcome, and an implementation MAY evaluate them in any order. Groups
+C11–C14 are evaluated completely before C15. VerifyChain produces at most one
+note per consent.
+
+### 10.2 Steps
+
+- **C10. Resolve, from leaf to root.** Set `id = authority` and `collected =
+  []`. For k = 1 to 8:
+  1. Look up the delegation whose `delegation_id` equals `id` (unique by D4).
+  2. If none exists: return **note `E_AUTHORITY_MISSING`**.
+  3. If it exists and is unusable: return **uncounted**.
+  4. Append it to `collected`. If it has no `parent` member, stop resolving.
+  5. If k = 8 (it has a `parent`): return **fail `E_AUTHORITY_CHAIN`**,
+     without looking that parent up.
+  6. Set `id` to its `parent` and continue with k + 1.
+
+  Let `chain` be `collected` reversed: `chain[0]` is the root, `chain[n-1]`
+  the leaf, n ≤ 8.
+
+- **C11. Shape.** If any of the following is false, return **fail
+  `E_AUTHORITY_CHAIN`**:
+  - `chain[0].issuer == participant`;
+  - for every i in 1 … n-1: `chain[i].issuer == chain[i-1].audience`;
+  - `chain[n-1].audience == signer`.
+
+  (C10 already guarantees `chain[i].parent == delegation_id(chain[i-1])`.)
+
+- **C12. Attenuation.** For every i in 1 … n-1, with `P = chain[i-1]` and
+  `C = chain[i]`, if any of the following is false, return **fail
+  `E_AMPLIFICATION`**:
+  - `C.actions ⊆ P.actions`;
+  - `C.roles ⊆ P.roles`;
+  - if P has `agreements`: C has `agreements` and `C.agreements ⊆
+    P.agreements`;
+  - if P has `counterparties`: C has `counterparties` and
+    `C.counterparties ⊆ P.counterparties`;
+  - if `P.commitments == "none"`: `C.commitments == "none"`;
+  - `P.delegate >= 1` and `C.delegate <= P.delegate - 1`;
+  - `C.validity.not_before >= P.validity.not_before` and
+    `C.validity.not_after <= P.validity.not_after`.
+
+  A one-link chain has no pair and always passes C12.
+
+- **C13. Leaf scope.** With `leaf = chain[n-1]`, if any of the following is
+  false, return **fail `E_SCOPE`**:
+  - `"agreement.consent" ∈ leaf.actions`;
+  - `payload.role ∈ leaf.roles`;
+  - if `leaf` has `agreements`: `agreement_id ∈ leaf.agreements`;
+  - if `leaf` has `counterparties`: every participant actor other than
+    `participant` is in `leaf.counterparties`;
+  - if `leaf.commitments == "none"`: no commitment of the agreement has
+    `by == participant`;
+  - for every i in 0 … n-1: `chain[i].audience` is not a participant actor.
+
+- **C14. Revocation.** If, for any i in 0 … n-1,
+  `(chain[i].issuer, delegation_id(chain[i])) ∈ RevokedSet`, return **fail
+  `E_REVOKED`**.
+
+- **C15. Time-dependent checks.** These are the only steps that read `at`.
+  1. If `at < leaf.validity.not_before`, return **note
+     `E_AUTHORITY_NOT_YET_VALID`**. Otherwise, if `at >=
+     leaf.validity.not_after`, return **note `E_AUTHORITY_EXPIRED`**.
+  2. For i = 0 … n-1: if `chain[i].revocation.check == "status"` and
+     `chain[i]` is not fresh at `at` (§9), return **note
+     `E_REVOCATION_STALE`**.
+  3. Return **counted(entry)** (§10.3).
+
+Checking only the leaf window in C15.1 is exact: after C12, the leaf window
+lies inside every ancestor's window, so `at` is inside every link's window if
+and only if it is inside the leaf's, and at most one of the two codes can
+apply.
+
+### 10.3 Authority entry
+
+```json
+{ "participant": "did:key:…", "signer": "did:key:…",
+  "chain": ["sha256:root…", "…", "sha256:leaf…"],
+  "status_times": ["2026-12-08T09:00:00Z", null] }
+```
+
+- `participant`, `signer`: as input.
+- `chain`: `delegation_id(chain[0]) … delegation_id(chain[n-1])`.
+- `status_times`: an array of the same length as `chain`. `status_times[i]`
+  is `null` if `chain[i].revocation.check == "none"`; otherwise it is the
+  greatest `issued_at` (string order; equal strings are the same value) among
+  the usable statuses that make `chain[i]` fresh at `at` (§9 conditions 1–4).
+  At step C15.3 that set is non-empty for every `check=status` link.
+
+### 10.4 Determinism
+
+- C10–C14 depend only on the bundle; C15 is the only part that depends on
+  `at`. Hence `E_AUTHORITY_CHAIN`, `E_AMPLIFICATION`, `E_SCOPE` and
+  `E_REVOKED` never depend on `at` (RFC-0004 §9.1).
+- Every group has one code and the groups run in a fixed order, so every
+  conforming verifier returns the same outcome for the same inputs.
+- C10 stops at the first missing or unusable link counted from the leaf. A
+  defect higher in the chain (for example amplification between links that
+  were not all found) is not reported: the outcome is the C10 note.
+
+## 11. Meaning of a VALID result for delegated consent
+
+### 11.1 What VALID establishes
+
+For each participant whose consent is delegated, a VALID result (RFC-0004
+§9.1) establishes, from the bundle and `at` alone, that:
+
+- the participant's own key signed the root of a chain of at most 8
+  delegations, each signed by its issuer and each issued by the audience of
+  the previous one;
+- the key that signed the consent is the audience of the leaf;
+- each link grants no more than its parent (actions, roles, agreements,
+  counterparties, commitments, delegation depth, validity window);
+- the leaf authorizes `agreement.consent`, in this role, for this agreement,
+  with these counterparties and (if restricted) no commitment by the
+  participant; no delegate in the chain is a participant;
+- no status in the bundle from a link's issuer revokes that link;
+- `at` is within every link's validity window;
+- every `check=status` link is listed as active by its issuer in a status
+  declared no later than `at` and no earlier than `max_age` seconds before
+  `at`.
+
+The result reports which consents were delegated (`authority`), through which
+chain, with which status times, and whether any link was unchecked
+(`delegation_revocation`).
+
+### 11.2 What VALID does not establish
+
+- **Not that the consent was signed while the authority was valid.** The
+  consent's `signed_at` is a declaration and is not compared with link
+  windows. A delegate whose authority has expired can sign with a backdated
+  `signed_at`. The window checks apply to `at` only.
+- **Not that no revocation exists elsewhere.** Only statuses in the bundle are
+  considered. Freshness bounds how old the newest positive status may be
+  (`max_age`); it does not prove that no newer revoking status exists.
+- **Not durability.** Revocation is retroactive (§8): once a status revoking a
+  link is added to the bundle, every consent made through that link stops
+  counting, including consents signed long before. Likewise, after the leaf
+  window ends or the statuses age past `max_age`, the same bundle verified at
+  a later `at` is INDETERMINATE. Verifying with an earlier `at` is not
+  historical verification: revocation still applies whatever `at`, and
+  `signed_at` is still unverified.
+- **Not that no key was compromised.** See §11.4.
+- **Not legal agency.** The chain shows cryptographic authorization by keys,
+  not that the principal is legally bound by its agent.
+
+### 11.3 Revocation, withdrawal, expiration and termination (principle 3.4)
+
+`warded/0.2` distinguishes:
+
+| Event | What it acts on | Effect on a verification |
+|---|---|---|
+| **Revocation** | one delegation, by its issuer, through a status (§8) | INVALID `E_REVOKED` for every bundle that contains the revoking status and a consent made through the link; retroactive |
+| **Staleness** | one `check=status` delegation with no recent positive status (§9) | INDETERMINATE `E_REVOCATION_STALE` |
+| **Expiration** | one delegation whose window has ended at `at` | INDETERMINATE `E_AUTHORITY_EXPIRED` |
+| **Withdrawal** of consent from an agreement | not defined in `warded/0.2` (negotiation and lifecycle, M3+) | none |
+| **Termination** of an agreement | not defined in `warded/0.2` | none |
+
+Revoking a delegation is not withdrawing a consent. A self-signed consent
+cannot be revoked by any `warded/0.2` mechanism. A delegated consent,
+however, is established only as long as the chain behind it stands:
+revocation un-establishes it retroactively. No deterministic, anchor-free
+mechanism separates "the agent's authority was revoked after it consented"
+from "the agent consented without authority". Until evidence of time or
+countersigned consent receipts exist (ADR-0005, open questions), delegated
+consents are weaker than self-signed ones. A relying party that needs durable
+acceptance SHOULD require the principal's own consent.
+
+### 11.4 Key compromise is out of scope (M2b)
+
+M2 revocation covers delegations only, never identity keys. A party holding
+a principal's private key can mint delegations and statuses for it, including
+statuses that list links as active; nothing in `warded/0.2` detects that.
+Every result carries `"key_revocation": "unsupported"` (RFC-0004 §9.3) so
+that this limit stays explicit (NEG-010). Key compromise, rotation and
+recovery are M2b.
+
+## 12. Security considerations
+
+- **Amplification (NEG-005).** Every caveat, the delegation depth and the
+  validity window are checked between every parent and child (C12), and the
+  leaf is checked against the consent (C13). A delegate cannot widen what it
+  received; any attempt makes the bundle INVALID.
+- **Self-dealing.** Without §7.7, an agent that is also a party to an
+  agreement could consent both for itself and for its principal, and the
+  structural checks would find nothing wrong (NEG-003 in substance). The
+  participant-audience rule forbids that one case: the same key acting as a
+  party and as a delegate in the same agreement. It does not forbid
+  self-dealing in general (§7.7). A delegate that holds delegations from
+  several participants may consent for each of them in one agreement (dual
+  agency), and a delegate whose delegation has no `counterparties` may
+  create a key, make it the counterparty of an agreement the delegate writes
+  itself, and sign for both sides; the result is VALID in both cases,
+  because each principal's grant allowed it. Since the delegate writes the
+  agreement, `roles` gives no protection here: the delegate chooses which
+  role the principal holds. Principals SHOULD restrict `counterparties` (to
+  keys they know) and `agreements` (to agreements they have read) on every
+  root; a delegation with neither is an open grant.
+- **Commitments not attributed to the principal.** `commitments: "none"`
+  (§7.5) checks only the `by` member of commitments. An agreement written
+  by the delegate can still describe obligations of the principal in
+  `title`, `intent` or another participant's commitment `text`, and the
+  consent counts. Principals that need protection against such text SHOULD
+  restrict `agreements` to agreements they have read.
+- **Confused deputy across agreements.** Without `agreements`, a delegation
+  authorizes consent to any agreement in which the principal holds one of the
+  listed roles. Principals SHOULD restrict `agreements`, `counterparties` or
+  the window.
+- **Unbounded authority.** `check=none` links need no freshness evidence, so
+  their revocation takes effect only when the revoking status is in the
+  bundle (C14 applies to them like to any link; there is no `max_age` bound
+  when it is withheld). They are therefore limited to a 24-hour window (D3)
+  so that every authority either expires quickly or must be refreshed by
+  positive statuses.
+- **Withholding and replay of statuses.** See §9: bounded by `max_age` and
+  visible in `status_times`. Principals choose `max_age` as the longest
+  delay they accept between revoking a link and every verifier treating it as
+  not established. The bound holds only while the issuer follows §5.3: an
+  issuer device that does not know of a revocation (an unsynchronized second
+  device, a restored backup) and keeps signing statuses listing the link as
+  active keeps it fresh indefinitely in any bundle from which the revoking
+  status is withheld.
+- **Equivocation by an issuer.** An issuer that signs one status listing D as
+  active and another listing D as revoked has broken §5.3. Union semantics
+  make the revocation win wherever both are present. A single status listing
+  D in both arrays is `E_SCHEMA`.
+- **Future-dated statuses.** A status whose `issued_at` is later than `at`
+  is ignored for freshness at `at` (§9 condition 3). An issuer that
+  future-dates a status breaks §5.3 and extends its link's apparent
+  freshness for verifications at later times; this is visible in
+  `status_times`.
+- **Time is supplied, not read.** Verifiers do not read a clock (RFC-0004
+  §8.1). A relying party making a current decision MUST pass its own current
+  time as `at`; passing an older `at` to make a stale or expired link count is
+  a misuse that this specification cannot prevent.
+- **Bundle poisoning.** As in M1, anyone who can add an element to a bundle
+  can make it INVALID (a malformed delegation or status, a duplicate, or a
+  genuine revoking status). This never yields a false VALID.
+- **Unsupported algorithms fail safe.** A delegation or status with an `alg`
+  other than `Ed25519` is noted (`E_UNSUPPORTED_ALG`) and unusable, so the
+  result is at best INDETERMINATE; an unusable status never contributes to
+  revocation or freshness.
+- **Signer keys.** The key that signs a delegated consent differs from that
+  consent's participant (C6) and is not validated by A3 unless it happens to
+  be another participant, so its key validity is checked at C6 before any
+  signature operation; issuer and audience keys of delegations are checked at
+  D2. A signer that is another participant passes C6 and fails `E_SCOPE` at
+  C13 (§7.7), not `E_SIGNER_MISMATCH`.
+- **Denial of service.** At most 32 delegations, 32 statuses of at most 512
+  ids each, chains of at most 8 links, and 32 consents bound verifier work.
+
+## 13. Privacy considerations (AN-008)
+
+- A delegation reveals its issuer, audience, the roles and actions granted,
+  and every agreement id and counterparty it lists, to anyone holding a
+  bundle containing it. Principals SHOULD issue narrow delegations per use
+  rather than one broad delegation reused across relationships, and SHOULD
+  NOT list unrelated agreement ids.
+- A status reveals the ids it lists. Issuers SHOULD issue narrow statuses
+  (listing in `active` only the delegations relevant to the relying party)
+  instead of complete lists; §9 is designed so that narrow statuses are
+  sufficient.
+- Selective disclosure of delegations and statuses is future work.
+
+## 14. Invariants covered
+
+| Invariant | How M2 enforces it | Steps |
+|---|---|---|
+| NEG-003 no commitment without valid authority | A consent signed by another key counts only through a verified chain rooted in the participant's own key, scoped to this agreement and role; a key that is a party cannot also be a delegate in the same agreement. Self-dealing through keys that are not parties is limited only by the principal's caveats (§7.7, §12) | C6, C10–C14 |
+| NEG-005 delegation cannot amplify | Subset attenuation of every caveat, strictly decreasing depth, nested windows | C12 |
+| NEG-010 revocation freshness explicit | Positive freshness with a per-link `max_age`; `status_times` and `delegation_revocation` in the result; `key_revocation: "unsupported"` | C15, RFC-0004 §9.3 |
+| Principle 3.4 revocability | Only the legitimate issuer can revoke a link; revocation is verifiable offline; revocation, staleness, expiration, withdrawal and termination are distinct | C14, C15, §11.3 |
+| Principle 3.3 least authority | Optional caveats `agreements`, `counterparties`, `commitments`; 24-hour cap on links that need no freshness evidence | D3, C12, C13 |
+| AN-007 declarations vs facts | `issued_at` and `signed_at` are declarations; `status_times` reports them as such | §9, §11.2 |
+| AN-008 privacy (guidance) | Narrow delegations and statuses | §13 |

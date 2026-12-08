@@ -1,0 +1,32 @@
+{
+  "id": "178-dlg-fresh-max-age-60-bound",
+  "description": "RFC-0003 §4.1, §9: max_age 60 (the minimum) with status issued_at = at - 60 s; fresh.",
+  "category": "valid",
+  "invariants": [
+    "NEG-010"
+  ],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "VALID",
+    "error": null,
+    "agreement_id": "sha256:bb990d5b26183e083790b5350039404733e5ae32ec5a731dc3ad4e72fb9e1a59",
+    "version_id": "sha256:bb990d5b26183e083790b5350039404733e5ae32ec5a731dc3ad4e72fb9e1a59",
+    "state": "ACCEPTED",
+    "missing_consents": [],
+    "window": "WITHIN_VALIDITY",
+    "key_revocation": "unsupported",
+    "delegation_revocation": "fresh",
+    "authority": [
+      {
+        "participant": "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7",
+        "signer": "did:key:z6MkeiBDeo3KRL84h69esRpTYb5jZ8BGC47Yg8BMRwpoNLho",
+        "chain": [
+          "sha256:0c54eb1491677a26a87841202aa2d2389a88051aaa3725266b276c0fd893bea3"
+        ],
+        "status_times": [
+          "2026-12-08T11:59:00Z"
+        ]
+      }
+    ]
+  }
+}

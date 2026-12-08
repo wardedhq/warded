@@ -2,10 +2,10 @@
 
 | | |
 |---|---|
-| Status | Draft (normative for milestone M1; partial) |
-| Protocol version | `warded/0.1` |
+| Status | Draft (normative for milestones M1 and M2; partial) |
+| Protocol version | `warded/0.2` (unchanged since `warded/0.1`) |
 | License | CC-BY-4.0 (see `spec/LICENSE`) |
-| Related | RFC-0006 (encodings, signatures), RFC-0004 (agreements) |
+| Related | RFC-0006 (encodings, signatures), RFC-0004 (agreements), RFC-0003 (delegation) |
 
 Key words as in RFC 2119 / RFC 8174.
 
@@ -19,7 +19,7 @@ specification) restricted to Ed25519.
 Out of scope for M1, and deliberately left open (handoff §18 questions 1 and
 11): key rotation, recovery, compromise handling, human-readable names,
 organizational identities, and identities that are not a single key. These
-are the subject of a later milestone (M2b). In M1 **an actor is its key**: losing or
+are the subject of a later milestone (M2b). In M1 and M2 **an actor is its key**: losing or
 leaking the key loses or leaks the identity, and nothing in M1 can detect a
 compromise (RFC-0004 §9).
 
@@ -45,7 +45,9 @@ decoding work.
 
 ## 3. Validation
 
-A string `s` is a **valid M1 actor identifier** if and only if:
+A string `s` is a **valid actor identifier** (called "valid M1 actor
+identifier" under `warded/0.1`; the definition is unchanged in `warded/0.2`)
+if and only if:
 
 1. `s` matches `^did:key:z[1-9A-HJ-NP-Za-km-z]{47}$` (exactly 56
    characters). This rule, including its length, MUST be checked before any
@@ -65,6 +67,17 @@ defensive check against non-standard decoders.
 Patterns follow RFC-0006 §4.0. Rules 1–4 are **syntax** rules. A violation inside a protocol object is
 reported as `E_SCHEMA`. Rules 5–6 are **key validity** rules, reported as
 `E_KEY` (RFC-0004 §8 fixes when each is checked).
+
+This definition applies unchanged to every actor identifier in
+`warded/0.2`: agreement participants and commitment authors (RFC-0004),
+consent signers including the delegate key of a delegated consent, the
+`issuer`, `audience` and `counterparties` entries of a delegation, and the
+`issuer` of a revocation status (RFC-0003). No other identifier form exists
+in `warded/0.2`. Where a rule says "actor identifier (RFC-0002)", "syntax
+rules" or "key validity rules", it refers to rules 1–4 and 5–6 above.
+Which rules are checked for which member, and at which step, is fixed by
+RFC-0004 §8 (for example, `counterparties` entries are checked for syntax
+only, RFC-0003 §4.1).
 
 Rule 5–6 do not guarantee that `A` decodes to a curve point. A key that is
 canonical but not a point makes every signature verification fail
