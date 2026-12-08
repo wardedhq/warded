@@ -1,6 +1,6 @@
 {
   "id": "092-unsupported-version-unknown-member",
-  "description": "RFC-0004 §3, A1 precedes A6: version 2 with an unknown member does not fit the warded/0.3 schema (E_SCHEMA).",
+  "description": "RFC-0004 §3, A1 precedes A6: version 2 with an unknown member does not fit the warded/0.4 schema (E_SCHEMA).",
   "category": "invalid",
   "invariants": [],
   "verification_time": "2026-12-08T12:00:00Z",

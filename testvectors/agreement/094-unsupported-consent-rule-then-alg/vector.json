@@ -7,8 +7,8 @@
   "expected": {
     "verdict": "INDETERMINATE",
     "error": "E_UNSUPPORTED_CONSENT_RULE",
-    "agreement_id": "sha256:2e9789c985fce335319049d94b7f6f4ea5cda4109fd7125e09eca5b724893981",
-    "version_id": "sha256:2e9789c985fce335319049d94b7f6f4ea5cda4109fd7125e09eca5b724893981",
+    "agreement_id": "sha256:223c265ed398b9ca23005ef969d547a177ad0a7f812dd4278c47e1f0589321e2",
+    "version_id": "sha256:223c265ed398b9ca23005ef969d547a177ad0a7f812dd4278c47e1f0589321e2",
     "state": null,
     "missing_consents": null,
     "window": null,

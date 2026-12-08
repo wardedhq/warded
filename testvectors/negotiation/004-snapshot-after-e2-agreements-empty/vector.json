@@ -1,0 +1,27 @@
+{
+  "id": "004-snapshot-after-e2-agreements-empty",
+  "description": "RFC-0005 §7.1: the same snapshot with agreements: [] gives exactly the same result as with the member absent.",
+  "category": "valid",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "VALID",
+    "error": null,
+    "negotiation_id": "sha256:d4c3e1a113daa605ea129bc403c5e11f2ed16f008c2b976507e2634befcc946f",
+    "state": "OPEN",
+    "members": [
+      "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7",
+      "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp"
+    ],
+    "heads": [
+      "sha256:713654183f4a3cacc77fff0bc8b1d3705bcdd274e59ce03af7b809d909df63b6",
+      "sha256:786597822d831496f06c34c6e2448311c2472a80a0e6f77b392c6bea3fbfd4bc"
+    ],
+    "inert": [],
+    "ignored_agreements": [],
+    "candidates": [],
+    "key_revocation": "unsupported",
+    "conflict_check": "unsupported",
+    "time": "declared"
+  }
+}

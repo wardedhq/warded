@@ -1,0 +1,23 @@
+{
+  "id": "011-wrong-negotiation",
+  "description": "RFC-0005 V2, §17 replay across negotiations: alice's correctly signed join names the negotiation_id of another genesis (another nonce) (E_WRONG_NEGOTIATION).",
+  "category": "adversarial",
+  "invariants": [
+    "NEG-009"
+  ],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_WRONG_NEGOTIATION",
+    "negotiation_id": null,
+    "state": null,
+    "members": null,
+    "heads": null,
+    "inert": null,
+    "ignored_agreements": null,
+    "candidates": null,
+    "key_revocation": "unsupported",
+    "conflict_check": "unsupported",
+    "time": "declared"
+  }
+}

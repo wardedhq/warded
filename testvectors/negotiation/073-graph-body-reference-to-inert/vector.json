@@ -1,0 +1,69 @@
+{
+  "id": "073-graph-body-reference-to-inert",
+  "description": "RFC-0005 §9.7 check 2, decision D1: charlie rejects mallory's inert proposal. The reject is inert E_CAUSALITY (an inert event never satisfies \"an admitted propose\"); rejected_by stays []; RESOLVED.",
+  "category": "adversarial",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "VALID",
+    "error": null,
+    "negotiation_id": "sha256:d4c3e1a113daa605ea129bc403c5e11f2ed16f008c2b976507e2634befcc946f",
+    "state": "RESOLVED",
+    "members": [
+      "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7",
+      "did:key:z6MkgWu8FzVU3VdKyakFy1ggFHTqeQYKKAJMg1P5YzDBuVWe",
+      "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp"
+    ],
+    "heads": [
+      "sha256:5ab50c90cca8cdd5a4dba5c742cd6a17c49bced23cbcd2618f808ed8fc68ae9a"
+    ],
+    "inert": [
+      {
+        "event": "sha256:5ab50c90cca8cdd5a4dba5c742cd6a17c49bced23cbcd2618f808ed8fc68ae9a",
+        "code": "E_CAUSALITY"
+      },
+      {
+        "event": "sha256:68f1cbead76bcc3461d6b3b6445260c343854812949f615a8af4e95526149086",
+        "code": "E_NOT_MEMBER"
+      }
+    ],
+    "ignored_agreements": [],
+    "candidates": [
+      {
+        "version_id": "sha256:26092c3a74f32ae6da4f467086722ae1d4449e9dfc412712d2b8eab42db45b1f",
+        "agreement_id": "sha256:26092c3a74f32ae6da4f467086722ae1d4449e9dfc412712d2b8eab42db45b1f",
+        "proposals": [
+          "sha256:1f401d2f2eb9e0d910c85ae108c306f0ca7ed2fae79e53a6c964b5a2f5da8979"
+        ],
+        "proposers": [
+          "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp"
+        ],
+        "counters": [],
+        "participants": [
+          "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7",
+          "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp",
+          "did:key:z6MkgWu8FzVU3VdKyakFy1ggFHTqeQYKKAJMg1P5YzDBuVWe"
+        ],
+        "unadmitted": [],
+        "rejected_by": [],
+        "withdrawn": false,
+        "status": "ACCEPTED",
+        "result": {
+          "verdict": "VALID",
+          "error": null,
+          "agreement_id": "sha256:26092c3a74f32ae6da4f467086722ae1d4449e9dfc412712d2b8eab42db45b1f",
+          "version_id": "sha256:26092c3a74f32ae6da4f467086722ae1d4449e9dfc412712d2b8eab42db45b1f",
+          "state": "ACCEPTED",
+          "missing_consents": [],
+          "window": "WITHIN_VALIDITY",
+          "key_revocation": "unsupported",
+          "delegation_revocation": "none",
+          "authority": []
+        }
+      }
+    ],
+    "key_revocation": "unsupported",
+    "conflict_check": "unsupported",
+    "time": "declared"
+  }
+}

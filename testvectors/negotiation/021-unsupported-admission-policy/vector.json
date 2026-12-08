@@ -1,0 +1,21 @@
+{
+  "id": "021-unsupported-admission-policy",
+  "description": "RFC-0005 N5: admission policy \"unanimous-invite\" (pattern-valid, unsupported) halts with E_UNSUPPORTED_ADMISSION_POLICY after N4: negotiation_id set, everything else null.",
+  "category": "indeterminate",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "INDETERMINATE",
+    "error": "E_UNSUPPORTED_ADMISSION_POLICY",
+    "negotiation_id": "sha256:4d54e50cc22b6105848407a0f8c18254f1e9312f59860775786c177f4bc687c9",
+    "state": null,
+    "members": null,
+    "heads": null,
+    "inert": null,
+    "ignored_agreements": null,
+    "candidates": null,
+    "key_revocation": "unsupported",
+    "conflict_check": "unsupported",
+    "time": "declared"
+  }
+}

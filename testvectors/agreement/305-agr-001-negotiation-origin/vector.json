@@ -1,0 +1,23 @@
+{
+  "id": "305-agr-001-negotiation-origin",
+  "description": "RFC-0005 §12.4 item 5, §19 steps 1 and 9: AGR-001 (alice, agent-a and bob, all self-signed), the origin of every negotiation/ vector, verified alone is VALID; its agreement_id is the genesis origin of those vectors.",
+  "category": "valid",
+  "invariants": [
+    "AN-001",
+    "NEG-004",
+    "NEG-006"
+  ],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "VALID",
+    "error": null,
+    "agreement_id": "sha256:bb73c8d480ae7e26a0ff2b15e9499ee85b752a278db2f3459adc829555eb0fe5",
+    "version_id": "sha256:bb73c8d480ae7e26a0ff2b15e9499ee85b752a278db2f3459adc829555eb0fe5",
+    "state": "ACCEPTED",
+    "missing_consents": [],
+    "window": "WITHIN_VALIDITY",
+    "key_revocation": "unsupported",
+    "delegation_revocation": "none",
+    "authority": []
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "id": "013-duplicate-event-different-signature",
+  "description": "RFC-0005 V4, §7.2: e5, then a copy of e5 with the same payload (same event_id) and different signature bytes (all zero). V4 precedes V7 (E_DUPLICATE_EVENT).",
+  "category": "adversarial",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_DUPLICATE_EVENT",
+    "negotiation_id": null,
+    "state": null,
+    "members": null,
+    "heads": null,
+    "inert": null,
+    "ignored_agreements": null,
+    "candidates": null,
+    "key_revocation": "unsupported",
+    "conflict_check": "unsupported",
+    "time": "declared"
+  }
+}

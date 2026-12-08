@@ -1,0 +1,62 @@
+{
+  "id": "032-proposed-version-2",
+  "description": "RFC-0005 §10.1, §12.4 item 4: e3 proposes a version 2 agreement (otherwise valid under warded/0.4, all consents). Outer VALID; inner INDETERMINATE E_UNSUPPORTED_VERSION; participants set (A1–A5 pass), unadmitted []; agreement_id null; PENDING.",
+  "category": "adversarial",
+  "invariants": [
+    "NEG-006"
+  ],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "VALID",
+    "error": null,
+    "negotiation_id": "sha256:d4c3e1a113daa605ea129bc403c5e11f2ed16f008c2b976507e2634befcc946f",
+    "state": "UNDER_DISCUSSION",
+    "members": [
+      "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7",
+      "did:key:z6MkgWu8FzVU3VdKyakFy1ggFHTqeQYKKAJMg1P5YzDBuVWe",
+      "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp"
+    ],
+    "heads": [
+      "sha256:6804fcd94a4a10a42fd9aac65acefa451b782d95851ddedb3132134cbc144a54"
+    ],
+    "inert": [],
+    "ignored_agreements": [],
+    "candidates": [
+      {
+        "version_id": "sha256:eea9e7ed65647cf26714761abb8ab815dcff9b759f97765dbcb6640a73a52e6e",
+        "agreement_id": null,
+        "proposals": [
+          "sha256:6c52f2829fb01edcacbfe89fb390463b282584e810e634378efcf41e077dc8d6"
+        ],
+        "proposers": [
+          "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp"
+        ],
+        "counters": [],
+        "participants": [
+          "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7",
+          "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp",
+          "did:key:z6MkgWu8FzVU3VdKyakFy1ggFHTqeQYKKAJMg1P5YzDBuVWe"
+        ],
+        "unadmitted": [],
+        "rejected_by": [],
+        "withdrawn": false,
+        "status": "PENDING",
+        "result": {
+          "verdict": "INDETERMINATE",
+          "error": "E_UNSUPPORTED_VERSION",
+          "agreement_id": null,
+          "version_id": null,
+          "state": null,
+          "missing_consents": null,
+          "window": null,
+          "key_revocation": "unsupported",
+          "delegation_revocation": null,
+          "authority": null
+        }
+      }
+    ],
+    "key_revocation": "unsupported",
+    "conflict_check": "unsupported",
+    "time": "declared"
+  }
+}

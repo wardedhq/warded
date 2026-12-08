@@ -1,0 +1,23 @@
+{
+  "id": "029-signature-consent-tag",
+  "description": "RFC-0005 V8, RFC-0006 §6.2: bob signed his join payload under the tag \"warded/v1/consent\" instead of \"warded/v1/negotiation-event\" (E_SIGNATURE).",
+  "category": "adversarial",
+  "invariants": [
+    "NEG-009"
+  ],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_SIGNATURE",
+    "negotiation_id": null,
+    "state": null,
+    "members": null,
+    "heads": null,
+    "inert": null,
+    "ignored_agreements": null,
+    "candidates": null,
+    "key_revocation": "unsupported",
+    "conflict_check": "unsupported",
+    "time": "declared"
+  }
+}

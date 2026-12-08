@@ -1,6 +1,6 @@
 {
   "id": "285-dlg-schema-spec-0-1",
-  "description": "RFC-0003 §4.1, RFC-0004 D1: delegation spec \"warded/0.1\" inside a warded/0.3 bundle (E_SCHEMA).",
+  "description": "RFC-0003 §4.1, RFC-0004 D1: delegation spec \"warded/0.1\" inside a warded/0.4 bundle (E_SCHEMA).",
   "category": "invalid",
   "invariants": [],
   "verification_time": "2026-12-08T12:00:00Z",

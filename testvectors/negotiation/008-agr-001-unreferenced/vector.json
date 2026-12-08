@@ -1,0 +1,23 @@
+{
+  "id": "008-agr-001-unreferenced",
+  "description": "RFC-0005 O3: AGR-001's bundle embedded with no propose naming V1 (E_UNREFERENCED_AGREEMENT).",
+  "category": "adversarial",
+  "invariants": [
+    "NEG-006"
+  ],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_UNREFERENCED_AGREEMENT",
+    "negotiation_id": null,
+    "state": null,
+    "members": null,
+    "heads": null,
+    "inert": null,
+    "ignored_agreements": null,
+    "candidates": null,
+    "key_revocation": "unsupported",
+    "conflict_check": "unsupported",
+    "time": "declared"
+  }
+}

@@ -447,7 +447,7 @@ Spec and identifiers:
 
 ```json
 {
-  "id": "004-outsider-propose",
+  "id": "064-inert-not-member-outsider-propose",
   "description": "Mallory, not a member, proposes; the event is inert.",
   "category": "adversarial",
   "invariants": ["NEG-001", "NEG-008"],
@@ -564,8 +564,11 @@ Verdict codes (RFC-0005 §15), one vector each unless stated:
   outer VALID, inner INDETERMINATE `E_UNSUPPORTED_VERSION`, `participants`
   set (A1–A5 pass), `agreement_id: null`;
 - an embedded `warded/0.5` element of depth 31 (its `vid` named by an
-  admitted `propose`) → INVALID `E_DEPTH` (RFC-0005 §7.3), although the
-  same element verified alone is INDETERMINATE `E_UNSUPPORTED_SPEC`.
+  admitted `propose`, although P1 rejects the bundle before any naming is
+  looked at) → INVALID `E_DEPTH` (RFC-0005 §7.3), although the same element
+  verified alone is INDETERMINATE `E_UNSUPPORTED_SPEC`;
+- the other P1 codes on a negotiation bundle: `E_SIZE`, `E_UTF8`, `E_JSON`,
+  `E_STRING`, `E_NUMBER` and `E_DUPLICATE_KEY`.
 
 Schema (`E_SCHEMA`): unsorted `prev`; a duplicate entry in `prev`; an
 unknown kind; each reserved kind (`declare-conflict`, `resolve`); a member of another kind (for example `proposal` in a
@@ -628,10 +631,12 @@ RESOLVED with a recorded rejection of another candidate; NO_AGREEMENT
 (every candidate REJECTED or WITHDRAWN).
 
 Permutation twins: at least 6 of the vectors above repeated with `events`
-and `agreements` shuffled. The expected result is identical, except
-`error` where several notes exist; at least one twin pair with two notes
-(for example `E_UNSUPPORTED_ALG` and `E_EVENT_MISSING`) pins the order of
-notes (V6, then G1, then O4).
+and `agreements` shuffled. The expected result is identical (RFC-0005 §13:
+only the `error` of an INVALID bundle with several defects depends on array
+order, and twins are not built from such bundles). A twin has the category
+of its original. At least one twin pair with two notes (for example
+`E_UNSUPPORTED_ALG` and `E_EVENT_MISSING`) pins the order of notes (V6, then
+G1, then O4).
 
 Limits, all within 1 MiB: 256 events → accepted, 257 → `E_SCHEMA`; 16
 embedded bundles → accepted, 17 → `E_SCHEMA`; 16 `prev` entries →
@@ -648,7 +653,10 @@ M3 vectors use the same names (`charlie` is the invited newcomer, `mallory`
 the outsider). (`agent-b` is added for M2 chains; keys of the other names are unchanged
 because each key depends only on its own name.) A chain longer than two
 links alternates audiences between `agent-a` and `agent-b`, which RFC-0003
-§6 allows.
+§6 allows. The founder-limit vectors (`limit-32-founders`,
+`limit-33-founders`) add founders whose keys are derived by the same rule
+from the names `founder-00`, `founder-01`, …; they sign nothing and are not listed in
+`keys.json`.
 **These private keys are public knowledge. Never use them for anything but
 tests.** `keys.json` lists the corresponding `did:key` identifiers.
 

@@ -1,0 +1,21 @@
+{
+  "id": "025-actor-key-rejected",
+  "description": "RFC-0005 V3 precedes V5: an event whose actor and signature.key are a small-order key (RFC-0006 §6.5 entry 1) (E_KEY).",
+  "category": "invalid",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_KEY",
+    "negotiation_id": null,
+    "state": null,
+    "members": null,
+    "heads": null,
+    "inert": null,
+    "ignored_agreements": null,
+    "candidates": null,
+    "key_revocation": "unsupported",
+    "conflict_check": "unsupported",
+    "time": "declared"
+  }
+}

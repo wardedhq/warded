@@ -51,8 +51,9 @@ original agreement stays unchanged; two independent verifiers derive the
 same result with no server (handoff §12 steps 2–9).
 
 State: specified (RFC-0005, `warded/0.4`); design and maintainer decisions
-D1–D6 recorded in ADR-0007 (*Accepted*, 2026-12-08). Implementation in
-both verifiers and the `negotiation/` vectors are in progress.
+D1–D6 recorded in ADR-0007 (*Accepted*, 2026-12-08). The Go reference
+verifier, the clean-room TypeScript verifier and the `negotiation/` vectors
+implement it; both verifiers reproduce every vector.
 
 | Document | Content | Status |
 |---|---|---|

@@ -1,0 +1,21 @@
+{
+  "id": "114-p1-number",
+  "description": "RFC-0005 P1 / RFC-0006 §2.2: an extra bundle member with the value 1.0 is E_NUMBER, checked before the schema (B2).",
+  "category": "invalid",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_NUMBER",
+    "negotiation_id": null,
+    "state": null,
+    "members": null,
+    "heads": null,
+    "inert": null,
+    "ignored_agreements": null,
+    "candidates": null,
+    "key_revocation": "unsupported",
+    "conflict_check": "unsupported",
+    "time": "declared"
+  }
+}

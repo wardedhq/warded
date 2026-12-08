@@ -447,7 +447,11 @@ For each element `e` of `events`, in array order:
 - **V3.** `payload.actor`, then `payload.invitee` if present, satisfy
   RFC-0002 §3 rules 5–6; otherwise fail `E_KEY`.
 - **V4.** Compute `event_id` (§6.4). If an earlier element of `events` has
-  the same `event_id`, fail `E_DUPLICATE_EVENT`.
+  the same `event_id`, fail `E_DUPLICATE_EVENT`. Because the steps run per
+  element in array order, a copy with defective signature bytes that comes
+  first fails with its own code (V5, V7 or V8) before V4 reaches the later
+  copy; one that comes after an earlier copy fails at V4. A first copy that
+  is only noted at V6 does not stop the run, so the later copy fails at V4.
 - **V5.** `signature.key` equals `payload.actor`; otherwise fail
   `E_SIGNER_MISMATCH`. `e` is now well-formed.
 - **V6.** If `signature.alg` is not `"Ed25519"`, note `E_UNSUPPORTED_ALG`,
@@ -899,9 +903,12 @@ The handoff §12 MVP requires that the agreement the negotiation starts from
 
 There is no total order, sequencer or lock (handoff Q7). The result is a
 pure function of the **set** of events and agreements: permuting `events`
-or `agreements` changes at most `error`, either because several notes exist
-(§11.3) or because an INVALID bundle has several defects and the first one
-in array order is reported. Permutation twins (§20) check this.
+or `agreements` changes at most `error`, and only when an INVALID bundle has
+several defects and the first one in array order is reported. Notes cannot
+cause such a change: they are ordered by step (§11.3), and all notes of one
+step carry the same code (V6 `E_UNSUPPORTED_ALG`, G1 `E_EVENT_MISSING`, O4
+`E_PROPOSAL_CONTENT_MISSING`), so the first note's code does not depend on
+array order. Permutation twins (§20) check this.
 
 - Concurrent proposals coexist as distinct candidates. The same version
   proposed twice is one candidate.
@@ -1149,8 +1156,9 @@ vector set MUST include:
   when its bundle is poisoned (§10.1), and every limit with one item past
   it;
 - permutation twins: at least six of the vectors above repeated with
-  shuffled `events` and `agreements` and identical expected results (except
-  `error` where several notes exist; those vectors pin the order of notes).
+  shuffled `events` and `agreements` and identical expected results (§13),
+  including twins of vectors with several notes, which pin the order of
+  notes (§11.3).
 
 ## 21. Version history
 

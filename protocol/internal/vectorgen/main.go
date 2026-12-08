@@ -1,21 +1,24 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 The Warded Authors
 
-// Command vectorgen regenerates the Warded conformance vectors (M1 and M2,
-// protocol version warded/0.3) deterministically:
+// Command vectorgen regenerates the Warded conformance vectors (M1, M2 and M3,
+// protocol version warded/0.4) deterministically:
 //
 //	go run ./internal/vectorgen -out ../testvectors
 //
-// It writes canonical/, agreement/, index.json and keys.json under the
-// output directory, and removes stale NNN-* vector directories under
-// canonical/ and agreement/ only.
+// It writes canonical/, agreement/, negotiation/, index.json and keys.json
+// under the output directory, and removes stale NNN-* vector directories
+// under canonical/, agreement/ and negotiation/ only.
 //
 // Expected results are written by hand in this generator from the
 // specification. They are never obtained by running the verifier or the
 // canonicalizer, so that the vectors test those implementations instead of
 // mirroring them. Identifiers (agreement_id, version_id, delegation_id) in
 // expected results are computed with the agreement and authority package
-// hash functions.
+// hash functions; negotiation_id and event_id with the negotiation package.
+// Before writing anything, the generator runs the reference verifier over
+// every agreement and negotiation vector and fails if any result differs
+// from the hand-written expectation.
 package main
 
 import (
@@ -137,14 +140,19 @@ func generate(out string) error {
 	g := newGen()
 	cvs := canonicalVectors()
 	avs := g.agreementVectors()
+	nvs := g.negotiationVectors()
+	if err := checkAgainstVerifier(avs, nvs); err != nil {
+		return err
+	}
 
 	index := struct {
-		Spec      string   `json:"spec"`
-		Canonical []string `json:"canonical"`
-		Agreement []string `json:"agreement"`
-	}{Spec: "warded/0.3", Canonical: []string{}, Agreement: []string{}}
+		Spec        string   `json:"spec"`
+		Canonical   []string `json:"canonical"`
+		Agreement   []string `json:"agreement"`
+		Negotiation []string `json:"negotiation"`
+	}{Spec: "warded/0.4", Canonical: []string{}, Agreement: []string{}, Negotiation: []string{}}
 
-	for _, sub := range []string{"canonical", "agreement"} {
+	for _, sub := range []string{"canonical", "agreement", "negotiation"} {
 		if err := clean(filepath.Join(out, sub)); err != nil {
 			return err
 		}
@@ -196,6 +204,29 @@ func generate(out string) error {
 			return err
 		}
 		index.Agreement = append(index.Agreement, "agreement/"+id)
+	}
+	for i, v := range nvs {
+		id := fmt.Sprintf("%03d-%s", i+1, v.name)
+		dir := filepath.Join(out, "negotiation", id)
+		inv := v.invariants
+		if inv == nil {
+			inv = []string{}
+		}
+		desc := struct {
+			ID               string      `json:"id"`
+			Description      string      `json:"description"`
+			Category         string      `json:"category"`
+			Invariants       []string    `json:"invariants"`
+			VerificationTime string      `json:"verification_time"`
+			Expected         negExpected `json:"expected"`
+		}{id, v.desc, v.category, inv, v.at, v.exp}
+		if err := writeFile(filepath.Join(dir, "negotiation.json"), v.bundle); err != nil {
+			return err
+		}
+		if err := writeJSON(filepath.Join(dir, "vector.json"), desc); err != nil {
+			return err
+		}
+		index.Negotiation = append(index.Negotiation, "negotiation/"+id)
 	}
 	if err := writeJSON(filepath.Join(out, "index.json"), index); err != nil {
 		return err

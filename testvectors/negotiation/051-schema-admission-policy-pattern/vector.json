@@ -1,0 +1,21 @@
+{
+  "id": "051-schema-admission-policy-pattern",
+  "description": "RFC-0005 §5.1, N1: admission.policy \"Member-Invite\" does not match ^[a-z][a-z0-9-]{0,62}$ (N1, not N5) (E_SCHEMA).",
+  "category": "invalid",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_SCHEMA",
+    "negotiation_id": null,
+    "state": null,
+    "members": null,
+    "heads": null,
+    "inert": null,
+    "ignored_agreements": null,
+    "candidates": null,
+    "key_revocation": "unsupported",
+    "conflict_check": "unsupported",
+    "time": "declared"
+  }
+}

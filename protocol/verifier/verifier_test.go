@@ -191,7 +191,7 @@ func FuzzVerify(f *testing.F) {
 	agr, cs := build(2)
 	f.Add(canonical.Encode(agreement.Bundle(agr, cs...)))
 	f.Add(canonical.Encode(agreement.Bundle(agr, cs[0])))
-	f.Add([]byte(`{"spec":"warded/0.4"}`))
+	f.Add([]byte(`{"spec":"warded/0.5"}`))
 	f.Add([]byte(`[]`))
 	if raw, err := os.ReadFile(filepath.Join(vectorsDir, "index.json")); err == nil {
 		var index struct{ Agreement []string }

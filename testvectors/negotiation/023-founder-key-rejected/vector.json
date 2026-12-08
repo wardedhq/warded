@@ -1,0 +1,21 @@
+{
+  "id": "023-founder-key-rejected",
+  "description": "RFC-0005 N3: the second founder is 0100000000000000000000000000000000000000000000000000000000000000 (RFC-0006 §6.5 entry 1, small order) (E_KEY).",
+  "category": "invalid",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_KEY",
+    "negotiation_id": null,
+    "state": null,
+    "members": null,
+    "heads": null,
+    "inert": null,
+    "ignored_agreements": null,
+    "candidates": null,
+    "key_revocation": "unsupported",
+    "conflict_check": "unsupported",
+    "time": "declared"
+  }
+}
