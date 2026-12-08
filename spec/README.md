@@ -90,7 +90,7 @@ From handoff §18, not decided by M1, M2 or M3: identity rotation, recovery
 and key compromise (M2b, Q1, Q11); amendments (M4); dependency and conflict
 semantics (M4, Q8, Q9); evidence retention and privacy (Q10); legal
 interpretation (Q14). The gateway moved to its own repository,
-wardedhq/gateway (ADR-0002, update of 2026-12-08).
+wardedhq/warded-mcp (ADR-0002, update of 2026-12-08).
 
 Decided for M3 (ADR-0007, Accepted, decisions D1–D6):
 

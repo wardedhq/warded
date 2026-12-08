@@ -38,9 +38,9 @@ In scope (`spec/`, `protocol/`, `interop/`, `testvectors/`):
 - a crash, hang or unbounded resource use of a verifier on any input.
 
 The WhatsApp gateway moved to
-[wardedhq/gateway](https://github.com/wardedhq/gateway); report gateway
+[wardedhq/warded-mcp](https://github.com/wardedhq/warded-mcp); report gateway
 vulnerabilities there
-(https://github.com/wardedhq/gateway/security/advisories/new).
+(https://github.com/wardedhq/warded-mcp/security/advisories/new).
 
 Out of scope:
 

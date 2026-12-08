@@ -18,7 +18,7 @@ documents listed below. See ADR-0001
 Nothing in this repository is GPL. The WhatsApp gateway, which links
 `go.mau.fi/whatsmeow` and `go.mau.fi/libsignal` (GPL-3.0) and is therefore
 GPL-3.0-or-later, moved to its own repository,
-[wardedhq/gateway](https://github.com/wardedhq/gateway), on 2026-12-08. Its
+[wardedhq/warded-mcp](https://github.com/wardedhq/warded-mcp), on 2026-12-08. Its
 history up to that date remains in this repository's history under its
 original license.
 

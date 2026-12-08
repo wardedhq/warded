@@ -202,7 +202,7 @@ The order is deliberate: verify locally first, network last.
 | **M3** | Negotiation as an append-only signed event graph with deterministic state; open but consent-based admission; independent new agreements ([RFC-0005](spec/RFC-0005-negotiation.md)) | Done: specified (`warded/0.4`) and implemented in both verifiers; design ([ADR-0007](spec/adr/ADR-0007-negotiation-event-graph.md)) Accepted |
 | **M4** | Explicit dependencies and conflicts; resolution only with the consent of affected actors; amendments (agreement versions 2 and later) | In progress: design |
 | M3.1 | Agents in negotiations: a negotiation-scoped delegation caveat, so an agent can sign negotiation events for its principal | Planned |
-| **M5** | The gateway ([wardedhq/gateway](https://github.com/wardedhq/gateway)) as reference resource server: it checks resource capabilities (an existing system, UCAN as reference candidate, [ADR-0006](spec/adr/ADR-0006-warded-ucan-boundary.md)) and their revocation before acting, on top of its local policy and human confirmation | Planned |
+| **M5** | warded-mcp ([wardedhq/warded-mcp](https://github.com/wardedhq/warded-mcp)) as reference resource server: it checks resource capabilities (an existing system, UCAN as reference candidate, [ADR-0006](spec/adr/ADR-0006-warded-ucan-boundary.md)) and their revocation before acting, on top of its local policy and human confirmation | Planned |
 | Later | Evidence and lifecycle events, HTTP and MCP adapters, full SDKs, then an optional shared registry | Not started |
 
 The end goal of the first MVP: two independent implementations verify a
@@ -227,12 +227,12 @@ Each component has its own license file; [LICENSING.md](LICENSING.md)
 explains why. Everything here is permissively licensed: implementers can use
 the protocol code, the specifications and the vectors freely.
 
-## The gateway: Warded's first resource server
+## warded-mcp: Warded's first resource server
 
-**[warded gateway](https://github.com/wardedhq/gateway)** is a WhatsApp MCP
-server that lets an AI assistant read the chats you choose and send messages
-only after you approve each one. It lives in its own repository
-([wardedhq/gateway](https://github.com/wardedhq/gateway), GPL-3.0-or-later
+**[warded-mcp](https://github.com/wardedhq/warded-mcp)** is the secure MCP
+server for WhatsApp: it lets an AI assistant read the chats you choose and
+send messages only after you approve each one. It lives in its own repository
+([wardedhq/warded-mcp](https://github.com/wardedhq/warded-mcp), GPL-3.0-or-later
 because it links libsignal) and is the first concrete *resource server* for
 Warded:
 
@@ -241,7 +241,7 @@ Warded:
 - storage is encrypted;
 - an audit log records sends and policy changes.
 
-Milestone M5 will make the gateway check Warded authority and its revocation
+Milestone M5 will make warded-mcp check Warded authority and its revocation
 before acting (resource capabilities: UCAN as reference candidate, see
 [ADR-0006](spec/adr/ADR-0006-warded-ucan-boundary.md)).
 

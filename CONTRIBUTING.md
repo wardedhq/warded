@@ -3,7 +3,7 @@
 Thanks for helping. This repository holds the **Warded protocol**: `spec/`,
 `protocol/`, `interop/` and `testvectors/`, plus the project documents and
 website. The WhatsApp gateway, Warded's first resource server, has its own
-repository and rules: [wardedhq/gateway](https://github.com/wardedhq/gateway).
+repository and rules: [wardedhq/warded-mcp](https://github.com/wardedhq/warded-mcp).
 
 ## Protocol changes
 
