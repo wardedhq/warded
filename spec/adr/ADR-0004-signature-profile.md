@@ -23,7 +23,7 @@
    identifiers: `sha256:<lowercase hex>`.
 5. **Actor identifiers: `did:key` (Ed25519 only)**, strictly canonical.
    Chosen over a custom key format for interoperability with existing
-   tooling. It cannot rotate; rotation is M2 (handoff open questions 1, 11).
+   tooling. It cannot rotate; rotation is a separate milestone, M2b (handoff open questions 1, 11).
 6. **Agreement identifier** = hash of the first version, which contains a
    random 16–64-byte nonce. Content-derived (anyone can recompute it), unique
    (the nonce), and created by no central party.
