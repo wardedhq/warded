@@ -44,7 +44,8 @@ jobs:
       - name: Fuzz smoke
         run: |
           go test -run '^$' -fuzz=FuzzCanonicalize -fuzztime=20s ./canonical
-          go test -run '^$' -fuzz=FuzzVerify -fuzztime=20s ./verifier
+          go test -run '^$' -fuzz='^FuzzVerify$' -fuzztime=20s ./verifier
+          go test -run '^$' -fuzz='^FuzzVerifyNegotiation$' -fuzztime=20s ./verifier
 
   govulncheck:
     name: govulncheck (protocol)
