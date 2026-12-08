@@ -152,8 +152,8 @@ func (g *gen) agreementVectors() []agrVector {
 		"RFC-0004 P1 / RFC-0006 §2.1: an extra bundle member nests arrays to depth 33 (E_DEPTH, checked before the schema).",
 		inv(), replaceOnce(tpPretty, `"type": "warded.bundle",`, `"type": "warded.bundle", "x": `+strings.Repeat("[", 32)+strings.Repeat("]", 32)+`,`), expInvalid("E_DEPTH"))
 	add("p1-before-spec", "adversarial",
-		"RFC-0004 P1 precedes B1: a bundle declaring the unsupported spec warded/0.5 that contains 1e3 is E_NUMBER, not INDETERMINATE.",
-		inv(), []byte(`{"spec":"warded/0.5","n":1e3}`), expInvalid("E_NUMBER"))
+		"RFC-0004 P1 precedes B1: a bundle declaring the unsupported spec warded/0.6 that contains 1e3 is E_NUMBER, not INDETERMINATE.",
+		inv(), []byte(`{"spec":"warded/0.6","n":1e3}`), expInvalid("E_NUMBER"))
 
 	// ------------------------------------------------------------------
 	// B1 / B2
@@ -206,7 +206,7 @@ func (g *gen) agreementVectors() []agrVector {
 	a1("schema-agreement-unknown-member", "objects are closed; an unknown agreement member", set(tp, "extensions", canonical.Object()))
 	a1("schema-agreement-missing-member", "the required member title is missing", del(tp, "title"))
 	a1("schema-agreement-wrong-type", `agreement type "warded.consent"`, set(tp, "type", S("warded.consent")))
-	a1("schema-agreement-wrong-spec", `agreement spec "warded/0.1" inside a warded/0.4 bundle`, set(tp, "spec", S("warded/0.1")))
+	a1("schema-agreement-wrong-spec", `agreement spec "warded/0.1" inside a warded/0.5 bundle`, set(tp, "spec", S("warded/0.1")))
 	a1("schema-agreement-null-value", "intent is null (null is never valid)", set(tp, "intent", canonical.Null()))
 	a1("schema-version-zero", "version 0 (must be an integer >= 1)", set(tp, "version", canonical.Int(0)))
 	a1("schema-version-negative", "version -1", set(tp, "version", canonical.Int(-1)))
@@ -302,22 +302,33 @@ func (g *gen) agreementVectors() []agrVector {
 	// INDETERMINATE
 	// ------------------------------------------------------------------
 	add("unsupported-spec", "indeterminate",
-		`RFC-0004 B1: bundle spec "warded/0.5" with arbitrary content halts with E_UNSUPPORTED_SPEC.`,
-		inv(), []byte("{\n  \"type\": \"warded.bundle\",\n  \"spec\": \"warded/0.5\",\n  \"agreement\": \"opaque\",\n  \"proofs\": [1, 2, 3]\n}\n"),
+		`RFC-0004 B1: bundle spec "warded/0.6" with arbitrary content halts with E_UNSUPPORTED_SPEC.`,
+		inv(), []byte("{\n  \"type\": \"warded.bundle\",\n  \"spec\": \"warded/0.6\",\n  \"agreement\": \"opaque\",\n  \"proofs\": [1, 2, 3]\n}\n"),
 		expIndet("E_UNSUPPORTED_SPEC", "", nil))
 	add("unsupported-spec-only-member", "indeterminate",
 		`RFC-0004 B1: {"spec":"warded/1.0"} halts with E_UNSUPPORTED_SPEC; nothing else is checked.`,
 		inv(), []byte(`{"spec":"warded/1.0"}`), expIndet("E_UNSUPPORTED_SPEC", "", nil))
-	v2 := set(tp, "version", canonical.Int(2))
-	add("unsupported-version", "indeterminate",
-		"RFC-0004 A6: version 2 with a valid validity period halts with E_UNSUPPORTED_VERSION; A7 is not reached, so identifiers are null.",
-		inv(), withAgreement(v2), expIndet("E_UNSUPPORTED_VERSION", "", nil))
-	add("unsupported-version-bad-validity", "invalid",
-		"RFC-0004 A5 precedes A6: version 2 with not_before >= not_after is INVALID E_VALIDITY.",
-		inv(), withAgreement(set(v2, "validity.not_before", S(notAfter))), expInvalid("E_VALIDITY"))
-	add("unsupported-version-unknown-member", "invalid",
-		"RFC-0004 §3, A1 precedes A6: version 2 with an unknown member does not fit the warded/0.4 schema (E_SCHEMA).",
-		inv(), withAgreement(set(v2, "amends", S(tpID))), expInvalid("E_SCHEMA"))
+	// A version 2 of the two-party agreement (base = its version_id) whose
+	// bundle has no lineage. These three vectors replace the warded/0.4
+	// E_UNSUPPORTED_VERSION vectors (RFC-0004 §14.1), at the same
+	// positions.
+	// withoutLineage is the bundle of a version 2 of the two-party
+	// agreement with both consents (agreement_id = the two-party
+	// version_id), but without its lineage member.
+	withoutLineage := func(agr canonical.Value) []byte {
+		l := []canonical.Value{tp}
+		return pretty(agreement.Bundle(agr, g.vconsent(agr, l, "alice", "resource-owner"), g.vconsent(agr, l, "bob", "counterparty")))
+	}
+	v2 := set(set(tp, "version", canonical.Int(2)), "base", S(tpID))
+	add("lineage-missing", "indeterminate",
+		"RFC-0004 A7.1, §9.3: version 2 with a valid base and validity period, both consents, but no lineage (|L| = 0 < n - 1) halts with E_LINEAGE_MISSING; version_id is set (A6), agreement_id, lineage, depends_on, delegation_revocation and authority are null (consents are not examined).",
+		inv(), withoutLineage(v2), expLineageMissing(agreement.VersionID(v2)))
+	add("lineage-missing-bad-validity", "invalid",
+		"RFC-0004 A5 precedes A7: version 2 with a base, no lineage and not_before >= not_after is INVALID E_VALIDITY.",
+		inv(), withoutLineage(set(v2, "validity.not_before", S(notAfter))), expInvalid("E_VALIDITY"))
+	add("lineage-missing-unknown-member", "invalid",
+		"RFC-0004 §3, A1 precedes A7: version 2 with a base, no lineage and an unknown member amends does not fit the warded/0.5 schema (E_SCHEMA).",
+		inv(), withoutLineage(set(v2, "amends", S(tpID))), expInvalid("E_SCHEMA"))
 
 	maj := set(tp, "consent.rule", S("majority"))
 	majID := agreement.VersionID(maj)
@@ -375,9 +386,9 @@ func (g *gen) agreementVectors() []agrVector {
 		"RFC-0004 C1: a consents element is the number 42, not an object (E_SCHEMA).",
 		inv(), pretty(agreement.Bundle(tp, aliceC, canonical.Int(42))), expInvalid("E_SCHEMA"))
 	c1p("schema-consent-unknown-member", "the payload has an unknown member", set(bobP, "comment", S("ok")))
-	c1p("schema-consent-wrong-spec", `payload spec "warded/0.1" inside a warded/0.4 bundle`, set(bobP, "spec", S("warded/0.1")))
+	c1p("schema-consent-wrong-spec", `payload spec "warded/0.1" inside a warded/0.5 bundle`, set(bobP, "spec", S("warded/0.1")))
 	c1p("schema-consent-wrong-type", `payload type "warded.agreement"`, set(bobP, "type", S("warded.agreement")))
-	c1p("schema-consent-decision-reject", `decision "reject" (only "accept" exists in warded/0.4)`, set(bobP, "decision", S("reject")))
+	c1p("schema-consent-decision-reject", `decision "reject" (only "accept" exists in warded/0.5)`, set(bobP, "decision", S("reject")))
 	c1p("schema-consent-null-member", "signed_at is null", set(bobP, "signed_at", canonical.Null()))
 	c1p("schema-consent-timestamp-trailing-newline", `signed_at with a trailing "\n"`, set(bobP, "signed_at", S(g.actors["bob"].signedAt+"\n")))
 	c1p("schema-consent-hashref-uppercase", "version_id with uppercase hex", set(bobP, "version_id", S("sha256:"+strings.ToUpper(tpID[7:]))))
@@ -526,6 +537,7 @@ func (g *gen) agreementVectors() []agrVector {
 		inv(), withBob(agreement.Envelope(bobP, agreement.AlgEd25519, bob, identity.EncodeB64URL(rt.literal))), expInvalid("E_SIGNATURE"))
 
 	vs = append(vs, g.m2Vectors()...)
+	vs = append(vs, g.m4Vectors()...)
 	return vs
 }
 

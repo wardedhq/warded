@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 The Warded Authors
 
-// Command vectorgen regenerates the Warded conformance vectors (M1, M2 and M3,
-// protocol version warded/0.4) deterministically:
+// Command vectorgen regenerates the Warded conformance vectors (M1, M2, M3
+// and M4, protocol version warded/0.5) deterministically:
 //
 //	go run ./internal/vectorgen -out ../testvectors
 //
@@ -75,13 +75,31 @@ type expected struct {
 	Error                *string     `json:"error"`
 	AgreementID          *string     `json:"agreement_id"`
 	VersionID            *string     `json:"version_id"`
+	Lineage              []string    `json:"lineage"`
+	DependsOn            []depEntry  `json:"depends_on"`
 	State                *string     `json:"state"`
 	MissingConsents      []string    `json:"missing_consents"`
 	Window               *string     `json:"window"`
 	KeyRevocation        string      `json:"key_revocation"`
 	DelegationRevocation *string     `json:"delegation_revocation"`
 	Authority            []authEntry `json:"authority"`
+	DependencyCheck      string      `json:"dependency_check"`
+	Supersession         string      `json:"supersession"`
 }
+
+// depEntry is one element of the depends_on echo (RFC-0004 §9.3): the
+// agreement's own entry, with version only when the entry pins one.
+type depEntry struct {
+	Agreement string `json:"agreement"`
+	Version   string `json:"version,omitempty"`
+}
+
+// The constant members of every RFC-0004 result (RFC-0004 §9.3).
+const (
+	keyRevocation   = "unsupported"
+	dependencyCheck = "unsupported"
+	supersession    = "unchecked"
+)
 
 // authEntry is one authority entry (RFC-0003 §10.3). A nil StatusTimes
 // element is a check=none link.
@@ -96,33 +114,63 @@ func ptr(s string) *string { return &s }
 
 // expInvalid: INVALID results carry only the error code (§9.3 table).
 func expInvalid(code string) expected {
-	return expected{Verdict: "INVALID", Error: ptr(code), KeyRevocation: "unsupported"}
+	return expected{Verdict: "INVALID", Error: ptr(code), KeyRevocation: keyRevocation,
+		DependencyCheck: dependencyCheck, Supersession: supersession}
 }
 
-// expValid: ACCEPTED, no missing consents, the given window, no counted
-// delegated consent.
+// expValid: a version 1 (agreement_id = version_id, lineage [], no
+// depends_on), ACCEPTED, no missing consents, the given window, no
+// counted delegated consent. lineageOf and withDeps adapt it to a version
+// n >= 2 and to a depends_on member.
 func expValid(id, window string) expected {
-	return expected{Verdict: "VALID", AgreementID: ptr(id), VersionID: ptr(id),
-		State: ptr("ACCEPTED"), MissingConsents: []string{}, Window: ptr(window), KeyRevocation: "unsupported",
-		DelegationRevocation: ptr("none"), Authority: []authEntry{}}
+	return expected{Verdict: "VALID", AgreementID: ptr(id), VersionID: ptr(id), Lineage: []string{}, DependsOn: []depEntry{},
+		State: ptr("ACCEPTED"), MissingConsents: []string{}, Window: ptr(window), KeyRevocation: keyRevocation,
+		DelegationRevocation: ptr("none"), Authority: []authEntry{}, DependencyCheck: dependencyCheck, Supersession: supersession}
 }
 
 // expIndet: INDETERMINATE with the first noted reason. id is "" when the
-// run halted at B1 or A6 (A7 not reached: identifiers,
-// delegation_revocation and authority are null); missing is nil when R2
-// did not run (then state is null), otherwise the state is PROPOSED. A
-// run that did not halt and counted no delegated consent has
-// delegation_revocation "none" and authority [].
+// run halted at B1 (identifiers, lineage, depends_on,
+// delegation_revocation and authority are null); otherwise it is the
+// version_id and agreement_id of a version 1 (use lineageOf for a version
+// n >= 2). missing is nil when R2 did not run (then state is null),
+// otherwise the state is PROPOSED. A run that did not halt and counted no
+// delegated consent has delegation_revocation "none" and authority [].
 func expIndet(code, id string, missing []string) expected {
-	e := expected{Verdict: "INDETERMINATE", Error: ptr(code), KeyRevocation: "unsupported"}
+	e := expected{Verdict: "INDETERMINATE", Error: ptr(code), KeyRevocation: keyRevocation,
+		DependencyCheck: dependencyCheck, Supersession: supersession}
 	if id != "" {
 		e.AgreementID, e.VersionID = ptr(id), ptr(id)
+		e.Lineage, e.DependsOn = []string{}, []depEntry{}
 		e.DelegationRevocation, e.Authority = ptr("none"), []authEntry{}
 	}
 	if missing != nil {
 		e.State = ptr("PROPOSED")
 		e.MissingConsents = missing
 	}
+	return e
+}
+
+// expLineageMissing: the run halted at A7.1 (RFC-0004 §9.3): version_id
+// set (A6), everything else null.
+func expLineageMissing(vid string) expected {
+	e := expIndet("E_LINEAGE_MISSING", "", nil)
+	e.VersionID = ptr(vid)
+	return e
+}
+
+// lineageOf returns the non-halted result e of a version n >= 2 whose
+// lineage elements have the given version_ids (versions 1 to n-1): its
+// agreement_id is the first of them and its lineage all of them (RFC-0004
+// A7.5, §9.3).
+func lineageOf(e expected, lineage ...string) expected {
+	e.AgreementID = ptr(lineage[0])
+	e.Lineage = append([]string{}, lineage...)
+	return e
+}
+
+// withDeps returns the non-halted result e with the depends_on echo deps.
+func withDeps(e expected, deps ...depEntry) expected {
+	e.DependsOn = append([]depEntry{}, deps...)
 	return e
 }
 
@@ -150,7 +198,7 @@ func generate(out string) error {
 		Canonical   []string `json:"canonical"`
 		Agreement   []string `json:"agreement"`
 		Negotiation []string `json:"negotiation"`
-	}{Spec: "warded/0.4", Canonical: []string{}, Agreement: []string{}, Negotiation: []string{}}
+	}{Spec: "warded/0.5", Canonical: []string{}, Agreement: []string{}, Negotiation: []string{}}
 
 	for _, sub := range []string{"canonical", "agreement", "negotiation"} {
 		if err := clean(filepath.Join(out, sub)); err != nil {
@@ -231,7 +279,7 @@ func generate(out string) error {
 	if err := writeJSON(filepath.Join(out, "index.json"), index); err != nil {
 		return err
 	}
-	// keys.json, in a fixed order.
+	// keys.json, in the order of testvectors/README.md.
 	var kb bytes.Buffer
 	kb.WriteString("{\n")
 	for i, name := range keyNames {

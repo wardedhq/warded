@@ -75,7 +75,7 @@ func listFiles(t *testing.T, root string) map[string][]byte {
 // TestCoverage checks the parts of the README coverage lists that can be
 // checked mechanically: every RFC-0004 §11 error code, every category,
 // the shape of every expected result, and one named vector per item of
-// the M2 checklist.
+// the M2 and M4 checklists.
 func TestCoverage(t *testing.T) {
 	g := newGen()
 	codes := map[string]bool{}
@@ -92,8 +92,10 @@ func TestCoverage(t *testing.T) {
 	for _, c := range []string{"E_SIZE", "E_UTF8", "E_JSON", "E_STRING", "E_NUMBER", "E_DUPLICATE_KEY", "E_DEPTH",
 		"E_SCHEMA", "E_DUPLICATE_PARTICIPANT", "E_KEY", "E_UNKNOWN_PARTICIPANT", "E_VALIDITY", "E_WRONG_AGREEMENT",
 		"E_NOT_PARTICIPANT", "E_ROLE_MISMATCH", "E_DUPLICATE_CONSENT", "E_SIGNER_MISMATCH", "E_SIGNATURE_ENCODING",
-		"E_SIGNATURE", "E_UNSUPPORTED_SPEC", "E_UNSUPPORTED_VERSION", "E_UNSUPPORTED_CONSENT_RULE", "E_UNSUPPORTED_ALG",
+		"E_SIGNATURE", "E_UNSUPPORTED_SPEC", "E_UNSUPPORTED_CONSENT_RULE", "E_UNSUPPORTED_ALG",
 		"E_CONSENT_MISSING",
+		// M4 (RFC-0004 §11; E_UNSUPPORTED_VERSION is retired).
+		"E_LINEAGE", "E_PARTICIPANT_DROPPED", "E_DEPENDENCY", "E_LINEAGE_MISSING",
 		// M2 (RFC-0004 §11).
 		"E_DUPLICATE_DELEGATION", "E_DUPLICATE_REVOCATION", "E_AUTHORITY_CHAIN", "E_AMPLIFICATION", "E_SCOPE",
 		"E_REVOKED", "E_AUTHORITY_MISSING", "E_AUTHORITY_NOT_YET_VALID", "E_AUTHORITY_EXPIRED", "E_REVOCATION_STALE"} {
@@ -127,16 +129,37 @@ func TestCoverage(t *testing.T) {
 			t.Errorf("M2 checklist: %s expects %q, checklist says %q", name, got, code)
 		}
 	}
+	// testvectors/README.md "Required coverage for M4" (agreement/).
+	for name, code := range m4Checklist {
+		v, ok := byName[name]
+		if !ok {
+			t.Errorf("M4 checklist: no vector %s", name)
+			continue
+		}
+		got := ""
+		if v.exp.Error != nil {
+			got = *v.exp.Error
+		}
+		if got != code {
+			t.Errorf("M4 checklist: %s expects %q, checklist says %q", name, got, code)
+		}
+	}
+	for _, v := range g.m4Vectors() {
+		if _, ok := m4Checklist[v.name]; !ok {
+			t.Errorf("M4 vector %s is not in the M4 checklist", v.name)
+		}
+	}
 	// Spec version: every VALID or INDETERMINATE vector, except the
-	// deliberate unsupported-spec ones, declares warded/0.4 and never
-	// warded/0.1, warded/0.2 or warded/0.3.
+	// deliberate unsupported-spec ones, declares warded/0.5 and never an
+	// earlier version.
 	for _, v := range g.agreementVectors() {
 		if v.exp.Verdict == "INVALID" || (v.exp.Error != nil && *v.exp.Error == "E_UNSUPPORTED_SPEC") {
 			continue
 		}
-		if !bytes.Contains(v.bundle, []byte(`"warded/0.4"`)) || bytes.Contains(v.bundle, []byte(`"warded/0.1"`)) ||
-			bytes.Contains(v.bundle, []byte(`"warded/0.2"`)) || bytes.Contains(v.bundle, []byte(`"warded/0.3"`)) {
-			t.Errorf("%s: bundle is not a warded/0.4 bundle", v.name)
+		if !bytes.Contains(v.bundle, []byte(`"warded/0.5"`)) || bytes.Contains(v.bundle, []byte(`"warded/0.1"`)) ||
+			bytes.Contains(v.bundle, []byte(`"warded/0.2"`)) || bytes.Contains(v.bundle, []byte(`"warded/0.3"`)) ||
+			bytes.Contains(v.bundle, []byte(`"warded/0.4"`)) {
+			t.Errorf("%s: bundle is not a warded/0.5 bundle", v.name)
 		}
 	}
 	ccodes := map[string]bool{}
@@ -171,11 +194,29 @@ func TestCoverage(t *testing.T) {
 func checkExpectedShape(t *testing.T, v agrVector) {
 	t.Helper()
 	e := v.exp
-	if e.KeyRevocation != "unsupported" {
-		t.Errorf("%s: key_revocation %q", v.name, e.KeyRevocation)
+	if e.KeyRevocation != "unsupported" || e.DependencyCheck != "unsupported" || e.Supersession != "unchecked" {
+		t.Errorf("%s: fixed members %q %q %q", v.name, e.KeyRevocation, e.DependencyCheck, e.Supersession)
 	}
 	if (e.DelegationRevocation == nil) != (e.Authority == nil) {
 		t.Errorf("%s: delegation_revocation and authority must be null together", v.name)
+	}
+	// agreement_id, lineage, depends_on, delegation_revocation and
+	// authority are null together: on INVALID and on halted runs
+	// (RFC-0004 §9.3).
+	if (e.AgreementID == nil) != (e.Lineage == nil) || (e.AgreementID == nil) != (e.DependsOn == nil) || (e.AgreementID == nil) != (e.Authority == nil) {
+		t.Errorf("%s: agreement_id, lineage, depends_on and authority must be null together", v.name)
+	}
+	if e.AgreementID != nil {
+		if e.VersionID == nil {
+			t.Errorf("%s: agreement_id without version_id", v.name)
+		} else if len(e.Lineage) == 0 && *e.AgreementID != *e.VersionID {
+			t.Errorf("%s: a version 1 has agreement_id = version_id", v.name)
+		} else if len(e.Lineage) > 0 && *e.AgreementID != e.Lineage[0] {
+			t.Errorf("%s: agreement_id must be lineage[0]", v.name)
+		}
+	}
+	if e.Error != nil && *e.Error == "E_LINEAGE_MISSING" && (e.VersionID == nil || e.AgreementID != nil || e.State != nil) {
+		t.Errorf("%s: E_LINEAGE_MISSING halts with only version_id set", v.name)
 	}
 	switch e.Verdict {
 	case "INVALID":
@@ -362,10 +403,130 @@ var m2Checklist = map[string]string{
 	"dlg-schema-spec-0-3":        "E_SCHEMA",
 	"dlg-schema-status-spec-0-3": "E_SCHEMA",
 	"agr-001-negotiation-origin": "",
+	// warded/0.5 (RFC-0004 §14.1).
+	"dlg-warded-0-4-bundle":      "E_UNSUPPORTED_SPEC",
+	"dlg-schema-spec-0-4":        "E_SCHEMA",
+	"dlg-schema-status-spec-0-4": "E_SCHEMA",
 	// Root caveat rule (D1, warded/0.3).
 	"dlg-root-no-caveats":          "E_SCHEMA",
 	"dlg-root-no-caveats-unused":   "E_SCHEMA",
 	"dlg-root-agreements-only":     "",
 	"dlg-root-counterparties-only": "",
 	"dlg-nonroot-no-caveats":       "E_AMPLIFICATION",
+}
+
+// m4Checklist maps each item of the README M4 coverage list for
+// agreement/ (and the M1 items changed by warded/0.5) to the vector that
+// covers it and its expected first code ("" for VALID).
+var m4Checklist = map[string]string{
+	// Changed M1 items (README "Required coverage", indeterminate).
+	"lineage-missing":                "E_LINEAGE_MISSING",
+	"lineage-missing-bad-validity":   "E_VALIDITY",
+	"lineage-missing-unknown-member": "E_SCHEMA",
+	// Amendments.
+	"amend-v1-own-bundle":                      "",
+	"amend-version-2":                          "",
+	"amend-version-3":                          "",
+	"amend-roles-commitments-changed":          "",
+	"amend-participant-added":                  "",
+	"amend-consent-agreement-id-is-version-id": "E_WRONG_AGREEMENT",
+	"amend-consent-to-v1-in-v1b-bundle":        "E_WRONG_AGREEMENT",
+	// Lineage errors.
+	"lineage-on-version-1":                         "E_LINEAGE",
+	"lineage-one-element-too-many":                 "E_LINEAGE",
+	"lineage-one-element-missing":                  "E_LINEAGE_MISSING",
+	"lineage-wrong-base":                           "E_LINEAGE",
+	"lineage-wrong-order":                          "E_LINEAGE",
+	"lineage-element-wrong-version":                "E_LINEAGE",
+	"lineage-broken-link":                          "E_LINEAGE",
+	"lineage-element-unknown-member":               "E_SCHEMA",
+	"lineage-element-spec-0-4":                     "E_SCHEMA",
+	"lineage-element-key-rejected":                 "E_KEY",
+	"lineage-element-duplicate-participant":        "E_DUPLICATE_PARTICIPANT",
+	"lineage-element-unknown-commitment-author":    "E_UNKNOWN_PARTICIPANT",
+	"lineage-element-validity":                     "E_VALIDITY",
+	"lineage-participant-dropped":                  "E_PARTICIPANT_DROPPED",
+	"lineage-participant-dropped-between-elements": "E_PARTICIPANT_DROPPED",
+	"schema-base-on-version-1":                     "E_SCHEMA",
+	"schema-version-2-without-base":                "E_SCHEMA",
+	"schema-version-33":                            "E_SCHEMA",
+	"schema-lineage-32-elements":                   "E_SCHEMA",
+	"schema-lineage-not-array":                     "E_SCHEMA",
+	"order-validity-before-lineage":                "E_VALIDITY",
+	"order-lineage-schema-before-link":             "E_SCHEMA",
+	"order-dropped-before-dependency":              "E_PARTICIPANT_DROPPED",
+	"order-lineage-element-before-next":            "E_LINEAGE",
+	"order-lineage-count-before-elements":          "E_LINEAGE_MISSING",
+	"order-link-before-dropped":                    "E_LINEAGE",
+	"lineage-element-consent-rule-majority":        "",
+	"lineage-element-self-dependency":              "",
+	"lineage-element-resolves":                     "",
+	"schema-base-not-hashref":                      "E_SCHEMA",
+	// New members.
+	"depends-on-unpinned":                   "",
+	"depends-on-pinned":                     "",
+	"depends-on-16-entries":                 "",
+	"schema-depends-on-17-entries":          "E_SCHEMA",
+	"schema-depends-on-unsorted":            "E_SCHEMA",
+	"schema-depends-on-duplicate":           "E_SCHEMA",
+	"schema-depends-on-unknown-member":      "E_SCHEMA",
+	"schema-depends-on-empty":               "E_SCHEMA",
+	"schema-depends-on-version-not-hashref": "E_SCHEMA",
+	"dependency-on-own-agreement":           "E_DEPENDENCY",
+	"dependency-pins-own-lineage":           "E_DEPENDENCY",
+	"resolves-without-instruments":          "",
+	"resolves-with-instruments":             "",
+	"schema-resolves-outcome-unknown":       "E_SCHEMA",
+	"schema-resolves-versions-unsorted":     "E_SCHEMA",
+	"schema-resolves-single-version":        "E_SCHEMA",
+	"schema-resolves-17-versions":           "E_SCHEMA",
+	"schema-resolves-instruments-unsorted":  "E_SCHEMA",
+	"schema-resolves-unknown-member":        "E_SCHEMA",
+	"resolves-16-versions":                  "",
+	"resolves-16-instruments":               "",
+	"schema-resolves-17-instruments":        "E_SCHEMA",
+	"schema-resolves-instruments-empty":     "E_SCHEMA",
+	"schema-resolves-versions-duplicate":    "E_SCHEMA",
+	"schema-resolves-instruments-duplicate": "E_SCHEMA",
+	"resolves-outcome-exception":            "",
+	"resolves-outcome-amendment":            "",
+	"resolves-outcome-replacement":          "",
+	"resolves-outcome-suspension":           "",
+	"resolves-outcome-termination":          "",
+	"origin-version-id":                     "",
+	"lineage-longest-version-32":            "",
+	"lineage-deepest-bundle":                "",
+	// Delegated consent (C13, RFC-0003 §7.3).
+	"dlg-amendment-scoped-v1":                         "E_SCOPE",
+	"dlg-amendment-scoped-v1b":                        "",
+	"dlg-amendment-counterparties-only":               "E_SCOPE",
+	"dlg-resolution-counterparties-only":              "E_SCOPE",
+	"dlg-resolution-scoped-vres":                      "",
+	"dlg-amendment-redelegation-counterparties-root":  "E_SCOPE",
+	"dlg-resolution-redelegation-counterparties-root": "E_SCOPE",
+	"dlg-resolution-redelegation-scoped-root":         "",
+}
+
+// TestM4Structure checks the M4 agreement vectors whose point is a
+// structural property: the version 1 of every amendment vector has the
+// bundle of valid-two-party (README: "the generator builds V1 once"), the
+// longest lineage fits in 1 MiB, and every VALID amendment reports its
+// lineage.
+func TestM4Structure(t *testing.T) {
+	g := newGen()
+	byName := map[string]agrVector{}
+	for _, v := range g.agreementVectors() {
+		byName[v.name] = v
+	}
+	if !bytes.Equal(byName["amend-v1-own-bundle"].bundle, byName["valid-two-party"].bundle) {
+		t.Error("amend-v1-own-bundle differs from valid-two-party")
+	}
+	if l := len(byName["lineage-longest-version-32"].bundle); l > 1<<20 {
+		t.Errorf("lineage-longest-version-32: %d bytes", l)
+	}
+	for name, n := range map[string]int{"amend-version-2": 1, "amend-version-3": 2, "lineage-longest-version-32": 31, "lineage-deepest-bundle": 1} {
+		if got := len(byName[name].exp.Lineage); got != n {
+			t.Errorf("%s: lineage of %d ids, want %d", name, got, n)
+		}
+	}
 }

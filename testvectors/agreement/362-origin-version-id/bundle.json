@@ -1,0 +1,76 @@
+{
+  "type": "warded.bundle",
+  "spec": "warded/0.5",
+  "agreement": {
+    "type": "warded.agreement",
+    "spec": "warded/0.5",
+    "version": 1,
+    "nonce": "cH9jzt8dr4WprqPuNB_SZg",
+    "created_at": "2026-12-08T10:00:00Z",
+    "title": "Calendar coordination",
+    "intent": "Alice and Bob coordinate meeting slots.",
+    "participants": [
+      {
+        "actor": "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7",
+        "role": "resource-owner"
+      },
+      {
+        "actor": "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp",
+        "role": "counterparty"
+      }
+    ],
+    "commitments": [
+      {
+        "id": "c1",
+        "by": "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp",
+        "text": "Bob answers scheduling requests within 2 business days."
+      }
+    ],
+    "consent": {
+      "rule": "unanimous"
+    },
+    "validity": {
+      "not_before": "2026-12-08T00:00:00Z",
+      "not_after": "2027-12-08T00:00:00Z"
+    },
+    "origin": [
+      "sha256:8ac0d931a228a45a1bd059a59e606fbfc822850a79ecd393dd4757baefbcf6ec"
+    ]
+  },
+  "consents": [
+    {
+      "payload": {
+        "type": "warded.consent",
+        "spec": "warded/0.5",
+        "agreement_id": "sha256:76844e3579a290ce9d4fe550e6f0845c1287ad5a317a07fe8b37e60674bdd5aa",
+        "version_id": "sha256:76844e3579a290ce9d4fe550e6f0845c1287ad5a317a07fe8b37e60674bdd5aa",
+        "participant": "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7",
+        "role": "resource-owner",
+        "decision": "accept",
+        "signed_at": "2026-12-08T10:05:00Z"
+      },
+      "signature": {
+        "alg": "Ed25519",
+        "key": "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7",
+        "value": "dUVBnh7DjRUpWOdf81naAL5CX3227giK5R5TUqB6rM6qlmzwxaFrzZ2IKGu8pQ11G4T5VAlCsqvvHIfiLfuxCg"
+      }
+    },
+    {
+      "payload": {
+        "type": "warded.consent",
+        "spec": "warded/0.5",
+        "agreement_id": "sha256:76844e3579a290ce9d4fe550e6f0845c1287ad5a317a07fe8b37e60674bdd5aa",
+        "version_id": "sha256:76844e3579a290ce9d4fe550e6f0845c1287ad5a317a07fe8b37e60674bdd5aa",
+        "participant": "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp",
+        "role": "counterparty",
+        "decision": "accept",
+        "signed_at": "2026-12-08T10:08:00Z"
+      },
+      "signature": {
+        "alg": "Ed25519",
+        "key": "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp",
+        "value": "LcLAnjGzfeez52248y6G2QuDBjmWWZoL8AgOXdGV9LXAVhRJwSEaeO_1JxpgQZQJ6zvVtS3-phO5eqomdEw4Aw"
+      }
+    }
+  ]
+}

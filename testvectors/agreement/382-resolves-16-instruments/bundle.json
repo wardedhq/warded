@@ -1,0 +1,98 @@
+{
+  "type": "warded.bundle",
+  "spec": "warded/0.5",
+  "agreement": {
+    "type": "warded.agreement",
+    "spec": "warded/0.5",
+    "version": 1,
+    "nonce": "BtCbg0cRkAtscvgI91b28A",
+    "created_at": "2026-12-08T10:00:00Z",
+    "title": "Calendar coordination",
+    "intent": "Alice and Bob coordinate meeting slots.",
+    "participants": [
+      {
+        "actor": "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7",
+        "role": "resource-owner"
+      },
+      {
+        "actor": "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp",
+        "role": "counterparty"
+      }
+    ],
+    "commitments": [
+      {
+        "id": "c1",
+        "by": "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp",
+        "text": "Bob answers scheduling requests within 2 business days."
+      }
+    ],
+    "consent": {
+      "rule": "unanimous"
+    },
+    "validity": {
+      "not_before": "2026-12-08T00:00:00Z",
+      "not_after": "2027-12-08T00:00:00Z"
+    },
+    "resolves": {
+      "versions": [
+        "sha256:4e8ed114417758876ecee070be9f937eb182b3cbc77cbf2f42c713502615e237",
+        "sha256:f26484664e1650e4f3a33a07f859189391b91578305d98ac496fa81963edb8ab"
+      ],
+      "outcome": "amendment",
+      "instruments": [
+        "sha256:03202e0e47985e6d38c61a110c8a956ca3151f5ea2745db781735a30131b88a4",
+        "sha256:0d53be511307247f4d9435a2c5db6dd3ba4b55316f0b929d993e6119cf6aa244",
+        "sha256:1f352b1c7334c2bbeec034dbb2442e26c91f12dff170f1e4895749227fd10ba7",
+        "sha256:4503841072463bf65644e62b66218db66350dfde1792c6a54a9433d3b9f66a68",
+        "sha256:4f6acd010d3c32ee86e305ac14251c69ba729c7a33541a0c580c96dbd0fb5847",
+        "sha256:50845152daec3c8d22d05d5160aa350c7b66248fd5c6d99dbca4df9941bb6b18",
+        "sha256:525286c99c37b1cca4bbe400ad0e6b3c514c07163c78a1893f89951364587710",
+        "sha256:6215617342d8515666853ab0de76bb56dc18eabc9a6c716d4e6db5bb1bee1b2f",
+        "sha256:8fbee01d326b5d4606876afbecb027af5c90310f294d6e1a6a29986f9b68f5a3",
+        "sha256:9d264ee67b060b3730dc44fe567c30d5e4140389acf15f246827f730ba574522",
+        "sha256:ae29b3579fc8b01e79514fa920d8ec24bb43bfa870acd32c27b0610156c9a558",
+        "sha256:c1c85c5d98f250240fa69b150b7268e6aa823262d37c665118be0eedfd4aa609",
+        "sha256:c4b37e63a85a506464f59c1dc299cd81ac467f15923faebb1334bed5b89a739e",
+        "sha256:d5851037b2ef25aaf3450153c48549a8d5e561343562af82543b70bb9c7242d5",
+        "sha256:e86ab7030adabcfd82574ce318c6397456b9e5ee2ed3600eea02bc5763ec40d8",
+        "sha256:f5aa09b98795f9ed1be7e0eb1b709aeb3183946c56b3b2231ef5d30a770923b2"
+      ]
+    }
+  },
+  "consents": [
+    {
+      "payload": {
+        "type": "warded.consent",
+        "spec": "warded/0.5",
+        "agreement_id": "sha256:46aa3f3a1eb88bf6f279205a962c90615b9ea503534887bf795d7c1377c60b35",
+        "version_id": "sha256:46aa3f3a1eb88bf6f279205a962c90615b9ea503534887bf795d7c1377c60b35",
+        "participant": "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7",
+        "role": "resource-owner",
+        "decision": "accept",
+        "signed_at": "2026-12-08T10:05:00Z"
+      },
+      "signature": {
+        "alg": "Ed25519",
+        "key": "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7",
+        "value": "DqEvOklawNE0jTnbwcy9WTo7ort-4DaiFCLFXBww9aGVvLT9LcUElTemKzp6THBX0eC-oHU0tmBh7g97UgtACA"
+      }
+    },
+    {
+      "payload": {
+        "type": "warded.consent",
+        "spec": "warded/0.5",
+        "agreement_id": "sha256:46aa3f3a1eb88bf6f279205a962c90615b9ea503534887bf795d7c1377c60b35",
+        "version_id": "sha256:46aa3f3a1eb88bf6f279205a962c90615b9ea503534887bf795d7c1377c60b35",
+        "participant": "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp",
+        "role": "counterparty",
+        "decision": "accept",
+        "signed_at": "2026-12-08T10:08:00Z"
+      },
+      "signature": {
+        "alg": "Ed25519",
+        "key": "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp",
+        "value": "YJTsyX1NP9keZ9n5BaoMdDCJ0-M2eyCOR4nVioZVKzGjN4BMZiDqL-jZbCqv2WOluYEtGrZ3hkx0zuOmb2BaDg"
+      }
+    }
+  ]
+}

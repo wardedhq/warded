@@ -1,0 +1,26 @@
+{
+  "id": "309-amend-v1-own-bundle",
+  "description": "RFC-0004 §10.2, AN-006, NEG-006: V1, the version 1 of every amendment vector below (the two-party agreement, built once), verified alone with its own consents is VALID with lineage []; its bundle is byte-identical to valid-two-party, whether or not V1b exists.",
+  "category": "valid",
+  "invariants": [
+    "AN-006",
+    "NEG-006"
+  ],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "VALID",
+    "error": null,
+    "agreement_id": "sha256:2ec457c35ab0ca5db57a96d11eda537f794af7b86c536e880cba037703a607ae",
+    "version_id": "sha256:2ec457c35ab0ca5db57a96d11eda537f794af7b86c536e880cba037703a607ae",
+    "lineage": [],
+    "depends_on": [],
+    "state": "ACCEPTED",
+    "missing_consents": [],
+    "window": "WITHIN_VALIDITY",
+    "key_revocation": "unsupported",
+    "delegation_revocation": "none",
+    "authority": [],
+    "dependency_check": "unsupported",
+    "supersession": "unchecked"
+  }
+}

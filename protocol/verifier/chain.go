@@ -11,13 +11,14 @@ import (
 // chainContext holds the inputs of VerifyChain (RFC-0003 §10.1) that do
 // not depend on the consent.
 type chainContext struct {
-	agreementID  string
-	participants map[string]string // participant actor → role
-	commitBy     []string          // commitments[].by, in order
-	byID         map[string]*parsedDelegation
-	statuses     []*parsedStatus // usable statuses only
-	revoked      map[[2]string]bool
-	at           string
+	versionID      string            // matched by agreements caveats (RFC-0003 §7.3)
+	needsRootScope bool              // the agreement has base or resolves
+	participants   map[string]string // participant actor → role
+	commitBy       []string          // commitments[].by, in order
+	byID           map[string]*parsedDelegation
+	statuses       []*parsedStatus // usable statuses only
+	revoked        map[[2]string]bool
+	at             string
 }
 
 type outcomeKind int
@@ -169,13 +170,21 @@ func has(list []string, s string) bool {
 }
 
 // inScope is the C13 check of the leaf against the consent and the
-// agreement, plus the rule that no link audience is a participant.
+// agreement, the root rule of amendments and resolutions (RFC-0003 §7.3),
+// and the rule that no link audience is a participant.
 func (c *chainContext) inScope(chain []*parsedDelegation, participant, role string) bool {
 	leaf := chain[len(chain)-1]
 	if !has(leaf.actions, authority.ActionConsent) || !has(leaf.roles, role) {
 		return false
 	}
-	if leaf.agreements != nil && !has(leaf.agreements, c.agreementID) {
+	// A leaf agreements caveat lists exact version_ids.
+	if leaf.agreements != nil && !has(leaf.agreements, c.versionID) {
+		return false
+	}
+	// An agreement with base or resolves needs an agreements caveat on the
+	// root, which only the principal signs; after C12 every link then has
+	// one, and the leaf's lists version_id.
+	if c.needsRootScope && chain[0].agreements == nil {
 		return false
 	}
 	if leaf.counterparties != nil {

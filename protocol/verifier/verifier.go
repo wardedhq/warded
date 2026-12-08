@@ -1,7 +1,9 @@
-// Package verifier implements the warded/0.4 validation algorithm of
-// RFC-0004 §8, including the delegation and revocation steps (D1–D8,
-// S1–S7) and the VerifyChain sub-procedure of RFC-0003 §10 (C10–C15), and
-// the verification result of RFC-0004 §9.3.
+// Package verifier implements the warded/0.5 validation algorithm of
+// RFC-0004 §8, including the lineage steps of amendments (A7), the
+// delegation and revocation steps (D1–D8, S1–S7) and the VerifyChain
+// sub-procedure of RFC-0003 §10 (C10–C15), and the verification result of
+// RFC-0004 §9.3. VerifyNegotiation implements RFC-0005 §9 (negotiation
+// bundles, candidates and declared conflicts).
 //
 // Verify is pure: its result depends only on the bundle bytes and the
 // verification time it is given. It reads no clock, network or state.
@@ -33,12 +35,14 @@ const (
 	AfterValidity  = "AFTER_VALIDITY"
 )
 
-// Revocation fields of the result (RFC-0004 §9.3).
+// Constant and revocation fields of the result (RFC-0004 §9.3).
 const (
-	KeyRevocationUnsupported = "unsupported"
-	DelegationNone           = "none"
-	DelegationFresh          = "fresh"
-	DelegationUnchecked      = "unchecked"
+	KeyRevocationUnsupported   = "unsupported"
+	DelegationNone             = "none"
+	DelegationFresh            = "fresh"
+	DelegationUnchecked        = "unchecked"
+	DependencyCheckUnsupported = "unsupported"
+	SupersessionUnchecked      = "unchecked"
 )
 
 // Error codes of RFC-0004 §11 not defined by the canonical and identity
@@ -49,6 +53,9 @@ const (
 	EKey                    = "E_KEY"
 	EUnknownParticipant     = "E_UNKNOWN_PARTICIPANT"
 	EValidity               = "E_VALIDITY"
+	ELineage                = "E_LINEAGE"
+	EParticipantDropped     = "E_PARTICIPANT_DROPPED"
+	EDependency             = "E_DEPENDENCY"
 	EDuplicateDelegation    = "E_DUPLICATE_DELEGATION"
 	EDuplicateRevocation    = "E_DUPLICATE_REVOCATION"
 	EWrongAgreement         = "E_WRONG_AGREEMENT"
@@ -63,7 +70,7 @@ const (
 	EScope                  = "E_SCOPE"
 	ERevoked                = "E_REVOKED"
 	EUnsupportedSpec        = "E_UNSUPPORTED_SPEC"
-	EUnsupportedVersion     = "E_UNSUPPORTED_VERSION"
+	ELineageMissing         = "E_LINEAGE_MISSING"
 	EUnsupportedConsentRule = "E_UNSUPPORTED_CONSENT_RULE"
 	EUnsupportedAlg         = "E_UNSUPPORTED_ALG"
 	EAuthorityMissing       = "E_AUTHORITY_MISSING"
@@ -74,8 +81,11 @@ const (
 	maxConsents             = 32
 	maxDelegations          = 32
 	maxRevocations          = 32
-	supportedVersion        = 1
 )
+
+// E_UNSUPPORTED_VERSION (warded/0.1 to warded/0.4) is retired: a version
+// outside 1–32 is E_SCHEMA at A1 (RFC-0004 §11). It has no constant here
+// and must not be reused.
 
 // ErrInvalidTime is returned when the verification time is not a valid
 // RFC-0006 timestamp. No result is produced (RFC-0004 §8.1).
@@ -88,12 +98,24 @@ type Result struct {
 	Error                *string          `json:"error"`
 	AgreementID          *string          `json:"agreement_id"`
 	VersionID            *string          `json:"version_id"`
+	Lineage              []string         `json:"lineage"`
+	DependsOn            []Dependency     `json:"depends_on"`
 	State                *string          `json:"state"`
 	MissingConsents      []string         `json:"missing_consents"`
 	Window               *string          `json:"window"`
 	KeyRevocation        string           `json:"key_revocation"`
 	DelegationRevocation *string          `json:"delegation_revocation"`
 	Authority            []AuthorityEntry `json:"authority"`
+	DependencyCheck      string           `json:"dependency_check"`
+	Supersession         string           `json:"supersession"`
+}
+
+// Dependency is one entry of an agreement's depends_on, echoed in the
+// result exactly as in the agreement bytes (RFC-0004 §9.3). Version is ""
+// when the entry pins no version.
+type Dependency struct {
+	Agreement string `json:"agreement"`
+	Version   string `json:"version,omitempty"`
 }
 
 // AuthorityEntry is one counted delegated consent (RFC-0003 §10.3).
@@ -117,13 +139,16 @@ type countedEntry struct {
 type run struct {
 	invalid       string   // first INVALID code; set means stop
 	indeterminate []string // INDETERMINATE reasons, in order
-	halted        bool     // stopped at B1 or A6
+	halted        bool     // stopped at B1 or A7.1
 	validConsents map[string]bool
 	entries       []countedEntry
 
-	idsComputed bool // step A7 reached
-	agreementID string
+	vidComputed bool // step A6 reached
 	versionID   string
+	idsComputed bool // step A7.5 passed
+	agreementID string
+	lineageIDs  []string
+	dependsOn   []Dependency
 	r2Ran       bool
 	missing     []string
 	state       string
@@ -164,7 +189,7 @@ func (r *run) exec(bundle []byte, at string) {
 		return
 	}
 
-	// B1. An object with a string spec; spec must be warded/0.4.
+	// B1. An object with a string spec; spec must be warded/0.5.
 	if root.Kind != canonical.KindObject {
 		r.fail(ESchema)
 		return
@@ -179,8 +204,9 @@ func (r *run) exec(bundle []byte, at string) {
 		return
 	}
 
-	// B2. Bundle members (§7). Absent delegations / revocations are [].
-	if !hasExactly(root, []string{"type", "spec", "agreement", "consents"}, []string{"delegations", "revocations"}) ||
+	// B2. Bundle members (§7). Absent lineage / delegations / revocations
+	// are [].
+	if !hasExactly(root, []string{"type", "spec", "agreement", "consents"}, []string{"lineage", "delegations", "revocations"}) ||
 		!isExactly(root, "type", agreement.TypeBundle) {
 		r.fail(ESchema)
 		return
@@ -201,9 +227,10 @@ func (r *run) exec(bundle []byte, at string) {
 		}
 		return v.Elems, true
 	}
+	lineageElems, ok0 := optArray("lineage", agreement.MaxLineage)
 	delegationElems, ok1 := optArray("delegations", maxDelegations)
 	revocationElems, ok2 := optArray("revocations", maxRevocations)
-	if !ok1 || !ok2 {
+	if !ok0 || !ok1 || !ok2 {
 		r.fail(ESchema)
 		return
 	}
@@ -221,15 +248,25 @@ func (r *run) exec(bundle []byte, at string) {
 		position[p.actor] = i
 	}
 
-	// A6. Only version 1 is supported.
-	if pa.version != supportedVersion {
-		r.halt(EUnsupportedVersion)
+	// A6. version_id (§5).
+	r.versionID = agreement.VersionID(agr)
+	r.vidComputed = true
+
+	// A7. Lineage and agreement identifier (A7.1–A7.5).
+	lin := lineageSteps(pa, r.versionID, lineageElems)
+	if lin.halted {
+		r.halt(ELineageMissing)
 		return
 	}
-
-	// A7. Identifiers (§5).
-	r.versionID = agreement.VersionID(agr)
-	r.agreementID = r.versionID
+	if lin.code != "" {
+		r.fail(lin.code)
+		return
+	}
+	r.agreementID, r.lineageIDs = lin.agreementID, lin.ids
+	r.dependsOn = pa.dependsOn
+	if r.dependsOn == nil {
+		r.dependsOn = []Dependency{}
+	}
 	r.idsComputed = true
 
 	// A8. Only the unanimous rule is supported.
@@ -274,13 +311,14 @@ func (r *run) exec(bundle []byte, at string) {
 	}
 
 	ctx := chainContext{
-		agreementID:  r.agreementID,
-		participants: roleOf,
-		commitBy:     pa.commitBy,
-		byID:         byID,
-		statuses:     usableStatuses,
-		revoked:      revoked,
-		at:           at,
+		versionID:      r.versionID,
+		needsRootScope: pa.base != "" || pa.resolves != nil,
+		participants:   roleOf,
+		commitBy:       pa.commitBy,
+		byID:           byID,
+		statuses:       usableStatuses,
+		revoked:        revoked,
+		at:             at,
 	}
 
 	// C1–C15, for each consent in array order (§8.7).
@@ -292,7 +330,7 @@ func (r *run) exec(bundle []byte, at string) {
 			r.fail(ESchema)
 			return
 		}
-		// C2. Bound to this agreement and this version.
+		// C2. Bound to this agreement and this version (A6, A7.5).
 		if pc.agreementID != r.agreementID || pc.versionID != r.versionID {
 			r.fail(EWrongAgreement)
 			return
@@ -406,8 +444,9 @@ func (r *run) exec(bundle []byte, at string) {
 
 // agreementSteps runs RFC-0004 steps A1–A5, which read the agreement
 // object only, and returns the parsed agreement and the participant keys,
-// or the code of the first failing step. RFC-0005 §10.1 reuses it to read
-// a candidate's participants from the agreement bytes alone.
+// or the code of the first failing step. Step A7.2 reuses it for each
+// lineage element, and RFC-0005 Structure (§9.8.1) to read an embedded
+// agreement from its bytes alone.
 func agreementSteps(agr canonical.Value) (parsedAgreement, map[string][]byte, string) {
 	// A1. Agreement schema (§4), identifier rules 1–4.
 	pa, ok := checkAgreement(agr)
@@ -438,10 +477,80 @@ func agreementSteps(agr canonical.Value) (parsedAgreement, map[string][]byte, st
 		}
 	}
 	// A5. not_before < not_after when both are present.
-	if pa.notBefore != "" && pa.notAfter != "" && !(pa.notBefore < pa.notAfter) {
+	if pa.notBefore != "" && pa.notAfter != "" && pa.notBefore >= pa.notAfter {
 		return pa, nil, EValidity
 	}
 	return pa, keyOf, ""
+}
+
+// lineageResult is what step A7 derives: the agreement_id and the
+// lineage_ids (A7.5), or the code of the first failing sub-step, or a halt
+// at A7.1 (E_LINEAGE_MISSING).
+type lineageResult struct {
+	agreementID string
+	ids         []string
+	code        string
+	halted      bool
+}
+
+// lineageSteps runs RFC-0004 step A7 (A7.1–A7.5) for an agreement pa that
+// passed A1–A5, whose version_id is versionID, and the lineage elements L
+// (nil when the bundle has no lineage member). It reads only the bytes of
+// the agreement and of the lineage. RFC-0005 Structure (§9.8.1) reuses it.
+func lineageSteps(pa parsedAgreement, versionID string, L []canonical.Value) lineageResult {
+	n := int(pa.version)
+	fail := func(code string) lineageResult { return lineageResult{code: code} }
+	// A7.1. Count: an extra element fails, a missing one halts.
+	if len(L) > n-1 {
+		return fail(ELineage)
+	}
+	if len(L) < n-1 {
+		return lineageResult{halted: true}
+	}
+	// A7.2. Elements, in order, each checked completely (A1 to A5, then its
+	// version) before the next. A8 does not apply to them.
+	elems := make([]parsedAgreement, len(L))
+	ids := make([]string, len(L))
+	for k, l := range L {
+		lpa, _, code := agreementSteps(l)
+		if code != "" {
+			return fail(code)
+		}
+		if lpa.version != int64(k+1) {
+			return fail(ELineage)
+		}
+		elems[k] = lpa
+		ids[k] = agreement.VersionID(l)
+	}
+	// A7.3. Hash links: each base is the version_id of the previous version.
+	for k := 1; k < len(L); k++ {
+		if elems[k].base != ids[k-1] {
+			return fail(ELineage)
+		}
+	}
+	if n >= 2 && pa.base != ids[n-2] {
+		return fail(ELineage)
+	}
+	// A7.4. No removal: every actor of a version is an actor of the next.
+	for k := 0; k+1 < len(L); k++ {
+		if !subset(elems[k].actors(), elems[k+1].actors()) {
+			return fail(EParticipantDropped)
+		}
+	}
+	if n >= 2 && !subset(elems[n-2].actors(), pa.actors()) {
+		return fail(EParticipantDropped)
+	}
+	// A7.5. Identifier, then no dependency on the agreement itself.
+	agreementID := versionID
+	if n >= 2 {
+		agreementID = ids[0]
+	}
+	for _, d := range pa.dependsOn {
+		if d.Agreement == agreementID || (d.Version != "" && has(ids, d.Version)) {
+			return fail(EDependency)
+		}
+	}
+	return lineageResult{agreementID: agreementID, ids: ids}
 }
 
 // validKey decodes an actor identifier whose syntax (rules 1–4) was
@@ -478,7 +587,7 @@ func (r *run) checkDelegationSteps(e canonical.Value, byID map[string]*parsedDel
 		return nil, false
 	}
 	// D3. Window order and, for check=none, the 24-hour cap.
-	if !(d.notBefore < d.notAfter) ||
+	if d.notBefore >= d.notAfter ||
 		(!d.checkStatus && canonical.Secs(d.notAfter)-canonical.Secs(d.notBefore) > authority.MaxNoneWindow) {
 		r.fail(EValidity)
 		return nil, false
@@ -563,14 +672,20 @@ func (r *run) checkStatusSteps(e canonical.Value, seen map[string]bool) (*parsed
 // result builds the §9.3 result object from the algorithm state (§8.9).
 func (r *run) result() Result {
 	ptr := func(s string) *string { return &s }
-	res := Result{KeyRevocation: KeyRevocationUnsupported}
+	res := Result{KeyRevocation: KeyRevocationUnsupported,
+		DependencyCheck: DependencyCheckUnsupported, Supersession: SupersessionUnchecked}
 	if r.invalid != "" {
 		res.Verdict = Invalid
 		res.Error = ptr(r.invalid)
 		return res
 	}
+	if r.vidComputed {
+		res.VersionID = ptr(r.versionID)
+	}
 	if r.idsComputed {
-		res.AgreementID, res.VersionID = ptr(r.agreementID), ptr(r.versionID)
+		res.AgreementID = ptr(r.agreementID)
+		res.Lineage = r.lineageIDs
+		res.DependsOn = r.dependsOn
 	}
 	if r.r2Ran {
 		res.State = ptr(r.state)

@@ -1,0 +1,39 @@
+{
+  "id": "372-dlg-resolution-redelegation-scoped-root",
+  "description": "RFC-0003 §7.3, C10–C15: chain alice -> agent-a -> agent-b, both scoped agreements [Vres] and fresh, the root with delegate 1; agent-b signs Alice's consent to Vres. VALID, a two-link chain in authority.",
+  "category": "valid",
+  "invariants": [
+    "NEG-003",
+    "NEG-005"
+  ],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "VALID",
+    "error": null,
+    "agreement_id": "sha256:20f70970015a5e3d47b4010c9413b9e9e261d00c9a88787e8410ee29c6bea0a7",
+    "version_id": "sha256:20f70970015a5e3d47b4010c9413b9e9e261d00c9a88787e8410ee29c6bea0a7",
+    "lineage": [],
+    "depends_on": [],
+    "state": "ACCEPTED",
+    "missing_consents": [],
+    "window": "WITHIN_VALIDITY",
+    "key_revocation": "unsupported",
+    "delegation_revocation": "fresh",
+    "authority": [
+      {
+        "participant": "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7",
+        "signer": "did:key:z6MkgJWfme8e1S61vNjKFn9H38QRB6QvjMS8nEJif69kLWga",
+        "chain": [
+          "sha256:8841ec99fd0500a5769af59a151b926657cdb5b36234d40cfc323bdd70564ae3",
+          "sha256:9a0a8bcde096b7078b37d730fa1183c47f58e808e277963a7b44e375dcbea5cd"
+        ],
+        "status_times": [
+          "2026-12-08T09:00:00Z",
+          "2026-12-08T09:00:00Z"
+        ]
+      }
+    ],
+    "dependency_check": "unsupported",
+    "supersession": "unchecked"
+  }
+}

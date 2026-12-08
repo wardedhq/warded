@@ -1,0 +1,28 @@
+{
+  "id": "377-lineage-element-self-dependency",
+  "description": "RFC-0004 A7.2, A7.5: a version 3 (without depends_on) whose lineage is [V1, D], where D is a version 2 of V1 whose depends_on names its own agreement_id V1 (D verified itself would be E_DEPENDENCY); self-dependency is checked for the agreement being verified only. VALID, agreement_id V1, lineage [V1, D].",
+  "category": "valid",
+  "invariants": [
+    "AN-002"
+  ],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "VALID",
+    "error": null,
+    "agreement_id": "sha256:2ec457c35ab0ca5db57a96d11eda537f794af7b86c536e880cba037703a607ae",
+    "version_id": "sha256:168e4802acda2242ec859078c8600db59619fac86a1afeb8ef5ce4d944e7990e",
+    "lineage": [
+      "sha256:2ec457c35ab0ca5db57a96d11eda537f794af7b86c536e880cba037703a607ae",
+      "sha256:007532e811261d515c608b31e9d448d477a24aba6566f8de71ca4abf0d358856"
+    ],
+    "depends_on": [],
+    "state": "ACCEPTED",
+    "missing_consents": [],
+    "window": "WITHIN_VALIDITY",
+    "key_revocation": "unsupported",
+    "delegation_revocation": "none",
+    "authority": [],
+    "dependency_check": "unsupported",
+    "supersession": "unchecked"
+  }
+}

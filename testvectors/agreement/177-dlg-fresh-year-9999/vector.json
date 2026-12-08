@@ -9,8 +9,10 @@
   "expected": {
     "verdict": "VALID",
     "error": null,
-    "agreement_id": "sha256:6b3bf154c6706d8a99c553554735e4e9b32827fc40babbff488c99777a6e9d76",
-    "version_id": "sha256:6b3bf154c6706d8a99c553554735e4e9b32827fc40babbff488c99777a6e9d76",
+    "agreement_id": "sha256:2ec457c35ab0ca5db57a96d11eda537f794af7b86c536e880cba037703a607ae",
+    "version_id": "sha256:2ec457c35ab0ca5db57a96d11eda537f794af7b86c536e880cba037703a607ae",
+    "lineage": [],
+    "depends_on": [],
     "state": "ACCEPTED",
     "missing_consents": [],
     "window": "AFTER_VALIDITY",
@@ -21,12 +23,14 @@
         "participant": "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7",
         "signer": "did:key:z6MkeiBDeo3KRL84h69esRpTYb5jZ8BGC47Yg8BMRwpoNLho",
         "chain": [
-          "sha256:6ee80affe9385280508a35ece64cb44feb9c7f95b5db97ecbc230cf31d2976a0"
+          "sha256:9e5893c81aa363221569702d5bd5dc8e7fdec25e865a5699baebe93f3b31c9ea"
         ],
         "status_times": [
           "9999-12-31T00:00:00Z"
         ]
       }
-    ]
+    ],
+    "dependency_check": "unsupported",
+    "supersession": "unchecked"
   }
 }

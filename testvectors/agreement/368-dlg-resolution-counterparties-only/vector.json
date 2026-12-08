@@ -1,0 +1,25 @@
+{
+  "id": "368-dlg-resolution-counterparties-only",
+  "description": "RFC-0003 §7.3, C13: Alice's consent to Vres (a version 1 carrying resolves) under a one-link chain restricted by counterparties [bob] only (E_SCOPE).",
+  "category": "adversarial",
+  "invariants": [
+    "NEG-005"
+  ],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_SCOPE",
+    "agreement_id": null,
+    "version_id": null,
+    "lineage": null,
+    "depends_on": null,
+    "state": null,
+    "missing_consents": null,
+    "window": null,
+    "key_revocation": "unsupported",
+    "delegation_revocation": null,
+    "authority": null,
+    "dependency_check": "unsupported",
+    "supersession": "unchecked"
+  }
+}

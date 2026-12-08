@@ -1,0 +1,26 @@
+{
+  "id": "370-dlg-amendment-redelegation-counterparties-root",
+  "description": "RFC-0003 §7.3 (root rule), C13: chain alice -> agent-a -> agent-b, both fresh; the root has counterparties [bob] only and delegate 1; the child keeps counterparties [bob] and adds agreements [V1b] (allowed by attenuation); agent-b signs Alice's consent to V1b. The root lacks an agreements caveat (E_SCOPE).",
+  "category": "adversarial",
+  "invariants": [
+    "NEG-003",
+    "NEG-005"
+  ],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_SCOPE",
+    "agreement_id": null,
+    "version_id": null,
+    "lineage": null,
+    "depends_on": null,
+    "state": null,
+    "missing_consents": null,
+    "window": null,
+    "key_revocation": "unsupported",
+    "delegation_revocation": null,
+    "authority": null,
+    "dependency_check": "unsupported",
+    "supersession": "unchecked"
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "id": "311-amend-version-3",
+  "description": "RFC-0004 §5, A7: V1c, version 3 (base vid(V1b)), with lineage [V1, V1b]. VALID; agreement_id = V1, lineage of two ids in ascending version order.",
+  "category": "valid",
+  "invariants": [
+    "AN-004",
+    "AN-006"
+  ],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "VALID",
+    "error": null,
+    "agreement_id": "sha256:2ec457c35ab0ca5db57a96d11eda537f794af7b86c536e880cba037703a607ae",
+    "version_id": "sha256:4b28f48103fd69c0dfa0f7689050e116f3a8371e61fccfbbc2ba0949123a9754",
+    "lineage": [
+      "sha256:2ec457c35ab0ca5db57a96d11eda537f794af7b86c536e880cba037703a607ae",
+      "sha256:8ac0d931a228a45a1bd059a59e606fbfc822850a79ecd393dd4757baefbcf6ec"
+    ],
+    "depends_on": [],
+    "state": "ACCEPTED",
+    "missing_consents": [],
+    "window": "WITHIN_VALIDITY",
+    "key_revocation": "unsupported",
+    "delegation_revocation": "none",
+    "authority": [],
+    "dependency_check": "unsupported",
+    "supersession": "unchecked"
+  }
+}

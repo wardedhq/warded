@@ -1,0 +1,23 @@
+{
+  "id": "379-schema-base-not-hashref",
+  "description": "RFC-0004 A1, §4: V1b with base vid(V1) written in uppercase hex (not a hashref), with lineage [V1]; A1 rejects it, before A7.3 would compare it with vid(V1) (E_SCHEMA).",
+  "category": "invalid",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_SCHEMA",
+    "agreement_id": null,
+    "version_id": null,
+    "lineage": null,
+    "depends_on": null,
+    "state": null,
+    "missing_consents": null,
+    "window": null,
+    "key_revocation": "unsupported",
+    "delegation_revocation": null,
+    "authority": null,
+    "dependency_check": "unsupported",
+    "supersession": "unchecked"
+  }
+}

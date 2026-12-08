@@ -65,7 +65,7 @@ func isLowerAlnum(c byte) bool { return (c >= 'a' && c <= 'z') || (c >= '0' && c
 
 // isRole matches ^[a-z][a-z0-9-]{0,62}$ (also used for consent.rule).
 func isRole(s string) bool {
-	if len(s) < 1 || len(s) > 63 || !(s[0] >= 'a' && s[0] <= 'z') {
+	if len(s) < 1 || len(s) > 63 || s[0] < 'a' || s[0] > 'z' {
 		return false
 	}
 	for i := 1; i < len(s); i++ {
@@ -96,7 +96,7 @@ func isAlg(s string) bool {
 	}
 	for i := 0; i < len(s); i++ {
 		c := s[i]
-		if !(c >= 'A' && c <= 'Z') && !(c >= 'a' && c <= 'z') && !(c >= '0' && c <= '9') && c != '-' {
+		if (c < 'A' || c > 'Z') && (c < 'a' || c > 'z') && (c < '0' || c > '9') && c != '-' {
 			return false
 		}
 	}
@@ -110,7 +110,7 @@ func isSigValue(s string) bool {
 	}
 	for i := 0; i < len(s); i++ {
 		c := s[i]
-		if !(c >= 'A' && c <= 'Z') && !(c >= 'a' && c <= 'z') && !(c >= '0' && c <= '9') && c != '-' && c != '_' {
+		if (c < 'A' || c > 'Z') && (c < 'a' || c > 'z') && (c < '0' || c > '9') && c != '-' && c != '_' {
 			return false
 		}
 	}
@@ -128,31 +128,87 @@ type participant struct{ actor, role string }
 
 type parsedAgreement struct {
 	version      int64
+	base         string // "" when absent (version 1)
 	participants []participant
 	commitBy     []string
 	rule         string
-	notBefore    string // "" when absent
-	notAfter     string // "" when absent
+	notBefore    string       // "" when absent
+	notAfter     string       // "" when absent
+	dependsOn    []Dependency // nil when absent
+	resolves     *parsedResolution
+}
+
+// parsedResolution is the resolves member of an agreement (RFC-0004 §4).
+type parsedResolution struct {
+	versions    []string
+	outcome     string
+	instruments []string // nil when absent
+}
+
+// actors returns the participant actors, in agreement order.
+func (pa parsedAgreement) actors() []string {
+	out := make([]string, len(pa.participants))
+	for i, p := range pa.participants {
+		out[i] = p.actor
+	}
+	return out
+}
+
+// ascendingHashRefs checks that v is an array of min..max hashrefs in
+// strictly ascending byte order (hence unique), and returns them.
+func ascendingHashRefs(v canonical.Value, min, max int) ([]string, bool) {
+	if v.Kind != canonical.KindArray || len(v.Elems) < min || len(v.Elems) > max {
+		return nil, false
+	}
+	out := make([]string, 0, len(v.Elems))
+	for i, e := range v.Elems {
+		if e.Kind != canonical.KindString || !canonical.IsHashRef(e.Str) {
+			return nil, false
+		}
+		if i > 0 && out[i-1] >= e.Str {
+			return nil, false
+		}
+		out = append(out, e.Str)
+	}
+	return out, true
+}
+
+// getHashRef returns member name of object v if it is a hashref.
+func getHashRef(v canonical.Value, name string) (string, bool) {
+	s, ok := getString(v, name)
+	return s, ok && canonical.IsHashRef(s)
 }
 
 // checkAgreement is step A1: every rule of RFC-0004 §4 except those of
-// A2–A6 and A8.
+// A2–A5, A7 and A8.
 func checkAgreement(a canonical.Value) (parsedAgreement, bool) {
 	var pa parsedAgreement
 	if !hasExactly(a,
 		[]string{"type", "spec", "version", "nonce", "created_at", "title", "participants", "commitments", "consent"},
-		[]string{"intent", "validity", "origin"}) {
+		[]string{"base", "intent", "validity", "origin", "depends_on", "resolves"}) {
 		return pa, false
 	}
 	if !isExactly(a, "type", agreement.TypeAgreement) || !isExactly(a, "spec", agreement.Spec) {
 		return pa, false
 	}
-	// version: integer >= 1 (the value 1 itself is checked in A6).
+	// version: integer from 1 to 32.
 	ver, _ := a.Get("version")
-	if ver.Kind != canonical.KindNumber || ver.Int < 1 {
+	if ver.Kind != canonical.KindNumber || ver.Int < 1 || ver.Int > agreement.MaxVersion {
 		return pa, false
 	}
 	pa.version = ver.Int
+	// base: a hashref, present if and only if version >= 2 (its value is
+	// checked against the lineage in A7).
+	_, hasBase := a.Get("base")
+	if hasBase != (pa.version >= 2) {
+		return pa, false
+	}
+	if hasBase {
+		var ok bool
+		if pa.base, ok = getHashRef(a, "base"); !ok {
+			return pa, false
+		}
+	}
 	// nonce: b64url decoding to 16–64 bytes.
 	nonce, ok := getString(a, "nonce")
 	if !ok {
@@ -233,16 +289,55 @@ func checkAgreement(a canonical.Value) (parsedAgreement, bool) {
 	}
 	// origin: 1–16 unique hashrefs.
 	if o, present := a.Get("origin"); present {
-		if o.Kind != canonical.KindArray || len(o.Elems) < 1 || len(o.Elems) > 16 {
+		if _, ok := stringSet(o, 1, 16, canonical.IsHashRef); !ok {
 			return pa, false
 		}
-		seen := map[string]bool{}
-		for _, h := range o.Elems {
-			if h.Kind != canonical.KindString || !canonical.IsHashRef(h.Str) || seen[h.Str] {
+	}
+	// depends_on: 1–16 objects {agreement, version?}, strictly ascending
+	// by agreement.
+	if d, present := a.Get("depends_on"); present {
+		if d.Kind != canonical.KindArray || len(d.Elems) < 1 || len(d.Elems) > agreement.MaxDependsOn {
+			return pa, false
+		}
+		pa.dependsOn = []Dependency{}
+		for i, e := range d.Elems {
+			if !hasExactly(e, []string{"agreement"}, []string{"version"}) {
 				return pa, false
 			}
-			seen[h.Str] = true
+			var dep Dependency
+			if dep.Agreement, ok = getHashRef(e, "agreement"); !ok {
+				return pa, false
+			}
+			if _, present := e.Get("version"); present {
+				if dep.Version, ok = getHashRef(e, "version"); !ok {
+					return pa, false
+				}
+			}
+			if i > 0 && pa.dependsOn[i-1].Agreement >= dep.Agreement {
+				return pa, false
+			}
+			pa.dependsOn = append(pa.dependsOn, dep)
 		}
+	}
+	// resolves: exactly {versions, outcome, instruments?}.
+	if rv, present := a.Get("resolves"); present {
+		if !hasExactly(rv, []string{"versions", "outcome"}, []string{"instruments"}) {
+			return pa, false
+		}
+		res := &parsedResolution{}
+		vs, _ := rv.Get("versions")
+		if res.versions, ok = ascendingHashRefs(vs, agreement.MinResolves, agreement.MaxResolves); !ok {
+			return pa, false
+		}
+		if res.outcome, ok = getString(rv, "outcome"); !ok || !contains(agreement.Outcomes, res.outcome) {
+			return pa, false
+		}
+		if in, present := rv.Get("instruments"); present {
+			if res.instruments, ok = ascendingHashRefs(in, 1, agreement.MaxInstruments); !ok {
+				return pa, false
+			}
+		}
+		pa.resolves = res
 	}
 	return pa, true
 }

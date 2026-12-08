@@ -1,0 +1,26 @@
+{
+  "id": "329-lineage-participant-dropped",
+  "description": "RFC-0004 A7.4, §10.2: a version 2 of V1 whose participants are Alice and Charlie: Bob, a participant of V1, is absent (E_PARTICIPANT_DROPPED).",
+  "category": "invalid",
+  "invariants": [
+    "AN-004",
+    "NEG-002"
+  ],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_PARTICIPANT_DROPPED",
+    "agreement_id": null,
+    "version_id": null,
+    "lineage": null,
+    "depends_on": null,
+    "state": null,
+    "missing_consents": null,
+    "window": null,
+    "key_revocation": "unsupported",
+    "delegation_revocation": null,
+    "authority": null,
+    "dependency_check": "unsupported",
+    "supersession": "unchecked"
+  }
+}

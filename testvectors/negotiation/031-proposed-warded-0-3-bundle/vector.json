@@ -1,13 +1,13 @@
 {
   "id": "031-proposed-warded-0-3-bundle",
-  "description": "RFC-0005 §10.1, §9.8: e3 proposes the vid of a warded/0.3 bundle whose agreement is warded/0.3 (AGR-002's content under warded/0.3, all consents). Outer VALID; the candidate is PENDING with inner INDETERMINATE E_UNSUPPORTED_SPEC; participants and unadmitted null (the agreement fails RFC-0004 A1); agreement_id null.",
+  "description": "RFC-0005 §10.1, §9.8: e3 proposes the vid of a warded/0.3 bundle whose agreement is warded/0.3 (AGR-002's content under warded/0.3, all consents). Outer VALID; the candidate is PENDING with inner INDETERMINATE E_UNSUPPORTED_SPEC; participants, unadmitted, version and agreement_id null (the agreement fails RFC-0004 A1), amends_origin false.",
   "category": "adversarial",
   "invariants": [],
   "verification_time": "2026-12-08T12:00:00Z",
   "expected": {
     "verdict": "VALID",
     "error": null,
-    "negotiation_id": "sha256:d4c3e1a113daa605ea129bc403c5e11f2ed16f008c2b976507e2634befcc946f",
+    "negotiation_id": "sha256:3e97d27f6b291c8c8dd03cec9811d1abd9c58f2130ca59d2c0c9062d48198421",
     "state": "UNDER_DISCUSSION",
     "members": [
       "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7",
@@ -15,16 +15,18 @@
       "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp"
     ],
     "heads": [
-      "sha256:e81b401b519a7e119dd189969a1b69a8b7e4c7ec69ee7c863179854e4d8b6321"
+      "sha256:eb3c196f3576c8d6505ff18a54903a8ff98be3ada5b7ae39d4a361041b886f22"
     ],
     "inert": [],
     "ignored_agreements": [],
     "candidates": [
       {
-        "version_id": "sha256:abaf27a88741999ee5d1b595e79087d66c72d2f778290370f48deddf5e8f1dd3",
+        "version_id": "sha256:e79bdeb1d5c5191759429410ca67886e70f00ba435d11437cac0612e622dd700",
+        "version": null,
         "agreement_id": null,
+        "amends_origin": false,
         "proposals": [
-          "sha256:9280b49b49ed17f099b98345d1c9cf06e561ace265547dc8a1cdb75c8a2fb115"
+          "sha256:b3da3ee961cc360e888cdc3fc6aaf5124a4457f6f571f1e8b9045296a76d19a3"
         ],
         "proposers": [
           "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp"
@@ -40,17 +42,22 @@
           "error": "E_UNSUPPORTED_SPEC",
           "agreement_id": null,
           "version_id": null,
+          "lineage": null,
+          "depends_on": null,
           "state": null,
           "missing_consents": null,
           "window": null,
           "key_revocation": "unsupported",
           "delegation_revocation": null,
-          "authority": null
+          "authority": null,
+          "dependency_check": "unsupported",
+          "supersession": "unchecked"
         }
       }
     ],
+    "conflicts": [],
     "key_revocation": "unsupported",
-    "conflict_check": "unsupported",
+    "conflict_check": "declared",
     "time": "declared"
   }
 }

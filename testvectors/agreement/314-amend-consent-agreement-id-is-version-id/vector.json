@@ -1,0 +1,26 @@
+{
+  "id": "314-amend-consent-agreement-id-is-version-id",
+  "description": "RFC-0004 C2, §5: in V1b's bundle (lineage [V1]), Bob's consent carries agreement_id = vid(V1b), its version_id, instead of V1 (E_WRONG_AGREEMENT).",
+  "category": "adversarial",
+  "invariants": [
+    "NEG-009",
+    "AN-006"
+  ],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_WRONG_AGREEMENT",
+    "agreement_id": null,
+    "version_id": null,
+    "lineage": null,
+    "depends_on": null,
+    "state": null,
+    "missing_consents": null,
+    "window": null,
+    "key_revocation": "unsupported",
+    "delegation_revocation": null,
+    "authority": null,
+    "dependency_check": "unsupported",
+    "supersession": "unchecked"
+  }
+}

@@ -93,7 +93,7 @@ func EncodeB64URL(b []byte) string {
 func DecodeB64URL(s string) ([]byte, bool) {
 	for i := 0; i < len(s); i++ {
 		c := s[i]
-		if !(c >= 'A' && c <= 'Z') && !(c >= 'a' && c <= 'z') && !(c >= '0' && c <= '9') && c != '-' && c != '_' {
+		if (c < 'A' || c > 'Z') && (c < 'a' || c > 'z') && (c < '0' || c > '9') && c != '-' && c != '_' {
 			return nil, false
 		}
 	}

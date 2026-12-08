@@ -1,6 +1,6 @@
 {
   "id": "054-schema-genesis-wrong-spec",
-  "description": "RFC-0005 §5.1: genesis spec \"warded/0.3\" inside a warded/0.4 bundle (E_SCHEMA).",
+  "description": "RFC-0005 §5.1: genesis spec \"warded/0.3\" inside a warded/0.5 bundle (E_SCHEMA).",
   "category": "invalid",
   "invariants": [],
   "verification_time": "2026-12-08T12:00:00Z",
@@ -14,8 +14,9 @@
     "inert": null,
     "ignored_agreements": null,
     "candidates": null,
+    "conflicts": null,
     "key_revocation": "unsupported",
-    "conflict_check": "unsupported",
+    "conflict_check": "declared",
     "time": "declared"
   }
 }

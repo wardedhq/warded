@@ -7,7 +7,7 @@
   "expected": {
     "verdict": "VALID",
     "error": null,
-    "negotiation_id": "sha256:a60c953f62195fd244a10d7dc1a3f9d95be13c54bae705184ee6a12af83ded44",
+    "negotiation_id": "sha256:903feba67f8fdad5681e64c060558a7fa81872e6b6ff2a672b041e777c5cfab2",
     "state": "RESOLVED",
     "members": [
       "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7",
@@ -15,16 +15,18 @@
       "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp"
     ],
     "heads": [
-      "sha256:d8e657d1ca524ff62cc3f258accb208cf8158504fe6428eff16eb7dfdf07be14"
+      "sha256:c3f1536843b22bf6848276b63e2a86294ce07323e59a5860194cf727676412bc"
     ],
     "inert": [],
     "ignored_agreements": [],
     "candidates": [
       {
-        "version_id": "sha256:26092c3a74f32ae6da4f467086722ae1d4449e9dfc412712d2b8eab42db45b1f",
-        "agreement_id": "sha256:26092c3a74f32ae6da4f467086722ae1d4449e9dfc412712d2b8eab42db45b1f",
+        "version_id": "sha256:1b24c15711e8325f742dc245aed920a21cac141956376ebfe8503499a2787750",
+        "version": 1,
+        "agreement_id": "sha256:1b24c15711e8325f742dc245aed920a21cac141956376ebfe8503499a2787750",
+        "amends_origin": false,
         "proposals": [
-          "sha256:304c86b7d0fd11b3b89a1c670c8e59d4321f08664e65a917ef933d3fa318b8ee"
+          "sha256:ef728a0e935954a36762a6c41312911f16d8e0caaccddef6ba14bb0ebd044d73"
         ],
         "proposers": [
           "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp"
@@ -42,19 +44,24 @@
         "result": {
           "verdict": "VALID",
           "error": null,
-          "agreement_id": "sha256:26092c3a74f32ae6da4f467086722ae1d4449e9dfc412712d2b8eab42db45b1f",
-          "version_id": "sha256:26092c3a74f32ae6da4f467086722ae1d4449e9dfc412712d2b8eab42db45b1f",
+          "agreement_id": "sha256:1b24c15711e8325f742dc245aed920a21cac141956376ebfe8503499a2787750",
+          "version_id": "sha256:1b24c15711e8325f742dc245aed920a21cac141956376ebfe8503499a2787750",
+          "lineage": [],
+          "depends_on": [],
           "state": "ACCEPTED",
           "missing_consents": [],
           "window": "WITHIN_VALIDITY",
           "key_revocation": "unsupported",
           "delegation_revocation": "none",
-          "authority": []
+          "authority": [],
+          "dependency_check": "unsupported",
+          "supersession": "unchecked"
         }
       }
     ],
+    "conflicts": [],
     "key_revocation": "unsupported",
-    "conflict_check": "unsupported",
+    "conflict_check": "declared",
     "time": "declared"
   }
 }

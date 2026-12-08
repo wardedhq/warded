@@ -1,0 +1,80 @@
+{
+  "id": "153-conflict-subject-named-only-by-inert-declaration",
+  "description": "RFC-0005 O3–O5, §8 Member: mallory joins without an invite (inert E_NOT_INVITED), then declares [V2, V3] on top of that join (inert E_NOT_MEMBER: an inert join never makes a member); AGR-003's bundle (V3) is embedded and named by no other event. V3 passes O3 and is listed in ignored_agreements, V2 stays a candidate; conflicts []; RESOLVED.",
+  "category": "adversarial",
+  "invariants": [
+    "NEG-001"
+  ],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "VALID",
+    "error": null,
+    "negotiation_id": "sha256:3e97d27f6b291c8c8dd03cec9811d1abd9c58f2130ca59d2c0c9062d48198421",
+    "state": "RESOLVED",
+    "members": [
+      "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7",
+      "did:key:z6MkgWu8FzVU3VdKyakFy1ggFHTqeQYKKAJMg1P5YzDBuVWe",
+      "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp"
+    ],
+    "heads": [
+      "sha256:3cc9a8854ecbbfe6bc85f0bb7cdd241721a6e8541de74d221b09639ad9f66b23"
+    ],
+    "inert": [
+      {
+        "event": "sha256:3cc9a8854ecbbfe6bc85f0bb7cdd241721a6e8541de74d221b09639ad9f66b23",
+        "code": "E_NOT_MEMBER"
+      },
+      {
+        "event": "sha256:f3f892e9d028c1124f24c765f0cea7b82ee0a56d33873436853acb13cd22c2a4",
+        "code": "E_NOT_INVITED"
+      }
+    ],
+    "ignored_agreements": [
+      "sha256:7d7c6a07759e8695c717973955d14f6872652b7953ec37cbc86e817a1ef819c0"
+    ],
+    "candidates": [
+      {
+        "version_id": "sha256:1b24c15711e8325f742dc245aed920a21cac141956376ebfe8503499a2787750",
+        "version": 1,
+        "agreement_id": "sha256:1b24c15711e8325f742dc245aed920a21cac141956376ebfe8503499a2787750",
+        "amends_origin": false,
+        "proposals": [
+          "sha256:a9deeb1cbba1a83573feb2ab39280d26f77f5ec4fc56108f51a28ffd9f409e82"
+        ],
+        "proposers": [
+          "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp"
+        ],
+        "counters": [],
+        "participants": [
+          "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7",
+          "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp",
+          "did:key:z6MkgWu8FzVU3VdKyakFy1ggFHTqeQYKKAJMg1P5YzDBuVWe"
+        ],
+        "unadmitted": [],
+        "rejected_by": [],
+        "withdrawn": false,
+        "status": "ACCEPTED",
+        "result": {
+          "verdict": "VALID",
+          "error": null,
+          "agreement_id": "sha256:1b24c15711e8325f742dc245aed920a21cac141956376ebfe8503499a2787750",
+          "version_id": "sha256:1b24c15711e8325f742dc245aed920a21cac141956376ebfe8503499a2787750",
+          "lineage": [],
+          "depends_on": [],
+          "state": "ACCEPTED",
+          "missing_consents": [],
+          "window": "WITHIN_VALIDITY",
+          "key_revocation": "unsupported",
+          "delegation_revocation": "none",
+          "authority": [],
+          "dependency_check": "unsupported",
+          "supersession": "unchecked"
+        }
+      }
+    ],
+    "conflicts": [],
+    "key_revocation": "unsupported",
+    "conflict_check": "declared",
+    "time": "declared"
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "id": "338-order-dropped-before-dependency",
+  "description": "RFC-0004 A7.4 precedes A7.5: a version 2 of V1 without Bob whose depends_on names its own agreement_id V1 is E_PARTICIPANT_DROPPED, not E_DEPENDENCY.",
+  "category": "invalid",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_PARTICIPANT_DROPPED",
+    "agreement_id": null,
+    "version_id": null,
+    "lineage": null,
+    "depends_on": null,
+    "state": null,
+    "missing_consents": null,
+    "window": null,
+    "key_revocation": "unsupported",
+    "delegation_revocation": null,
+    "authority": null,
+    "dependency_check": "unsupported",
+    "supersession": "unchecked"
+  }
+}

@@ -13,9 +13,11 @@ coverage lists below state a changed outcome (RFC-0004 §14.1, RFC-0005
 §21.1). Every expected result gains the `warded/0.5` keys: in RFC-0004
 results `lineage`, `depends_on`, `dependency_check` and `supersession`; in
 RFC-0005 results `conflicts` (and `conflict_check: "declared"`), and in
-each candidate `version` and `amends_origin`. The generator MUST diff the
-re-minted expected results against the `warded/0.4` ones rule by rule: the
-only intended differences are:
+each candidate `version` and `amends_origin`. When the vectors are
+re-minted, the re-minted expected results MUST be diffed against the
+`warded/0.4` ones rule by rule (a one-time check against the `warded/0.4`
+vectors that the re-minted ones replace): the only intended differences
+are:
 
 - the `spec` value and the identifiers and signatures derived from it;
 - the new keys with their constant values or their values for an M3
@@ -33,8 +35,11 @@ only intended differences are:
   of the inner result (RFC-0005 §10.1, §21.1). Among the M3 vectors below
   this is the circumvention vector (inner `E_SCOPE`), the retroactive
   revocation vector (inner `E_REVOKED`) and the REJECTED vector with a
-  duplicated consent (inner `E_DUPLICATE_CONSENT`); a candidate whose
-  agreement fails A1 (the proposed `warded/0.4` agreement) keeps `null`;
+  duplicated consent (inner `E_DUPLICATE_CONSENT`); the same applies to
+  their permutation twins and to any other M3 vector that meets the
+  condition (for example a candidate bundle whose `spec` is
+  `"warded/0.6"`, inner halt at B1); a candidate whose agreement fails A1
+  (the proposed `warded/0.4` agreement) keeps `null`;
 - the changed outcomes listed below.
 
 The M4 vectors are listed in "Required coverage for M4".
@@ -765,11 +770,24 @@ Lineage errors (`agreement/`, A1, A7):
   `E_PARTICIPANT_DROPPED`;
 - `base` on a version 1, a version 2 without `base`, `version: 33`, a
   `lineage` of 32 elements, and a `lineage` that is not an array →
-  `E_SCHEMA`;
+  `E_SCHEMA`; a `base` that is not a `hashref` (`vid(V1)` in uppercase
+  hex, which A7.3 would report as `E_LINEAGE`) → `E_SCHEMA`;
 - ordering: a version 2 with inverted validity and a bad lineage →
   `E_VALIDITY` (A5 before A7); a lineage element failing A1 and a wrong
   `base` → `E_SCHEMA` (A7.2 before A7.3); a dropped participant and a
-  self-dependency → `E_PARTICIPANT_DROPPED` (A7.4 before A7.5).
+  self-dependency → `E_PARTICIPANT_DROPPED` (A7.4 before A7.5); a version
+  3 with lineage `[V1b, V1 plus an unknown member]` → `E_LINEAGE` (`L[0]`,
+  of the wrong version, is checked completely before `L[1]`, A7.2); a
+  version 3 with lineage `[V1 plus an unknown member]` only → halt
+  `E_LINEAGE_MISSING` (A7.1 before the elements are inspected); a version
+  2 with a wrong `base` that also drops a participant of `V1` →
+  `E_LINEAGE` (A7.3 before A7.4);
+- lineage elements are checked by A1–A5 only, each → VALID: an element
+  whose `consent.rule` is `"majority"` (A8 applies to the agreement being
+  verified only), a version 2 element whose `depends_on` names its own
+  `agreement_id` in the lineage of a version 3 (self-dependency is checked
+  for the agreement being verified only), and an element carrying
+  `resolves` (syntax only).
 
 New members (`agreement/`, A1, A7.5, RFC-0004 §10.3, §10.4):
 
@@ -777,13 +795,17 @@ New members (`agreement/`, A1, A7.5, RFC-0004 §10.3, §10.4):
   `depends_on` echoed exactly; with 16 entries → VALID, with 17 →
   `E_SCHEMA`;
 - `depends_on` unsorted, with a duplicate `agreement`, with an unknown
-  member in an entry, and empty → `E_SCHEMA`;
+  member in an entry, empty, and with a `version` that is not a `hashref`
+  → `E_SCHEMA`;
 - a `depends_on` entry whose `agreement` is the agreement's own
   `agreement_id` (on a version 2, `V1`) → `E_DEPENDENCY`; one whose
   `version` pins a version of its own lineage → `E_DEPENDENCY`;
-- `resolves` valid with and without `instruments` → VALID; an `outcome`
-  outside the five values, unsorted `versions`, a single version, 17
-  versions, unsorted `instruments`, and an unknown member → `E_SCHEMA`;
+- `resolves` valid with and without `instruments` → VALID; with 16
+  `versions`, and with 16 `instruments` → VALID; an `outcome` outside the
+  five values, unsorted `versions`, duplicate `versions`, a single
+  version, 17 versions, unsorted `instruments`, duplicate `instruments`,
+  empty `instruments`, 17 `instruments`, and an unknown member →
+  `E_SCHEMA`;
 - each of the five `outcome` values once → VALID;
 - `origin` listing a `version_id` → VALID (provenance only);
 - the longest legal lineage: a version 32 with 31 lineage elements, within
@@ -840,11 +862,19 @@ Conflicts, edge cases (`negotiation/`):
 
 - an outsider's `declare-conflict` → inert `E_NOT_MEMBER`, `conflicts:
   []`, the subject bundle in `ignored_agreements`;
-- a declaration naming a version whose bundle is absent → INDETERMINATE
-  `E_CONFLICT_CONTENT_MISSING`, the subject's `agreement_id: null`,
-  `affected: null`, every field computed;
-- a subject whose agreement fails RFC-0004 A1–A5 → the same note and
-  `affected: null`;
+- a declaration naming a version whose bundle is absent, together with a
+  fully consented, in-force resolution `R` of that key whose participants
+  include every actor of the absent version → VALID (`error: null`, no
+  note), the subject's `agreement_id: null`, `affected: null`, `R`'s
+  `missing_affected: null` and `effective: false`, the conflict
+  UNRESOLVED (never RESOLVED: RFC-0005 O5, ADR-0008);
+- a subject whose agreement fails RFC-0004 A1–A5 → the same: VALID, the
+  subject's `agreement_id: null`, `affected: null`, UNRESOLVED;
+- a subject whose agreement passes A1–A5 but is a version 2 embedded
+  without its `lineage` → the subject's `agreement_id: null`, but
+  `affected` is computed from its participants, and a fully consented,
+  in-force resolution of the key makes the conflict RESOLVED (RFC-0005
+  O5);
 - an embedded bundle named only by an inert declaration →
   `ignored_agreements`; one named by no event at all → INVALID
   `E_UNREFERENCED_AGREEMENT`;
@@ -855,7 +885,9 @@ Conflicts, edge cases (`negotiation/`):
   `agreements`; `V2`, a candidate and a subject, counts once) → VALID,
   the conflict UNRESOLVED with `resolutions: []` (RFC-0005 §17, large
   keys);
-- the M3 step-9 vectors unchanged apart from re-minting.
+- the M3 step-9 vectors unchanged apart from re-minting and the intended
+  differences listed at the top of this file (the circumvention vector's
+  candidate `agreement_id`).
 
 Conflicts, semantics (`negotiation/`, RFC-0005 §10.4):
 
@@ -888,7 +920,12 @@ Conflicts, semantics (`negotiation/`, RFC-0005 §10.4):
   joins nor consents to anything else) is a candidate, and a conflict on
   `[V1, V2]` is resolved by the four original actors → RESOLVED (`dave`
   is not in `affected`), and the subject `V1` shows `later_versions:
-  [V1c]` (RFC-0005 §10.4.4: RESOLVED covers the exact versions only).
+  [V1c]` (RFC-0005 §10.4.4: RESOLVED covers the exact versions only);
+- a subject with two later versions: `V1b` and its version 3 `V1d`
+  (lineage `[V1, V1b]`), both candidates, `V1d`'s nonce chosen by the
+  generator so that its `version_id` sorts before `V1b`'s → the subject
+  `V1` shows `later_versions: [V1d, V1b]` (sorted by `version_id`, not by
+  version).
 
 Amendment candidates (`negotiation/`, RFC-0005 §10.1, §12.4):
 
@@ -909,17 +946,22 @@ Amendment candidates (`negotiation/`, RFC-0005 §10.1, §12.4):
   `E_LINEAGE_MISSING`), `version: 2`, `agreement_id: null`,
   `amends_origin: false`;
 - a `V1b` bundle poisoned with a junk consent (inner INVALID) → candidate
-  `agreement_id` and `amends_origin` unchanged (read from the bytes).
-
-Order of notes: a vector with both `E_PROPOSAL_CONTENT_MISSING` and
-`E_CONFLICT_CONTENT_MISSING` → `error` is `E_PROPOSAL_CONTENT_MISSING` (O4
-before O5), in both array orders.
+  `agreement_id` and `amends_origin` unchanged (read from the bytes);
+- a `V1b` bundle whose `lineage` has one element too many (`[V1, V1]`, a
+  member that `vid(V1b)` does not cover) → candidate `version: 2`,
+  `agreement_id: null`, `amends_origin: false`, inner INVALID `E_LINEAGE`,
+  PENDING (RFC-0005 §17, lineage poisoning); a version 1 (`V2`) whose
+  bundle carries a `lineage` → candidate `version: 1`, `agreement_id:
+  null`, inner INVALID `E_LINEAGE`, PENDING;
+- the deepest legal `warded/0.5` RFC-0004 bundle with a `lineage` (depth
+  5) embedded as a candidate (depth 7) → its candidate `result` equals its
+  standalone result (RFC-0005 §7.3, §20).
 
 Permutation twins: at least six M4 vectors repeated with `events`,
 `agreements` and the order of independent elements shuffled (never the
-order of a `lineage`, which is fixed), including the multi-note vector,
-the redeclaration vector and the overlapping-keys vector, with identical
-expected results. They pin the order of `conflicts` (element-wise by key),
+order of a `lineage`, which is fixed), including the missing-subject
+vector, the redeclaration vector and the overlapping-keys vector, with
+identical expected results. They pin the order of `conflicts` (element-wise by key),
 `affected`, `declared_by`, `declarations` and `resolutions`.
 
 Cross-checks: the Go and the clean-room TypeScript verifiers produce

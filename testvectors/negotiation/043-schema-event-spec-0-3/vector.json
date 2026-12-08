@@ -1,6 +1,6 @@
 {
   "id": "043-schema-event-spec-0-3",
-  "description": "RFC-0005 §4, V1: e3 with spec \"warded/0.3\" inside a warded/0.4 negotiation bundle (E_SCHEMA).",
+  "description": "RFC-0005 §4, V1: e3 with spec \"warded/0.3\" inside a warded/0.5 negotiation bundle (E_SCHEMA).",
   "category": "invalid",
   "invariants": [],
   "verification_time": "2026-12-08T12:00:00Z",
@@ -14,8 +14,9 @@
     "inert": null,
     "ignored_agreements": null,
     "candidates": null,
+    "conflicts": null,
     "key_revocation": "unsupported",
-    "conflict_check": "unsupported",
+    "conflict_check": "declared",
     "time": "declared"
   }
 }

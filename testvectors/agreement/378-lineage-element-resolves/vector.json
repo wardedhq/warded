@@ -1,0 +1,27 @@
+{
+  "id": "378-lineage-element-resolves",
+  "description": "RFC-0004 A7, §10.4: the only lineage element is V1 carrying resolves {versions: two filler version_ids, outcome exception}; the version 2 (V1b's content, base vid of that element) carries no resolves. The resolves of a lineage element is checked for syntax only and has no other effect. VALID.",
+  "category": "valid",
+  "invariants": [
+    "AN-005"
+  ],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "VALID",
+    "error": null,
+    "agreement_id": "sha256:8823d46b6dee7a5c5c9f02325ff05ad6840e9b2767f4fddf49619ee0ee6a9571",
+    "version_id": "sha256:c4aa065b627f2e5d05d46ae3ee61c99141300b307211a47937966c0c108099fe",
+    "lineage": [
+      "sha256:8823d46b6dee7a5c5c9f02325ff05ad6840e9b2767f4fddf49619ee0ee6a9571"
+    ],
+    "depends_on": [],
+    "state": "ACCEPTED",
+    "missing_consents": [],
+    "window": "WITHIN_VALIDITY",
+    "key_revocation": "unsupported",
+    "delegation_revocation": "none",
+    "authority": [],
+    "dependency_check": "unsupported",
+    "supersession": "unchecked"
+  }
+}

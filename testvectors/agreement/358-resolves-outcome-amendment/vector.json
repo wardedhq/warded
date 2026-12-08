@@ -1,0 +1,25 @@
+{
+  "id": "358-resolves-outcome-amendment",
+  "description": "RFC-0004 §4, §10.4: resolves with outcome \"amendment\", a consented label (handoff Decision C). VALID.",
+  "category": "valid",
+  "invariants": [
+    "AN-005"
+  ],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "VALID",
+    "error": null,
+    "agreement_id": "sha256:3469f6f0dda014ae5fc318a80a477f1c4eee7e81a54ad38642c57caf22ffbcbf",
+    "version_id": "sha256:3469f6f0dda014ae5fc318a80a477f1c4eee7e81a54ad38642c57caf22ffbcbf",
+    "lineage": [],
+    "depends_on": [],
+    "state": "ACCEPTED",
+    "missing_consents": [],
+    "window": "WITHIN_VALIDITY",
+    "key_revocation": "unsupported",
+    "delegation_revocation": "none",
+    "authority": [],
+    "dependency_check": "unsupported",
+    "supersession": "unchecked"
+  }
+}

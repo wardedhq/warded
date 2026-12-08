@@ -1,0 +1,24 @@
+{
+  "id": "156-conflict-unreferenced-agreement",
+  "description": "RFC-0005 O3: step 10 (e6 declares [V1, V2], AGR-001's bundle embedded) plus AGR-003's bundle (V3), named by no propose and no declare-conflict (E_UNREFERENCED_AGREEMENT).",
+  "category": "adversarial",
+  "invariants": [
+    "NEG-001"
+  ],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_UNREFERENCED_AGREEMENT",
+    "negotiation_id": null,
+    "state": null,
+    "members": null,
+    "heads": null,
+    "inert": null,
+    "ignored_agreements": null,
+    "candidates": null,
+    "conflicts": null,
+    "key_revocation": "unsupported",
+    "conflict_check": "declared",
+    "time": "declared"
+  }
+}

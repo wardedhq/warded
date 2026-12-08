@@ -1,0 +1,25 @@
+{
+  "id": "381-resolves-16-versions",
+  "description": "RFC-0004 §4, §10.4: resolves.versions with 16 version_ids (the maximum), strictly ascending. VALID.",
+  "category": "valid",
+  "invariants": [
+    "AN-005"
+  ],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "VALID",
+    "error": null,
+    "agreement_id": "sha256:a15c46bfe0603e4ddcd317f3b1271d925b29e915a41aefae63d289fcb5aa34b7",
+    "version_id": "sha256:a15c46bfe0603e4ddcd317f3b1271d925b29e915a41aefae63d289fcb5aa34b7",
+    "lineage": [],
+    "depends_on": [],
+    "state": "ACCEPTED",
+    "missing_consents": [],
+    "window": "WITHIN_VALIDITY",
+    "key_revocation": "unsupported",
+    "delegation_revocation": "none",
+    "authority": [],
+    "dependency_check": "unsupported",
+    "supersession": "unchecked"
+  }
+}

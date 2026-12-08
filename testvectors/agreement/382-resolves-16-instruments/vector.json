@@ -1,0 +1,25 @@
+{
+  "id": "382-resolves-16-instruments",
+  "description": "RFC-0004 §4, §10.4: resolves.instruments with 16 version_ids (the maximum), strictly ascending, outcome amendment. VALID.",
+  "category": "valid",
+  "invariants": [
+    "AN-005"
+  ],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "VALID",
+    "error": null,
+    "agreement_id": "sha256:46aa3f3a1eb88bf6f279205a962c90615b9ea503534887bf795d7c1377c60b35",
+    "version_id": "sha256:46aa3f3a1eb88bf6f279205a962c90615b9ea503534887bf795d7c1377c60b35",
+    "lineage": [],
+    "depends_on": [],
+    "state": "ACCEPTED",
+    "missing_consents": [],
+    "window": "WITHIN_VALIDITY",
+    "key_revocation": "unsupported",
+    "delegation_revocation": "none",
+    "authority": [],
+    "dependency_check": "unsupported",
+    "supersession": "unchecked"
+  }
+}

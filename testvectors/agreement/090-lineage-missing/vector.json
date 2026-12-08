@@ -1,0 +1,23 @@
+{
+  "id": "090-lineage-missing",
+  "description": "RFC-0004 A7.1, §9.3: version 2 with a valid base and validity period, both consents, but no lineage (|L| = 0 < n - 1) halts with E_LINEAGE_MISSING; version_id is set (A6), agreement_id, lineage, depends_on, delegation_revocation and authority are null (consents are not examined).",
+  "category": "indeterminate",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "INDETERMINATE",
+    "error": "E_LINEAGE_MISSING",
+    "agreement_id": null,
+    "version_id": "sha256:fc27a9aa40ea7f0157e19e41f600e0302d14ae87b81c05af24139e9a3a15f6c5",
+    "lineage": null,
+    "depends_on": null,
+    "state": null,
+    "missing_consents": null,
+    "window": null,
+    "key_revocation": "unsupported",
+    "delegation_revocation": null,
+    "authority": null,
+    "dependency_check": "unsupported",
+    "supersession": "unchecked"
+  }
+}

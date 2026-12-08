@@ -1,0 +1,25 @@
+{
+  "id": "362-origin-version-id",
+  "description": "RFC-0004 §4, §10.1: origin lists a version_id (V1b's), for provenance only. VALID.",
+  "category": "valid",
+  "invariants": [
+    "AN-001"
+  ],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "VALID",
+    "error": null,
+    "agreement_id": "sha256:76844e3579a290ce9d4fe550e6f0845c1287ad5a317a07fe8b37e60674bdd5aa",
+    "version_id": "sha256:76844e3579a290ce9d4fe550e6f0845c1287ad5a317a07fe8b37e60674bdd5aa",
+    "lineage": [],
+    "depends_on": [],
+    "state": "ACCEPTED",
+    "missing_consents": [],
+    "window": "WITHIN_VALIDITY",
+    "key_revocation": "unsupported",
+    "delegation_revocation": "none",
+    "authority": [],
+    "dependency_check": "unsupported",
+    "supersession": "unchecked"
+  }
+}

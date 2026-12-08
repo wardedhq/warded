@@ -9,7 +9,7 @@
   "expected": {
     "verdict": "VALID",
     "error": null,
-    "negotiation_id": "sha256:d4c3e1a113daa605ea129bc403c5e11f2ed16f008c2b976507e2634befcc946f",
+    "negotiation_id": "sha256:3e97d27f6b291c8c8dd03cec9811d1abd9c58f2130ca59d2c0c9062d48198421",
     "state": "RESOLVED",
     "members": [
       "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7",
@@ -17,27 +17,29 @@
       "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp"
     ],
     "heads": [
-      "sha256:9a1577327dc0c1d0b4fe0b76f48f4c54ceb4b7659c3d2737eba54e32cc04dabe"
+      "sha256:98ebfbb3749cac4789b5765c50f655786fc3dcf6685ab276207f674b33e71e4d"
     ],
     "inert": [
       {
-        "event": "sha256:86908c72a5afb0149985be20ee428a769dfc5c10d2f5db61ebdeec434c8b2a28",
-        "code": "E_NOT_INVITED"
+        "event": "sha256:98ebfbb3749cac4789b5765c50f655786fc3dcf6685ab276207f674b33e71e4d",
+        "code": "E_NOT_MEMBER"
       },
       {
-        "event": "sha256:9a1577327dc0c1d0b4fe0b76f48f4c54ceb4b7659c3d2737eba54e32cc04dabe",
-        "code": "E_NOT_MEMBER"
+        "event": "sha256:f3f892e9d028c1124f24c765f0cea7b82ee0a56d33873436853acb13cd22c2a4",
+        "code": "E_NOT_INVITED"
       }
     ],
     "ignored_agreements": [
-      "sha256:cd89e748d42d6a1d32d0aa18ea7aaa4ab4ce7028a8a1d24d65ffbc4ee989f95d"
+      "sha256:7d7c6a07759e8695c717973955d14f6872652b7953ec37cbc86e817a1ef819c0"
     ],
     "candidates": [
       {
-        "version_id": "sha256:26092c3a74f32ae6da4f467086722ae1d4449e9dfc412712d2b8eab42db45b1f",
-        "agreement_id": "sha256:26092c3a74f32ae6da4f467086722ae1d4449e9dfc412712d2b8eab42db45b1f",
+        "version_id": "sha256:1b24c15711e8325f742dc245aed920a21cac141956376ebfe8503499a2787750",
+        "version": 1,
+        "agreement_id": "sha256:1b24c15711e8325f742dc245aed920a21cac141956376ebfe8503499a2787750",
+        "amends_origin": false,
         "proposals": [
-          "sha256:1f401d2f2eb9e0d910c85ae108c306f0ca7ed2fae79e53a6c964b5a2f5da8979"
+          "sha256:a9deeb1cbba1a83573feb2ab39280d26f77f5ec4fc56108f51a28ffd9f409e82"
         ],
         "proposers": [
           "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp"
@@ -55,19 +57,24 @@
         "result": {
           "verdict": "VALID",
           "error": null,
-          "agreement_id": "sha256:26092c3a74f32ae6da4f467086722ae1d4449e9dfc412712d2b8eab42db45b1f",
-          "version_id": "sha256:26092c3a74f32ae6da4f467086722ae1d4449e9dfc412712d2b8eab42db45b1f",
+          "agreement_id": "sha256:1b24c15711e8325f742dc245aed920a21cac141956376ebfe8503499a2787750",
+          "version_id": "sha256:1b24c15711e8325f742dc245aed920a21cac141956376ebfe8503499a2787750",
+          "lineage": [],
+          "depends_on": [],
           "state": "ACCEPTED",
           "missing_consents": [],
           "window": "WITHIN_VALIDITY",
           "key_revocation": "unsupported",
           "delegation_revocation": "none",
-          "authority": []
+          "authority": [],
+          "dependency_check": "unsupported",
+          "supersession": "unchecked"
         }
       }
     ],
+    "conflicts": [],
     "key_revocation": "unsupported",
-    "conflict_check": "unsupported",
+    "conflict_check": "declared",
     "time": "declared"
   }
 }

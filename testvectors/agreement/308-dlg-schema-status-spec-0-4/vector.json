@@ -1,0 +1,23 @@
+{
+  "id": "308-dlg-schema-status-spec-0-4",
+  "description": "RFC-0003 §5.1, RFC-0004 S1: status spec \"warded/0.4\" (the previous protocol version) inside a warded/0.5 bundle (E_SCHEMA).",
+  "category": "invalid",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_SCHEMA",
+    "agreement_id": null,
+    "version_id": null,
+    "lineage": null,
+    "depends_on": null,
+    "state": null,
+    "missing_consents": null,
+    "window": null,
+    "key_revocation": "unsupported",
+    "delegation_revocation": null,
+    "authority": null,
+    "dependency_check": "unsupported",
+    "supersession": "unchecked"
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "id": "312-amend-roles-commitments-changed",
+  "description": "RFC-0004 A7.4, §10.2: a version 2 of V1 whose roles (owner, requester) and commitments (a new commitment by Alice, Bob's removed) changed; participants may change role, only removal of an actor is forbidden. VALID.",
+  "category": "valid",
+  "invariants": [
+    "AN-004"
+  ],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "VALID",
+    "error": null,
+    "agreement_id": "sha256:2ec457c35ab0ca5db57a96d11eda537f794af7b86c536e880cba037703a607ae",
+    "version_id": "sha256:f42b5854bfdff40665aaab6edaf3fc80a5517377041d6622b15538361be953ce",
+    "lineage": [
+      "sha256:2ec457c35ab0ca5db57a96d11eda537f794af7b86c536e880cba037703a607ae"
+    ],
+    "depends_on": [],
+    "state": "ACCEPTED",
+    "missing_consents": [],
+    "window": "WITHIN_VALIDITY",
+    "key_revocation": "unsupported",
+    "delegation_revocation": "none",
+    "authority": [],
+    "dependency_check": "unsupported",
+    "supersession": "unchecked"
+  }
+}

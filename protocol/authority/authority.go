@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 The Warded Authors
 
-// Package authority builds the warded/0.4 objects of RFC-0003: delegations
+// Package authority builds the warded/0.5 objects of RFC-0003: delegations
 // (signed, attenuating links of authority) and revocation statuses, and
 // computes their identifiers and signatures.
 //
@@ -21,7 +21,7 @@ import (
 const (
 	TypeDelegation       = "warded.delegation"
 	TypeRevocationStatus = "warded.revocation-status"
-	ActionConsent        = "agreement.consent" // the only action with a meaning in warded/0.4
+	ActionConsent        = "agreement.consent" // the only action with a meaning in warded/0.5
 	CommitmentsNone      = "none"
 	CheckStatus          = "status"
 	CheckNone            = "none"
@@ -46,6 +46,11 @@ const (
 // (RFC-0003 §4.1, warded/0.3); a verifier rejects an open root with
 // E_SCHEMA at D1. Like the rest of this package, Value does not enforce
 // it (negative test vectors need open roots); use IsOpenRoot to check.
+//
+// Agreements lists exact agreement version_ids: since warded/0.5 the caveat
+// is matched against the version consented to, and a delegated consent to
+// an amendment or a resolution agreement needs it on the root (RFC-0003
+// §7.3).
 type Delegation struct {
 	Issuer          string
 	Audience        string

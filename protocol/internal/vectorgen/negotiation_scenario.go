@@ -13,7 +13,7 @@ import (
 	"github.com/wardedhq/warded/protocol/negotiation"
 )
 
-// negVector is one negotiation vector (testvectors/README.md, M3).
+// negVector is one negotiation vector (testvectors/README.md, M3 and M4).
 type negVector struct {
 	name       string
 	desc       string
@@ -27,19 +27,26 @@ type negVector struct {
 // negExpected is the RFC-0005 §11.3 result, without detail, members in
 // the order of §11.3.
 type negExpected struct {
-	Verdict           string     `json:"verdict"`
-	Error             *string    `json:"error"`
-	NegotiationID     *string    `json:"negotiation_id"`
-	State             *string    `json:"state"`
-	Members           []string   `json:"members"`
-	Heads             []string   `json:"heads"`
-	Inert             []inertExp `json:"inert"`
-	IgnoredAgreements []string   `json:"ignored_agreements"`
-	Candidates        []candExp  `json:"candidates"`
-	KeyRevocation     string     `json:"key_revocation"`
-	ConflictCheck     string     `json:"conflict_check"`
-	Time              string     `json:"time"`
+	Verdict           string        `json:"verdict"`
+	Error             *string       `json:"error"`
+	NegotiationID     *string       `json:"negotiation_id"`
+	State             *string       `json:"state"`
+	Members           []string      `json:"members"`
+	Heads             []string      `json:"heads"`
+	Inert             []inertExp    `json:"inert"`
+	IgnoredAgreements []string      `json:"ignored_agreements"`
+	Candidates        []candExp     `json:"candidates"`
+	Conflicts         []conflictExp `json:"conflicts"`
+	KeyRevocation     string        `json:"key_revocation"`
+	ConflictCheck     string        `json:"conflict_check"`
+	Time              string        `json:"time"`
 }
+
+// The constant members of every RFC-0005 result (RFC-0005 §11.3).
+const (
+	conflictCheck = "declared"
+	timeDeclared  = "declared"
+)
 
 // inertExp is one element of inert.
 type inertExp struct {
@@ -50,7 +57,9 @@ type inertExp struct {
 // candExp is the candidate object of RFC-0005 §10.1, members in its order.
 type candExp struct {
 	VersionID    string    `json:"version_id"`
+	Version      *int64    `json:"version"`
 	AgreementID  *string   `json:"agreement_id"`
+	AmendsOrigin bool      `json:"amends_origin"`
 	Proposals    []string  `json:"proposals"`
 	Proposers    []string  `json:"proposers"`
 	Counters     []string  `json:"counters"`
@@ -60,6 +69,34 @@ type candExp struct {
 	Withdrawn    bool      `json:"withdrawn"`
 	Status       string    `json:"status"`
 	Result       *expected `json:"result"`
+}
+
+// conflictExp is the conflict object of RFC-0005 §10.4.2, members in its
+// order.
+type conflictExp struct {
+	Versions     []string        `json:"versions"`
+	Subjects     []subjectExp    `json:"subjects"`
+	Declarations []string        `json:"declarations"`
+	DeclaredBy   []string        `json:"declared_by"`
+	Affected     []string        `json:"affected"`
+	Resolutions  []resolutionExp `json:"resolutions"`
+	Status       string          `json:"status"`
+}
+
+// subjectExp is one element of a conflict's subjects (RFC-0005 §10.4.2).
+type subjectExp struct {
+	VersionID     string   `json:"version_id"`
+	AgreementID   *string  `json:"agreement_id"`
+	LaterVersions []string `json:"later_versions"`
+}
+
+// resolutionExp is the resolution object of RFC-0005 §10.4.3.
+type resolutionExp struct {
+	VersionID          string   `json:"version_id"`
+	Outcome            string   `json:"outcome"`
+	MissingAffected    []string `json:"missing_affected"`
+	MissingInstruments []string `json:"missing_instruments"`
+	Effective          bool     `json:"effective"`
 }
 
 // Fixed M3 times. Negotiation times are declarations (RFC-0005 §4).
@@ -228,6 +265,13 @@ func (s *negScenario) withdraw(actor, at string, proposal nev, prev ...nev) nev 
 		Proposal: proposal.id}, prev...)
 }
 
+// declare is a declare-conflict event; the builder writes versions sorted
+// (RFC-0005 §6.2).
+func (s *negScenario) declare(actor, at string, versions []string, reason string, prev ...nev) nev {
+	return s.event(actor, negotiation.Event{Kind: negotiation.KindDeclareConflict, SignedAt: at,
+		Versions: versions, Reason: reason}, prev...)
+}
+
 // bytes renders the negotiation bundle. agreements nil omits the member.
 func (s *negScenario) bytes(events []nev, agreements []canonical.Value) []byte {
 	return pretty(s.value(events, agreements))
@@ -252,19 +296,20 @@ type inertSpec struct {
 // expect turns names into did:keys and sorts every list as RFC-0005 §9.9
 // requires.
 type outcome struct {
-	state   string
-	members []string
-	heads   []nev
-	inert   []inertSpec
-	ignored []string
-	cands   []candExp
+	state     string
+	members   []string
+	heads     []nev
+	inert     []inertSpec
+	ignored   []string
+	cands     []candExp
+	conflicts []conflictExp
 }
 
 // expect builds a non-halted result: VALID when code is "", otherwise
 // INDETERMINATE with the first note code.
 func (s *negScenario) expect(code string, o outcome) negExpected {
 	e := negExpected{Verdict: "VALID", NegotiationID: ptr(s.nid), State: ptr(o.state),
-		KeyRevocation: "unsupported", ConflictCheck: "unsupported", Time: "declared"}
+		KeyRevocation: keyRevocation, ConflictCheck: conflictCheck, Time: timeDeclared}
 	if code != "" {
 		e.Verdict, e.Error = "INDETERMINATE", ptr(code)
 	}
@@ -286,17 +331,30 @@ func (s *negScenario) expect(code string, o outcome) negExpected {
 	e.IgnoredAgreements = sortedIDs(o.ignored)
 	e.Candidates = append([]candExp{}, o.cands...)
 	sort.Slice(e.Candidates, func(i, j int) bool { return e.Candidates[i].VersionID < e.Candidates[j].VersionID })
+	e.Conflicts = append([]conflictExp{}, o.conflicts...)
+	sort.Slice(e.Conflicts, func(i, j int) bool { return keyLess(e.Conflicts[i].Versions, e.Conflicts[j].Versions) })
 	return e
+}
+
+// keyLess orders conflict keys element-wise, a proper prefix first
+// (RFC-0005 §4, §10.4.4).
+func keyLess(a, b []string) bool {
+	for i := 0; i < len(a) && i < len(b); i++ {
+		if a[i] != b[i] {
+			return a[i] < b[i]
+		}
+	}
+	return len(a) < len(b)
 }
 
 // expNegInvalid: INVALID results carry only the error code (§11.3).
 func expNegInvalid(code string) negExpected {
-	return negExpected{Verdict: "INVALID", Error: ptr(code), KeyRevocation: "unsupported", ConflictCheck: "unsupported", Time: "declared"}
+	return negExpected{Verdict: "INVALID", Error: ptr(code), KeyRevocation: keyRevocation, ConflictCheck: conflictCheck, Time: timeDeclared}
 }
 
 // expNegHalt: a halted INDETERMINATE run; nid is "" for a B1 halt.
 func expNegHalt(code, nid string) negExpected {
-	e := negExpected{Verdict: "INDETERMINATE", Error: ptr(code), KeyRevocation: "unsupported", ConflictCheck: "unsupported", Time: "declared"}
+	e := negExpected{Verdict: "INDETERMINATE", Error: ptr(code), KeyRevocation: keyRevocation, ConflictCheck: conflictCheck, Time: timeDeclared}
 	if nid != "" {
 		e.NegotiationID = ptr(nid)
 	}
@@ -313,6 +371,12 @@ func sortedIDs(list []string) []string {
 }
 
 // candSpec is the hand-written content of one candidate.
+//
+// version, agreement_id and amends_origin come from Structure(V) (RFC-0005
+// §9.8.1, §10.1), never from result. Unless overridden, a candidate whose
+// participants are set is a version 1 without lineage: version 1 and
+// agreement_id = V; a candidate whose participants are null has version
+// and agreement_id null.
 type candSpec struct {
 	v            string
 	props        []nev
@@ -323,12 +387,28 @@ type candSpec struct {
 	withdrawn    bool
 	status       string
 	result       *expected // nil means null
+
+	version      int64  // the agreement's version when not 1 (participants set)
+	aid          string // the agreement_id when not V (participants set)
+	noAID        bool   // agreement_id null although participants are set (A7 fails or halts)
+	amendsOrigin bool
 }
 
 func (g *gen) cand(c candSpec) candExp {
-	out := candExp{VersionID: c.v, Withdrawn: c.withdrawn, Status: c.status, Result: c.result}
-	if c.result != nil {
-		out.AgreementID = c.result.AgreementID
+	out := candExp{VersionID: c.v, Withdrawn: c.withdrawn, Status: c.status, Result: c.result, AmendsOrigin: c.amendsOrigin}
+	if c.participants != nil {
+		version := int64(1)
+		if c.version != 0 {
+			version = c.version
+		}
+		out.Version = &version
+		aid := c.v
+		if c.aid != "" {
+			aid = c.aid
+		}
+		if !c.noAID {
+			out.AgreementID = ptr(aid)
+		}
 	}
 	var props, proposers, counters, rejected []string
 	for _, p := range c.props {
@@ -355,6 +435,65 @@ func (g *gen) cand(c candSpec) candExp {
 }
 
 func rp(e expected) *expected { return &e }
+
+// conflictSpec is the hand-written content of one conflict (RFC-0005
+// §10.4.2). conflict sorts versions, subjects, declarations, declared_by,
+// affected and resolutions as §10.4.2 requires.
+type conflictSpec struct {
+	versions    []string // the key
+	subjects    []subjectExp
+	decls       []nev
+	affected    []string // names; nil means null
+	resolutions []resolutionExp
+	status      string
+}
+
+func (g *gen) conflict(c conflictSpec) conflictExp {
+	out := conflictExp{Versions: sortedIDs(c.versions), Status: c.status}
+	out.Subjects = append([]subjectExp{}, c.subjects...)
+	sort.Slice(out.Subjects, func(i, j int) bool { return out.Subjects[i].VersionID < out.Subjects[j].VersionID })
+	var decls, by []string
+	for _, d := range c.decls {
+		decls = append(decls, d.id)
+		by = append(by, g.did(d.actor))
+	}
+	out.Declarations, out.DeclaredBy = sortedIDs(decls), sortedIDs(by)
+	if c.affected != nil {
+		out.Affected = g.dids(c.affected)
+	}
+	out.Resolutions = append([]resolutionExp{}, c.resolutions...)
+	sort.Slice(out.Resolutions, func(i, j int) bool { return out.Resolutions[i].VersionID < out.Resolutions[j].VersionID })
+	return out
+}
+
+// dids returns the did:keys of the named identities, sorted.
+func (g *gen) dids(names []string) []string {
+	var out []string
+	for _, n := range names {
+		out = append(out, g.did(n))
+	}
+	return sortedIDs(out)
+}
+
+// subject is one subject object; aid "" means agreement_id null.
+func subject(v, aid string, later ...string) subjectExp {
+	out := subjectExp{VersionID: v, LaterVersions: sortedIDs(later)}
+	if aid != "" {
+		out.AgreementID = ptr(aid)
+	}
+	return out
+}
+
+// resolution is one resolution object: missingAffected are names (nil
+// means null), missingInstruments are version_ids in the order of
+// resolves.instruments.
+func (g *gen) resolution(v, outcome string, missingAffected, missingInstruments []string, effective bool) resolutionExp {
+	out := resolutionExp{VersionID: v, Outcome: outcome, MissingInstruments: append([]string{}, missingInstruments...), Effective: effective}
+	if missingAffected != nil {
+		out.MissingAffected = g.dids(missingAffected)
+	}
+	return out
+}
 
 // delegatedLink is a one-link chain alice -> agent-a (or another
 // principal and delegate) scoped to the given agreements, with a fresh

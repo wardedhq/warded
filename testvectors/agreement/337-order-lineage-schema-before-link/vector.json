@@ -1,0 +1,23 @@
+{
+  "id": "337-order-lineage-schema-before-link",
+  "description": "RFC-0004 A7.2 precedes A7.3: V1b (base vid(V1)) with lineage [V1 plus an unknown member]: the element fails A1 (E_SCHEMA) before the base comparison would fail (E_LINEAGE).",
+  "category": "invalid",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_SCHEMA",
+    "agreement_id": null,
+    "version_id": null,
+    "lineage": null,
+    "depends_on": null,
+    "state": null,
+    "missing_consents": null,
+    "window": null,
+    "key_revocation": "unsupported",
+    "delegation_revocation": null,
+    "authority": null,
+    "dependency_check": "unsupported",
+    "supersession": "unchecked"
+  }
+}

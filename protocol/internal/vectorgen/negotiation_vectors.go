@@ -140,7 +140,7 @@ func (g *gen) negotiationVectors() []negVector {
 	b2scope := agreement.BundleWith(a2, vals(g.dconsent(a2, "alice", "resource-owner", "agent-a", scope.link.id), bobC2, charlieC2),
 		vals(scope.link.env), vals(scope.status))
 	add("circumvention-delegation-scoped-v1", "adversarial",
-		"RFC-0005 §17 circumvention, handoff §9: alice's consent to V2 is given by agent-a under a delegation scoped agreements [V1] (AGR-001). Outer VALID, V2 PENDING with inner INVALID E_SCOPE (agreement_id null), UNDER_DISCUSSION.",
+		"RFC-0005 §17 circumvention, handoff §9: alice's consent to V2 is given by agent-a under a delegation scoped agreements [V1] (AGR-001). Outer VALID, V2 PENDING with inner INVALID E_SCOPE (inner agreement_id null); the candidate's version 1 and agreement_id V2 are read from the agreement bytes (RFC-0005 §10.1, §21.1); UNDER_DISCUSSION.",
 		inv("NEG-001", "NEG-003", "NEG-005"), s.bytes(mvp, ags(b2scope)),
 		s.expect("", discussion([]nev{e5}, nil, nil, v2Cand(pending, rp(expInvalid("E_SCOPE"))))))
 
@@ -158,7 +158,7 @@ func (g *gen) negotiationVectors() []negVector {
 	revExp := s.expect("", outcome{state: stPartial, members: abc, heads: []nev{e6v3},
 		cands: []candExp{v2Cand(pending, rp(expInvalid("E_REVOKED"))), v3Cand(accepted, v3Valid, e6v3)}})
 	add("revocation-retroactive", "adversarial",
-		"RFC-0005 §19 step 12, P-d: the delegated MVP plus candidate V3 (alice and bob, proposed by alice, self-signed); alice's status revoking agent-a's delegation is added to the V2 bundle. Outer VALID; V2 PENDING with inner INVALID E_REVOKED, participants still [alice, bob, charlie]; V3 ACCEPTED; PARTIALLY_RESOLVED.",
+		"RFC-0005 §19 step 12, P-d: the delegated MVP plus candidate V3 (alice and bob, proposed by alice, self-signed); alice's status revoking agent-a's delegation is added to the V2 bundle. Outer VALID; V2 PENDING with inner INVALID E_REVOKED, participants still [alice, bob, charlie] and agreement_id still V2 (read from the agreement bytes); V3 ACCEPTED; PARTIALLY_RESOLVED.",
 		inv("NEG-008", "NEG-010", "NEG-004"), s.bytes(revEvents, revAgs), revExp)
 
 	// ------------------------------------------------------------------
@@ -186,11 +186,12 @@ func (g *gen) negotiationVectors() []negVector {
 	add("unreferenced-agreement-warded-0-3", "adversarial",
 		"RFC-0005 O3, §17 consent smuggling: a well-formed warded/0.3 bundle (agreement and consents warded/0.3) is embedded with no propose naming its vid (E_UNREFERENCED_AGREEMENT), although its own run would halt at RFC-0004 B1.",
 		inv(), s.bytes(mvp, ags(b2full, b03)), expNegInvalid("E_UNREFERENCED_AGREEMENT"))
-	a3v2 := g.agr003(v1, "version-2")
-	a3v2.Version = 2
-	bVer2 := g.fullBundle(a3v2.Value())
+	a3v1 := g.agr003(v1, "version-2")
+	a3v2 := nextVersion(a3v1, "agr-003 version-2", "2026-12-08T09:21:00Z")
+	a3v2V := a3v2.Value()
+	bVer2 := agreement.Bundle(a3v2V, g.allVConsents(a3v2V, vals(a3v1.Value()))...)
 	add("unreferenced-agreement-version-2", "adversarial",
-		"RFC-0005 O3, §17 consent smuggling: a warded/0.4 bundle of a version 2 agreement is embedded with no propose naming its vid (E_UNREFERENCED_AGREEMENT), although its own run would halt at RFC-0004 A6.",
+		"RFC-0005 O3, §17 consent smuggling: a warded/0.5 bundle of a version 2 agreement (with base and both consents, without its lineage) is embedded with no propose or declare-conflict naming its vid (E_UNREFERENCED_AGREEMENT), although its own run would halt at RFC-0004 A7.1 (E_LINEAGE_MISSING).",
 		inv(), s.bytes(mvp, ags(b2full, bVer2)), expNegInvalid("E_UNREFERENCED_AGREEMENT"))
 
 	dangling := s.invite("bob", tm(20), "mallory", e3, e5, nev{id: fillerID("dangling prev")})
@@ -206,9 +207,9 @@ func (g *gen) negotiationVectors() []negVector {
 	add("unsupported-spec-warded-0-3", "indeterminate",
 		`RFC-0005 B1: the MVP negotiation bundle with bundle spec "warded/0.3" halts with E_UNSUPPORTED_SPEC; negotiation_id and everything else null.`,
 		inv(), pretty(set(s.value(mvp, ags(b2full)), "spec", S("warded/0.3"))), expNegHalt("E_UNSUPPORTED_SPEC", ""))
-	add("unsupported-spec-warded-0-5", "indeterminate",
-		`RFC-0005 B1: a negotiation bundle with spec "warded/0.5" and arbitrary content halts with E_UNSUPPORTED_SPEC.`,
-		inv(), []byte("{\n  \"type\": \"warded.negotiation-bundle\",\n  \"spec\": \"warded/0.5\",\n  \"negotiation\": \"opaque\",\n  \"seal\": [1, 2, 3]\n}\n"),
+	add("unsupported-spec-warded-0-6", "indeterminate",
+		`RFC-0005 B1: a negotiation bundle with spec "warded/0.6" (the next version) and arbitrary content halts with E_UNSUPPORTED_SPEC; negotiation_id and everything else null.`,
+		inv(), []byte("{\n  \"type\": \"warded.negotiation-bundle\",\n  \"spec\": \"warded/0.6\",\n  \"negotiation\": \"opaque\",\n  \"seal\": [1, 2, 3]\n}\n"),
 		expNegHalt("E_UNSUPPORTED_SPEC", ""))
 	unan := g.mvpGenesis(v1)
 	unan.Policy = "unanimous-invite"
@@ -270,29 +271,30 @@ func (g *gen) negotiationVectors() []negVector {
 	v03 := agreement.VersionID(agr03)
 	s03 := s.mvpEvents(v03)
 	add("proposed-warded-0-3-bundle", "adversarial",
-		"RFC-0005 §10.1, §9.8: e3 proposes the vid of a warded/0.3 bundle whose agreement is warded/0.3 (AGR-002's content under warded/0.3, all consents). Outer VALID; the candidate is PENDING with inner INDETERMINATE E_UNSUPPORTED_SPEC; participants and unadmitted null (the agreement fails RFC-0004 A1); agreement_id null.",
+		"RFC-0005 §10.1, §9.8: e3 proposes the vid of a warded/0.3 bundle whose agreement is warded/0.3 (AGR-002's content under warded/0.3, all consents). Outer VALID; the candidate is PENDING with inner INDETERMINATE E_UNSUPPORTED_SPEC; participants, unadmitted, version and agreement_id null (the agreement fails RFC-0004 A1), amends_origin false.",
 		inv(), s.bytes(s03, ags(b2x03)),
 		s.expect("", discussion([]nev{s03[4]}, nil, nil, g.cand(candSpec{v: v03, props: []nev{s03[2]}, status: pending, result: rp(expIndet("E_UNSUPPORTED_SPEC", "", nil))}))))
-	a2v2 := g.agr002(v1)
-	a2v2.Version = 2
-	b2v2 := g.fullBundle(a2v2.Value())
-	vv2 := agreement.VersionID(a2v2.Value())
+	a2v2 := nextVersion(g.agr002(v1), "agr-002 version-2", "2026-12-08T09:14:00Z")
+	a2v2V := a2v2.Value()
+	b2v2 := agreement.Bundle(a2v2V, g.allVConsents(a2v2V, vals(a2))...)
+	vv2 := agreement.VersionID(a2v2V)
 	sv2 := s.mvpEvents(vv2)
 	add("proposed-version-2", "adversarial",
-		"RFC-0005 §10.1, §12.4 item 4: e3 proposes a version 2 agreement (otherwise valid under warded/0.4, all consents). Outer VALID; inner INDETERMINATE E_UNSUPPORTED_VERSION; participants set (A1–A5 pass), unadmitted []; agreement_id null; PENDING.",
+		"RFC-0005 §10.1, RFC-0004 A7.1: e3 proposes a version 2 agreement (base V2, otherwise valid under warded/0.5, all consents) whose bundle has no lineage. Outer VALID; inner INDETERMINATE E_LINEAGE_MISSING (inner version_id set, agreement_id null); candidate participants set (A1–A5 pass), unadmitted [], version 2, agreement_id null (A7.1 halts), amends_origin false; PENDING. This replaces the warded/0.4 E_UNSUPPORTED_VERSION vector.",
 		inv("NEG-006"), s.bytes(sv2, ags(b2v2)),
-		s.expect("", discussion([]nev{sv2[4]}, nil, nil, g.cand(candSpec{v: vv2, props: []nev{sv2[2]}, participants: abc, status: pending, result: rp(expIndet("E_UNSUPPORTED_VERSION", "", nil))}))))
+		s.expect("", discussion([]nev{sv2[4]}, nil, nil, g.cand(candSpec{v: vv2, props: []nev{sv2[2]}, participants: abc, status: pending,
+			result: rp(expLineageMissing(vv2)), version: 2, noAID: true}))))
 
-	// An embedded warded/0.5 element of depth 31.
+	// An embedded warded/0.6 element of depth 31.
 	nested := canonical.Array()
 	for i := 1; i < 29; i++ {
 		nested = canonical.Array(nested)
 	}
-	deep := canonical.Object(canonical.M("spec", S("warded/0.5")), canonical.M("agreement", canonical.Object(canonical.M("x", nested))))
+	deep := canonical.Object(canonical.M("spec", S("warded/0.6")), canonical.M("agreement", canonical.Object(canonical.M("x", nested))))
 	deepAgr, _ := deep.Get("agreement")
 	sDeep := s.mvpEvents(agreement.VersionID(deepAgr))
 	add("embedded-depth-31", "adversarial",
-		"RFC-0005 §7.3, P1: e3 (admitted) proposes the vid of an embedded warded/0.5 element of depth 31 (29 nested arrays in its agreement member). In the negotiation bundle it reaches depth 33 (E_DEPTH), although the same element verified alone is INDETERMINATE E_UNSUPPORTED_SPEC.",
+		"RFC-0005 §7.3, P1: e3 (admitted) proposes the vid of an embedded warded/0.6 element of depth 31 (29 nested arrays in its agreement member). In the negotiation bundle it reaches depth 33 (E_DEPTH), although the same element verified alone is INDETERMINATE E_UNSUPPORTED_SPEC.",
 		inv(), s.bytes(sDeep, ags(deep)), expNegInvalid("E_DEPTH"))
 
 	add("p1-duplicate-key", "invalid",
@@ -323,12 +325,12 @@ func (g *gen) negotiationVectors() []negVector {
 	schemaEv("schema-prev-unsorted", "RFC-0005 §6.1, V1: e3 signed with prev in descending byte order", "bob", set(e3.payload, "prev", prevVals(hi, lo)))
 	schemaEv("schema-prev-duplicate", "RFC-0005 §6.1, V1: e3 signed with prev [e1, e1] (not strictly ascending)", "bob", set(e3.payload, "prev", prevVals(e1.id, e1.id)))
 	schemaEv("schema-kind-unknown", `RFC-0005 §6.1, V1: kind "accept" (no such kind; consent is the only acceptance)`, "bob", set(e3.payload, "kind", S("accept")))
-	schemaEv("schema-kind-declare-conflict", `RFC-0005 §6.5: the reserved kind "declare-conflict" is unknown under warded/0.4`, "bob", set(e3.payload, "kind", S("declare-conflict")))
-	schemaEv("schema-kind-resolve", `RFC-0005 §6.5: the reserved kind "resolve" is unknown under warded/0.4`, "bob", set(e3.payload, "kind", S("resolve")))
+	schemaEv("schema-kind-declare-conflict", `RFC-0005 §6.2, V1: e3 relabelled with kind "declare-conflict" (a kind since warded/0.5): it carries agreement, a member of propose, and lacks the required versions`, "bob", set(e3.payload, "kind", S("declare-conflict")))
+	schemaEv("schema-kind-resolve", `RFC-0005 §6.5: the reserved kind "resolve" is still unknown under warded/0.5`, "bob", set(e3.payload, "kind", S("resolve")))
 	schemaEv("schema-member-of-other-kind", "RFC-0005 §4, §6.2: a propose carrying proposal (a member of invite, reject and withdraw)", "bob", set(e3.payload, "proposal", S(e1.id)))
 	schemaEv("schema-propose-without-agreement", "RFC-0005 §6.2: a propose without its required agreement member", "bob", del(e3.payload, "agreement"))
-	schemaEv("schema-event-authority", "RFC-0005 §6.3, decision D5: an event payload with an authority member (no delegated events in warded/0.4)", "bob", set(e3.payload, "authority", S(fillerID("authority"))))
-	schemaEv("schema-event-spec-0-3", `RFC-0005 §4, V1: e3 with spec "warded/0.3" inside a warded/0.4 negotiation bundle`, "bob", set(e3.payload, "spec", S("warded/0.3")))
+	schemaEv("schema-event-authority", "RFC-0005 §6.3, decision D5: an event payload with an authority member (no delegated events in warded/0.5)", "bob", set(e3.payload, "authority", S(fillerID("authority"))))
+	schemaEv("schema-event-spec-0-3", `RFC-0005 §4, V1: e3 with spec "warded/0.3" inside a warded/0.5 negotiation bundle`, "bob", set(e3.payload, "spec", S("warded/0.3")))
 	schemaEv("schema-event-null-member", "RFC-0005 §4: counters is null (null is never valid)", "bob", set(e3.payload, "counters", canonical.Null()))
 	schema("schema-invite-role", "RFC-0005 §6.2: an invite carrying a role member (an invite carries no role, NEG-009)",
 		s.bytes([]nev{e1, e2, e3, g.signEvent("alice", set(e4.payload, "role", S("participant")))}, ags(b2draft)))
@@ -350,7 +352,7 @@ func (g *gen) negotiationVectors() []negVector {
 		pretty(negotiation.Bundle(set(gv, "nonce", S(identity.EncodeB64URL(nonce("short")[:15]))), nil, nil)))
 	schema("schema-genesis-origin-empty", "RFC-0005 §5.1: genesis origin is [] (1–16 when present)",
 		pretty(negotiation.Bundle(set(gv, "origin", canonical.Array()), nil, nil)))
-	schema("schema-genesis-wrong-spec", `RFC-0005 §5.1: genesis spec "warded/0.3" inside a warded/0.4 bundle`,
+	schema("schema-genesis-wrong-spec", `RFC-0005 §5.1: genesis spec "warded/0.3" inside a warded/0.5 bundle`,
 		pretty(negotiation.Bundle(set(gv, "spec", S("warded/0.3")), nil, nil)))
 	schema("schema-bundle-wrong-type", `RFC-0005 B2: bundle type "warded.bundle"`,
 		pretty(set(s.value([]nev{e1, e2}, nil), "type", S("warded.bundle"))))
@@ -506,8 +508,8 @@ func (g *gen) negotiationVectors() []negVector {
 		s.expect("", outcome{state: stNoAgree, members: abc, heads: []nev{charlieReject},
 			cands: []candExp{g.cand(candSpec{v: v2, props: []nev{e3}, participants: abc, rejectedBy: []string{"charlie"}, status: rejected, result: rp(expInvalid("E_DUPLICATE_CONSENT"))})}}))
 	add("rejected-bundle-spec-poisoned", "adversarial",
-		`RFC-0005 §10.1, §17 bundle poisoning: charlie rejects e3; the V2 element (same agreement, all consents) carries bundle spec "warded/0.5", so its inner run halts at RFC-0004 B1 (INDETERMINATE E_UNSUPPORTED_SPEC, agreement_id null). The agreement passes A1–A5 on its own, so participants is set and V2 stays REJECTED; NO_AGREEMENT.`,
-		inv("NEG-011"), s.bytes(plus(charlieReject), ags(set(b2full, "spec", S("warded/0.5")))),
+		`RFC-0005 §10.1, §17 bundle poisoning: charlie rejects e3; the V2 element (same agreement, all consents) carries bundle spec "warded/0.6", so its inner run halts at RFC-0004 B1 (INDETERMINATE E_UNSUPPORTED_SPEC, inner agreement_id null). The agreement passes A1–A5 and A7 on its own, so participants, version 1 and agreement_id V2 are set (read from the bytes) and V2 stays REJECTED; NO_AGREEMENT.`,
+		inv("NEG-011"), s.bytes(plus(charlieReject), ags(set(b2full, "spec", S("warded/0.6")))),
 		s.expect("", outcome{state: stNoAgree, members: abc, heads: []nev{charlieReject},
 			cands: []candExp{g.cand(candSpec{v: v2, props: []nev{e3}, participants: abc, rejectedBy: []string{"charlie"}, status: rejected, result: rp(expIndet("E_UNSUPPORTED_SPEC", "", nil))})}}))
 	am := agreement.Agreement{Version: 1, Nonce: nonce("agr-mallory"), CreatedAt: createdAt, Title: "Mallory's side deal",
@@ -658,7 +660,7 @@ func (g *gen) negotiationVectors() []negVector {
 	b2deep := agreement.BundleWith(a2, vals(aliceD, g.dconsent(a2, "bob", "counterparty", "agent-b", bl.link.id), charlieC2),
 		vals(dl.link.env, bl.link.env), vals(dl.status, bl.status))
 	add("limit-deepest-embedded", "valid",
-		"RFC-0005 §7.3: the deepest legal warded/0.4 RFC-0004 bundle (depth 5: bundle, delegations, envelope, payload, validity) embedded at depth 7: V2 with alice's and bob's consents delegated (agent-a, agent-b). Its candidate result equals its standalone result: VALID with two authority entries in participants order.",
+		"RFC-0005 §7.3: the deepest legal warded/0.5 RFC-0004 bundle without a lineage (depth 5: bundle, delegations, envelope, payload, validity) embedded at depth 7: V2 with alice's and bob's consents delegated (agent-a, agent-b). Its candidate result equals its standalone result: VALID with two authority entries in participants order.",
 		inv("NEG-004"), s.bytes(mvp, ags(b2deep)),
 		s.expect("", resolved([]nev{e5}, nil, nil, v2Cand(accepted, rp(withAuth(expValid(v2, "WITHIN_VALIDITY"), "fresh", dl.entry, bl.entry))))))
 
@@ -820,6 +822,28 @@ func (g *gen) negotiationVectors() []negVector {
 	limitGenesis("limit-4097-byte-intent", "RFC-0005 §5.1, N1: a genesis intent of 4097 bytes",
 		func(gl *negotiation.Genesis) { gl.Intent = strings.Repeat("i", 4097) }, false)
 
+	// ------------------------------------------------------------------
+	// warded/0.4, the previous version, is unsupported (RFC-0005 §21.1).
+	// Appended after every earlier vector so that their numbering is
+	// unchanged.
+	// ------------------------------------------------------------------
+	add("unsupported-spec-warded-0-4", "indeterminate",
+		`RFC-0005 B1, §21.1: the MVP negotiation bundle with bundle spec "warded/0.4" (the previous version) halts with E_UNSUPPORTED_SPEC; negotiation_id and everything else null.`,
+		inv(), pretty(set(s.value(mvp, ags(b2full)), "spec", S("warded/0.4"))), expNegHalt("E_UNSUPPORTED_SPEC", ""))
+	add("unreferenced-agreement-warded-0-4", "adversarial",
+		"RFC-0005 O3, §17 consent smuggling: a well-formed warded/0.4 bundle (agreement and consents warded/0.4) is embedded with no propose or declare-conflict naming its vid (E_UNREFERENCED_AGREEMENT), although its own run would halt at RFC-0004 B1.",
+		inv(), s.bytes(mvp, ags(b2full, g.respecBundle(g.agr003(v1, "smuggled 0-4"), "warded/0.4"))), expNegInvalid("E_UNREFERENCED_AGREEMENT"))
+	b2x04 := g.respecBundle(g.agr002(v1), "warded/0.4")
+	agr04, _ := b2x04.Get("agreement")
+	v04 := agreement.VersionID(agr04)
+	s04 := s.mvpEvents(v04)
+	add("proposed-warded-0-4-bundle", "adversarial",
+		"RFC-0005 §10.1, §9.8, §21.1: e3 proposes the vid of a warded/0.4 bundle whose agreement is warded/0.4 (AGR-002's content under warded/0.4, all consents). Outer VALID; the candidate is PENDING with inner INDETERMINATE E_UNSUPPORTED_SPEC; participants, unadmitted, version and agreement_id null (the agreement fails RFC-0004 A1), amends_origin false.",
+		inv(), s.bytes(s04, ags(b2x04)),
+		s.expect("", discussion([]nev{s04[4]}, nil, nil, g.cand(candSpec{v: v04, props: []nev{s04[2]}, status: pending, result: rp(expIndet("E_UNSUPPORTED_SPEC", "", nil))}))))
+	schemaEv("schema-event-spec-0-4", `RFC-0005 §4, V1, §21.1: e3 with spec "warded/0.4" inside a warded/0.5 negotiation bundle`, "bob", set(e3.payload, "spec", S("warded/0.4")))
+
+	vs = append(vs, g.m4NegotiationVectors()...)
 	return vs
 }
 

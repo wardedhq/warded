@@ -1,0 +1,26 @@
+{
+  "id": "365-dlg-amendment-scoped-v1",
+  "description": "RFC-0003 §7.3, RFC-0004 C13, ADR-0008 D2: Alice's consent to V1b under a one-link chain scoped agreements [V1]: the caveat is matched against version_id, and vid(V1b) is not listed (E_SCOPE).",
+  "category": "adversarial",
+  "invariants": [
+    "NEG-005",
+    "NEG-006"
+  ],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_SCOPE",
+    "agreement_id": null,
+    "version_id": null,
+    "lineage": null,
+    "depends_on": null,
+    "state": null,
+    "missing_consents": null,
+    "window": null,
+    "key_revocation": "unsupported",
+    "delegation_revocation": null,
+    "authority": null,
+    "dependency_check": "unsupported",
+    "supersession": "unchecked"
+  }
+}

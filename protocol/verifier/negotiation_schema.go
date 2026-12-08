@@ -96,11 +96,12 @@ type parsedEvent struct {
 	prev          []string
 	sig           parsedSignature
 
-	invite    string // join; "" when absent
-	agreement string // propose
-	counters  string // propose; "" when absent
-	invitee   string // invite
-	proposal  string // invite, reject, withdraw
+	invite    string   // join; "" when absent
+	agreement string   // propose
+	counters  string   // propose; "" when absent
+	invitee   string   // invite
+	proposal  string   // invite, reject, withdraw
+	versions  []string // declare-conflict: the conflict key, sorted
 
 	id       string // event_id (V4)
 	usable   bool   // passed V8
@@ -112,18 +113,19 @@ type parsedEvent struct {
 // kindMembers lists, per kind, the members it adds to the common payload
 // (RFC-0005 §6.2): required, then optional.
 var kindMembers = map[string][2][]string{
-	negotiation.KindJoin:     {nil, {"invite"}},
-	negotiation.KindPropose:  {{"agreement"}, {"counters"}},
-	negotiation.KindInvite:   {{"invitee", "proposal"}, nil},
-	negotiation.KindReject:   {{"proposal"}, {"reason"}},
-	negotiation.KindWithdraw: {{"proposal"}, nil},
+	negotiation.KindJoin:            {nil, {"invite"}},
+	negotiation.KindPropose:         {{"agreement"}, {"counters"}},
+	negotiation.KindInvite:          {{"invitee", "proposal"}, nil},
+	negotiation.KindReject:          {{"proposal"}, {"reason"}},
+	negotiation.KindWithdraw:        {{"proposal"}, nil},
+	negotiation.KindDeclareConflict: {{"versions"}, {"reason"}},
 }
 
 var commonEventMembers = []string{"type", "spec", "negotiation_id", "actor", "kind", "prev", "signed_at"}
 
 // checkEvent is step V1: the envelope of RFC-0005 §6.3 (with the signature
 // syntax of RFC-0004 §6.2) and the payload of §6.1 and §6.2 for its kind.
-// An unknown or reserved kind does not fit.
+// An unknown or reserved kind (resolve, §6.5) does not fit.
 func checkEvent(e canonical.Value) (*parsedEvent, bool) {
 	ev := &parsedEvent{}
 	if !hasExactly(e, []string{"payload", "signature"}, nil) {
@@ -172,7 +174,8 @@ func checkEvent(e canonical.Value) (*parsedEvent, bool) {
 		return nil, false
 	}
 	// Event references are hashrefs; the invitee is an actor identifier;
-	// reason is a string of 1–1024 bytes.
+	// versions is an array of 2–16 hashrefs in strictly ascending byte
+	// order; reason is a string of 1–1024 bytes.
 	ref := func(name string, dst *string) bool {
 		if _, present := p.Get(name); !present {
 			return true
@@ -193,8 +196,13 @@ func checkEvent(e canonical.Value) (*parsedEvent, bool) {
 			return nil, false
 		}
 	}
+	if v, present := p.Get("versions"); present {
+		if ev.versions, ok = ascendingHashRefs(v, negotiation.MinVersions, negotiation.MaxVersions); !ok {
+			return nil, false
+		}
+	}
 	if _, present := p.Get("reason"); present {
-		if r, ok := getString(p, "reason"); !ok || !byteLen(r, 1024) {
+		if r, ok := getString(p, "reason"); !ok || !byteLen(r, negotiation.MaxReason) {
 			return nil, false
 		}
 	}
