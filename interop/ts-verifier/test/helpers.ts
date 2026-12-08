@@ -159,10 +159,29 @@ export type Link = Envelope & { readonly id: string };
 export const DEFAULT_NONCE = "q83vEjRWeJCrze8SNFZ4kA";
 
 /**
+ * Named test keys that may appear as participants in the unit tests. A root
+ * built by `makeDelegation` without caveats lists all of them in
+ * `counterparties` (see below).
+ */
+export const TEST_KEY_NAMES = ["alice", "bob", "agent-a", "agent-b", "charlie", "mallory"];
+
+/**
+ * `counterparties` given by default to a root: every named test key. Under
+ * `warded/0.3` a root must carry `agreements` or `counterparties`
+ * (RFC-0003 §4.1, RFC-0004 §8.5 D1); this default satisfies that rule while
+ * restricting nothing in the unit tests, so each test keeps the intent it had
+ * with an unrestricted root.
+ */
+export const DEFAULT_ROOT_COUNTERPARTIES: string[] = TEST_KEY_NAMES.map((n) => testKey(n).did);
+
+/**
  * A delegation from `issuer` to `audience`. Defaults: one action
  * `agreement.consent`, `roles` given, `delegate` 0, window
- * 2026-12-01..2027-01-01, `check=status` with `max_age` 86400. `over`
- * replaces members (a value of `undefined` removes the member).
+ * 2026-12-01..2027-01-01, `check=status` with `max_age` 86400. A root (no
+ * `parent` key in `over`) whose `over` names neither `agreements` nor
+ * `counterparties` gets `counterparties: DEFAULT_ROOT_COUNTERPARTIES`.
+ * `over` replaces members (a value of `undefined` removes the member, so
+ * `{ counterparties: undefined }` builds a root with neither caveat).
  */
 export function makeDelegation(
   issuer: TestKey,
@@ -181,6 +200,9 @@ export function makeDelegation(
     delegate: 0,
     validity: { not_before: "2026-12-01T00:00:00Z", not_after: "2027-01-01T00:00:00Z" },
     revocation: { check: "status", max_age: 86400 },
+    ...(!("parent" in over) && !("agreements" in over) && !("counterparties" in over)
+      ? { counterparties: DEFAULT_ROOT_COUNTERPARTIES }
+      : {}),
     ...over,
   };
   const payload: { [k: string]: Plain } = {};
@@ -193,13 +215,23 @@ export function makeDelegation(
 
 /**
  * A chain root→leaf. `links[i]` gives issuer, audience and overrides;
- * `parent` is filled in from the previous link.
+ * `parent` is filled in from the previous link. A non-root link inherits
+ * the previous link's `agreements` and `counterparties` unless its `over`
+ * names that member (`undefined` removes it), so that a chain from a
+ * restricted root attenuates correctly by default (RFC-0003 §7.3, §7.4).
  */
 export function makeChain(links: { issuer: TestKey; audience: TestKey; over?: { [k: string]: Plain | undefined } }[]): Link[] {
   const out: Link[] = [];
   for (const l of links) {
-    const parent = out.length > 0 ? out[out.length - 1]!.id : undefined;
-    out.push(makeDelegation(l.issuer, l.audience, { ...(parent !== undefined ? { parent } : {}), ...(l.over ?? {}) }));
+    const prev = out.length > 0 ? out[out.length - 1]! : undefined;
+    const inherited: { [k: string]: Plain } = {};
+    if (prev !== undefined) {
+      inherited.parent = prev.id;
+      for (const k of ["agreements", "counterparties"]) {
+        if (prev.payload[k] !== undefined) inherited[k] = prev.payload[k]!;
+      }
+    }
+    out.push(makeDelegation(l.issuer, l.audience, { ...inherited, ...(l.over ?? {}) }));
   }
   return out;
 }

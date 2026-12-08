@@ -1,7 +1,7 @@
 # Warded TypeScript verifier (clean-room second implementation)
 
 An independent implementation of the Warded verifier for protocol version
-`warded/0.2` (milestones M1 and M2: signed agreements, delegated consent and
+`warded/0.3` (milestones M1 and M2: signed agreements, delegated consent and
 verifiable revocation), written only from the specification documents:
 
 - `spec/RFC-0006-canonical-json-and-signatures.md` (warded-json-v1 parser,
@@ -51,7 +51,7 @@ node src/cli.ts canonicalize - < input.json
 | `src/authority.ts` | RFC-0003: delegation (D1) and status (S1) schemas, D3 window rules, `RevokedSet`, freshness, VerifyChain (C10–C15) |
 | `src/verify.ts` | RFC-0004 §8 algorithm in step order, §9.3 result |
 | `src/cli.ts` | command-line interface |
-| `test/unit.test.ts` | M1 unit tests derived from the RFC examples (under `warded/0.2`) |
+| `test/unit.test.ts` | M1 unit tests derived from the RFC examples (under `warded/0.3`) |
 | `test/m2.test.ts` | M2 unit tests: bundles with delegations and statuses signed with `node:crypto` Ed25519 keys |
 | `test/helpers.ts` | test identities and builders for agreements, consents, delegations, chains and statuses |
 | `test/vectors.ts` | runner for `testvectors/index.json` |
@@ -61,6 +61,10 @@ node src/cli.ts canonicalize - < input.json
 
 - Only steps C15 and R4 read `at`; every INVALID code depends on the bundle
   bytes alone.
+- D1 (`warded/0.3`): a root delegation (no `parent`) without `agreements`
+  and without `counterparties` is `E_SCHEMA`, whether or not a consent uses
+  it. A non-root link is not subject to this rule; dropping a restricted
+  parent's caveat is `E_AMPLIFICATION` at C12.
 - Every delegation and status is fully validated in array order whether or
   not a consent uses it. A delegation or status with `alg` other than
   `Ed25519` is noted (`E_UNSUPPORTED_ALG`) and unusable.
