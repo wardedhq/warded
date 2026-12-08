@@ -17,6 +17,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Geist+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
 <link rel="preload" href="assets/ward.glb" as="fetch" type="model/gltf-binary" crossorigin>
+<link rel="preload" href="assets/studio.hdr" as="fetch" crossorigin>
 <link rel="stylesheet" href="assets/style.css">
 <script type="importmap">
 { "imports": {
@@ -28,6 +29,21 @@
 <body>
 
 <canvas id="stage" aria-hidden="true"></canvas>
+<div class="intro" id="intro" aria-hidden="true">
+  <div class="intro-black"></div>
+  <div class="bar bar-t"></div><div class="bar bar-b"></div>
+  <div class="intro-text">
+    <p class="l1">Every agreement leaves evidence.</p>
+    <p class="l2">Every verdict can be <em class="s">checked.</em></p>
+    <p class="ttl">W&thinsp;A&thinsp;R&thinsp;D&thinsp;E&thinsp;D</p>
+  </div>
+  <button class="skip" type="button" id="skip">Skip intro ▸</button>
+</div>
+<div class="hud" aria-hidden="true">
+  <i class="cm tl"></i><i class="cm tr"></i><i class="cm bl"></i><i class="cm br"></i>
+  <div class="hud-l"><span class="rec"></span><span id="hud-sc">SC 01</span><span class="hud-sep">—</span><span id="hud-title">Opening</span></div>
+  <div class="hud-r"><span id="hud-lens">35mm</span><span>ƒ/1.8</span><span>ISO 400</span><span id="hud-tc">00:00:00:00</span></div>
+</div>
 <div class="poster" aria-hidden="true"></div>
 <div class="vignette" aria-hidden="true"></div>
 <div class="grain" aria-hidden="true"></div>
@@ -321,7 +337,7 @@
 
 <footer>
   <div class="wrap">
-    <span>Warded · early and pre-release. Nothing here is ready for production signatures yet. 3D scene modelled in Blender (<a href="https://github.com/wardedhq/warded/blob/main/site/3d/ward.py">source</a>).</span>
+    <span>Warded · early and pre-release. Nothing here is ready for production signatures yet. Scene modelled and lit in Blender (<a href="https://github.com/wardedhq/warded/blob/main/site/3d/ward.py">source</a>), shot live in WebGL.</span>
     <nav aria-label="Footer">
       <a href="https://github.com/wardedhq/warded">GitHub</a>
       <a href="https://github.com/wardedhq/warded/tree/main/spec">Specification</a>

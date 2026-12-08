@@ -17,6 +17,41 @@
   // If the module or the model never arrives (offline CDN, blocked script), show the Blender still.
   setTimeout(() => { if (!window.WARD_READY) document.documentElement.classList.add("no-webgl"); }, 9000);
 
+  // ---------------------------------------------------------- opening titles (once per session)
+  const root = document.documentElement;
+  const intro = document.getElementById("intro");
+  let seen = false;
+  try { seen = sessionStorage.getItem("ward-intro") === "1"; } catch (e) { /* private mode: play it */ }
+  const atTop = scrollY < 40 && !location.hash;
+  if (gl && !reduce && !seen && atTop) {
+    root.classList.add("intro-on");
+    S.stage = "intro";
+    S.lock = true;
+    const timers = [];
+    const finish = () => {
+      timers.forEach(clearTimeout);
+      S.lock = false;
+      onScroll();
+      root.classList.remove("intro-on");
+      intro.remove();
+      try { sessionStorage.setItem("ward-intro", "1"); } catch (e) { /* ignore */ }
+    };
+    const run = () => {
+      if (intro.classList.contains("run")) return;
+      intro.classList.add("run");
+      timers.push(setTimeout(() => { S.lock = false; S.stage = "hero"; }, 4700)); // the camera starts its dolly as the black lifts
+      timers.push(setTimeout(finish, 7400));
+    };
+    addEventListener("ward-ready", run, { once: true });
+    if (window.WARD_READY || window.WARD_FAILED) run();
+    timers.push(setTimeout(run, 5000)); // never hold the page hostage to the 3D
+    document.getElementById("skip").addEventListener("click", finish);
+    addEventListener("keydown", (e) => { if (e.key === "Escape") finish(); }, { once: true });
+    addEventListener("wheel", () => { if (intro.classList.contains("run")) finish(); }, { once: true, passive: true });
+  } else {
+    intro.remove();
+  }
+
   // ---------------------------------------------------------- reveal on scroll
   const rv = document.querySelectorAll(".rv");
   if (reduce || !("IntersectionObserver" in window)) {
@@ -53,6 +88,7 @@
   let lastY = scrollY;
 
   function onScroll() {
+    if (S.lock) return;
     const vh = innerHeight;
     const mid = vh * 0.5;
     let stage = "hero";
@@ -167,11 +203,42 @@
     j.innerHTML = pretty(r.out);
     if (!reduce) { j.classList.remove("flash"); void j.offsetWidth; j.classList.add("flash"); }
     S.verdict = r.scene;
+    S.flags = f;
   }
   form.addEventListener("change", render);
   form.addEventListener("reset", () => setTimeout(render, 0));
   form.addEventListener("submit", (e) => e.preventDefault());
   render();
+
+  // ---------------------------------------------------------- HUD: scene, lens, timecode
+  const SCENES = {
+    intro: ["00", "Titles"], hero: ["01", "Opening"], rule: ["02", "The rule"], why: ["03", "The question"],
+    verdicts: ["04", "Three verdicts"], play: ["05", "Break the bundle"], "how-0": ["06", "Delegate"],
+    "how-1": ["06", "Consent"], "how-2": ["06", "Revoke"], "how-3": ["06", "Verify"], built: ["07", "Built twice"],
+    roadmap: ["08", "Roadmap"], principles: ["09", "Principles"], gateway: ["10", "The gateway"], end: ["11", "Fin"],
+  };
+  const sc = document.getElementById("hud-sc"), ti = document.getElementById("hud-title");
+  const lens = document.getElementById("hud-lens"), tc = document.getElementById("hud-tc");
+  const GLYPHS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/<>";
+  let shown = null, scramble = 0, lastMm = 0;
+  const t0 = performance.now();
+  const pad = (n) => String(Math.floor(n)).padStart(2, "0");
+  function hud(now) {
+    const [n, name] = SCENES[S.stage] || SCENES.hero;
+    if (S.stage !== shown) { shown = S.stage; scramble = 0; sc.textContent = "SC " + n; }
+    if (scramble <= name.length + 4) {
+      scramble += reduce ? 99 : 0.6;
+      const k = Math.floor(scramble);
+      ti.textContent = name.split("").map((ch, i) => (i < k - 3 || ch === " " ? ch : GLYPHS[(Math.random() * GLYPHS.length) | 0])).join("");
+    }
+    if (S.lens && S.lens.mm !== lastMm) { lastMm = S.lens.mm; lens.textContent = lastMm + "mm"; }
+    // Film time: the page is a seven-minute reel, plus the seconds you spend in it.
+    const max = document.documentElement.scrollHeight - innerHeight || 1;
+    const secs = (scrollY / max) * 420 + (now - t0) / 1000 * 0.25;
+    tc.textContent = `${pad(secs / 3600)}:${pad((secs / 60) % 60)}:${pad(secs % 60)}:${pad((secs * 24) % 24)}`;
+    requestAnimationFrame(hud);
+  }
+  requestAnimationFrame(hud);
 
   // ---------------------------------------------------------- copy
   document.querySelectorAll("[data-copy]").forEach((b) => {
