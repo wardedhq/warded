@@ -1,0 +1,6 @@
+{
+  "id": "104-order-number-then-garbage",
+  "description": "§2.1 detection points example: [1.0x] is E_NUMBER (detected at the token's last byte, before 'x').",
+  "category": "adversarial",
+  "expected_error": "E_NUMBER"
+}

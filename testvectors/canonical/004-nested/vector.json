@@ -1,0 +1,6 @@
+{
+  "id": "004-nested",
+  "description": "§3: nested objects are sorted recursively; array order is preserved.",
+  "category": "valid",
+  "expected_error": null
+}

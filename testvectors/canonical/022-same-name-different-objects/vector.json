@@ -1,0 +1,6 @@
+{
+  "id": "022-same-name-different-objects",
+  "description": "§2.1: duplicate detection is per object; equal names in different objects are fine.",
+  "category": "valid",
+  "expected_error": null
+}

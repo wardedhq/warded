@@ -1,0 +1,6 @@
+{
+  "id": "006-short-escapes-from-unicode-escapes",
+  "description": "§3 strings: \\u0008 \\u0009 \\u000A \\u000c \\u000D \\u0022 \\u005C are re-emitted in their short forms.",
+  "category": "valid",
+  "expected_error": null
+}

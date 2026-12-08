@@ -1,0 +1,19 @@
+{
+  "id": "133-signer-mismatch-before-alg",
+  "description": "RFC-0004 C6 precedes C7: signature.key = Mallory with alg \"X\" is E_SIGNER_MISMATCH, not INDETERMINATE.",
+  "category": "adversarial",
+  "invariants": [
+    "NEG-003"
+  ],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_SIGNER_MISMATCH",
+    "agreement_id": null,
+    "version_id": null,
+    "state": null,
+    "missing_consents": null,
+    "window": null,
+    "revocation": "none"
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "id": "117-order-size-before-utf8",
+  "description": "§2.1 rule 1 precedes rule 2: 1,048,577 bytes containing invalid UTF-8 is E_SIZE.",
+  "category": "adversarial",
+  "expected_error": "E_SIZE"
+}

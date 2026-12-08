@@ -1,0 +1,17 @@
+{
+  "id": "019-p1-number",
+  "description": "RFC-0004 P1 / RFC-0006 §2.2: version 1.0 is E_NUMBER (integral fractions are not permitted).",
+  "category": "invalid",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_NUMBER",
+    "agreement_id": null,
+    "version_id": null,
+    "state": null,
+    "missing_consents": null,
+    "window": null,
+    "revocation": "none"
+  }
+}

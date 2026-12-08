@@ -1,0 +1,17 @@
+{
+  "id": "012-valid-canonical-compact-bundle",
+  "description": "RFC-0004 §7: bundle formatting is irrelevant; the same bundle in canonical compact form is VALID.",
+  "category": "valid",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "VALID",
+    "error": null,
+    "agreement_id": "sha256:99bb28c1d58b0d66abd5d4648a2a660e4760f5f5dc75027e695ac6eb337966ba",
+    "version_id": "sha256:99bb28c1d58b0d66abd5d4648a2a660e4760f5f5dc75027e695ac6eb337966ba",
+    "state": "ACCEPTED",
+    "missing_consents": [],
+    "window": "WITHIN_VALIDITY",
+    "revocation": "none"
+  }
+}

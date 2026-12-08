@@ -1,0 +1,6 @@
+{
+  "id": "079-number-fraction-then-minus",
+  "description": "§2.2 example: [1.0-] is E_NUMBER (the token is 1.0).",
+  "category": "invalid",
+  "expected_error": "E_NUMBER"
+}

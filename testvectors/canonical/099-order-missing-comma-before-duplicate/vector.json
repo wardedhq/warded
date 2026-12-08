@@ -1,0 +1,6 @@
+{
+  "id": "099-order-missing-comma-before-duplicate",
+  "description": "§2.1 detection points example: {\"a\":1 \"a\":2} is E_JSON (the second name starts where the grammar allows none).",
+  "category": "adversarial",
+  "expected_error": "E_JSON"
+}

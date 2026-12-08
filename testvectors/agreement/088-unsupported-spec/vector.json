@@ -1,0 +1,17 @@
+{
+  "id": "088-unsupported-spec",
+  "description": "RFC-0004 B1: bundle spec \"warded/0.2\" with arbitrary content halts with E_UNSUPPORTED_SPEC.",
+  "category": "indeterminate",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "INDETERMINATE",
+    "error": "E_UNSUPPORTED_SPEC",
+    "agreement_id": null,
+    "version_id": null,
+    "state": null,
+    "missing_consents": null,
+    "window": null,
+    "revocation": "none"
+  }
+}

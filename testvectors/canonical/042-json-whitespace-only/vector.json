@@ -1,0 +1,6 @@
+{
+  "id": "042-json-whitespace-only",
+  "description": "§2.1 rule 3: whitespace only is E_JSON.",
+  "category": "invalid",
+  "expected_error": "E_JSON"
+}

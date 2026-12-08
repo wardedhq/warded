@@ -1,0 +1,6 @@
+{
+  "id": "005-short-escapes",
+  "description": "§3 strings: \\b \\t \\n \\f \\r \\\" \\\\ are emitted as two-character escapes.",
+  "category": "valid",
+  "expected_error": null
+}

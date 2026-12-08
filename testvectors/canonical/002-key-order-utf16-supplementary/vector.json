@@ -1,0 +1,6 @@
+{
+  "id": "002-key-order-utf16-supplementary",
+  "description": "§3 objects: UTF-16 code-unit order puts a supplementary-plane name (U+1F600, D83D DE00) before a U+E000 name; code-point order would not.",
+  "category": "valid",
+  "expected_error": null
+}

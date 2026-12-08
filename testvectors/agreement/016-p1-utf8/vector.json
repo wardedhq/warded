@@ -1,0 +1,17 @@
+{
+  "id": "016-p1-utf8",
+  "description": "RFC-0004 P1 / RFC-0006 §2.1 rule 2: an FF byte inside the title is E_UTF8.",
+  "category": "invalid",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_UTF8",
+    "agreement_id": null,
+    "version_id": null,
+    "state": null,
+    "missing_consents": null,
+    "window": null,
+    "revocation": "none"
+  }
+}

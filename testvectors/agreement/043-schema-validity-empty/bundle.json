@@ -1,0 +1,70 @@
+{
+  "type": "warded.bundle",
+  "spec": "warded/0.1",
+  "agreement": {
+    "type": "warded.agreement",
+    "spec": "warded/0.1",
+    "version": 1,
+    "nonce": "2kLZseGKoQMqQrg4VucdQQ",
+    "created_at": "2026-12-08T10:00:00Z",
+    "title": "Calendar coordination",
+    "intent": "Alice and Bob coordinate meeting slots.",
+    "participants": [
+      {
+        "actor": "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7",
+        "role": "resource-owner"
+      },
+      {
+        "actor": "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp",
+        "role": "counterparty"
+      }
+    ],
+    "commitments": [
+      {
+        "id": "c1",
+        "by": "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp",
+        "text": "Bob answers scheduling requests within 2 business days."
+      }
+    ],
+    "consent": {
+      "rule": "unanimous"
+    },
+    "validity": {}
+  },
+  "consents": [
+    {
+      "payload": {
+        "type": "warded.consent",
+        "spec": "warded/0.1",
+        "agreement_id": "sha256:537af7765b6a3ff37c5319c9d37c8afe3b904c9f30f808e205e5a024a363358b",
+        "version_id": "sha256:537af7765b6a3ff37c5319c9d37c8afe3b904c9f30f808e205e5a024a363358b",
+        "participant": "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7",
+        "role": "resource-owner",
+        "decision": "accept",
+        "signed_at": "2026-12-08T10:05:00Z"
+      },
+      "signature": {
+        "alg": "Ed25519",
+        "key": "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7",
+        "value": "F97UScoJ66rOs-7WDFVhHaPQIMtFS9HshapUXfrAPgtunFxbhrsJ8m6i8jn7w8Hy8G3goi6g_8M6CHESLfJ1Cg"
+      }
+    },
+    {
+      "payload": {
+        "type": "warded.consent",
+        "spec": "warded/0.1",
+        "agreement_id": "sha256:537af7765b6a3ff37c5319c9d37c8afe3b904c9f30f808e205e5a024a363358b",
+        "version_id": "sha256:537af7765b6a3ff37c5319c9d37c8afe3b904c9f30f808e205e5a024a363358b",
+        "participant": "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp",
+        "role": "counterparty",
+        "decision": "accept",
+        "signed_at": "2026-12-08T10:07:00Z"
+      },
+      "signature": {
+        "alg": "Ed25519",
+        "key": "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp",
+        "value": "bujVVkcKxkB9RucJP2cWxflC29ompVfryM3p6xbp1gBbjrpPIwx1ZJYjyzO4VNk_OvwL5fUYf04Q7torHZ7fDg"
+      }
+    }
+  ]
+}

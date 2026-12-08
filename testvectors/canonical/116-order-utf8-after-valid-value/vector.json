@@ -1,0 +1,6 @@
+{
+  "id": "116-order-utf8-after-valid-value",
+  "description": "§2.1 rule 2: a truncated sequence after an otherwise complete value is E_UTF8.",
+  "category": "adversarial",
+  "expected_error": "E_UTF8"
+}

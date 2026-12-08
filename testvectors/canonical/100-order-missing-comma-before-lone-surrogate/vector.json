@@ -1,0 +1,6 @@
+{
+  "id": "100-order-missing-comma-before-lone-surrogate",
+  "description": "§2.1 detection points example: [\"x\" \"\\uD800\"] is E_JSON.",
+  "category": "adversarial",
+  "expected_error": "E_JSON"
+}

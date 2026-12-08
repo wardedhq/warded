@@ -1,0 +1,17 @@
+{
+  "id": "073-key-rejected-encoding-01",
+  "description": "RFC-0002 §3 rule 6, RFC-0004 A3: participant key 0100000000000000000000000000000000000000000000000000000000000000 (RFC-0006 §6.5 entry 1) is E_KEY.",
+  "category": "invalid",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_KEY",
+    "agreement_id": null,
+    "version_id": null,
+    "state": null,
+    "missing_consents": null,
+    "window": null,
+    "revocation": "none"
+  }
+}

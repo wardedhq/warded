@@ -1,0 +1,17 @@
+{
+  "id": "004-valid-minimal-no-optional-members",
+  "description": "RFC-0004 §4: no intent, no validity, no origin and an empty commitments array; R4 gives WITHIN_VALIDITY when validity is absent.",
+  "category": "valid",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "VALID",
+    "error": null,
+    "agreement_id": "sha256:b3c05cdbe6dc001e761ddc11ab83faab2c4b0225c9215cd588f4e50110c7566a",
+    "version_id": "sha256:b3c05cdbe6dc001e761ddc11ab83faab2c4b0225c9215cd588f4e50110c7566a",
+    "state": "ACCEPTED",
+    "missing_consents": [],
+    "window": "WITHIN_VALIDITY",
+    "revocation": "none"
+  }
+}

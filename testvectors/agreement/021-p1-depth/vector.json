@@ -1,0 +1,17 @@
+{
+  "id": "021-p1-depth",
+  "description": "RFC-0004 P1 / RFC-0006 §2.1: an extra bundle member nests arrays to depth 33 (E_DEPTH, checked before the schema).",
+  "category": "invalid",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_DEPTH",
+    "agreement_id": null,
+    "version_id": null,
+    "state": null,
+    "missing_consents": null,
+    "window": null,
+    "revocation": "none"
+  }
+}

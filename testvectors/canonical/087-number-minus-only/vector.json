@@ -1,0 +1,6 @@
+{
+  "id": "087-number-minus-only",
+  "description": "§2.2 example: [-] is E_JSON.",
+  "category": "invalid",
+  "expected_error": "E_JSON"
+}

@@ -1,0 +1,6 @@
+{
+  "id": "091-number-hex",
+  "description": "§2.2: [0x1] is E_JSON (token 0, then 'x').",
+  "category": "invalid",
+  "expected_error": "E_JSON"
+}

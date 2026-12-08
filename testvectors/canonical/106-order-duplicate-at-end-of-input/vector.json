@@ -1,0 +1,6 @@
+{
+  "id": "106-order-duplicate-at-end-of-input",
+  "description": "§2.1 detection points example: {\"a\":1,\"a\" (end of input) is E_DUPLICATE_KEY.",
+  "category": "adversarial",
+  "expected_error": "E_DUPLICATE_KEY"
+}

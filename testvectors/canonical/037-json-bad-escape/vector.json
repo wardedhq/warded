@@ -1,0 +1,6 @@
+{
+  "id": "037-json-bad-escape",
+  "description": "§2.1 rule 3: the invalid escape \\x is E_JSON.",
+  "category": "invalid",
+  "expected_error": "E_JSON"
+}

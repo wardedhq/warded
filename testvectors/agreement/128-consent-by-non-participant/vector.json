@@ -1,0 +1,20 @@
+{
+  "id": "128-consent-by-non-participant",
+  "description": "RFC-0004 C3: Mallory signs her own consent but is not a participant (E_NOT_PARTICIPANT); the extra element poisons an otherwise VALID bundle.",
+  "category": "adversarial",
+  "invariants": [
+    "NEG-002",
+    "NEG-003"
+  ],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_NOT_PARTICIPANT",
+    "agreement_id": null,
+    "version_id": null,
+    "state": null,
+    "missing_consents": null,
+    "window": null,
+    "revocation": "none"
+  }
+}

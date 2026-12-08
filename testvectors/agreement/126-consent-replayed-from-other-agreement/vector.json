@@ -1,0 +1,19 @@
+{
+  "id": "126-consent-replayed-from-other-agreement",
+  "description": "RFC-0004 §13 replay: Bob's valid consent from an agreement identical except for its nonce is replayed (E_WRONG_AGREEMENT).",
+  "category": "adversarial",
+  "invariants": [
+    "NEG-009"
+  ],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_WRONG_AGREEMENT",
+    "agreement_id": null,
+    "version_id": null,
+    "state": null,
+    "missing_consents": null,
+    "window": null,
+    "revocation": "none"
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "id": "105-order-number-at-end-of-input",
+  "description": "§2.1 detection points example: [1.0 (end of input) is E_NUMBER (offset 3 < N).",
+  "category": "adversarial",
+  "expected_error": "E_NUMBER"
+}

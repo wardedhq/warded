@@ -1,0 +1,22 @@
+{
+  "id": "100-consent-missing",
+  "description": "RFC-0004 R2-R3: Bob has not consented; state PROPOSED, E_CONSENT_MISSING, missing_consents [Bob].",
+  "category": "indeterminate",
+  "invariants": [
+    "NEG-002",
+    "AN-003"
+  ],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "INDETERMINATE",
+    "error": "E_CONSENT_MISSING",
+    "agreement_id": "sha256:99bb28c1d58b0d66abd5d4648a2a660e4760f5f5dc75027e695ac6eb337966ba",
+    "version_id": "sha256:99bb28c1d58b0d66abd5d4648a2a660e4760f5f5dc75027e695ac6eb337966ba",
+    "state": "PROPOSED",
+    "missing_consents": [
+      "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp"
+    ],
+    "window": null,
+    "revocation": "none"
+  }
+}

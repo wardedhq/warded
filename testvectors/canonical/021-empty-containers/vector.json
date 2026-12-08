@@ -1,0 +1,6 @@
+{
+  "id": "021-empty-containers",
+  "description": "§3: empty arrays, objects and strings.",
+  "category": "valid",
+  "expected_error": null
+}

@@ -1,0 +1,6 @@
+{
+  "id": "098-depth-33-objects",
+  "description": "§2.1 rule 3: opening an object at depth 33 is E_DEPTH.",
+  "category": "invalid",
+  "expected_error": "E_DEPTH"
+}

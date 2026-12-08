@@ -1,0 +1,6 @@
+{
+  "id": "054-string-high-surrogate-then-non-low",
+  "description": "§2.1 rule 3: \\ud800 followed by the escape \\u0041 leaves a lone surrogate (E_STRING).",
+  "category": "invalid",
+  "expected_error": "E_STRING"
+}

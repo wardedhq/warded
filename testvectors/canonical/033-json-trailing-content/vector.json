@@ -1,0 +1,6 @@
+{
+  "id": "033-json-trailing-content",
+  "description": "§2.1 rule 3: non-whitespace after the top-level value is E_JSON.",
+  "category": "invalid",
+  "expected_error": "E_JSON"
+}

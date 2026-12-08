@@ -1,0 +1,6 @@
+{
+  "id": "096-duplicate-key-nested",
+  "description": "§2.1 rule 3: duplicates are detected in nested objects (E_DUPLICATE_KEY).",
+  "category": "invalid",
+  "expected_error": "E_DUPLICATE_KEY"
+}

@@ -1,0 +1,6 @@
+{
+  "id": "020-top-level-string",
+  "description": "§2.1: any JSON value may be the top-level value.",
+  "category": "valid",
+  "expected_error": null
+}

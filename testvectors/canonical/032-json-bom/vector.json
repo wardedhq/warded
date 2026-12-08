@@ -1,0 +1,6 @@
+{
+  "id": "032-json-bom",
+  "description": "§2.1 rule 3: a byte order mark at the start is E_JSON.",
+  "category": "invalid",
+  "expected_error": "E_JSON"
+}

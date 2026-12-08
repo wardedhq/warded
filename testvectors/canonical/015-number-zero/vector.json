@@ -1,0 +1,6 @@
+{
+  "id": "015-number-zero",
+  "description": "§2.2 example: [0] is valid.",
+  "category": "valid",
+  "expected_error": null
+}

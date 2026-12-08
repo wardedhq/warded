@@ -1,0 +1,6 @@
+{
+  "id": "007-control-u00xx-lowercase",
+  "description": "§3 strings: other C0 controls are emitted as \\u00 + two lowercase hex digits; U+007F is emitted raw.",
+  "category": "valid",
+  "expected_error": null
+}

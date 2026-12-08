@@ -1,0 +1,6 @@
+{
+  "id": "108-order-unterminated-lone-surrogate",
+  "description": "§2.1: [\"\\ud800 (no closing quote) is E_JSON at end of input.",
+  "category": "adversarial",
+  "expected_error": "E_JSON"
+}

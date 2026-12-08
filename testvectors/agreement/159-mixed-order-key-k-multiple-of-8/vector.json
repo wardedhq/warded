@@ -1,0 +1,17 @@
+{
+  "id": "159-mixed-order-key-k-multiple-of-8",
+  "description": "RFC-0006 §6.4 step 5: the counterparty key is A = [a]B + T8 (mixed order); its signature has k mod 8 = 0, so [S]B - [k]A = R - [k]T8 = R and both cofactorless and cofactored verifiers accept.",
+  "category": "valid",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "VALID",
+    "error": null,
+    "agreement_id": "sha256:7f8311b1da38dcf601c57f6a5b49d11ea3a45725ed83d788a649e0195e7d846f",
+    "version_id": "sha256:7f8311b1da38dcf601c57f6a5b49d11ea3a45725ed83d788a649e0195e7d846f",
+    "state": "ACCEPTED",
+    "missing_consents": [],
+    "window": "WITHIN_VALIDITY",
+    "revocation": "none"
+  }
+}

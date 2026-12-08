@@ -1,0 +1,6 @@
+{
+  "id": "092-duplicate-key",
+  "description": "§2.1 rule 3: a repeated member name is E_DUPLICATE_KEY.",
+  "category": "invalid",
+  "expected_error": "E_DUPLICATE_KEY"
+}

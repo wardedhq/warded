@@ -1,0 +1,17 @@
+{
+  "id": "143-sig-r-y-2pow255-minus-1",
+  "description": "RFC-0006 §6.4 step 3: R encodes y = 2^255 - 1 (non-canonical), E_SIGNATURE_ENCODING.",
+  "category": "adversarial",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_SIGNATURE_ENCODING",
+    "agreement_id": null,
+    "version_id": null,
+    "state": null,
+    "missing_consents": null,
+    "window": null,
+    "revocation": "none"
+  }
+}

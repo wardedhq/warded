@@ -1,0 +1,17 @@
+{
+  "id": "084-key-noncanonical-y-max",
+  "description": "RFC-0002 §3 rule 5, RFC-0004 A3: participant key ff..ff (y = 2^255-1 with sign bit) is non-canonical, E_KEY.",
+  "category": "invalid",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_KEY",
+    "agreement_id": null,
+    "version_id": null,
+    "state": null,
+    "missing_consents": null,
+    "window": null,
+    "revocation": "none"
+  }
+}

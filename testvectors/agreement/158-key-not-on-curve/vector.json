@@ -1,0 +1,17 @@
+{
+  "id": "158-key-not-on-curve",
+  "description": "RFC-0002 §3, RFC-0006 §6.4 step 5: Alice's key is replaced by 0200000000000000000000000000000000000000000000000000000000000000, canonical and not rejected (passes A3) but not a curve point; her consent (a well-encoded signature) fails verification (E_SIGNATURE).",
+  "category": "adversarial",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_SIGNATURE",
+    "agreement_id": null,
+    "version_id": null,
+    "state": null,
+    "missing_consents": null,
+    "window": null,
+    "revocation": "none"
+  }
+}

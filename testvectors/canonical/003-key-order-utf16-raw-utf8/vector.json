@@ -1,0 +1,6 @@
+{
+  "id": "003-key-order-utf16-raw-utf8",
+  "description": "§3 objects: raw UTF-8 names U+FFFD and U+1F600 sort by UTF-16 code units (D83D < FFFD).",
+  "category": "valid",
+  "expected_error": null
+}

@@ -1,0 +1,6 @@
+{
+  "id": "073-number-above-safe-range",
+  "description": "§2.2 example: [9007199254740992] (2^53) is E_NUMBER.",
+  "category": "invalid",
+  "expected_error": "E_NUMBER"
+}

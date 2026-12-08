@@ -1,0 +1,6 @@
+{
+  "id": "039-json-uppercase-u-escape",
+  "description": "§2.1 rule 3: \\U is not a JSON escape (E_JSON).",
+  "category": "invalid",
+  "expected_error": "E_JSON"
+}

@@ -1,0 +1,6 @@
+{
+  "id": "063-string-escaped-1ffff",
+  "description": "§2.1 rule 3: U+1FFFF as an escaped surrogate pair \\ud83f\\udfff is E_STRING.",
+  "category": "invalid",
+  "expected_error": "E_STRING"
+}

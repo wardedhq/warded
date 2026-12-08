@@ -1,0 +1,6 @@
+{
+  "id": "081-number-leading-zero",
+  "description": "§2.2 example: [01] is E_JSON (token 0 is permitted; the next byte violates the grammar).",
+  "category": "invalid",
+  "expected_error": "E_JSON"
+}

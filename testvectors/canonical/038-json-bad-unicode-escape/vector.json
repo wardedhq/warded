@@ -1,0 +1,6 @@
+{
+  "id": "038-json-bad-unicode-escape",
+  "description": "§2.1 rule 3: \\u followed by a non-hex digit is E_JSON.",
+  "category": "invalid",
+  "expected_error": "E_JSON"
+}

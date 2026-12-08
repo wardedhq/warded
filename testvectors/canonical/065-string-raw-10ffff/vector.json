@@ -1,0 +1,6 @@
+{
+  "id": "065-string-raw-10ffff",
+  "description": "§2.1 rule 3: raw UTF-8 U+10FFFF is E_STRING.",
+  "category": "invalid",
+  "expected_error": "E_STRING"
+}

@@ -1,0 +1,20 @@
+{
+  "id": "005-valid-with-origin",
+  "description": "RFC-0004 §10: origin names the MVP agreement as provenance only; it is not resolved and does not change the verdict.",
+  "category": "valid",
+  "invariants": [
+    "AN-001",
+    "NEG-004"
+  ],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "VALID",
+    "error": null,
+    "agreement_id": "sha256:3ec6fcbe9fba2ef4c8408f1085082863802accbf71bf4987665e4925226b56a9",
+    "version_id": "sha256:3ec6fcbe9fba2ef4c8408f1085082863802accbf71bf4987665e4925226b56a9",
+    "state": "ACCEPTED",
+    "missing_consents": [],
+    "window": "WITHIN_VALIDITY",
+    "revocation": "none"
+  }
+}

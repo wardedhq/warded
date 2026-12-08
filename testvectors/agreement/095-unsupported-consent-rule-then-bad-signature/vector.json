@@ -1,0 +1,17 @@
+{
+  "id": "095-unsupported-consent-rule-then-bad-signature",
+  "description": "RFC-0004 §8.1: a note does not stop the algorithm; a bad signature after E_UNSUPPORTED_CONSENT_RULE is INVALID E_SIGNATURE.",
+  "category": "adversarial",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_SIGNATURE",
+    "agreement_id": null,
+    "version_id": null,
+    "state": null,
+    "missing_consents": null,
+    "window": null,
+    "revocation": "none"
+  }
+}

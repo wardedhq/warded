@@ -1,0 +1,6 @@
+{
+  "id": "011-no-normalization-keys",
+  "description": "§2.3: U+00E9 and U+0065 U+0301 are distinct member names (no Unicode normalization); 'e' (0x65) sorts before U+00E9.",
+  "category": "valid",
+  "expected_error": null
+}

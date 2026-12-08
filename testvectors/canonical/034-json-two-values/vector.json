@@ -1,0 +1,6 @@
+{
+  "id": "034-json-two-values",
+  "description": "§2.1 rule 3: two top-level values is E_JSON.",
+  "category": "invalid",
+  "expected_error": "E_JSON"
+}

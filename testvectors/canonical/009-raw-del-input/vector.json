@@ -1,0 +1,6 @@
+{
+  "id": "009-raw-del-input",
+  "description": "§2.1/§3: a raw U+007F byte is allowed in a string (it is not a control character for JSON) and stays raw.",
+  "category": "valid",
+  "expected_error": null
+}
