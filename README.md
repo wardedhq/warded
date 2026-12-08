@@ -202,7 +202,7 @@ The order is deliberate: verify locally first, network last.
 | **M3** | Negotiation as an append-only signed event graph with deterministic state; open but consent-based admission; independent new agreements ([RFC-0005](spec/RFC-0005-negotiation.md)) | Done: specified (`warded/0.4`) and implemented in both verifiers; design ([ADR-0007](spec/adr/ADR-0007-negotiation-event-graph.md)) Accepted |
 | **M4** | Explicit dependencies and conflicts; resolution only with the consent of affected actors; amendments (agreement versions 2 and later) | In progress: design |
 | M3.1 | Agents in negotiations: a negotiation-scoped delegation caveat, so an agent can sign negotiation events for its principal | Planned |
-| **M5** | The WhatsApp gateway as reference resource server: it checks resource capabilities (an existing system, UCAN as reference candidate, [ADR-0006](spec/adr/ADR-0006-warded-ucan-boundary.md)) and their revocation before acting, on top of its local policy and human confirmation | Planned |
+| **M5** | The gateway ([wardedhq/gateway](https://github.com/wardedhq/gateway)) as reference resource server: it checks resource capabilities (an existing system, UCAN as reference candidate, [ADR-0006](spec/adr/ADR-0006-warded-ucan-boundary.md)) and their revocation before acting, on top of its local policy and human confirmation | Planned |
 | Later | Evidence and lifecycle events, HTTP and MCP adapters, full SDKs, then an optional shared registry | Not started |
 
 The end goal of the first MVP: two independent implementations verify a
@@ -220,35 +220,30 @@ it stop.
 | [`protocol/`](protocol/) | Go reference implementation, independent module `github.com/wardedhq/warded/protocol` with no dependencies | Apache-2.0 |
 | [`interop/`](interop/) | Independent TypeScript verifier and cross-implementation conformance runner | Apache-2.0 |
 | [`testvectors/`](testvectors/) | Shared conformance vectors | CC0-1.0 |
-| [`cmd/`](cmd/), [`internal/`](internal/) | The WhatsApp gateway (see below) | GPL-3.0-or-later |
-| [`docs/`](docs/) | Project handoff (vision, invariants, backlog) and gateway guide | GPL-3.0-or-later (root `LICENSE`) |
+| [`docs/`](docs/) | Project handoff (vision, invariants, backlog) | CC-BY-4.0 |
+| [`site/`](site/) | Project website | Apache-2.0 |
 
 Each component has its own license file; [LICENSING.md](LICENSING.md)
-explains why. Implementers can use the protocol code and the specifications
-freely; the GPL applies only to the gateway and the other root-level files,
-because the gateway links libsignal.
+explains why. Everything here is permissively licensed: implementers can use
+the protocol code, the specifications and the vectors freely.
 
-## The WhatsApp gateway
+## The gateway: Warded's first resource server
 
-The repository also contains **warded gateway**, a WhatsApp MCP server that
-lets an AI assistant read the chats you choose and send messages only after
-you approve each one. It is the first concrete *resource server* for Warded:
+**[warded gateway](https://github.com/wardedhq/gateway)** is a WhatsApp MCP
+server that lets an AI assistant read the chats you choose and send messages
+only after you approve each one. It lives in its own repository
+([wardedhq/gateway](https://github.com/wardedhq/gateway), GPL-3.0-or-later
+because it links libsignal) and is the first concrete *resource server* for
+Warded:
 
 - the model never sees or changes the policy;
 - every send is confirmed by a human;
 - storage is encrypted;
 - an audit log records sends and policy changes.
 
-Milestone M5 will make the gateway check resource capabilities and their
-revocation too (UCAN as reference candidate, see
+Milestone M5 will make the gateway check Warded authority and its revocation
+before acting (resource capabilities: UCAN as reference candidate, see
 [ADR-0006](spec/adr/ADR-0006-warded-ucan-boundary.md)).
-
-```sh
-go install github.com/wardedhq/warded/cmd/warded@latest
-```
-
-Full guide: [docs/gateway.md](docs/gateway.md). Threat model:
-[THREAT_MODEL.md](THREAT_MODEL.md).
 
 > The gateway uses an unofficial WhatsApp protocol implementation and may put
 > the account at risk. warded is an independent open-source project, not
@@ -282,8 +277,6 @@ rather than silently. Among the open ones (full list in
 - **Identity rotation, recovery and key compromise** (M2b): KERI-style
   pre-rotation, a web-anchored DID, or something else; and how historical
   signatures are judged after a compromise.
-- **Repository layout**: whether the gateway moves under `gateway/`
-  ([ADR-0002](spec/adr/ADR-0002-repository-layout.md)).
 - **M4, in design:** amendment consent rules, dependency invalidation
   semantics and conflict detection boundaries; the options will be put to
   the maintainer before the specification is written.
