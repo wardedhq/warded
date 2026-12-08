@@ -1,0 +1,21 @@
+{
+  "id": "120-schema-founder-not-did-key",
+  "description": "RFC-0005 N1: the second founder is \"did:web:example.com\" (RFC-0002 §3 rules 1–4 fail: N1, not N3 E_KEY) (E_SCHEMA).",
+  "category": "invalid",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_SCHEMA",
+    "negotiation_id": null,
+    "state": null,
+    "members": null,
+    "heads": null,
+    "inert": null,
+    "ignored_agreements": null,
+    "candidates": null,
+    "key_revocation": "unsupported",
+    "conflict_check": "unsupported",
+    "time": "declared"
+  }
+}

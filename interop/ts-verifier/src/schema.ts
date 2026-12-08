@@ -8,7 +8,7 @@ import { utf8Length } from "./canonical.ts";
 import type { JsonObject, JsonValue } from "./canonical.ts";
 import { b64urlDecode, fullMatch, isHashref, isTimestamp, parseDidKey } from "./identity.ts";
 
-export const SPEC = "warded/0.3";
+export const SPEC = "warded/0.4";
 
 export const ROLE_RE = /^[a-z][a-z0-9-]{0,62}$/;
 export const ALG_RE = /^[A-Za-z0-9-]{1,32}$/;

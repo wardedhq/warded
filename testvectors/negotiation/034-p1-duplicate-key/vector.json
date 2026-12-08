@@ -1,0 +1,21 @@
+{
+  "id": "034-p1-duplicate-key",
+  "description": "RFC-0005 P1: a negotiation bundle with a duplicate member name (E_DUPLICATE_KEY), before any other check.",
+  "category": "invalid",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_DUPLICATE_KEY",
+    "negotiation_id": null,
+    "state": null,
+    "members": null,
+    "heads": null,
+    "inert": null,
+    "ignored_agreements": null,
+    "candidates": null,
+    "key_revocation": "unsupported",
+    "conflict_check": "unsupported",
+    "time": "declared"
+  }
+}

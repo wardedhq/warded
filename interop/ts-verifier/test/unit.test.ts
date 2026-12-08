@@ -2,7 +2,7 @@
 // Copyright 2026 The Warded Authors
 
 // Unit tests derived from the examples and rules of RFC-0006, RFC-0002 and
-// RFC-0004 (M1 behaviour, under warded/0.3). They do not depend on
+// RFC-0004 (M1 behaviour, under warded/0.4). They do not depend on
 // testvectors/. Delegation and revocation tests are in m2.test.ts.
 
 import { describe, test } from "node:test";
@@ -462,7 +462,7 @@ describe("RFC-0004 §8 verification", () => {
   test("consents in any order; non-canonical bundle formatting is irrelevant", () => {
     const b = makeBundle(ag, [cB, cA]);
     expectError(run(b), "VALID", null);
-    const pretty = ascii(' {\n "consents": ' + new TextDecoderLite().decode(bytesOf(b.consents!)) + ', "type":"warded.bundle","spec":"warded/0.3","agreement":' + new TextDecoderLite().decode(bytesOf(ag)) + "}\n");
+    const pretty = ascii(' {\n "consents": ' + new TextDecoderLite().decode(bytesOf(b.consents!)) + ', "type":"warded.bundle","spec":"warded/0.4","agreement":' + new TextDecoderLite().decode(bytesOf(ag)) + "}\n");
     expectError(verifyBundle(pretty, AT), "VALID", null);
   });
 
@@ -534,7 +534,9 @@ describe("RFC-0004 §8 verification", () => {
     expectError(r, "INDETERMINATE", "E_CONSENT_MISSING");
     assert.deepEqual(r.missing_consents, [alice.did, bob.did]);
 
-    r = run({ spec: "warded/0.4", anything: [1, 2, { x: null }] });
+    r = run({ spec: "warded/0.5", anything: [1, 2, { x: null }] });
+    expectError(r, "INDETERMINATE", "E_UNSUPPORTED_SPEC");
+    r = run({ spec: "warded/0.3", anything: [1, 2, { x: null }] });
     expectError(r, "INDETERMINATE", "E_UNSUPPORTED_SPEC");
     assert.equal(r.delegation_revocation, null);
     assert.equal(r.authority, null);

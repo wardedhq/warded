@@ -1,4 +1,4 @@
-// Package verifier implements the warded/0.3 validation algorithm of
+// Package verifier implements the warded/0.4 validation algorithm of
 // RFC-0004 §8, including the delegation and revocation steps (D1–D8,
 // S1–S7) and the VerifyChain sub-procedure of RFC-0003 §10 (C10–C15), and
 // the verification result of RFC-0004 §9.3.
@@ -164,7 +164,7 @@ func (r *run) exec(bundle []byte, at string) {
 		return
 	}
 
-	// B1. An object with a string spec; spec must be warded/0.3.
+	// B1. An object with a string spec; spec must be warded/0.4.
 	if root.Kind != canonical.KindObject {
 		r.fail(ESchema)
 		return
@@ -208,48 +208,17 @@ func (r *run) exec(bundle []byte, at string) {
 		return
 	}
 
-	// A1. Agreement schema (§4), identifier rules 1–4.
-	pa, ok := checkAgreement(agr)
-	if !ok {
-		r.fail(ESchema)
+	// A1–A5. The agreement object alone.
+	pa, keyOf, code := agreementSteps(agr)
+	if code != "" {
+		r.fail(code)
 		return
 	}
-
-	// A2. Participant actors are unique.
 	roleOf := map[string]string{}
 	position := map[string]int{}
 	for i, p := range pa.participants {
-		if _, dup := roleOf[p.actor]; dup {
-			r.fail(EDuplicateParticipant)
-			return
-		}
 		roleOf[p.actor] = p.role
 		position[p.actor] = i
-	}
-
-	// A3. Participant keys satisfy RFC-0002 §3 rules 5–6, in array order.
-	keyOf := map[string][]byte{}
-	for _, p := range pa.participants {
-		pub, ok := validKey(p.actor)
-		if !ok {
-			r.fail(EKey)
-			return
-		}
-		keyOf[p.actor] = pub
-	}
-
-	// A4. Commitment authors are participants, in array order.
-	for _, by := range pa.commitBy {
-		if _, ok := roleOf[by]; !ok {
-			r.fail(EUnknownParticipant)
-			return
-		}
-	}
-
-	// A5. not_before < not_after when both are present.
-	if pa.notBefore != "" && pa.notAfter != "" && !(pa.notBefore < pa.notAfter) {
-		r.fail(EValidity)
-		return
 	}
 
 	// A6. Only version 1 is supported.
@@ -433,6 +402,46 @@ func (r *run) exec(bundle []byte, at string) {
 			r.window = WithinValidity
 		}
 	}
+}
+
+// agreementSteps runs RFC-0004 steps A1–A5, which read the agreement
+// object only, and returns the parsed agreement and the participant keys,
+// or the code of the first failing step. RFC-0005 §10.1 reuses it to read
+// a candidate's participants from the agreement bytes alone.
+func agreementSteps(agr canonical.Value) (parsedAgreement, map[string][]byte, string) {
+	// A1. Agreement schema (§4), identifier rules 1–4.
+	pa, ok := checkAgreement(agr)
+	if !ok {
+		return pa, nil, ESchema
+	}
+	// A2. Participant actors are unique.
+	seen := map[string]bool{}
+	for _, p := range pa.participants {
+		if seen[p.actor] {
+			return pa, nil, EDuplicateParticipant
+		}
+		seen[p.actor] = true
+	}
+	// A3. Participant keys satisfy RFC-0002 §3 rules 5–6, in array order.
+	keyOf := map[string][]byte{}
+	for _, p := range pa.participants {
+		pub, ok := validKey(p.actor)
+		if !ok {
+			return pa, nil, EKey
+		}
+		keyOf[p.actor] = pub
+	}
+	// A4. Commitment authors are participants, in array order.
+	for _, by := range pa.commitBy {
+		if !seen[by] {
+			return pa, nil, EUnknownParticipant
+		}
+	}
+	// A5. not_before < not_after when both are present.
+	if pa.notBefore != "" && pa.notAfter != "" && !(pa.notBefore < pa.notAfter) {
+		return pa, nil, EValidity
+	}
+	return pa, keyOf, ""
 }
 
 // validKey decodes an actor identifier whose syntax (rules 1–4) was

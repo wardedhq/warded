@@ -167,7 +167,7 @@ export const TEST_KEY_NAMES = ["alice", "bob", "agent-a", "agent-b", "charlie", 
 
 /**
  * `counterparties` given by default to a root: every named test key. Under
- * `warded/0.3` a root must carry `agreements` or `counterparties`
+ * `warded/0.3` and later a root must carry `agreements` or `counterparties`
  * (RFC-0003 §4.1, RFC-0004 §8.5 D1); this default satisfies that rule while
  * restricting nothing in the unit tests, so each test keeps the intent it had
  * with an unrestricted root.

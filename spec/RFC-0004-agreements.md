@@ -2,10 +2,10 @@
 
 | | |
 |---|---|
-| Status | Draft (normative for milestones M1 and M2) |
-| Protocol version | `warded/0.3` (pre-release; see §14 for changes from `warded/0.2` and `warded/0.1`) |
+| Status | Draft (normative for milestones M1 and M2; embedded unchanged by RFC-0005 for M3) |
+| Protocol version | `warded/0.4` (pre-release; see §14 for changes from `warded/0.3`, `warded/0.2` and `warded/0.1`) |
 | License | CC-BY-4.0 (see `spec/LICENSE`) |
-| Related | RFC-0002 (identity), RFC-0003 (delegation, revocation), RFC-0006 (canonical JSON, time, signatures), `testvectors/README.md` |
+| Related | RFC-0002 (identity), RFC-0003 (delegation, revocation), RFC-0005 (negotiation), RFC-0006 (canonical JSON, time, signatures), `testvectors/README.md` |
 
 Key words as in RFC 2119 / RFC 8174.
 
@@ -28,9 +28,11 @@ VerifyChain sub-procedure used by the algorithm, are defined in RFC-0003
 Out of scope (later milestones): amendments and version chains, revocation
 or rotation of identity keys (M2b), standalone authority checks (deferred,
 ADR-0005), resource capabilities (M5, an existing capability system,
-ADR-0006), negotiation events, invitations and admission policies,
-dependencies, conflicts, evidence, withdrawal of consent, suspension and
-termination.
+ADR-0006), dependencies, conflicts, evidence, withdrawal of consent,
+suspension and termination. Negotiation events, invitations and admission
+policies are defined in RFC-0005 (M3), which embeds bundles of this document
+and verifies each one with this algorithm, unchanged; nothing in a
+negotiation changes the result of a bundle.
 
 ## 2. Concepts
 
@@ -65,11 +67,12 @@ and the same result.
   any consent rule that needs parameters, and any signature algorithm whose
   key or signature does not fit the §6.2 syntax MUST be introduced under a new
   bundle `spec` value, on which a verifier of this specification halts at
-  step B1 (`E_UNSUPPORTED_SPEC`). Within `warded/0.3`, steps A6, A8, D6, S5
+  step B1 (`E_UNSUPPORTED_SPEC`). Within `warded/0.4`, steps A6, A8, D6, S5
   and C7 apply only to values that otherwise fit the schema exactly.
-- The protocol is **pre-release**. `warded/0.3` replaces `warded/0.2`
-  (which replaced `warded/0.1`); a `warded/0.3` verifier supports exactly
-  the bundle `spec` value `"warded/0.3"` and no other (§14).
+- The protocol is **pre-release**. `warded/0.4` replaces `warded/0.3`
+  (which replaced `warded/0.2`, which replaced `warded/0.1`); a
+  `warded/0.4` verifier supports exactly the bundle `spec` value
+  `"warded/0.4"` and no other (§14).
 - Patterns follow RFC-0006 §4.0 (full-string match, ASCII classes).
 - "Required" members MUST be present; "optional" members MAY be absent but,
   when present, MUST satisfy their rule. `null` is never a valid value in a
@@ -84,7 +87,7 @@ and the same result.
 ```json
 {
   "type": "warded.agreement",
-  "spec": "warded/0.3",
+  "spec": "warded/0.4",
   "version": 1,
   "nonce": "3q2-7wAAAAAAAAAAAAAAAA",
   "created_at": "2026-12-08T10:00:00Z",
@@ -107,7 +110,7 @@ and the same result.
 | Member | Req. | Type / rule |
 |---|---|---|
 | `type` | yes | exactly `"warded.agreement"` |
-| `spec` | yes | exactly `"warded/0.3"` |
+| `spec` | yes | exactly `"warded/0.4"` |
 | `version` | yes | integer ≥ 1 (checked in step A1). Only `1` is supported (step A6). |
 | `nonce` | yes | `b64url` decoding to 16–64 bytes. Chosen at random (≥ 128 bits of entropy) by the creator, so that two agreements with otherwise identical content get distinct identifiers. |
 | `created_at` | yes | `timestamp`. A **declaration** by the creator, not a verified fact. |
@@ -150,7 +153,7 @@ Delegation and revocation status identifiers are defined in RFC-0003 §6.
 ```json
 {
   "type": "warded.consent",
-  "spec": "warded/0.3",
+  "spec": "warded/0.4",
   "agreement_id": "sha256:…",
   "version_id": "sha256:…",
   "participant": "did:key:z6Mk...alice",
@@ -164,12 +167,12 @@ Delegation and revocation status identifiers are defined in RFC-0003 §6.
 | Member | Req. | Rule |
 |---|---|---|
 | `type` | yes | exactly `"warded.consent"` |
-| `spec` | yes | exactly `"warded/0.3"` |
+| `spec` | yes | exactly `"warded/0.4"` |
 | `agreement_id` | yes | `hashref` |
 | `version_id` | yes | `hashref` |
 | `participant` | yes | actor identifier. The participant on whose behalf the consent is given. |
 | `role` | yes | role syntax (§4). Repeating the role makes the consent explicit about *what position* is accepted (handoff Decision B, item 3). |
-| `decision` | yes | exactly `"accept"`. Refusals belong to negotiation (M3). |
+| `decision` | yes | exactly `"accept"`. Refusals are RFC-0005 `reject` events, which never affect the result of a bundle. |
 | `signed_at` | yes | `timestamp`. A declaration by the signer, not verified. |
 | `authority` | no | `hashref`: the `delegation_id` of the leaf of the delegation chain under which a delegate signs (RFC-0003). Absent on a self-signed consent. |
 
@@ -213,7 +216,7 @@ from any other relationship.
 ```json
 {
   "type": "warded.bundle",
-  "spec": "warded/0.3",
+  "spec": "warded/0.4",
   "agreement": { …agreement version… },
   "consents": [ …signed consent envelopes… ],
   "delegations": [ …signed delegation envelopes… ],
@@ -286,7 +289,7 @@ and which INVALID code is reported, depend only on the bundle bytes (§9.1).
 ### 8.3 Bundle
 
 - **B1.** The value is an object with a member `spec` whose value is a
-  string; otherwise fail `E_SCHEMA`. If `spec` is not `"warded/0.3"`, halt
+  string; otherwise fail `E_SCHEMA`. If `spec` is not `"warded/0.4"`, halt
   `E_UNSUPPORTED_SPEC`.
 - **B2.** The bundle satisfies §7: exactly the listed members, with every
   required member present; `type` is `"warded.bundle"`; `agreement` is an
@@ -300,7 +303,7 @@ and which INVALID code is reported, depend only on the bundle bytes (§9.1).
 - **A1.** The agreement satisfies every rule of §4 except the ones checked in
   later steps (participant uniqueness, A2; key validity, A3; commitment
   authors, A4; validity order, A5; `version` equal to 1, A6; `consent.rule`
-  equal to `"unanimous"`, A8). `spec` being `"warded/0.3"`, `version` being
+  equal to `"unanimous"`, A8). `spec` being `"warded/0.4"`, `version` being
   an integer ≥ 1 and `consent.rule` matching its pattern are checked here.
   Identifier rules 1–4 of RFC-0002 §3 apply here. Otherwise fail `E_SCHEMA`.
 - **A2.** The `participants[].actor` values are unique; otherwise fail
@@ -323,7 +326,7 @@ or not any consent uses it. For each element `d`:
 
 - **D1.** `d` satisfies RFC-0003 §4.2 (envelope) and its `payload` satisfies
   RFC-0003 §4.1, all of: `type` is `"warded.delegation"` and `spec` is
-  `"warded/0.3"`; `issuer` and `audience` satisfy RFC-0002 §3 rules 1–4 and
+  `"warded/0.4"`; `issuer` and `audience` satisfy RFC-0002 §3 rules 1–4 and
   `issuer != audience`; `nonce` decodes to 16–64 bytes; `actions` and
   `roles` are each 1–16 unique strings matching their patterns;
   `agreements`, if present, is 1–16 unique `hashref`; `counterparties`, if
@@ -365,7 +368,7 @@ or not it concerns any chain. For each element `r`:
 
 - **S1.** `r` satisfies RFC-0003 §5.2 (envelope) and its `payload` satisfies
   RFC-0003 §5.1, all of: `type` is `"warded.revocation-status"` and `spec`
-  is `"warded/0.3"`; `issuer` satisfies RFC-0002 §3 rules 1–4; `issued_at`
+  is `"warded/0.4"`; `issuer` satisfies RFC-0002 §3 rules 1–4; `issued_at`
   is a timestamp; `active` and `revoked` are each arrays of 0–256 unique
   `hashref`; no `hashref` is in both `active` and `revoked`; no other member.
   Otherwise fail `E_SCHEMA`.
@@ -392,7 +395,7 @@ Then build `RevokedSet = { (S.issuer, id) | S usable, id ∈ S.revoked }`
 For each element `e` of `consents`, in array order:
 
 - **C1.** `e` satisfies §6.2 and its `payload` satisfies §6.1 (members,
-  types, syntax including `spec` equal to `"warded/0.3"` and the optional
+  types, syntax including `spec` equal to `"warded/0.4"` and the optional
   `authority` `hashref`; identifier rules 1–4 of RFC-0002 §3); otherwise
   fail `E_SCHEMA`.
 - **C2.** `payload.agreement_id` equals `agreement_id` and
@@ -472,7 +475,7 @@ For each element `e` of `consents`, in array order:
   not_after`; otherwise `WITHIN_VALIDITY`. Otherwise `window` is `null`.
 
 `state = ACCEPTED` does not imply that `indeterminate` is empty. Under
-`warded/0.3` a note can coexist with every required consent being counted:
+`warded/0.4` a note can coexist with every required consent being counted:
 for example an `E_UNSUPPORTED_ALG` noted at D6 or S5 for a delegation or
 status that no counted consent depends on, or for a status whose `revoked`
 list would have revoked a counted link. R3 then sets `state = ACCEPTED` with
@@ -514,8 +517,8 @@ carrying a bad signature; a malformed, duplicated or badly signed delegation
 or status; a delegation chain that is malformed, amplifies authority, is out
 of scope for the consent, or contains a link revoked by its issuer. INVALID
 **depends only on the bundle bytes**, never on `at`, and is **permanent under
-`warded/0.3`**: no additional evidence and no other `at` can make this bundle
-valid for a `warded/0.3` verifier; adding or fixing data yields a different
+`warded/0.4`**: no additional evidence and no other `at` can make this bundle
+valid for a `warded/0.4` verifier; adding or fixing data yields a different
 bundle. Because objects are closed (§3), an object written for a later
 specification is INVALID here unless its bundle `spec` differs (B1). An
 INVALID result is a judgement on the bundle, not on the agreement version: a
@@ -545,7 +548,7 @@ Consumers MUST treat anything other than VALID as "not established".
   access control (handoff §10); an agreement is an input to that decision,
   never a replacement for it.
 - It does **not** mean no identity key was compromised or revoked: identity
-  key revocation does not exist in `warded/0.3` (M2b). Every result carries
+  key revocation does not exist in `warded/0.4` (M2b). Every result carries
   `"key_revocation": "unsupported"` to say so explicitly (NEG-010).
 - For delegated consents, it does **not** mean the consent was signed while
   the authority was valid, that no revocation exists outside the bundle, or
@@ -713,7 +716,7 @@ the optional `detail`, which is ignored) and every other field exactly.
 - **Delegated authority.** See RFC-0003 §12 for amplification, self-dealing,
   status withholding and replay, equivocation and time supplied by the
   caller.
-- **Key compromise.** Undetectable in `warded/0.3` (no identity rotation or
+- **Key compromise.** Undetectable in `warded/0.4` (no identity rotation or
   revocation; M2b). A compromised principal key can mint delegations and
   statuses. Do not use agreements to gate high-value resources without the
   resource server's own controls.
@@ -746,25 +749,49 @@ the optional `detail`, which is ignored) and every other field exactly.
 
 ## 14. Version history
 
-### 14.1 Changes from `warded/0.2`
+### 14.1 Changes from `warded/0.3`
 
-`warded/0.2` (milestone M2) is superseded, without compatibility: a
-`warded/0.3` verifier halts on a `warded/0.2` or `warded/0.1` bundle with
-`E_UNSUPPORTED_SPEC` (B1). The change records the maintainer decisions of
-2026-12-08 on ADR-0005.
+`warded/0.3` (milestone M2 as amended) is superseded, without
+compatibility: a `warded/0.4` verifier halts on a `warded/0.3`,
+`warded/0.2` or `warded/0.1` bundle with `E_UNSUPPORTED_SPEC` (B1), so such
+a bundle is INDETERMINATE. The change records the maintainer decisions of
+2026-12-08 on ADR-0007 (decision D3), taken with milestone M3.
+
+- `spec` is `"warded/0.4"` in the bundle, the agreement and every consent,
+  delegation and revocation status. Apart from that value, **every schema is
+  unchanged**: no member, step, error code or result field is added,
+  removed or changed. Domain tags keep their `v1` names.
+- Because `spec` is part of the hashed content, every `version_id`,
+  `agreement_id`, `delegation_id` and `status_id` differs from its
+  `warded/0.3` counterpart, and every signature must be made again. All
+  `agreement/` test vectors are re-minted under `warded/0.4`.
+- RFC-0005 (negotiation, M3) embeds bundles of this document and verifies
+  each one with this algorithm on its canonical form (RFC-0005 §9.8). A
+  bundle verified inside a negotiation and the same bundle verified alone
+  give identical results.
+- RFC-0006 §5 and §6.2 register three new tags for RFC-0005; this document
+  does not use them.
+
+### 14.2 Changes from `warded/0.2` to `warded/0.3`
+
+`warded/0.2` (milestone M2) was superseded, without compatibility: a
+`warded/0.3` verifier halted on a `warded/0.2` or `warded/0.1` bundle with
+`E_UNSUPPORTED_SPEC` (B1); for the current rule, see §14.1. The change
+recorded the maintainer decisions of 2026-12-08 on ADR-0005.
 
 - `spec` is `"warded/0.3"` in the bundle, the agreement and every consent,
   delegation and revocation status. Domain tags keep their `v1` names.
-- D1: a root delegation (no `parent`) must carry `agreements` or
-  `counterparties`, or both (RFC-0003 §4.1); otherwise `E_SCHEMA`. A bundle
+- Root caveat rule (checked at step D1): a root delegation (no `parent`)
+  must carry `agreements` or `counterparties`, or both (RFC-0003 §4.1);
+  otherwise `E_SCHEMA`. A bundle
   that was VALID under `warded/0.2` with an open root has no `warded/0.3`
   equivalent: the principal must issue a restricted root.
 - Unchanged: every other step, member, error code and result field. The
   participant-audience rule (RFC-0003 §7.7), retroactive revocation
-  (RFC-0003 §11.3) and the 24-hour `check=none` cap (D3) are confirmed, not
+  (RFC-0003 §11.3) and the 24-hour `check=none` cap (step D3) are confirmed, not
   changed.
 
-### 14.2 Changes from `warded/0.1` to `warded/0.2`
+### 14.3 Changes from `warded/0.1` to `warded/0.2`
 
 `warded/0.1` (milestone M1) was superseded by `warded/0.2`. The protocol is
 pre-release: no compatibility with `warded/0.1` bundles is kept, and its

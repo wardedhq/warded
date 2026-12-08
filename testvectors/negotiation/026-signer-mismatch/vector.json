@@ -1,0 +1,23 @@
+{
+  "id": "026-signer-mismatch",
+  "description": "RFC-0005 V5: a payload whose actor is bob is signed by mallory with signature.key = mallory (E_SIGNER_MISMATCH).",
+  "category": "adversarial",
+  "invariants": [
+    "NEG-003"
+  ],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_SIGNER_MISMATCH",
+    "negotiation_id": null,
+    "state": null,
+    "members": null,
+    "heads": null,
+    "inert": null,
+    "ignored_agreements": null,
+    "candidates": null,
+    "key_revocation": "unsupported",
+    "conflict_check": "unsupported",
+    "time": "declared"
+  }
+}

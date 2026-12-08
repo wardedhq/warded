@@ -1,0 +1,23 @@
+{
+  "id": "028-signature-forged",
+  "description": "RFC-0005 V8: mallory signs bob's join payload but labels the signature with bob's key (E_SIGNATURE).",
+  "category": "adversarial",
+  "invariants": [
+    "NEG-012"
+  ],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_SIGNATURE",
+    "negotiation_id": null,
+    "state": null,
+    "members": null,
+    "heads": null,
+    "inert": null,
+    "ignored_agreements": null,
+    "candidates": null,
+    "key_revocation": "unsupported",
+    "conflict_check": "unsupported",
+    "time": "declared"
+  }
+}

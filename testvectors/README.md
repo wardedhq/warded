@@ -1,9 +1,15 @@
-# Warded conformance test vectors (M1, M2)
+# Warded conformance test vectors (M1, M2, M3)
 
 License: CC0-1.0 (see `LICENSE`). Normative references: RFC-0006 (canonical
 JSON, time arithmetic, signatures), RFC-0002 (identity), RFC-0003
-(delegation, revocation), RFC-0004 (agreements, verification). Protocol
-version: `warded/0.3`.
+(delegation, revocation), RFC-0004 (agreements, verification), RFC-0005
+(negotiation). Protocol version: `warded/0.4`.
+
+Under `warded/0.4` every `agreement/` vector is **re-minted**: every `spec`
+value becomes `"warded/0.4"`, so every identifier and signature changes,
+while the rule each vector exercises and its expected verdict and error
+code stay the same (RFC-0004 §14.1). The `negotiation/` category is new
+(M3, below).
 
 Every conforming implementation MUST reproduce every expected result below
 **exactly**. CI runs the Go and TypeScript implementations over all vectors
@@ -19,8 +25,11 @@ testvectors/
 │   ├── input.json             raw input bytes (may be deliberately invalid)
 │   ├── output.json            expected canonical bytes (only when no error)
 │   └── vector.json            descriptor
-└── agreement/<id>/            verification vectors
-    ├── bundle.json            raw bundle bytes (may be deliberately invalid)
+├── agreement/<id>/            verification vectors
+│   ├── bundle.json            raw bundle bytes (may be deliberately invalid)
+│   └── vector.json            descriptor
+└── negotiation/<id>/          negotiation vectors (M3)
+    ├── negotiation.json       raw negotiation bundle bytes (may be deliberately invalid)
     └── vector.json            descriptor
 ```
 
@@ -31,6 +40,11 @@ result object changes (below). There is no `authority/` category in M2
 (standalone authority checks are deferred, ADR-0005; resource capabilities
 are outside Warded, ADR-0006).
 
+M3 adds the `negotiation/` category: a negotiation bundle (RFC-0005 §7) is
+verified by its own entry point, `VerifyNegotiation`, and has its own
+result object (RFC-0005 §11.3). The RFC-0004 bundles it embeds are verified
+by the unchanged RFC-0004 algorithm.
+
 `<id>` is `NNN-short-name`. Inputs are stored as raw files, byte for byte;
 tools MUST read them as bytes, never as text with newline or encoding
 conversion. (`.gitattributes` marks the directory `-text`.)
@@ -39,9 +53,10 @@ conversion. (`.gitattributes` marks the directory `-text`.)
 
 ```json
 {
-  "spec": "warded/0.3",
+  "spec": "warded/0.4",
   "canonical": ["canonical/001-key-order", "..."],
-  "agreement": ["agreement/001-valid-two-party", "..."]
+  "agreement": ["agreement/001-valid-two-party", "..."],
+  "negotiation": ["negotiation/001-mvp-resolved-self-signed", "..."]
 }
 ```
 
@@ -155,14 +170,14 @@ Agreement (`agreement/`):
   `commitments`; each `window` value.
 - one vector per error code of RFC-0004 §11, and for `E_SCHEMA` at least:
   unknown member, missing member, wrong `type`, `spec` `"warded/0.1"`
-  inside the agreement or a consent of a `warded/0.3` bundle, `null` value,
+  inside the agreement or a consent of a `warded/0.4` bundle, `null` value,
   `version: 0`, `consent.rule` `"Unanimous"`, empty `validity`, duplicate commitment id, nonce decoding
   to 15 and to 65 bytes, invalid timestamp (`2026-02-29`, `24:00:00`,
   offset), trailing `\n` in a role, an alg, a timestamp, a hashref, a commitment
   id; a did:key of 55, 57 and 100,000 characters; a did:key with a
   non-Ed25519 multicodec; a non-canonical base58 did:key; a consents array of
   33 elements; a non-object consent element.
-- indeterminate: bundle `spec` `"warded/0.4"` with arbitrary content; a
+- indeterminate: bundle `spec` `"warded/0.5"` with arbitrary content; a
   well-formed `warded/0.1` bundle (an M1 bundle, including its `warded/0.1`
   agreement and consents) → halt `E_UNSUPPORTED_SPEC`;
   `version: 2` with valid validity; `version: 2` with `not_before ≥
@@ -205,8 +220,9 @@ Each descriptor's `description` names the spec rule it exercises.
 
 ## Required coverage for M2 (normative)
 
-Every M1 vector above is regenerated under `warded/0.3` (all `spec` values
-`"warded/0.3"`, result objects with the M2 keys). In addition, the vector
+Every M1 vector above is regenerated under the current value `warded/0.4`
+(all `spec` values `"warded/0.4"`, result objects with the M2 keys). In
+addition, the vector
 set MUST contain at least the following agreement vectors. Unless stated
 otherwise, each is an otherwise valid bundle whose consent for `alice` is
 delegated to `agent-a` by a one-link chain (`check=status`, with a fresh
@@ -407,7 +423,7 @@ Schema (D1, S1, B2, C1):
   `null` → `E_SCHEMA`; a non-object element → `E_SCHEMA`;
 - consent `authority` not a hashref → `E_SCHEMA`.
 
-Root caveat rule (D1, `warded/0.3`, RFC-0003 §4.1):
+Root caveat rule (checked at step D1; ADR-0005, `warded/0.3`, RFC-0003 §4.1):
 
 - a root delegation with neither `agreements` nor `counterparties` →
   `E_SCHEMA`, also when no consent uses it;
@@ -419,22 +435,254 @@ Root caveat rule (D1, `warded/0.3`, RFC-0003 §4.1):
 
 Spec and identifiers:
 
-- a `warded/0.1` bundle and a well-formed `warded/0.2` bundle (an M2
-  bundle with a delegated consent) → halt `E_UNSUPPORTED_SPEC`,
-  `delegation_revocation: null`, `authority: null`;
-- a delegation or status with `spec` `"warded/0.1"` or `"warded/0.2"` →
-  `E_SCHEMA`;
+- a `warded/0.1` bundle, a well-formed `warded/0.2` bundle (an M2 bundle
+  with a delegated consent) and a well-formed `warded/0.3` bundle (the same
+  with a restricted root) → halt `E_UNSUPPORTED_SPEC`,
+  `delegation_revocation: null`, `authority: null` (RFC-0004 §14.1);
+- a delegation or status with `spec` `"warded/0.1"`, `"warded/0.2"` or
+  `"warded/0.3"` → `E_SCHEMA`;
 - the fixed `delegation_id` vector (see "Valid baselines").
+
+## Negotiation vector descriptor (M3)
+
+```json
+{
+  "id": "064-inert-not-member-outsider-propose",
+  "description": "Mallory, not a member, proposes; the event is inert.",
+  "category": "adversarial",
+  "invariants": ["NEG-001", "NEG-008"],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "VALID",
+    "error": null,
+    "negotiation_id": "sha256:…",
+    "state": "UNDER_DISCUSSION",
+    "members": ["did:key:…", "did:key:…"],
+    "heads": ["sha256:…"],
+    "inert": [ { "event": "sha256:…", "code": "E_NOT_MEMBER" } ],
+    "ignored_agreements": [],
+    "candidates": [ { "version_id": "sha256:…", "…": "…" } ],
+    "key_revocation": "unsupported",
+    "conflict_check": "unsupported",
+    "time": "declared"
+  }
+}
+```
+
+- `category`, `invariants`, `verification_time`: as for agreement vectors.
+- `expected`: the exact result object of RFC-0005 §11.3, without `detail`
+  (at the top level and inside each candidate `result`), with exactly its
+  keys; each candidate has exactly the keys of RFC-0005 §10.1 (never
+  `detail`), and each candidate `result` exactly the keys of RFC-0004 §9.3.
+  Runners ignore `detail` where RFC-0005 §11.3 allows it, including on both
+  sides of the standalone versus embedded comparison below.
+
+A runner verifies `negotiation.json` at `verification_time` with
+`VerifyNegotiation` and compares every field of `expected` exactly (parsed
+JSON, arrays in order). In addition, each implementation's test suite MUST
+check, for every negotiation vector whose result has candidates, that
+verifying each embedded bundle alone (its canonical bytes, with the
+RFC-0004 entry point, at the same `verification_time`) gives exactly the
+`result` of the candidate with that `version_id` (standalone versus
+embedded equivalence, RFC-0005 §9.8).
+
+## Required coverage for M3 (normative)
+
+The vector set MUST contain at least the following `negotiation/` vectors,
+all produced by the generator and reproduced by both implementations. Unless stated otherwise, each vector is built from the
+MVP scenario of RFC-0005 §19 with one change: genesis `founders: [alice,
+bob]`, `origin: [AGR-001]`, policy `member-invite`; events `e1 =
+join(alice)`, `e2 = join(bob)`, `e3 = propose(bob, V2)`, `e4 =
+invite(alice, charlie, e3)`, `e5 = join(charlie, e4)`; AGR-002 (`V2`) with
+participants `alice`, `bob`, `charlie`. `agent-a` is never a participant of
+AGR-002. Every embedded bundle and every event uses `warded/0.4`. Each item
+is one vector unless it lists several.
+
+MVP and snapshots (RFC-0005 §19 steps 2–7):
+
+- the full sequence with all three consents to `V2` self-signed →
+  VALID, state RESOLVED, `V2` ACCEPTED, `unadmitted: []`;
+- the same with `alice`'s consent delegated to `agent-a` by a one-link
+  chain scoped `agreements: [V2]`, `actions: ["agreement.consent"]`,
+  `roles: [alice's role]`, with a fresh status → VALID, RESOLVED, `V2`
+  ACCEPTED, the inner `authority` entry present;
+- snapshots of the same scenario, each closed under `prev` and verified on
+  its own: after `e2` → OPEN, `candidates: []`; after `e3` with the draft
+  (`consents: []`) → UNDER_DISCUSSION, `V2` PENDING (inner INDETERMINATE
+  `E_CONSENT_MISSING`, `unadmitted: [charlie]`); after `e5` without consents
+  → `V2` PENDING, `unadmitted: []`.
+
+AGR-001 unchanged (RFC-0005 §12.4, §19 step 9):
+
+- an agreement vector holding the scenario's AGR-001 (`alice`, `agent-a`,
+  `bob`, all self-signed) → VALID. The generator builds AGR-001 once and
+  uses its `agreement_id` in the MVP genesis `origin`, so this vector's
+  expected result is the standalone result of the very agreement the
+  negotiation starts from, and no negotiation vector can change it;
+- adversarial relabel: a member's `propose(agreement=V1)` with AGR-001's
+  bundle embedded → VALID, that event inert `E_ORIGIN_PROPOSED`, `V1` not
+  among the candidates (the embedded bundle passes O3, is not run, and `V1`
+  is listed in `ignored_agreements`);
+- AGR-001's bundle embedded with no `propose` naming it → INVALID
+  `E_UNREFERENCED_AGREEMENT`;
+- circumvention: `alice`'s consent to `V2` delegated under a delegation
+  scoped `agreements: [V1]` → outer VALID, `V2` PENDING, inner INVALID
+  `E_SCOPE`.
+
+Retroactive revocation (§19 step 12): the delegated MVP variant plus a
+second candidate `V3` (an agreement among `alice` and `bob`, proposed by
+`alice`, self-signed), then `alice`'s status revoking `agent-a`'s
+delegation added to the `V2` bundle → outer VALID, `V2` PENDING with inner
+INVALID `E_REVOKED` (`participants` still `[alice, bob, charlie]`, read from
+the agreement bytes), `V3` ACCEPTED, state PARTIALLY_RESOLVED (NEG-008).
+
+Verdict codes (RFC-0005 §15), one vector each unless stated:
+
+- `E_WRONG_NEGOTIATION` (an event of another negotiation);
+  `E_DUPLICATE_EVENT` (the same payload twice, with identical and with
+  different signature bytes, and with a first copy noted at V6 because of
+  `alg: "X"`); a first copy with a forged signature before the valid copy
+  → `E_SIGNATURE` (V8 fails before V4 reaches the later copy);
+  `E_DUPLICATE_AGREEMENT`;
+  `E_UNREFERENCED_AGREEMENT`, including two smuggling variants: a
+  `warded/0.3` bundle and a `version: 2` bundle, each embedded with no
+  `propose` naming its `vid`;
+- O3 counts every well-formed `propose`: an embedded bundle named only by
+  an unusable `propose` (`alg: "X"`) → INDETERMINATE `E_UNSUPPORTED_ALG`,
+  and one named only by an unresolved `propose` (a dangling `prev`) →
+  INDETERMINATE `E_EVENT_MISSING`, each with its `vid` in
+  `ignored_agreements`, never `E_UNREFERENCED_AGREEMENT`;
+- `E_EVENT_MISSING` (a dangling `prev`, INDETERMINATE, every field
+  computed); `E_PROPOSAL_CONTENT_MISSING` (an admitted proposal whose bundle
+  is absent, candidate `result: null`);
+- halts: `E_UNSUPPORTED_SPEC` for negotiation bundles with `spec`
+  `"warded/0.3"` and `"warded/0.5"` (`negotiation_id: null`);
+  `E_UNSUPPORTED_ADMISSION_POLICY` for policy `"unanimous-invite"`
+  (`negotiation_id` set, everything else null);
+- `E_UNSUPPORTED_ALG` on an event (`alg: "X"`);
+- the reused codes: `E_SCHEMA`, `E_KEY` (a founder key and an invitee key
+  in the RFC-0006 §6.5 list), `E_SIGNER_MISMATCH`, `E_SIGNATURE_ENCODING`,
+  `E_SIGNATURE` (including an event signed with the `warded/v1/consent`
+  tag), `E_DUPLICATE_PARTICIPANT` (a duplicate founder);
+- a proposed `warded/0.3` bundle whose agreement is also `warded/0.3` (an
+  admitted `propose` names its `vid`) → outer VALID, candidate PENDING,
+  inner INDETERMINATE `E_UNSUPPORTED_SPEC` (`participants: null`, because
+  the agreement fails RFC-0004 A1);
+- a proposed `version: 2` agreement (otherwise valid under `warded/0.4`) →
+  outer VALID, inner INDETERMINATE `E_UNSUPPORTED_VERSION`, `participants`
+  set (A1–A5 pass), `agreement_id: null`;
+- an embedded `warded/0.5` element of depth 31 (its `vid` named by an
+  admitted `propose`, although P1 rejects the bundle before any naming is
+  looked at) → INVALID `E_DEPTH` (RFC-0005 §7.3), although the same element
+  verified alone is INDETERMINATE `E_UNSUPPORTED_SPEC`;
+- the other P1 codes on a negotiation bundle: `E_SIZE`, `E_UTF8`, `E_JSON`,
+  `E_STRING`, `E_NUMBER` and `E_DUPLICATE_KEY`.
+
+Schema (`E_SCHEMA`): unsorted `prev`; a duplicate entry in `prev`; an
+unknown kind; each reserved kind (`declare-conflict`, `resolve`); a member of another kind (for example `proposal` in a
+`propose`); a `role` member in an `invite`; an `authority` member on an
+event; a founder list of 0 elements; `admission` with an extra member; an
+event `spec` `"warded/0.3"` inside a `warded/0.4` negotiation bundle; a
+founder and an invitee that fail RFC-0002 §3 rules 1–4 (`E_SCHEMA` at N1
+and V1, not `E_KEY`); a negotiation bundle `spec` that is not a string
+(`E_SCHEMA` at B1, not a halt).
+
+Inert codes (each with an outer VALID; RFC-0005 §9.7):
+
+- `E_NOT_INVITED`: a non-founder joins without an invite; a founder's join
+  carries an invite; a join cites an invite addressed to someone else; a
+  join cites a valid invite that is not in its causal past (three or four
+  vectors);
+- `E_NOT_MEMBER`: an outsider (`mallory`) proposes; an outsider whose
+  join is inert proposes on top of that join (`Member` needs an admitted
+  join);
+- `E_CAUSALITY`: an invite on a concurrent branch whose proposal is not an
+  ancestor; a reject whose `proposal` names an admitted event of another
+  kind (an invite); a `propose` whose `counters` is not an ancestor;
+- `E_SELF_INVITE`: a member invites itself;
+- `E_NOT_PROPOSER`: `bob` withdraws `alice`'s proposal;
+- `E_ORIGIN_PROPOSED` (above);
+- check order (the first failing check gives the code): an outsider
+  proposing an agreement listed in `origin` → `E_NOT_MEMBER`; an outsider's
+  reject whose proposal is not an ancestor → `E_NOT_MEMBER`; a self-invite
+  whose proposal is not an ancestor → `E_CAUSALITY`.
+
+Graph shapes:
+
+- a diamond DAG (two concurrent events joined by a later event citing both);
+- a join listed in `events` before the invite it cites, referencing it
+  correctly → admitted (order independence);
+- a dangling `prev` → INDETERMINATE `E_EVENT_MISSING` (above);
+- an ancestor unusable because of `alg: "X"` → its descendants unresolved,
+  one `E_UNSUPPORTED_ALG` note and no `E_EVENT_MISSING`;
+- an honest descendant of an inert event (citing it only in `prev`) stays
+  admitted;
+- `charlie`'s `propose` whose only `prev` is an inert `mallory` event that
+  itself cites `charlie`'s admitted `join` → admitted (`Anc` is computed
+  through inert events, RFC-0005 §8, §9.7);
+- a body reference to an inert proposal makes the referencing event inert
+  (`E_CAUSALITY`).
+
+Concurrency and status precedence (RFC-0005 §10.2, §13):
+
+- the same `V` proposed concurrently by two members → one candidate, two
+  `proposals`, two `proposers`;
+- a withdraw concurrent with the final consent → ACCEPTED;
+- a reject and a consent by the same participant → ACCEPTED;
+- a reject by a member who is not a participant → recorded in
+  `rejected_by`, candidate PENDING;
+- a reject by a participant → REJECTED;
+- only one of two proposals of the same `V` withdrawn → `withdrawn: false`,
+  not WITHDRAWN; both withdrawn by their proposers → WITHDRAWN;
+- a VALID bundle with a participant who never joined → UNATTRIBUTED;
+- status precedence: a participant's reject and the proposer's withdraw of
+  the same draft → WITHDRAWN (rule 3 before rule 4); a VALID bundle with a
+  participant who never joined, plus the proposer's withdraw, or plus a
+  participant's reject → UNATTRIBUTED (rule 2 before rules 3 and 4);
+- a reject by a participant (`charlie`), with the candidate's bundle
+  holding `alice`'s consent and a copy of it with different signature bytes
+  (inner INVALID `E_DUPLICATE_CONSENT`, RFC-0004 §13) → still REJECTED,
+  `participants` set (RFC-0005 §10.1);
+- an outsider's inert `propose` naming an embedded bundle that no admitted
+  `propose` names → outer VALID, the bundle not run, its `vid` in
+  `ignored_agreements`, not among the candidates.
+
+Negotiation states (RFC-0005 §10.3): OPEN; UNDER_DISCUSSION;
+PARTIALLY_RESOLVED (`V2` ACCEPTED and a `V3` among a subset PENDING);
+RESOLVED with a recorded rejection of another candidate; NO_AGREEMENT
+(every candidate REJECTED or WITHDRAWN).
+
+Permutation twins: at least 6 of the vectors above repeated with `events`
+and `agreements` shuffled. The expected result is identical (RFC-0005 §13:
+only the `error` of an INVALID bundle with several defects depends on array
+order, and twins are not built from such bundles). A twin has the category
+of its original. At least one twin pair with two notes (for example
+`E_UNSUPPORTED_ALG` and `E_EVENT_MISSING`) pins the order of notes (V6, then
+G1, then O4).
+
+Limits, all within 1 MiB: 256 events → accepted, 257 → `E_SCHEMA`; 16
+embedded bundles → accepted, 17 → `E_SCHEMA`; 16 `prev` entries →
+accepted, 17 → `E_SCHEMA`; 32 founders → accepted, 33 → `E_SCHEMA`; 16
+`origin` entries → accepted, 17 → `E_SCHEMA`; a genesis `nonce` of 64
+bytes → accepted, 65 → `E_SCHEMA`; a genesis `title` of 256 bytes →
+accepted, 257 → `E_SCHEMA`; a genesis `intent` of 4096 bytes → accepted,
+4097 → `E_SCHEMA`; and
+the deepest legal `warded/0.4` RFC-0004 bundle (depth 5) embedded (depth 7)
+→ its candidate `result` equals its standalone result.
 
 ## Test identities
 
 Test keys are derived deterministically by the generator:
 `seed = SHA-256("warded test vector key: " || name)`, used as the Ed25519
 private key seed. Names: `alice`, `agent-a`, `agent-b`, `bob`, `charlie`, `mallory`.
-(`agent-b` is added for M2 chains; keys of the other names are unchanged
+M3 vectors use the same names (`charlie` is the invited newcomer, `mallory`
+the outsider). (`agent-b` is added for M2 chains; keys of the other names are unchanged
 because each key depends only on its own name.) A chain longer than two
 links alternates audiences between `agent-a` and `agent-b`, which RFC-0003
-§6 allows.
+§6 allows. The founder-limit vectors (`limit-32-founders`,
+`limit-33-founders`) add founders whose keys are derived by the same rule
+from the names `founder-00`, `founder-01`, …; they sign nothing and are not listed in
+`keys.json`.
 **These private keys are public knowledge. Never use them for anything but
 tests.** `keys.json` lists the corresponding `did:key` identifiers.
 

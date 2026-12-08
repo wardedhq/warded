@@ -1,21 +1,28 @@
-# Warded protocol — Go reference implementation (M1, M2)
+# Warded protocol — Go reference implementation (M1, M2, M3)
 
 This directory is the independent Go module
 `github.com/wardedhq/warded/protocol`. It implements protocol version
-`warded/0.3`: milestone M1 (signed multi-party agreements that any party can
-verify offline, with identical results across implementations) and
-milestone M2 (consent given by a delegate through a verifiable, attenuating
-delegation chain, and verifiable revocation with explicit freshness).
-Both milestones are implemented here and, independently, in
-`interop/ts-verifier/`; the two agree on every vector in `testvectors/`.
-The M2 design (`spec/adr/ADR-0005-delegation-and-revocation.md`) is
-*Accepted* (maintainer decisions of 2026-12-08). `warded/0.3` supersedes
-`warded/0.2` (RFC-0004 §14.1): every root delegation carries `agreements`
-or `counterparties`; a verifier halts on any other bundle `spec` value.
+`warded/0.4`: milestone M1 (signed multi-party agreements that any party can
+verify offline, with identical results across implementations), milestone
+M2 (consent given by a delegate through a verifiable, attenuating
+delegation chain, and verifiable revocation with explicit freshness) and
+milestone M3 (a verifiable negotiation: a signed event graph of joins,
+proposals, invitations, rejections and withdrawals, whose candidate
+agreements are verified with the M1/M2 algorithm, RFC-0005).
+M1, M2 and M3 are also implemented, independently, in
+`interop/ts-verifier/`; the two agree on every `canonical/`, `agreement/`
+and `negotiation/` vector. The M3 design
+is `spec/adr/ADR-0007-negotiation-event-graph.md`. `warded/0.4` supersedes
+`warded/0.3` (RFC-0004 §14.1) without changing any RFC-0004 schema: only
+the `spec` value, and therefore every identifier and signature, changes.
+A verifier halts with `E_UNSUPPORTED_SPEC` on any other bundle `spec`
+value, including `warded/0.3` (§14.2 and §14.3 record the earlier
+changes).
 
 Normative documents: `spec/RFC-0006-canonical-json-and-signatures.md`,
 `spec/RFC-0002-identity.md`, `spec/RFC-0003-delegation-and-revocation.md`,
-`spec/RFC-0004-agreements.md` and `testvectors/README.md`. The module uses
+`spec/RFC-0004-agreements.md`, `spec/RFC-0005-negotiation.md` and
+`testvectors/README.md`. The module uses
 the Go standard library only
 (ADR-0001) and does not depend on the WhatsApp gateway at the repository
 root.
@@ -28,7 +35,8 @@ root.
 | `identity/` | `did:key` Ed25519 identifiers (RFC-0002), base58btc, strict b64url, strict Ed25519 verification profile (RFC-0006 §6.4–§6.5) using `crypto/ed25519` |
 | `agreement/` | Builders for agreement versions, consent payloads (self-signed or delegated), signed envelopes and bundles; `version_id` / `agreement_id`; signing input `M(tag, payload)` (RFC-0004 §4–§7) |
 | `authority/` | Builders for delegations and revocation statuses; `delegation_id` / `status_id`; their signatures (RFC-0003 §4–§6) |
-| `verifier/` | `Verify(bundle, at)`: the RFC-0004 §8 algorithm (P, B, A, D, S, C, R steps, with VerifyChain C10–C15 of RFC-0003 §10) and the §9.3 result |
+| `negotiation/` | Builders for negotiation geneses, signed negotiation events and negotiation bundles; `negotiation_id` / `event_id` (RFC-0005 §5–§7) |
+| `verifier/` | `Verify(bundle, at)`: the RFC-0004 §8 algorithm (P, B, A, D, S, C, R steps, with VerifyChain C10–C15 of RFC-0003 §10) and the §9.3 result; `VerifyNegotiation(bundle, at)`: the RFC-0005 §9 algorithm (P, B, N, V, G, O, Z steps) and the §11.3 result |
 | `cmd/warded-verify/` | Command-line verifier and canonicalizer |
 | `internal/vectorgen/` | Deterministic generator of `testvectors/` |
 
@@ -36,11 +44,13 @@ root.
 
 ```sh
 go run ./cmd/warded-verify verify --at 2026-12-08T12:00:00Z bundle.json
+go run ./cmd/warded-verify verify-negotiation --at 2026-12-08T12:00:00Z negotiation.json
 go run ./cmd/warded-verify canonicalize input.json
 ```
 
-`verify` prints the result object as one line of JSON and exits 0 (VALID),
-1 (INVALID) or 2 (INDETERMINATE). `canonicalize` writes the canonical bytes
+`verify` prints the RFC-0004 §9.3 result object and `verify-negotiation`
+the RFC-0005 §11.3 result object, each as one line of JSON; both take the
+same arguments and exit 0 (VALID), 1 (INVALID) or 2 (INDETERMINATE). `canonicalize` writes the canonical bytes
 and exits 0, or prints `{"error":"E_..."}` and exits 1. Usage errors,
 including an invalid `--at` and unreadable input, exit 64. A file argument
 of `-` reads standard input.
@@ -52,15 +62,22 @@ gofmt -l .                     # must print nothing
 go vet ./...
 go test -race ./...            # unit tests, all vectors, regeneration check
 go test -fuzz=FuzzCanonicalize -fuzztime=30s ./canonical
-go test -fuzz=FuzzVerify -fuzztime=30s ./verifier
+go test -fuzz='^FuzzVerify$' -fuzztime=30s ./verifier
+go test -fuzz=FuzzVerifyNegotiation -fuzztime=30s ./verifier
 go run ./internal/vectorgen -out ../testvectors   # regenerate the vectors
 ```
 
 The vector tests run the verifier and the canonicalizer over every vector in
-`../testvectors` and require an exact match. Another test regenerates all
+`../testvectors` (117 canonical, 305 agreement, 138 negotiation) and
+require an exact match; for every negotiation candidate they also check
+that the embedded bundle verified alone, from its original bytes and from
+its canonical bytes, gives exactly the candidate's hand-written expected
+result (RFC-0005 §9.8). Another test regenerates all
 vectors into a temporary directory and requires byte-identical output.
 Expected results in the generator are written by hand from the
-specification, never computed by the verifier.
+specification, never computed by the verifier; the generator runs the
+verifier over every agreement and negotiation vector and refuses to write
+anything if a result differs from its expectation.
 
 ## License
 

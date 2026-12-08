@@ -21,8 +21,11 @@ func runCLI(t *testing.T, stdin []byte, args ...string) (int, string, string) {
 	return code, out.String(), errb.String()
 }
 
-func TestVerifyVectors(t *testing.T) {
-	var index struct{ Agreement []string }
+// runVectorDir runs one CLI subcommand over every vector of an index
+// category and checks the exit code and the exact output line.
+func runVectorDir(t *testing.T, category, cmd, file string) int {
+	t.Helper()
+	var index map[string]json.RawMessage
 	raw, err := os.ReadFile(filepath.Join(vectors, "index.json"))
 	if err != nil {
 		t.Fatal(err)
@@ -30,33 +33,93 @@ func TestVerifyVectors(t *testing.T) {
 	if err := json.Unmarshal(raw, &index); err != nil {
 		t.Fatal(err)
 	}
+	var paths []string
+	if err := json.Unmarshal(index[category], &paths); err != nil {
+		t.Fatal(err)
+	}
 	exits := map[string]int{"VALID": 0, "INVALID": 1, "INDETERMINATE": 2}
-	for _, p := range index.Agreement {
+	for _, p := range paths {
 		dir := filepath.Join(vectors, p)
 		var d struct {
 			VerificationTime string          `json:"verification_time"`
 			Expected         json.RawMessage `json:"expected"`
 		}
-		db, _ := os.ReadFile(filepath.Join(dir, "vector.json"))
+		db, err := os.ReadFile(filepath.Join(dir, "vector.json"))
+		if err != nil {
+			t.Fatal(err)
+		}
 		if err := json.Unmarshal(db, &d); err != nil {
 			t.Fatal(err)
 		}
 		var exp struct{ Verdict string }
-		json.Unmarshal(d.Expected, &exp)
-		code, out, _ := runCLI(t, nil, "verify", "--at", d.VerificationTime, filepath.Join(dir, "bundle.json"))
-		if code != exits[exp.Verdict] {
-			t.Errorf("%s: exit %d, want %d", p, code, exits[exp.Verdict])
+		if err := json.Unmarshal(d.Expected, &exp); err != nil {
+			t.Fatal(err)
+		}
+		code, out, _ := runCLI(t, nil, cmd, "--at", d.VerificationTime, filepath.Join(dir, file))
+		if want, ok := exits[exp.Verdict]; !ok || code != want {
+			t.Errorf("%s: exit %d, verdict %q", p, code, exp.Verdict)
 		}
 		var compact bytes.Buffer
-		json.Compact(&compact, d.Expected)
+		if err := json.Compact(&compact, d.Expected); err != nil {
+			t.Fatal(err)
+		}
 		if out != compact.String()+"\n" {
 			t.Errorf("%s: output\n%s\nwant\n%s", p, out, compact.String())
+		}
+	}
+	return len(paths)
+}
+
+func TestVerifyVectors(t *testing.T) {
+	if n := runVectorDir(t, "agreement", "verify", "bundle.json"); n == 0 {
+		t.Fatal("no agreement vectors")
+	}
+}
+
+func TestVerifyNegotiationVectors(t *testing.T) {
+	if n := runVectorDir(t, "negotiation", "verify-negotiation", "negotiation.json"); n == 0 {
+		t.Fatal("no negotiation vectors")
+	}
+}
+
+func TestVerifyNegotiationStdinAndUsage(t *testing.T) {
+	const at = "2026-12-08T12:00:00Z"
+	code, out, _ := runCLI(t, []byte(`{"spec":"warded/0.3"}`), "verify-negotiation", "--at", at, "-")
+	if code != 2 || !strings.HasPrefix(out, `{"verdict":"INDETERMINATE","error":"E_UNSUPPORTED_SPEC"`) {
+		t.Fatalf("stdin: %d %s", code, out)
+	}
+	code, out, _ = runCLI(t, []byte(`[1.0]`), "verify-negotiation", "--at", at, "-")
+	if code != 1 || !strings.HasPrefix(out, `{"verdict":"INVALID","error":"E_NUMBER"`) {
+		t.Fatalf("number: %d %s", code, out)
+	}
+	// A plain agreement bundle is not a negotiation bundle, and vice versa.
+	agr := filepath.Join(vectors, "agreement/001-valid-two-party/bundle.json")
+	if code, out, _ = runCLI(t, nil, "verify-negotiation", "--at", at, agr); code != 1 || !strings.Contains(out, `"error":"E_SCHEMA"`) {
+		t.Fatalf("agreement bundle as negotiation: %d %s", code, out)
+	}
+	neg := filepath.Join(vectors, "negotiation/001-mvp-resolved-self-signed/negotiation.json")
+	if code, out, _ = runCLI(t, nil, "verify", "--at", at, neg); code != 1 || !strings.Contains(out, `"error":"E_SCHEMA"`) {
+		t.Fatalf("negotiation bundle as agreement: %d %s", code, out)
+	}
+	for _, args := range [][]string{
+		{"verify-negotiation"},
+		{"verify-negotiation", "-"},
+		{"verify-negotiation", "--at", "2026-12-08T12:00:00", "-"},
+		{"verify-negotiation", "--at", at},
+		{"verify-negotiation", "--at", at, "a", "b"},
+		{"verify-negotiation", "--bogus", "-"},
+		{"verify-negotiation", "-at", at, "-"},
+		{"verify-negotiation", "--at", at, "--at", at, "-"},
+		{"verify-negotiation", "--at", at, filepath.Join(t.TempDir(), "missing.json")},
+	} {
+		if code, out, _ := runCLI(t, nil, args...); code != exitUsage || out != "" {
+			t.Errorf("%v: exit %d, stdout %q", args, code, out)
 		}
 	}
 }
 
 func TestVerifyStdinAndUsage(t *testing.T) {
-	code, out, _ := runCLI(t, []byte(`{"spec":"warded/0.4"}`), "verify", "--at", "2026-12-08T12:00:00Z", "-")
+	code, out, _ := runCLI(t, []byte(`{"spec":"warded/0.5"}`), "verify", "--at", "2026-12-08T12:00:00Z", "-")
 	if code != 2 || !strings.HasPrefix(out, `{"verdict":"INDETERMINATE","error":"E_UNSUPPORTED_SPEC"`) {
 		t.Fatalf("stdin: %d %s", code, out)
 	}
@@ -90,7 +153,9 @@ func TestCanonicalize(t *testing.T) {
 		t.Fatalf("got %d %q", code, out)
 	}
 	f := filepath.Join(t.TempDir(), "in.json")
-	os.WriteFile(f, bytes.Repeat([]byte(" "), 1<<20+10), 0o644)
+	if err := os.WriteFile(f, bytes.Repeat([]byte(" "), 1<<20+10), 0o644); err != nil {
+		t.Fatal(err)
+	}
 	if code, out, _ = runCLI(t, nil, "canonicalize", f); code != 1 || out != "{\"error\":\"E_SIZE\"}\n" {
 		t.Fatalf("oversize: %d %q", code, out)
 	}

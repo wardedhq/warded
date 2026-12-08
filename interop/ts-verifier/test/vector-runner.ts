@@ -1,0 +1,247 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 The Warded Authors
+
+// Checks one shared conformance vector (testvectors/) in-process. Used by
+// the command-line runner (vectors.ts) and by the node:test suite
+// (vectors.test.ts). Inputs are read as raw bytes.
+
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { canonicalize, firstInvalidUtf8, hashref, parse, serialize } from "../src/canonical.ts";
+import type { JsonObject } from "../src/canonical.ts";
+import { isTimestamp } from "../src/identity.ts";
+import { negotiationResultToJson, verifyNegotiation } from "../src/negotiation.ts";
+import { resultToJson, TAG_AGREEMENT_VERSION, verifyBundle } from "../src/verify.ts";
+
+function readText(path: string): string {
+  const b = readFileSync(path);
+  if (firstInvalidUtf8(b) >= 0) throw new Error("descriptor is not UTF-8: " + path);
+  let s = "";
+  for (let i = 0; i < b.length; ) {
+    const c = b[i]!;
+    let cp: number;
+    let len: number;
+    if (c < 0x80) [cp, len] = [c, 1];
+    else if (c < 0xe0) [cp, len] = [c & 0x1f, 2];
+    else if (c < 0xf0) [cp, len] = [c & 0x0f, 3];
+    else [cp, len] = [c & 0x07, 4];
+    for (let k = 1; k < len; k++) cp = (cp << 6) | (b[i + k]! & 0x3f);
+    s += String.fromCodePoint(cp);
+    i += len;
+  }
+  return s;
+}
+
+// Descriptors are test metadata, not inputs under test: JSON.parse is fine.
+export function readJson(path: string): any {
+  return JSON.parse(readText(path));
+}
+
+function bytesEqual(a: Uint8Array, b: Uint8Array): boolean {
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
+  return true;
+}
+
+function show(b: Uint8Array): string {
+  const max = 200;
+  let s = "";
+  for (let i = 0; i < Math.min(b.length, max); i++) {
+    const c = b[i]!;
+    s += c >= 0x20 && c < 0x7f ? String.fromCharCode(c) : "\\x" + (c < 16 ? "0" : "") + c.toString(16);
+  }
+  return s + (b.length > max ? `... (${b.length} bytes)` : "");
+}
+
+// RFC-0004 §9.3 result keys (unchanged in warded/0.4).
+const FIELDS = [
+  "verdict",
+  "error",
+  "agreement_id",
+  "version_id",
+  "state",
+  "missing_consents",
+  "window",
+  "key_revocation",
+  "delegation_revocation",
+  "authority",
+] as const;
+
+/**
+ * Structural equality of parsed JSON: arrays in order, objects with exactly
+ * the same key set (member order irrelevant).
+ */
+export function sameJson(a: unknown, b: unknown): boolean {
+  if (a === null || b === null || typeof a !== "object" || typeof b !== "object") return a === b;
+  if (Array.isArray(a) || Array.isArray(b)) {
+    if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length) return false;
+    return a.every((x, i) => sameJson(x, b[i]));
+  }
+  const ka = Object.keys(a as object);
+  const kb = Object.keys(b as object);
+  if (ka.length !== kb.length) return false;
+  for (const k of ka) {
+    if (!Object.prototype.hasOwnProperty.call(b, k)) return false;
+    if (!sameJson((a as Record<string, unknown>)[k], (b as Record<string, unknown>)[k])) return false;
+  }
+  return true;
+}
+
+// RFC-0005 §11.3 result keys and §10.1 candidate keys.
+const NEG_FIELDS = [
+  "verdict",
+  "error",
+  "negotiation_id",
+  "state",
+  "members",
+  "heads",
+  "inert",
+  "ignored_agreements",
+  "candidates",
+  "key_revocation",
+  "conflict_check",
+  "time",
+] as const;
+const CANDIDATE_FIELDS = [
+  "version_id",
+  "agreement_id",
+  "proposals",
+  "proposers",
+  "counters",
+  "participants",
+  "unadmitted",
+  "rejected_by",
+  "withdrawn",
+  "status",
+  "result",
+];
+
+/** Removes `detail` from a result object (RFC-0005 §11.3 lets runners ignore it). */
+function withoutDetail(r: unknown): unknown {
+  if (r === null || typeof r !== "object" || Array.isArray(r)) return r;
+  const { detail: _d, ...rest } = r as Record<string, unknown>;
+  return rest;
+}
+
+export type Category = "canonical" | "agreement" | "negotiation";
+export const CATEGORIES: Category[] = ["canonical", "agreement", "negotiation"];
+
+/** The vector ids of each category listed in `<root>/index.json`. */
+export function loadIndex(root: string): Record<Category, string[]> {
+  if (!existsSync(join(root, "index.json"))) throw new Error(`no vectors: ${join(root, "index.json")} does not exist`);
+  const index = readJson(join(root, "index.json"));
+  return {
+    canonical: (index.canonical ?? []) as string[],
+    agreement: (index.agreement ?? []) as string[],
+    negotiation: (index.negotiation ?? []) as string[],
+  };
+}
+
+/** Outcome of one vector: `null` when it passed, else a failure message. */
+export interface Outcome {
+  failure: string | null;
+  /** Standalone versus embedded comparisons made (negotiation only). */
+  embeddedChecks: number;
+}
+
+export function checkVector(root: string, category: Category, id: string): Outcome {
+  try {
+    if (category === "canonical") return { failure: checkCanonical(root, id), embeddedChecks: 0 };
+    if (category === "agreement") return { failure: checkAgreementVector(root, id), embeddedChecks: 0 };
+    return checkNegotiationVector(root, id);
+  } catch (e) {
+    return { failure: `${id}: malformed vector or runner error: ${String(e)}`, embeddedChecks: 0 };
+  }
+}
+
+function checkCanonical(root: string, id: string): string | null {
+  const dir = join(root, id);
+  const desc = readJson(join(dir, "vector.json"));
+  const input = readFileSync(join(dir, "input.json"));
+  const r = canonicalize(input);
+  if (desc.expected_error === null) {
+    const expected = readFileSync(join(dir, "output.json"));
+    if (!r.ok) return `${id}: expected canonical output, got ${r.error} (offset ${r.offset})`;
+    if (!bytesEqual(r.bytes, expected))
+      return `${id}: output differs\n    expected: ${show(expected)}\n    got:      ${show(r.bytes)}`;
+    return null;
+  }
+  if (r.ok) return `${id}: expected ${desc.expected_error}, got valid output ${show(r.bytes)}`;
+  if (r.error !== desc.expected_error) return `${id}: expected ${desc.expected_error}, got ${r.error} (offset ${r.offset})`;
+  return null;
+}
+
+/** Compares `got` with `expected` over exactly `fields`. */
+function diffFields(expected: any, got: any, fields: readonly string[]): string[] {
+  const diffs: string[] = [];
+  for (const f of fields) {
+    if (!(f in expected)) {
+      diffs.push(`${f}: missing from descriptor`);
+      continue;
+    }
+    if (!sameJson(expected[f], got[f])) {
+      diffs.push(`${f}: expected ${JSON.stringify(expected[f])}, got ${JSON.stringify(got[f])}`);
+    }
+  }
+  for (const k of Object.keys(expected)) {
+    if (!fields.includes(k) && k !== "detail") diffs.push(`${k}: unknown field in descriptor`);
+  }
+  return diffs;
+}
+
+function verificationTime(desc: any): string {
+  const at = desc.verification_time;
+  if (typeof at !== "string" || !isTimestamp(at)) {
+    throw new Error(`invalid verification_time ${JSON.stringify(at)}`);
+  }
+  return at;
+}
+
+function checkAgreementVector(root: string, id: string): string | null {
+  const dir = join(root, id);
+  const desc = readJson(join(dir, "vector.json"));
+  const at = verificationTime(desc);
+  const input = readFileSync(join(dir, "bundle.json"));
+  const got = JSON.parse(resultToJson(verifyBundle(input, at)));
+  const diffs = diffFields(desc.expected, got, FIELDS);
+  return diffs.length > 0 ? `${id}:\n    ` + diffs.join("\n    ") : null;
+}
+
+function checkNegotiationVector(root: string, id: string): Outcome {
+  const dir = join(root, id);
+  const desc = readJson(join(dir, "vector.json"));
+  const at = verificationTime(desc);
+  const input = readFileSync(join(dir, "negotiation.json"));
+  const got = JSON.parse(negotiationResultToJson(verifyNegotiation(input, at)));
+  const expected = desc.expected;
+  const diffs = diffFields(expected, got, NEG_FIELDS);
+  for (const c of (Array.isArray(expected.candidates) ? expected.candidates : []) as Record<string, unknown>[]) {
+    const ks = Object.keys(c);
+    if (ks.length !== CANDIDATE_FIELDS.length || !CANDIDATE_FIELDS.every((k) => ks.includes(k))) {
+      diffs.push(`candidate ${String(c.version_id)}: descriptor key set is not the RFC-0005 §10.1 key set`);
+    }
+  }
+  // Standalone versus embedded equivalence (RFC-0005 §9.8,
+  // testvectors/README.md): each embedded bundle of a candidate, verified
+  // alone on its canonical bytes with the RFC-0004 entry point, gives
+  // exactly the expected result of the candidate with that version_id.
+  let embeddedChecks = 0;
+  if (Array.isArray(expected.candidates) && expected.candidates.length > 0) {
+    const parsed = parse(input);
+    if (!parsed.ok) throw new Error("candidates expected for an unparsable bundle");
+    const elems = ((parsed.value as JsonObject).get("agreements") as JsonObject[] | undefined) ?? [];
+    for (const c of expected.candidates as { version_id: string; result: unknown }[]) {
+      const elem = elems.find((a) => hashref(TAG_AGREEMENT_VERSION, a.get("agreement") as JsonObject) === c.version_id);
+      if (elem === undefined) {
+        if (c.result !== null) diffs.push(`candidate ${c.version_id}: result without an embedded bundle`);
+        continue;
+      }
+      const alone = JSON.parse(resultToJson(verifyBundle(serialize(elem), at)));
+      embeddedChecks++;
+      if (!sameJson(withoutDetail(alone), withoutDetail(c.result))) {
+        diffs.push(`candidate ${c.version_id}: standalone result ${JSON.stringify(alone)} differs from the expected embedded result`);
+      }
+    }
+  }
+  return { failure: diffs.length > 0 ? `${id}:\n    ` + diffs.join("\n    ") : null, embeddedChecks };
+}

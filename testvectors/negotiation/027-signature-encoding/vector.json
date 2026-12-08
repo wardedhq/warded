@@ -1,0 +1,21 @@
+{
+  "id": "027-signature-encoding",
+  "description": "RFC-0005 V7, RFC-0006 §6.4 step 2: bob's join e2 with S = L (E_SIGNATURE_ENCODING).",
+  "category": "adversarial",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_SIGNATURE_ENCODING",
+    "negotiation_id": null,
+    "state": null,
+    "members": null,
+    "heads": null,
+    "inert": null,
+    "ignored_agreements": null,
+    "candidates": null,
+    "key_revocation": "unsupported",
+    "conflict_check": "unsupported",
+    "time": "declared"
+  }
+}

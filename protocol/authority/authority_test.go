@@ -75,7 +75,7 @@ func TestIDsAndTags(t *testing.T) {
 		t.Fatal("delegation_id")
 	}
 	s := Status{Issuer: did(key("alice")), IssuedAt: "2026-12-08T09:00:00Z"}.Value()
-	if string(canonical.Encode(s)) != `{"active":[],"issued_at":"2026-12-08T09:00:00Z","issuer":"`+did(key("alice"))+`","revoked":[],"spec":"warded/0.3","type":"warded.revocation-status"}` {
+	if string(canonical.Encode(s)) != `{"active":[],"issued_at":"2026-12-08T09:00:00Z","issuer":"`+did(key("alice"))+`","revoked":[],"spec":"warded/0.4","type":"warded.revocation-status"}` {
 		t.Fatalf("status %s", canonical.Encode(s))
 	}
 	sum = sha256.Sum256(append([]byte("warded/v1/revocation-status-id\x00"), canonical.Encode(s)...))

@@ -1,0 +1,21 @@
+{
+  "id": "014-duplicate-agreement",
+  "description": "RFC-0005 O2: the V2 bundle with consents and the V2 draft (same vid, different bytes) are both embedded (E_DUPLICATE_AGREEMENT).",
+  "category": "adversarial",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_DUPLICATE_AGREEMENT",
+    "negotiation_id": null,
+    "state": null,
+    "members": null,
+    "heads": null,
+    "inert": null,
+    "ignored_agreements": null,
+    "candidates": null,
+    "key_revocation": "unsupported",
+    "conflict_check": "unsupported",
+    "time": "declared"
+  }
+}

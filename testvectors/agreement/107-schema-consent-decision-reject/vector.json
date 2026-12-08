@@ -1,6 +1,6 @@
 {
   "id": "107-schema-consent-decision-reject",
-  "description": "RFC-0004 C1: decision \"reject\" (only \"accept\" exists in warded/0.3) (E_SCHEMA).",
+  "description": "RFC-0004 C1: decision \"reject\" (only \"accept\" exists in warded/0.4) (E_SCHEMA).",
   "category": "invalid",
   "invariants": [],
   "verification_time": "2026-12-08T12:00:00Z",

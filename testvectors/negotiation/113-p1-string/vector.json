@@ -1,0 +1,21 @@
+{
+  "id": "113-p1-string",
+  "description": "RFC-0005 P1 / RFC-0006 §2.1: a lone surrogate \\ud800 in the genesis title is E_STRING.",
+  "category": "invalid",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_STRING",
+    "negotiation_id": null,
+    "state": null,
+    "members": null,
+    "heads": null,
+    "inert": null,
+    "ignored_agreements": null,
+    "candidates": null,
+    "key_revocation": "unsupported",
+    "conflict_check": "unsupported",
+    "time": "declared"
+  }
+}

@@ -171,6 +171,63 @@ function isOptionalArray(bundle: JsonObject, name: string): boolean {
 // ---------------------------------------------------------------------------
 // Algorithm
 
+/** The agreement as RFC-0004 steps A1–A5 read it. */
+export interface CheckedAgreement {
+  ok: true;
+  participants: { actor: string; role: string }[];
+  keys: Map<string, Uint8Array>;
+  commitmentAuthors: string[];
+  notBefore: string | undefined;
+  notAfter: string | undefined;
+}
+
+/**
+ * RFC-0004 steps A1–A5 on the agreement object alone (schema, unique
+ * participants, participant keys, commitment authors, validity order).
+ * They read nothing but the agreement, so RFC-0005 §10.1 can apply them to
+ * an embedded agreement independently of its bundle.
+ */
+export function checkAgreement(agreement: JsonObject): CheckedAgreement | { ok: false; code: string } {
+  // A1
+  if (!agreementSchemaOk(agreement)) return { ok: false, code: "E_SCHEMA" };
+  const participants = (agreement.get("participants") as JsonObject[]).map((p) => ({
+    actor: p.get("actor") as string,
+    role: p.get("role") as string,
+  }));
+  const commitmentAuthors = (agreement.get("commitments") as JsonObject[]).map((c) => c.get("by") as string);
+
+  // A2
+  {
+    const seen = new Set<string>();
+    for (const p of participants) {
+      if (seen.has(p.actor)) return { ok: false, code: "E_DUPLICATE_PARTICIPANT" };
+      seen.add(p.actor);
+    }
+  }
+
+  // A3
+  const keys = new Map<string, Uint8Array>();
+  for (const p of participants) {
+    const a = parseDidKey(p.actor)!;
+    if (!isValidKey(a)) return { ok: false, code: "E_KEY" };
+    keys.set(p.actor, a);
+  }
+
+  // A4
+  for (const by of commitmentAuthors) {
+    if (!keys.has(by)) return { ok: false, code: "E_UNKNOWN_PARTICIPANT" };
+  }
+
+  // A5
+  const validity = agreement.get("validity");
+  const notBefore = isObject(validity) ? (validity.get("not_before") as string | undefined) : undefined;
+  const notAfter = isObject(validity) ? (validity.get("not_after") as string | undefined) : undefined;
+  if (notBefore !== undefined && notAfter !== undefined && !(notBefore < notAfter)) {
+    return { ok: false, code: "E_VALIDITY" };
+  }
+  return { ok: true, participants, keys, commitmentAuthors, notBefore, notAfter };
+}
+
 function invalid(error: string): Result {
   return {
     verdict: "INVALID",
@@ -264,41 +321,10 @@ export function verifyBundle(input: Uint8Array, at: string): Result {
   const delegationElements = (bundle.get("delegations") as JsonValue[] | undefined) ?? [];
   const statusElements = (bundle.get("revocations") as JsonValue[] | undefined) ?? [];
 
-  // A1
-  if (!agreementSchemaOk(agreement)) return invalid("E_SCHEMA");
-  const participants = (agreement.get("participants") as JsonObject[]).map((p) => ({
-    actor: p.get("actor") as string,
-    role: p.get("role") as string,
-  }));
-  const commitmentAuthors = (agreement.get("commitments") as JsonObject[]).map((c) => c.get("by") as string);
-
-  // A2
-  {
-    const seen = new Set<string>();
-    for (const p of participants) {
-      if (seen.has(p.actor)) return invalid("E_DUPLICATE_PARTICIPANT");
-      seen.add(p.actor);
-    }
-  }
-
-  // A3
-  const keys = new Map<string, Uint8Array>();
-  for (const p of participants) {
-    const a = parseDidKey(p.actor)!;
-    if (!isValidKey(a)) return invalid("E_KEY");
-    keys.set(p.actor, a);
-  }
-
-  // A4
-  for (const by of commitmentAuthors) {
-    if (!keys.has(by)) return invalid("E_UNKNOWN_PARTICIPANT");
-  }
-
-  // A5
-  const validity = agreement.get("validity");
-  const notBefore = isObject(validity) ? (validity.get("not_before") as string | undefined) : undefined;
-  const notAfter = isObject(validity) ? (validity.get("not_after") as string | undefined) : undefined;
-  if (notBefore !== undefined && notAfter !== undefined && !(notBefore < notAfter)) return invalid("E_VALIDITY");
+  // A1–A5
+  const checked = checkAgreement(agreement);
+  if (!checked.ok) return invalid(checked.code);
+  const { participants, keys, commitmentAuthors, notBefore, notAfter } = checked;
 
   // A6
   if (agreement.get("version") !== 1) return halt("E_UNSUPPORTED_VERSION");
@@ -484,9 +510,9 @@ export function verifyBundle(input: Uint8Array, at: string): Result {
   return finish();
 }
 
-/** Serializes a Result as one line of JSON with the field order of §9.3. */
-export function resultToJson(r: Result): string {
-  return JSON.stringify({
+/** The result as a plain object with the field order of §9.3. */
+export function resultToPlain(r: Result): Record<string, unknown> {
+  return {
     verdict: r.verdict,
     error: r.error,
     agreement_id: r.agreement_id,
@@ -505,5 +531,10 @@ export function resultToJson(r: Result): string {
             chain: e.chain,
             status_times: e.status_times,
           })),
-  });
+  };
+}
+
+/** Serializes a Result as one line of JSON with the field order of §9.3. */
+export function resultToJson(r: Result): string {
+  return JSON.stringify(resultToPlain(r));
 }
