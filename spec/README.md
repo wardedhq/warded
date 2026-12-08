@@ -89,8 +89,8 @@ capability system, UCAN as reference candidate (ADR-0006).
 From handoff §18, not decided by M1, M2 or M3: identity rotation, recovery
 and key compromise (M2b, Q1, Q11); amendments (M4); dependency and conflict
 semantics (M4, Q8, Q9); evidence retention and privacy (Q10); legal
-interpretation (Q14); whether the gateway moves under `gateway/`
-(ADR-0002).
+interpretation (Q14). The gateway moved to its own repository,
+wardedhq/warded-mcp (ADR-0002, update of 2026-12-08).
 
 Decided for M3 (ADR-0007, Accepted, decisions D1–D6):
 
