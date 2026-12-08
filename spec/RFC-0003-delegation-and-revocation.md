@@ -39,8 +39,9 @@ Out of scope for M2:
   applies to delegations only (§11.4);
 - delegation of anything other than consent to an agreement. Actions other
   than `agreement.consent` may be written and are attenuated, but grant
-  nothing in `warded/0.2` (§7.1). Resource caveats and a standalone authority
-  result are M5;
+  nothing in `warded/0.2` (§7.1). Resource capabilities are M5 and use an
+  existing capability system, not this document (ADR-0006); a standalone
+  authority result is deferred;
 - revocation of a link by anyone other than its own issuer (ancestor
   revocation), and a `subject` member naming the original principal;
 - evidence of time (trusted timestamps, receipts). Until it exists, delegated

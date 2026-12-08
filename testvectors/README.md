@@ -28,7 +28,8 @@ M2 adds **no new category and no new file**. Delegated consents,
 delegations and revocation statuses are members of the bundle (RFC-0004
 §7), so every M2 vector is an `agreement/` vector; only the `expected`
 result object changes (below). There is no `authority/` category in M2
-(standalone authority checks are M5).
+(standalone authority checks are deferred, ADR-0005; resource capabilities
+are outside Warded, ADR-0006).
 
 `<id>` is `NNN-short-name`. Inputs are stored as raw files, byte for byte;
 tools MUST read them as bytes, never as text with newline or encoding

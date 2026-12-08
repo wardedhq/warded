@@ -97,7 +97,8 @@ principle 3.4, NEG-005, NEG-010). Constraints inherited from M1:
   harmless.
 - **Con:** not wire-compatible with UCAN, Biscuit, ZCAP-LD or VC
   ecosystems; the caveat language is deliberately tiny and will need a
-  spec bump to grow (M5 resource caveats); delegated consents are
+  spec bump to grow (resource capabilities are not part of it, see
+  ADR-0006); delegated consents are
   retroactively revocable and time-bounded, hence weaker than self-signed
   consents until time evidence exists; issuers must produce statuses
   regularly (every `max_age`) for `check=status` links to stay usable;
@@ -173,8 +174,9 @@ Conceptual alignment only; **no wire compatibility is claimed**.
      `subject` member naming the original principal;
    - scoping by `version_id` (or a `versions` caveat) instead of
      `agreement_id`, which today covers every version of an agreement;
-   - a standalone authority check and result object, and resource caveats
-     (M5), reusing VerifyChain;
+   - a standalone authority check and result object for consent authority,
+     reusing VerifyChain (resource caveats are no longer planned here:
+     ADR-0006 assigns resource capabilities to an existing system);
    - identity key revocation, rotation and recovery (M2b);
    - reporting delegated consents that were not counted in the result
      object (rejected for M2: `error` and `missing_consents` already show

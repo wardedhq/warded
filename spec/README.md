@@ -48,12 +48,14 @@ maintainer's decision (see "Open questions carried forward").
 | [ADR-0003](adr/ADR-0003-canonicalization.md) | RFC 8785 JCS with a strict input profile | Accepted |
 | [ADR-0004](adr/ADR-0004-signature-profile.md) | Ed25519 strict profile, domain tags, did:key, content IDs | Proposed |
 | [ADR-0005](adr/ADR-0005-delegation-and-revocation.md) | Delegation chains, union revocation, positive freshness, warded-jcs objects | Proposed |
+| [ADR-0006](adr/ADR-0006-warded-ucan-boundary.md) | Consent authority stays native; resource capabilities (M5) use an existing system, UCAN as reference candidate | Accepted |
 
 ## Planned documents
 
 RFC-0001 Constitution, RFC-0005 Autonomous negotiation as a signed event
-graph (M3). Identity rotation and recovery (M2b) will extend RFC-0002;
-standalone authority checks and resource caveats (M5) will extend RFC-0003.
+graph (M3). Identity rotation and recovery (M2b) will extend RFC-0002.
+Resource capabilities (M5) will not extend RFC-0003: they use an existing
+capability system, UCAN as reference candidate (ADR-0006).
 
 ## Open questions carried forward
 
@@ -65,10 +67,12 @@ legal interpretation; whether the gateway moves under `gateway/` (ADR-0002).
 
 Specified in M2 but open for maintainer decision (ADR-0005):
 
-- capability representation (Q5) and revocation freshness (Q12): the whole
-  of ADR-0005 is Proposed;
+- revocation freshness for consent authority (Q12): the whole of ADR-0005
+  is Proposed. Capability representation (Q5) is settled by ADR-0006
+  (Accepted): consent authority native, resource capabilities from an
+  existing system, UCAN or Biscuit to be confirmed by the M5 ADR;
 - retroactive revocation of delegated consents, and time evidence or
   countersigned consent receipts that would make them durable (Q11, Q12);
 - the 24-hour cap on `check=none` delegations;
 - deferred: ancestor revocation and a `subject` member, `version_id`-level
-  scoping, standalone authority checks and resource caveats (M5).
+  scoping, standalone authority checks for consent authority.

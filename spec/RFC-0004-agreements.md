@@ -26,8 +26,9 @@ VerifyChain sub-procedure used by the algorithm, are defined in RFC-0003
 (M2).
 
 Out of scope (later milestones): amendments and version chains, revocation
-or rotation of identity keys (M2b), standalone authority checks and resource
-caveats (M5), negotiation events, invitations and admission policies,
+or rotation of identity keys (M2b), standalone authority checks (deferred,
+ADR-0005), resource capabilities (M5, an existing capability system,
+ADR-0006), negotiation events, invitations and admission policies,
 dependencies, conflicts, evidence, withdrawal of consent, suspension and
 termination.
 
