@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 The Warded Authors
 
-// Bundle validation algorithm (RFC-0004 §8), steps in their exact order
-// (P1, B1–B2, A1–A8, D1–D8, S1–S7, RevokedSet, C1–C15, R1–R4), and the
-// verification result object (RFC-0004 §9.3). Delegation and revocation
-// status semantics and VerifyChain (C10–C15) are in authority.ts (RFC-0003).
+// Bundle validation algorithm (RFC-0004 §8, `warded/0.5`), steps in their
+// exact order (P1, B1–B2, A1–A8 with A7.1–A7.5, D1–D8, S1–S7, RevokedSet,
+// C1–C15, R1–R4), and the verification result object (RFC-0004 §9.3).
+// Delegation and revocation status semantics and VerifyChain (C10–C15) are
+// in authority.ts (RFC-0003).
 
 import { hashref, parse, taggedInput } from "./canonical.ts";
 import type { JsonObject, JsonValue } from "./canonical.ts";
@@ -18,10 +19,13 @@ import {
 } from "./identity.ts";
 import {
   SPEC,
+  byteCompare,
   envelopeOk,
   hasExactMembers,
+  isAscendingHashrefArray,
   isHashrefValue,
   isIdentifier,
+  isIntegerIn,
   isNonce,
   isObject,
   isRole,
@@ -48,17 +52,34 @@ export type { AuthorityEntry } from "./authority.ts";
 
 export type Verdict = "VALID" | "INVALID" | "INDETERMINATE";
 
+/** A `depends_on` entry (RFC-0004 §4, §10.3): `version` only when present. */
+export interface Dependency {
+  agreement: string;
+  version?: string;
+}
+
+/** A `resolves` member (RFC-0004 §4, §10.4). */
+export interface Resolution {
+  versions: string[];
+  outcome: string;
+  instruments: string[] | null;
+}
+
 export interface Result {
   verdict: Verdict;
   error: string | null;
   agreement_id: string | null;
   version_id: string | null;
+  lineage: string[] | null;
+  depends_on: Dependency[] | null;
   state: "ACCEPTED" | "PROPOSED" | null;
   missing_consents: string[] | null;
   window: "BEFORE_VALIDITY" | "WITHIN_VALIDITY" | "AFTER_VALIDITY" | null;
   key_revocation: "unsupported";
   delegation_revocation: "none" | "fresh" | "unchecked" | null;
   authority: AuthorityEntry[] | null;
+  dependency_check: "unsupported";
+  supersession: "unchecked";
 }
 
 /** Raised when `at` is not a valid timestamp (RFC-0004 §8.1): no result. */
@@ -69,17 +90,25 @@ export const TAG_CONSENT = "warded/v1/consent";
 
 const COMMITMENT_ID_RE = /^[a-z0-9][a-z0-9-]{0,62}$/;
 const MAX_ELEMENTS = 32;
+/** `version` is an integer from 1 to 32 (RFC-0004 §4, A1). */
+export const MAX_VERSION = 32;
+/** A bundle `lineage` holds at most 31 elements (RFC-0004 §7, B2). */
+export const MAX_LINEAGE = MAX_VERSION - 1;
+/** `resolves.outcome` values (RFC-0004 §4, handoff Decision C). */
+export const OUTCOMES: readonly string[] = ["exception", "amendment", "replacement", "suspension", "termination"];
 
 // ---------------------------------------------------------------------------
 // Schemas
 
-// A1: every rule of RFC-0004 §4 except those deferred to A2–A8.
-function agreementSchemaOk(a: JsonObject): boolean {
+// A1: every rule of RFC-0004 §4 except those deferred to A2–A8 (and the
+// values of `base` and of the `depends_on` targets against the lineage, A7).
+function agreementSchemaOk(a: JsonValue): a is JsonObject {
+  if (!isObject(a)) return false;
   if (
     !hasExactMembers(
       a,
       ["type", "spec", "version", "nonce", "created_at", "title", "participants", "commitments", "consent"],
-      ["intent", "validity", "origin"],
+      ["base", "intent", "validity", "origin", "depends_on", "resolves"],
     )
   )
     return false;
@@ -87,7 +116,13 @@ function agreementSchemaOk(a: JsonObject): boolean {
   if (a.get("spec") !== SPEC) return false;
 
   const version = a.get("version");
-  if (typeof version !== "number" || !Number.isInteger(version) || version < 1) return false;
+  if (!isIntegerIn(version, 1, MAX_VERSION)) return false;
+  // `base` present if and only if `version` ≥ 2.
+  if (version >= 2) {
+    if (!isHashrefValue(a.get("base"))) return false;
+  } else if (a.has("base")) {
+    return false;
+  }
 
   if (!isNonce(a.get("nonce"), 16, 64)) return false;
   if (!isTimestampValue(a.get("created_at"))) return false;
@@ -135,6 +170,34 @@ function agreementSchemaOk(a: JsonObject): boolean {
       seen.add(h);
     }
   }
+
+  // `depends_on`: 1–16 dependency objects, each exactly `agreement` and an
+  // optional `version` (both `hashref`), strictly ascending by `agreement`.
+  if (a.has("depends_on")) {
+    const d = a.get("depends_on");
+    if (!Array.isArray(d) || d.length < 1 || d.length > 16) return false;
+    let previous: string | null = null;
+    for (const e of d) {
+      if (!isObject(e) || !hasExactMembers(e, ["agreement"], ["version"])) return false;
+      const target = e.get("agreement");
+      if (!isHashrefValue(target)) return false;
+      if (e.has("version") && !isHashrefValue(e.get("version"))) return false;
+      if (previous !== null && !(byteCompare(previous, target) < 0)) return false;
+      previous = target;
+    }
+  }
+
+  // `resolves`: exactly `versions` (2–16, strictly ascending), `outcome`
+  // (one of five values) and an optional `instruments` (1–16, strictly
+  // ascending).
+  if (a.has("resolves")) {
+    const r = a.get("resolves");
+    if (!isObject(r) || !hasExactMembers(r, ["versions", "outcome"], ["instruments"])) return false;
+    if (!isAscendingHashrefArray(r.get("versions"), 2, 16)) return false;
+    const outcome = r.get("outcome");
+    if (!isString(outcome) || !OUTCOMES.includes(outcome)) return false;
+    if (r.has("instruments") && !isAscendingHashrefArray(r.get("instruments"), 1, 16)) return false;
+  }
   return true;
 }
 
@@ -162,10 +225,10 @@ function consentSchemaOk(e: JsonValue): e is JsonObject {
   return true;
 }
 
-function isOptionalArray(bundle: JsonObject, name: string): boolean {
+function isOptionalArray(bundle: JsonObject, name: string, max: number = MAX_ELEMENTS): boolean {
   if (!bundle.has(name)) return true;
   const v = bundle.get(name);
-  return Array.isArray(v) && v.length <= MAX_ELEMENTS;
+  return Array.isArray(v) && v.length <= max;
 }
 
 // ---------------------------------------------------------------------------
@@ -174,20 +237,27 @@ function isOptionalArray(bundle: JsonObject, name: string): boolean {
 /** The agreement as RFC-0004 steps A1–A5 read it. */
 export interface CheckedAgreement {
   ok: true;
+  version: number;
+  /** `base`, present if and only if `version` ≥ 2. */
+  base: string | null;
   participants: { actor: string; role: string }[];
   keys: Map<string, Uint8Array>;
   commitmentAuthors: string[];
   notBefore: string | undefined;
   notAfter: string | undefined;
+  /** `depends_on` exactly as in the bytes, `[]` when absent. */
+  dependsOn: Dependency[];
+  resolves: Resolution | null;
 }
 
 /**
- * RFC-0004 steps A1–A5 on the agreement object alone (schema, unique
+ * RFC-0004 steps A1–A5 on one agreement object alone (schema, unique
  * participants, participant keys, commitment authors, validity order).
- * They read nothing but the agreement, so RFC-0005 §10.1 can apply them to
- * an embedded agreement independently of its bundle.
+ * They read nothing but that object, so they apply unchanged to a lineage
+ * element (A7.2) and to an embedded agreement in RFC-0005 (§9.8.1,
+ * `Structure`). A value that is not an object fails A1 (`E_SCHEMA`).
  */
-export function checkAgreement(agreement: JsonObject): CheckedAgreement | { ok: false; code: string } {
+export function checkAgreement(agreement: JsonValue): CheckedAgreement | { ok: false; code: string } {
   // A1
   if (!agreementSchemaOk(agreement)) return { ok: false, code: "E_SCHEMA" };
   const participants = (agreement.get("participants") as JsonObject[]).map((p) => ({
@@ -225,7 +295,90 @@ export function checkAgreement(agreement: JsonObject): CheckedAgreement | { ok: 
   if (notBefore !== undefined && notAfter !== undefined && !(notBefore < notAfter)) {
     return { ok: false, code: "E_VALIDITY" };
   }
-  return { ok: true, participants, keys, commitmentAuthors, notBefore, notAfter };
+
+  const dependsOn: Dependency[] = ((agreement.get("depends_on") as JsonObject[] | undefined) ?? []).map((e) => {
+    const d: Dependency = { agreement: e.get("agreement") as string };
+    if (e.has("version")) d.version = e.get("version") as string;
+    return d;
+  });
+  let resolves: Resolution | null = null;
+  const r = agreement.get("resolves");
+  if (isObject(r)) {
+    resolves = {
+      versions: r.get("versions") as string[],
+      outcome: r.get("outcome") as string,
+      instruments: r.has("instruments") ? (r.get("instruments") as string[]) : null,
+    };
+  }
+  return {
+    ok: true,
+    version: agreement.get("version") as number,
+    base: agreement.has("base") ? (agreement.get("base") as string) : null,
+    participants,
+    keys,
+    commitmentAuthors,
+    notBefore,
+    notAfter,
+    dependsOn,
+    resolves,
+  };
+}
+
+/** Outcome of RFC-0004 step A7 (A7.1 to A7.5). */
+export type LineageOutcome =
+  | { kind: "ok"; agreementId: string; lineageIds: string[] }
+  | { kind: "fail"; code: string }
+  | { kind: "halt"; code: string };
+
+/**
+ * RFC-0004 step A7 on an agreement that passed A1–A5 (`checked`), its
+ * `version_id` (A6) and the lineage `L` (`[]` when absent). It reads only
+ * the bytes of the agreement and of the lineage, so RFC-0005 `Structure`
+ * (§9.8.1) runs it unchanged on an embedded element.
+ */
+export function checkLineage(checked: CheckedAgreement, versionId: string, L: readonly JsonValue[]): LineageOutcome {
+  const n = checked.version;
+
+  // A7.1 Count.
+  if (L.length > n - 1) return { kind: "fail", code: "E_LINEAGE" };
+  if (L.length < n - 1) return { kind: "halt", code: "E_LINEAGE_MISSING" };
+
+  // A7.2 Elements: L[k] passes A1–A5 on its own, then its version is k + 1;
+  // each element is checked completely before the next.
+  const elements: CheckedAgreement[] = [];
+  for (let k = 0; k <= n - 2; k++) {
+    const c = checkAgreement(L[k]!);
+    if (!c.ok) return { kind: "fail", code: c.code };
+    if (c.version !== k + 1) return { kind: "fail", code: "E_LINEAGE" };
+    elements.push(c);
+  }
+  const lineageIds = L.map((x) => hashref(TAG_AGREEMENT_VERSION, x));
+
+  // A7.3 Hash links.
+  for (let k = 1; k <= n - 2; k++) {
+    if (elements[k]!.base !== lineageIds[k - 1]) return { kind: "fail", code: "E_LINEAGE" };
+  }
+  if (n >= 2 && checked.base !== lineageIds[n - 2]) return { kind: "fail", code: "E_LINEAGE" };
+
+  // A7.4 No removal: actors(L[k]) ⊆ actors(L[k + 1]), and the last element's
+  // actors ⊆ actors(agreement). Roles may change.
+  const contains = (later: CheckedAgreement, earlier: CheckedAgreement): boolean => {
+    const actors = new Set(later.participants.map((p) => p.actor));
+    return earlier.participants.every((p) => actors.has(p.actor));
+  };
+  for (let k = 0; k <= n - 3; k++) {
+    if (!contains(elements[k + 1]!, elements[k]!)) return { kind: "fail", code: "E_PARTICIPANT_DROPPED" };
+  }
+  if (n >= 2 && !contains(checked, elements[n - 2]!)) return { kind: "fail", code: "E_PARTICIPANT_DROPPED" };
+
+  // A7.5 Identifier, then self-dependency (for the agreement being verified
+  // only; lineage elements' `depends_on` has no other effect).
+  const agreementId = n === 1 ? versionId : lineageIds[0]!;
+  for (const d of checked.dependsOn) {
+    if (d.agreement === agreementId) return { kind: "fail", code: "E_DEPENDENCY" };
+    if (d.version !== undefined && lineageIds.includes(d.version)) return { kind: "fail", code: "E_DEPENDENCY" };
+  }
+  return { kind: "ok", agreementId, lineageIds };
 }
 
 function invalid(error: string): Result {
@@ -234,12 +387,16 @@ function invalid(error: string): Result {
     error,
     agreement_id: null,
     version_id: null,
+    lineage: null,
+    depends_on: null,
     state: null,
     missing_consents: null,
     window: null,
     key_revocation: "unsupported",
     delegation_revocation: null,
     authority: null,
+    dependency_check: "unsupported",
+    supersession: "unchecked",
   };
 }
 
@@ -262,6 +419,8 @@ export function verifyBundle(input: Uint8Array, at: string): Result {
   let halted = false;
   let agreementId: string | null = null;
   let versionId: string | null = null;
+  let lineageIds: string[] | null = null;
+  let dependsOn: Dependency[] | null = null;
   let state: "ACCEPTED" | "PROPOSED" | null = null;
   let missing: string[] | null = null;
   let window: Result["window"] = null;
@@ -280,14 +439,20 @@ export function verifyBundle(input: Uint8Array, at: string): Result {
       else if (authority.some((e) => e.status_times.some((t) => t === null))) delegationRevocation = "unchecked";
       else delegationRevocation = "fresh";
     }
+    // `agreement_id`, `lineage` and `depends_on` are set from A7.5 on, so
+    // they stay null on a run halted at B1 or A7.1 (§9.3).
     const common = {
       agreement_id: agreementId,
       version_id: versionId,
+      lineage: lineageIds,
+      depends_on: dependsOn,
       state,
       missing_consents: missing,
       key_revocation: "unsupported" as const,
       delegation_revocation: delegationRevocation,
       authority,
+      dependency_check: "unsupported" as const,
+      supersession: "unchecked" as const,
     };
     if (indeterminate.length > 0) {
       return { verdict: "INDETERMINATE", error: indeterminate[0]!, ...common, window: null };
@@ -310,14 +475,18 @@ export function verifyBundle(input: Uint8Array, at: string): Result {
   if (bundle.get("spec") !== SPEC) return halt("E_UNSUPPORTED_SPEC");
 
   // B2
-  if (!hasExactMembers(bundle, ["type", "spec", "agreement", "consents"], ["delegations", "revocations"]))
+  if (
+    !hasExactMembers(bundle, ["type", "spec", "agreement", "consents"], ["lineage", "delegations", "revocations"])
+  )
     return invalid("E_SCHEMA");
   if (bundle.get("type") !== "warded.bundle") return invalid("E_SCHEMA");
   const agreement = bundle.get("agreement");
   const consents = bundle.get("consents");
   if (!isObject(agreement)) return invalid("E_SCHEMA");
+  if (!isOptionalArray(bundle, "lineage", MAX_LINEAGE)) return invalid("E_SCHEMA");
   if (!Array.isArray(consents) || consents.length > MAX_ELEMENTS) return invalid("E_SCHEMA");
   if (!isOptionalArray(bundle, "delegations") || !isOptionalArray(bundle, "revocations")) return invalid("E_SCHEMA");
+  const lineageElements = (bundle.get("lineage") as JsonValue[] | undefined) ?? [];
   const delegationElements = (bundle.get("delegations") as JsonValue[] | undefined) ?? [];
   const statusElements = (bundle.get("revocations") as JsonValue[] | undefined) ?? [];
 
@@ -327,11 +496,15 @@ export function verifyBundle(input: Uint8Array, at: string): Result {
   const { participants, keys, commitmentAuthors, notBefore, notAfter } = checked;
 
   // A6
-  if (agreement.get("version") !== 1) return halt("E_UNSUPPORTED_VERSION");
-
-  // A7
   versionId = hashref(TAG_AGREEMENT_VERSION, agreement);
-  agreementId = versionId;
+
+  // A7 (A7.1–A7.5)
+  const lineage = checkLineage(checked, versionId, lineageElements);
+  if (lineage.kind === "fail") return invalid(lineage.code);
+  if (lineage.kind === "halt") return halt(lineage.code);
+  agreementId = lineage.agreementId;
+  lineageIds = lineage.lineageIds;
+  dependsOn = checked.dependsOn;
 
   // A8
   const rule = (agreement.get("consent") as JsonObject).get("rule");
@@ -464,7 +637,8 @@ export function verifyBundle(input: Uint8Array, at: string): Result {
       {
         authority,
         role: payload.get("role") as string,
-        agreementId,
+        versionId,
+        hasBaseOrResolves: checked.base !== null || checked.resolves !== null,
         participantActors,
         commitmentAuthors,
       },
@@ -517,6 +691,11 @@ export function resultToPlain(r: Result): Record<string, unknown> {
     error: r.error,
     agreement_id: r.agreement_id,
     version_id: r.version_id,
+    lineage: r.lineage,
+    depends_on:
+      r.depends_on === null
+        ? null
+        : r.depends_on.map((d) => (d.version === undefined ? { agreement: d.agreement } : { agreement: d.agreement, version: d.version })),
     state: r.state,
     missing_consents: r.missing_consents,
     window: r.window,
@@ -531,6 +710,8 @@ export function resultToPlain(r: Result): Record<string, unknown> {
             chain: e.chain,
             status_times: e.status_times,
           })),
+    dependency_check: r.dependency_check,
+    supersession: r.supersession,
   };
 }
 

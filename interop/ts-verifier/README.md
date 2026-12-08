@@ -1,9 +1,9 @@
 # Warded TypeScript verifier (clean-room second implementation)
 
 An independent implementation of the Warded verifier for protocol version
-`warded/0.4` (milestones M1, M2 and M3: signed agreements, delegated consent,
-verifiable revocation and negotiation), written only from the specification
-documents:
+`warded/0.5` (milestones M1 to M4: signed agreements, delegated consent,
+verifiable revocation, negotiation, and amendments, dependencies and
+declared conflicts), written only from the specification documents:
 
 - `spec/RFC-0006-canonical-json-and-signatures.md` (warded-json-v1 parser,
   warded-jcs-v1 canonical serialization, encodings, integer time arithmetic
@@ -13,16 +13,17 @@ documents:
   statuses, caveats and attenuation, revocation and freshness semantics,
   VerifyChain)
 - `spec/RFC-0004-agreements.md` (bundle validation algorithm P1, B, A, D, S,
-  C, R and the result object; §14.1 for the move to `warded/0.4`)
+  C, R and the result object; lineage, dependencies and resolution
+  declarations, §10; §14.1 for the move to `warded/0.5`)
 - `spec/RFC-0005-negotiation.md` (negotiation genesis, signed events, the
   validation algorithm VerifyNegotiation P1, B, N, V, G, O, Z, candidates,
-  state and the result object)
+  state, declared conflicts and the result object)
 - `spec/adr/`
 - `testvectors/README.md` (vector format)
 
 It was written without reading the Go implementation in `protocol/` (the
-negotiation module included: only the Go CLI binary was run, through
-`interop/conformance.mjs`). Its
+negotiation module and the M4 changes included: only the Go CLI binary was
+run, through `interop/conformance.mjs`). Its
 purpose is to check that the specification is precise enough for two
 independent implementations to produce identical canonical bytes,
 identifiers and verification results on the shared vectors in
@@ -37,14 +38,15 @@ stripping). No npm dependencies; cryptography uses `node:crypto` (OpenSSL).
 
 ```sh
 # Verify a bundle at a given time. Prints one line of JSON (RFC-0004 §9.3):
-# verdict, error, agreement_id, version_id, state, missing_consents, window,
-# key_revocation, delegation_revocation, authority.
+# verdict, error, agreement_id, version_id, lineage, depends_on, state,
+# missing_consents, window, key_revocation, delegation_revocation, authority,
+# dependency_check, supersession.
 # Exit status: 0 VALID, 1 INVALID, 2 INDETERMINATE, 64 usage error.
 node src/cli.ts verify --at 2026-12-08T12:00:00Z bundle.json
 
 # Verify a negotiation bundle (RFC-0005). Same arguments and exit status;
 # prints one line of JSON (RFC-0005 §11.3): verdict, error, negotiation_id,
-# state, members, heads, inert, ignored_agreements, candidates,
+# state, members, heads, inert, ignored_agreements, candidates, conflicts,
 # key_revocation, conflict_check, time.
 node src/cli.ts verify-negotiation --at 2026-12-08T12:00:00Z negotiation.json
 
@@ -61,13 +63,14 @@ node src/cli.ts canonicalize - < input.json
 | `src/identity.ts` | base58btc, did:key, b64url, timestamps, `secs()` (integer arithmetic, no `Date`), strict Ed25519 verification |
 | `src/schema.ts` | shared closed-schema helpers and the signed-envelope shape |
 | `src/authority.ts` | RFC-0003: delegation (D1) and status (S1) schemas, D3 window rules, `RevokedSet`, freshness, VerifyChain (C10–C15) |
-| `src/verify.ts` | RFC-0004 §8 algorithm in step order, §9.3 result; `checkAgreement` (A1–A5 on an agreement alone) |
-| `src/negotiation.ts` | RFC-0005 §9 VerifyNegotiation in step order, candidates and state (§10), §11.3 result |
+| `src/verify.ts` | RFC-0004 §8 algorithm in step order, §9.3 result; `checkAgreement` (A1–A5 on an agreement alone) and `checkLineage` (A7.1–A7.5) |
+| `src/negotiation.ts` | RFC-0005 §9 VerifyNegotiation in step order, `Structure` (§9.8.1), candidates, state and conflicts (§10), §11.3 result |
 | `src/cli.ts` | command-line interface |
-| `test/unit.test.ts` | M1 unit tests derived from the RFC examples (under `warded/0.4`) |
+| `test/unit.test.ts` | M1 unit tests derived from the RFC examples (under `warded/0.5`) |
 | `test/m2.test.ts` | M2 unit tests: bundles with delegations and statuses signed with `node:crypto` Ed25519 keys |
 | `test/helpers.ts` | test identities and builders for agreements, consents, delegations, chains and statuses |
 | `test/negotiation.test.ts` | M3 unit tests: negotiation bundles signed with `node:crypto`; permutation and `at` invariance over the shared negotiation vectors |
+| `test/m4.test.ts` | M4 unit tests: amendments and lineage (A7), `depends_on` and `resolves`, the version-scoped `agreements` caveat (C13), `declare-conflict`, amendment candidates and conflicts |
 | `test/vector-runner.ts` | checks one shared vector (canonical, agreement or negotiation, with the standalone versus embedded check of RFC-0005 §9.8) |
 | `test/vectors.test.ts` | every vector of `testvectors/index.json` as a `node:test` test |
 | `test/vectors.ts` | command-line runner for `testvectors/index.json` |
@@ -93,11 +96,11 @@ node src/cli.ts canonicalize - < input.json
   `agreement.participants`. `delegation_revocation` is `"unchecked"` when
   any counted chain has a `check=none` link (a `null` in `status_times`),
   `"fresh"` otherwise, `"none"` without counted delegated consents, and
-  `null` when the verdict is INVALID or the run halted (B1, A6).
+  `null` when the verdict is INVALID or the run halted (B1, A7.1).
 
 ## Implementation notes (M3)
 
-- `warded/0.4` (RFC-0004 §14.1): every object carries `spec: "warded/0.4"`;
+- `warded/0.4` (RFC-0004 §14.2): every object carried `spec: "warded/0.4"`;
   bundles, delegations and statuses of any other `spec` are handled as
   before (halt at B1, or `E_SCHEMA` at D1/S1). No other rule changed.
 - VerifyNegotiation runs P1, B1–B2, N1–N5, V1–V8 per event in array order,
@@ -114,6 +117,35 @@ node src/cli.ts canonicalize - < input.json
 - "Sorted" lists drop duplicates (RFC-0005 §4): two rejects by one actor
   give one `rejected_by` entry; `participants` and `unadmitted` keep
   agreement order.
+
+## Implementation notes (M4)
+
+- `warded/0.5` (RFC-0004 §14.1): `E_UNSUPPORTED_VERSION` is retired; A1
+  accepts `version` 1–32, with `base` present if and only if `version` ≥ 2,
+  and checks the closed schemas of `depends_on` and `resolves` (lengths,
+  outcome values, strict ascending order).
+- A7 runs in sub-steps: A7.1 counts the `lineage` (too many → `E_LINEAGE`;
+  too few → halt `E_LINEAGE_MISSING`, so only `version_id` is set); A7.2
+  checks each element completely, in order, with `checkAgreement` (A1–A5,
+  same codes) and then its `version`; A7.3 the `base` links; A7.4 that no
+  actor is dropped (`E_PARTICIPANT_DROPPED`); A7.5 derives `agreement_id`
+  and `lineage` and rejects a self-dependency (`E_DEPENDENCY`). A8 and the
+  self-dependency check apply to the verified agreement only, never to
+  lineage elements.
+- C13 matches a leaf `agreements` caveat against `version_id`, and, for an
+  agreement with `base` or `resolves`, requires `agreements` on the root
+  (RFC-0003 §7.3). `depends_on` alone does not trigger the root rule.
+- `Structure` (RFC-0005 §9.8.1) is computed once per element and memoized;
+  it reads `a.agreement` and `a.lineage` only. Candidate `version`,
+  `agreement_id` and `amends_origin`, subjects, `later_versions`,
+  `affected`, `missing_affected` and the amendment-instrument check all use
+  it, never an inner `result`. Subjects are never run through RFC-0004.
+- G2 checks only membership for `declare-conflict`; O3 accepts an element
+  named by the `versions` of any well-formed declaration. Conflict keys
+  are merged by equality and sorted element-wise, a proper prefix first.
+  `InForce(V)` reads only this negotiation's candidate results at `at`, so
+  `missing_instruments`, `effective` and the conflict `status` are the only
+  conflict members that depend on `at`.
 
 ## Tests
 

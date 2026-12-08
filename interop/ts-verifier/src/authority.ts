@@ -96,8 +96,7 @@ export function delegationSchemaOk(e: JsonValue): e is JsonObject {
   if (!isIntegerIn(p.get("delegate"), 0, 7)) return false;
   if (p.has("parent") && !isHashrefValue(p.get("parent"))) return false;
   // A root (no parent) carries agreements or counterparties, or both
-  // (RFC-0003 §4.1, RFC-0004 §8.5 D1; since warded/0.3, unchanged in
-  // warded/0.4).
+  // (RFC-0003 §4.1, RFC-0004 §8.5 D1; since warded/0.3).
   if (!p.has("parent") && !p.has("agreements") && !p.has("counterparties")) return false;
 
   const v = p.get("validity");
@@ -224,10 +223,17 @@ export type ChainOutcome =
   | { kind: "note"; code: string }
   | { kind: "fail"; code: string };
 
+/**
+ * VerifyChain's `context` (RFC-0003 §10.1, `warded/0.5`): the consent's
+ * `authority` and `role`, and the agreement's `version_id`, whether it has a
+ * `base` or a `resolves` member, its participant actors and its commitment
+ * authors.
+ */
 export interface ChainContext {
   authority: string;
   role: string;
-  agreementId: string;
+  versionId: string;
+  hasBaseOrResolves: boolean;
   participantActors: readonly string[];
   commitmentAuthors: readonly string[];
 }
@@ -297,7 +303,14 @@ export function verifyChain(
   {
     const actors = new Set(context.participantActors);
     let ok = leaf.actions.includes(ACTION_CONSENT) && leaf.roles.includes(context.role);
-    if (leaf.agreements !== null && !leaf.agreements.includes(context.agreementId)) ok = false;
+    // `agreements` is matched against the exact `version_id` (RFC-0003 §7.3,
+    // ADR-0008 D2).
+    if (leaf.agreements !== null && !leaf.agreements.includes(context.versionId)) ok = false;
+    // An amendment (`base`) or a resolution agreement (`resolves`) needs an
+    // `agreements` caveat on the root, which the principal signs; after C12
+    // every link then has one, and by the clause above the leaf's lists
+    // `version_id` (RFC-0003 §7.3, C13).
+    if (context.hasBaseOrResolves && root.agreements === null) ok = false;
     if (leaf.counterparties !== null) {
       for (const a of context.participantActors) {
         if (a !== participant && !leaf.counterparties.includes(a)) ok = false;

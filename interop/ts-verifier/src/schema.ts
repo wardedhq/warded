@@ -8,7 +8,7 @@ import { utf8Length } from "./canonical.ts";
 import type { JsonObject, JsonValue } from "./canonical.ts";
 import { b64urlDecode, fullMatch, isHashref, isTimestamp, parseDidKey } from "./identity.ts";
 
-export const SPEC = "warded/0.4";
+export const SPEC = "warded/0.5";
 
 export const ROLE_RE = /^[a-z][a-z0-9-]{0,62}$/;
 export const ALG_RE = /^[A-Za-z0-9-]{1,32}$/;
@@ -76,6 +76,31 @@ export function isUniqueStringArray(
   for (const e of v) {
     if (!isString(e) || !ok(e) || seen.has(e)) return false;
     seen.add(e);
+  }
+  return true;
+}
+
+/**
+ * Ascending order of the UTF-8 bytes of two strings. Every value this
+ * implementation orders is a `hashref` or an actor identifier, which are
+ * ASCII, so UTF-16 code-unit order equals byte order (RFC-0004 §3, RFC-0005
+ * §4).
+ */
+export function byteCompare(a: string, b: string): number {
+  return a < b ? -1 : a > b ? 1 : 0;
+}
+
+/**
+ * Array of min..max `hashref` values in strictly ascending byte order (hence
+ * unique): RFC-0004 §4 `resolves.versions` and `resolves.instruments`,
+ * RFC-0005 §6.1 `prev` and §6.2 `declare-conflict.versions`.
+ */
+export function isAscendingHashrefArray(v: JsonValue | undefined, min: number, max: number): v is string[] {
+  if (!Array.isArray(v) || v.length < min || v.length > max) return false;
+  for (let i = 0; i < v.length; i++) {
+    const h = v[i];
+    if (!isHashrefValue(h)) return false;
+    if (i > 0 && !(byteCompare(v[i - 1] as string, h) < 0)) return false;
   }
   return true;
 }

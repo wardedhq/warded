@@ -53,18 +53,22 @@ function show(b: Uint8Array): string {
   return s + (b.length > max ? `... (${b.length} bytes)` : "");
 }
 
-// RFC-0004 §9.3 result keys (unchanged in warded/0.4).
-const FIELDS = [
+// RFC-0004 §9.3 result keys (`warded/0.5`).
+export const FIELDS = [
   "verdict",
   "error",
   "agreement_id",
   "version_id",
+  "lineage",
+  "depends_on",
   "state",
   "missing_consents",
   "window",
   "key_revocation",
   "delegation_revocation",
   "authority",
+  "dependency_check",
+  "supersession",
 ] as const;
 
 /**
@@ -87,8 +91,9 @@ export function sameJson(a: unknown, b: unknown): boolean {
   return true;
 }
 
-// RFC-0005 §11.3 result keys and §10.1 candidate keys.
-const NEG_FIELDS = [
+// RFC-0005 §11.3 result keys, §10.1 candidate keys and §10.4.2 / §10.4.3
+// conflict, subject and resolution keys (`warded/0.5`).
+export const NEG_FIELDS = [
   "verdict",
   "error",
   "negotiation_id",
@@ -98,13 +103,16 @@ const NEG_FIELDS = [
   "inert",
   "ignored_agreements",
   "candidates",
+  "conflicts",
   "key_revocation",
   "conflict_check",
   "time",
 ] as const;
-const CANDIDATE_FIELDS = [
+export const CANDIDATE_FIELDS = [
   "version_id",
+  "version",
   "agreement_id",
+  "amends_origin",
   "proposals",
   "proposers",
   "counters",
@@ -115,6 +123,16 @@ const CANDIDATE_FIELDS = [
   "status",
   "result",
 ];
+export const CONFLICT_FIELDS = ["versions", "subjects", "declarations", "declared_by", "affected", "resolutions", "status"];
+export const SUBJECT_FIELDS = ["version_id", "agreement_id", "later_versions"];
+export const RESOLUTION_FIELDS = ["version_id", "outcome", "missing_affected", "missing_instruments", "effective"];
+
+/** True if `o` is an object with exactly the keys `want`. */
+function hasKeys(o: unknown, want: readonly string[]): boolean {
+  if (o === null || typeof o !== "object" || Array.isArray(o)) return false;
+  const ks = Object.keys(o);
+  return ks.length === want.length && want.every((k) => ks.includes(k));
+}
 
 /** Removes `detail` from a result object (RFC-0005 §11.3 lets runners ignore it). */
 function withoutDetail(r: unknown): unknown {
@@ -204,6 +222,8 @@ function checkAgreementVector(root: string, id: string): string | null {
   const input = readFileSync(join(dir, "bundle.json"));
   const got = JSON.parse(resultToJson(verifyBundle(input, at)));
   const diffs = diffFields(desc.expected, got, FIELDS);
+  if (!hasKeys(desc.expected, FIELDS)) diffs.push("descriptor: expected key set is not the RFC-0004 §9.3 key set");
+  if (!hasKeys(withoutDetail(got), FIELDS)) diffs.push(`result key set is not the RFC-0004 §9.3 key set: ${Object.keys(got)}`);
   return diffs.length > 0 ? `${id}:\n    ` + diffs.join("\n    ") : null;
 }
 
@@ -215,10 +235,29 @@ function checkNegotiationVector(root: string, id: string): Outcome {
   const got = JSON.parse(negotiationResultToJson(verifyNegotiation(input, at)));
   const expected = desc.expected;
   const diffs = diffFields(expected, got, NEG_FIELDS);
-  for (const c of (Array.isArray(expected.candidates) ? expected.candidates : []) as Record<string, unknown>[]) {
-    const ks = Object.keys(c);
-    if (ks.length !== CANDIDATE_FIELDS.length || !CANDIDATE_FIELDS.every((k) => ks.includes(k))) {
-      diffs.push(`candidate ${String(c.version_id)}: descriptor key set is not the RFC-0005 §10.1 key set`);
+  // Key sets, in the descriptor and in this implementation's output alike:
+  // candidates (§10.1), candidate results (RFC-0004 §9.3), conflicts,
+  // subjects and resolutions (§10.4.2, §10.4.3).
+  for (const [side, r] of [
+    ["descriptor", expected],
+    ["result", got],
+  ] as const) {
+    if (!hasKeys(withoutDetail(r), NEG_FIELDS)) diffs.push(`${side}: key set is not the RFC-0005 §11.3 key set`);
+    for (const c of (Array.isArray(r.candidates) ? r.candidates : []) as Record<string, unknown>[]) {
+      if (!hasKeys(c, CANDIDATE_FIELDS)) diffs.push(`${side}: candidate ${String(c.version_id)}: key set is not the RFC-0005 §10.1 key set`);
+      if (c.result !== null && !hasKeys(withoutDetail(c.result), FIELDS)) {
+        diffs.push(`${side}: candidate ${String(c.version_id)}: result key set is not the RFC-0004 §9.3 key set`);
+      }
+    }
+    for (const k of (Array.isArray(r.conflicts) ? r.conflicts : []) as Record<string, unknown>[]) {
+      const name = JSON.stringify(k.versions);
+      if (!hasKeys(k, CONFLICT_FIELDS)) diffs.push(`${side}: conflict ${name}: key set is not the RFC-0005 §10.4.2 key set`);
+      for (const x of (Array.isArray(k.subjects) ? k.subjects : []) as unknown[]) {
+        if (!hasKeys(x, SUBJECT_FIELDS)) diffs.push(`${side}: conflict ${name}: subject key set is not the RFC-0005 §10.4.2 key set`);
+      }
+      for (const x of (Array.isArray(k.resolutions) ? k.resolutions : []) as unknown[]) {
+        if (!hasKeys(x, RESOLUTION_FIELDS)) diffs.push(`${side}: conflict ${name}: resolution key set is not the RFC-0005 §10.4.3 key set`);
+      }
     }
   }
   // Standalone versus embedded equivalence (RFC-0005 §9.8,
