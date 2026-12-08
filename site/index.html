@@ -2,610 +2,318 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Warded Protocol</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Warded — sovereign, verifiable cooperation</title>
 <meta name="description" content="Warded is an open protocol for sovereign digital cooperation between humans, organizations, applications and AI agents. Signed agreements, delegated consent and verifiable revocation, checked offline by anyone.">
-<meta property="og:title" content="Warded Protocol">
-<meta property="og:description" content="An open protocol for sovereign digital cooperation between humans, organizations, applications and AI agents.">
+<meta name="theme-color" content="#05060b">
+<meta property="og:title" content="Warded — sovereign, verifiable cooperation">
+<meta property="og:description" content="An open protocol for cooperation between humans, organizations, applications and AI agents. No central server. Three verdicts, never two.">
 <meta property="og:type" content="website">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 2 4 7v8c0 7.5 5 13 12 15 7-2 12-7.5 12-15V7z' fill='%233b5bdb'/%3E%3Cpath d='m10 16 4 4 8-8' stroke='white' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<meta property="og:url" content="https://wardedhq.github.io/warded/">
+<meta property="og:image" content="https://wardedhq.github.io/warded/assets/og.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%238ea2ff'/%3E%3Cstop offset='.5' stop-color='%23c58bff'/%3E%3Cstop offset='1' stop-color='%236ff0d2'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M16 2 4 9v14l12 7 12-7V9z' fill='none' stroke='url(%23g)' stroke-width='2.4' stroke-linejoin='round'/%3E%3Ccircle cx='16' cy='16' r='4.5' fill='url(%23g)'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-<style>
-:root {
-  --bg: #fbfbfd;
-  --bg-alt: #f2f3f8;
-  --surface: #ffffff;
-  --ink: #12131a;
-  --ink-2: #474a5a;
-  --ink-3: #74788a;
-  --line: #e1e3ec;
-  --accent: #3b5bdb;
-  --accent-ink: #ffffff;
-  --accent-soft: #e7ecff;
-  --valid: #1f8a4c;
-  --valid-soft: #e3f5ea;
-  --invalid: #c92a2a;
-  --invalid-soft: #fdecec;
-  --indet: #b7791f;
-  --indet-soft: #fdf3e1;
-  --code-bg: #12131a;
-  --code-ink: #e6e8f2;
-  --shadow: 0 1px 2px rgba(18,19,26,.04), 0 8px 24px rgba(18,19,26,.06);
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --bg: #0d0e13;
-    --bg-alt: #13151c;
-    --surface: #181a23;
-    --ink: #eceef6;
-    --ink-2: #b4b8c9;
-    --ink-3: #8287a0;
-    --line: #2a2d3a;
-    --accent: #7c95ff;
-    --accent-ink: #0d0e13;
-    --accent-soft: #1d2340;
-    --valid: #4cc47f;
-    --valid-soft: #142a1e;
-    --invalid: #ff6b6b;
-    --invalid-soft: #331919;
-    --indet: #f0b44c;
-    --indet-soft: #33280f;
-    --code-bg: #08090c;
-    --code-ink: #e6e8f2;
-    --shadow: 0 1px 2px rgba(0,0,0,.3), 0 8px 24px rgba(0,0,0,.3);
-  }
-}
-:root[data-theme="dark"] {
-  --bg: #0d0e13;
-  --bg-alt: #13151c;
-  --surface: #181a23;
-  --ink: #eceef6;
-  --ink-2: #b4b8c9;
-  --ink-3: #8287a0;
-  --line: #2a2d3a;
-  --accent: #7c95ff;
-  --accent-ink: #0d0e13;
-  --accent-soft: #1d2340;
-  --valid: #4cc47f;
-  --valid-soft: #142a1e;
-  --invalid: #ff6b6b;
-  --invalid-soft: #331919;
-  --indet: #f0b44c;
-  --indet-soft: #33280f;
-  --code-bg: #08090c;
-  --code-ink: #e6e8f2;
-  --shadow: 0 1px 2px rgba(0,0,0,.3), 0 8px 24px rgba(0,0,0,.3);
-}
-
-* { box-sizing: border-box; }
-html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
-body {
-  margin: 0;
-  background: var(--bg);
-  color: var(--ink);
-  font: 400 17px/1.6 Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
-  -webkit-font-smoothing: antialiased;
-}
-a { color: var(--accent); text-decoration: none; }
-a:hover { text-decoration: underline; }
-code, pre, .mono { font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace; }
-code { font-size: .88em; background: var(--bg-alt); border: 1px solid var(--line); padding: .08em .35em; border-radius: 5px; }
-
-.wrap { max-width: 1120px; margin: 0 auto; padding: 0 16px; }
-@media (min-width: 720px) { .wrap { padding: 0 32px; } }
-
-/* Nav */
-header.nav {
-  position: sticky; top: 0; z-index: 10;
-  background: color-mix(in srgb, var(--bg) 85%, transparent);
-  backdrop-filter: saturate(1.4) blur(10px);
-  -webkit-backdrop-filter: saturate(1.4) blur(10px);
-  border-bottom: 1px solid var(--line);
-}
-.nav .wrap { display: flex; align-items: center; gap: 24px; height: 60px; }
-.brand { display: flex; align-items: center; gap: 10px; font-weight: 700; color: var(--ink); letter-spacing: -.01em; }
-.brand:hover { text-decoration: none; }
-.brand svg { width: 24px; height: 24px; }
-.nav-links { display: none; gap: 22px; margin-left: auto; font-size: 15px; }
-.nav-links a { color: var(--ink-2); }
-.nav-links a:hover { color: var(--ink); text-decoration: none; }
-.nav-gh { margin-left: auto; display: inline-flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600;
-  color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px; background: var(--surface); }
-.nav-gh:hover { text-decoration: none; border-color: var(--ink-3); }
-@media (min-width: 860px) { .nav-links { display: flex; } .nav-gh { margin-left: 0; } }
-
-/* Hero */
-.hero { padding: 72px 0 56px; }
-@media (min-width: 720px) { .hero { padding: 112px 0 80px; } }
-.pill { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 500; color: var(--ink-2);
-  border: 1px solid var(--line); background: var(--surface); padding: 4px 12px 4px 6px; border-radius: 999px; }
-.pill b { background: var(--indet-soft); color: var(--indet); font-weight: 600; padding: 2px 8px; border-radius: 999px; font-size: 12px; }
-h1 { font-size: clamp(36px, 6.4vw, 68px); line-height: 1.04; letter-spacing: -.035em; font-weight: 800; margin: 22px 0 20px; max-width: 16ch; }
-h1 em { font-style: normal; color: var(--accent); }
-.lede { font-size: clamp(18px, 2.2vw, 21px); color: var(--ink-2); max-width: 62ch; margin: 0 0 32px; }
-.cta { display: flex; flex-wrap: wrap; gap: 12px; }
-.btn { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; font-size: 15px; padding: 12px 20px; border-radius: 10px; border: 1px solid transparent; }
-.btn:hover { text-decoration: none; }
-.btn-primary { background: var(--accent); color: var(--accent-ink); }
-.btn-primary:hover { filter: brightness(1.08); }
-.btn-ghost { background: var(--surface); color: var(--ink); border-color: var(--line); }
-.btn-ghost:hover { border-color: var(--ink-3); }
-
-.quote {
-  margin: 56px 0 0; padding: 22px 24px; border-left: 3px solid var(--accent);
-  background: var(--surface); border-radius: 0 12px 12px 0; box-shadow: var(--shadow);
-  color: var(--ink-2); font-size: 17px; max-width: 760px;
-}
-.quote p { margin: 0; }
-
-/* Sections */
-section { padding: 72px 0; }
-@media (min-width: 720px) { section { padding: 96px 0; } }
-section.alt { background: var(--bg-alt); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
-.eyebrow { font-size: 13px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); margin: 0 0 12px; }
-h2 { font-size: clamp(28px, 4vw, 42px); line-height: 1.12; letter-spacing: -.025em; font-weight: 750; margin: 0 0 16px; max-width: 22ch; }
-.section-lede { color: var(--ink-2); max-width: 64ch; margin: 0 0 40px; font-size: 18px; }
-h3 { font-size: 18px; letter-spacing: -.01em; margin: 0 0 8px; font-weight: 650; }
-
-/* Rule banner */
-.rule {
-  text-align: center; padding: 64px 0;
-}
-.rule p { font-size: clamp(24px, 3.6vw, 38px); font-weight: 700; letter-spacing: -.02em; line-height: 1.2; margin: 0 auto; max-width: 24ch; }
-.rule p span { color: var(--accent); }
-.rule small { display: block; margin-top: 14px; color: var(--ink-3); font-size: 14px; font-weight: 500; letter-spacing: .04em; text-transform: uppercase; }
-
-/* Grid cards */
-.grid { display: grid; gap: 16px; grid-template-columns: 1fr; }
-@media (min-width: 680px) { .grid.two { grid-template-columns: repeat(2, 1fr); } .grid.three { grid-template-columns: repeat(2, 1fr); } }
-@media (min-width: 980px) { .grid.three { grid-template-columns: repeat(3, 1fr); } }
-.card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 24px; }
-.card p { margin: 0; color: var(--ink-2); font-size: 15.5px; }
-.card .ico { width: 36px; height: 36px; border-radius: 9px; background: var(--accent-soft); color: var(--accent);
-  display: grid; place-items: center; margin-bottom: 16px; }
-.card .ico svg { width: 20px; height: 20px; }
-
-/* Verdicts */
-.verdicts { display: grid; gap: 16px; grid-template-columns: 1fr; }
-@media (min-width: 780px) { .verdicts { grid-template-columns: repeat(3, 1fr); } }
-.verdict { border-radius: 14px; padding: 24px; border: 1px solid var(--line); background: var(--surface); }
-.verdict .tag { display: inline-block; font: 600 13px/1 "JetBrains Mono", monospace; padding: 7px 10px; border-radius: 7px; margin-bottom: 14px; }
-.verdict p { margin: 0; color: var(--ink-2); font-size: 15.5px; }
-.verdict .exit { display: block; margin-top: 14px; font-size: 13px; color: var(--ink-3); }
-.v-valid .tag { background: var(--valid-soft); color: var(--valid); }
-.v-invalid .tag { background: var(--invalid-soft); color: var(--invalid); }
-.v-indet .tag { background: var(--indet-soft); color: var(--indet); }
-.note { margin-top: 20px; color: var(--ink-3); font-size: 15px; }
-
-/* Diagram */
-.diagram { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 20px; overflow-x: auto; }
-.diagram svg { display: block; width: 100%; min-width: 640px; height: auto; }
-.diagram .n { fill: var(--bg-alt); stroke: var(--line); }
-.diagram .n-acc { fill: var(--accent-soft); stroke: var(--accent); }
-.diagram .n-ok { fill: var(--valid-soft); stroke: var(--valid); }
-.diagram .t { fill: var(--ink); font: 600 14px Inter, sans-serif; }
-.diagram .s { fill: var(--ink-3); font: 400 12px Inter, sans-serif; }
-.diagram .m { fill: var(--ink-2); font: 500 11.5px "JetBrains Mono", monospace; }
-.diagram .e { stroke: var(--ink-3); stroke-width: 1.5; fill: none; }
-.diagram .e-acc { stroke: var(--accent); stroke-width: 1.75; fill: none; }
-.diagram .e-dash { stroke-dasharray: 5 4; }
-.diagram .ah { fill: var(--ink-3); }
-.diagram .ah-acc { fill: var(--accent); }
-.diagram .ok { fill: var(--valid); font: 700 13px "JetBrains Mono", monospace; }
-.steps { display: grid; gap: 16px; margin-top: 28px; grid-template-columns: 1fr; counter-reset: s; }
-@media (min-width: 780px) { .steps { grid-template-columns: repeat(4, 1fr); } }
-.step { counter-increment: s; }
-.step::before { content: counter(s, decimal-leading-zero); font: 600 13px "JetBrains Mono", monospace; color: var(--accent); display: block; margin-bottom: 6px; }
-.step p { margin: 0; color: var(--ink-2); font-size: 15px; }
-
-/* Feature list */
-.features { display: grid; gap: 0; grid-template-columns: 1fr; border-top: 1px solid var(--line); }
-.feature { display: grid; gap: 6px 32px; padding: 22px 0; border-bottom: 1px solid var(--line); grid-template-columns: 1fr; }
-@media (min-width: 780px) { .feature { grid-template-columns: 280px 1fr; } }
-.feature h3 { margin: 0; }
-.feature h3 a { color: inherit; }
-.feature h3 .ref { display: block; font: 500 12.5px "JetBrains Mono", monospace; color: var(--ink-3); margin-top: 4px; }
-.feature p { margin: 0; color: var(--ink-2); font-size: 15.5px; }
-
-/* Code */
-.term { background: var(--code-bg); color: var(--code-ink); border-radius: 14px; overflow: hidden; border: 1px solid var(--line); box-shadow: var(--shadow); }
-.term-bar { display: flex; align-items: center; gap: 8px; padding: 12px 16px; border-bottom: 1px solid rgba(255,255,255,.08); }
-.term-bar i { width: 10px; height: 10px; border-radius: 50%; background: rgba(255,255,255,.18); }
-.term-bar span { margin-left: 8px; font: 500 12px "JetBrains Mono", monospace; color: rgba(255,255,255,.5); }
-.term pre { margin: 0; padding: 20px; overflow-x: auto; font-size: 13.5px; line-height: 1.7; }
-.term .c { color: #7f869e; }
-.term .p { color: #8ea2ff; user-select: none; }
-.term .ok { color: #5fd38d; }
-.term .k { color: #f0c674; }
-.try { display: grid; gap: 24px; grid-template-columns: 1fr; align-items: start; }
-@media (min-width: 980px) { .try { grid-template-columns: 1fr 1.25fr; gap: 48px; } }
-.try ul { padding-left: 20px; color: var(--ink-2); margin: 0; }
-.try li { margin: 6px 0; }
-
-/* Roadmap */
-.roadmap { display: grid; gap: 0; position: relative; }
-.ms { display: grid; grid-template-columns: 72px 1fr; gap: 16px; padding: 18px 0; border-bottom: 1px solid var(--line); }
-@media (min-width: 780px) { .ms { grid-template-columns: 96px 1fr 180px; align-items: baseline; } }
-.ms .id { font: 700 18px "JetBrains Mono", monospace; color: var(--ink); }
-.ms p { margin: 0; color: var(--ink-2); font-size: 15.5px; }
-.ms .st { grid-column: 2; font-size: 13px; font-weight: 600; }
-@media (min-width: 780px) { .ms .st { grid-column: auto; text-align: right; } }
-.st span { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; }
-.st-done span { background: var(--valid-soft); color: var(--valid); }
-.st-dec span { background: var(--indet-soft); color: var(--indet); }
-.st-plan span { background: var(--accent-soft); color: var(--accent); }
-.st-later span { background: var(--bg-alt); color: var(--ink-3); border: 1px solid var(--line); }
-
-/* Not list */
-.not { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; }
-.not span { border: 1px dashed var(--line); color: var(--ink-3); padding: 6px 12px; border-radius: 8px; font-size: 14px; text-decoration: line-through; text-decoration-color: var(--ink-3); }
-
-.principles { display: flex; flex-wrap: wrap; gap: 10px; }
-.principles span { background: var(--surface); border: 1px solid var(--line); padding: 8px 14px; border-radius: 999px; font-size: 14.5px; font-weight: 500; }
-
-/* Gateway */
-.gw { display: grid; gap: 32px; grid-template-columns: 1fr; align-items: center; }
-@media (min-width: 900px) { .gw { grid-template-columns: 1fr 1fr; gap: 56px; } }
-.checks { list-style: none; padding: 0; margin: 0 0 24px; }
-.checks li { position: relative; padding-left: 30px; margin: 10px 0; color: var(--ink-2); }
-.checks li::before { content: ""; position: absolute; left: 0; top: 4px; width: 18px; height: 18px; border-radius: 50%;
-  background: var(--valid-soft) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='m5.5 10.5 3 3 6-7' stroke='%231f8a4c' stroke-width='2.2' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/14px no-repeat; }
-.disclaimer { font-size: 13.5px; color: var(--ink-3); border-top: 1px solid var(--line); padding-top: 16px; margin-top: 8px; }
-
-/* Licenses */
-.lic { width: 100%; border-collapse: collapse; font-size: 15px; }
-.lic th, .lic td { text-align: left; padding: 12px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
-.lic th { font-size: 12.5px; text-transform: uppercase; letter-spacing: .06em; color: var(--ink-3); font-weight: 600; }
-.lic td:first-child { white-space: nowrap; }
-.lic td:last-child { white-space: nowrap; font: 500 13px "JetBrains Mono", monospace; color: var(--ink-2); }
-.lic-wrap { overflow-x: auto; }
-
-footer { padding: 48px 0 64px; border-top: 1px solid var(--line); color: var(--ink-3); font-size: 14px; }
-footer .wrap { display: flex; flex-wrap: wrap; gap: 16px 32px; justify-content: space-between; }
-footer nav { display: flex; flex-wrap: wrap; gap: 20px; }
-footer a { color: var(--ink-2); }
-</style>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Geist+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<link rel="preload" href="assets/ward.glb" as="fetch" type="model/gltf-binary" crossorigin>
+<link rel="stylesheet" href="assets/style.css">
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
 </head>
 <body>
 
+<canvas id="stage" aria-hidden="true"></canvas>
+<div class="poster" aria-hidden="true"></div>
+<div class="vignette" aria-hidden="true"></div>
+<div class="grain" aria-hidden="true"></div>
+
 <header class="nav">
-  <div class="wrap">
-    <a class="brand" href="#top" aria-label="Warded home">
-      <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2 4 7v8c0 7.5 5 13 12 15 7-2 12-7.5 12-15V7z" fill="var(--accent)"/><path d="m10 16 4 4 8-8" stroke="var(--accent-ink)" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
-      Warded
-    </a>
-    <nav class="nav-links" aria-label="Sections">
-      <a href="#ideas">Core ideas</a>
-      <a href="#how">How it works</a>
-      <a href="#today">What works</a>
-      <a href="#roadmap">Roadmap</a>
-      <a href="#gateway">Gateway</a>
-    </nav>
-    <a class="nav-gh" href="https://github.com/wardedhq/warded">
-      <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
-      GitHub
-    </a>
-  </div>
+  <a class="brand" href="#top" aria-label="Warded, back to top">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8ea2ff"/><stop offset=".5" stop-color="#c58bff"/><stop offset="1" stop-color="#6ff0d2"/></linearGradient></defs><path d="M16 2 4 9v14l12 7 12-7V9z" fill="none" stroke="url(#lg)" stroke-width="2.4" stroke-linejoin="round"/><circle cx="16" cy="16" r="4.5" fill="url(#lg)"/></svg>
+    Warded
+  </a>
+  <nav class="nav-links" aria-label="Sections">
+    <a href="#verdicts">Verdicts</a>
+    <a href="#playground">Playground</a>
+    <a href="#how">How it works</a>
+    <a href="#built">Built twice</a>
+    <a href="#roadmap">Roadmap</a>
+    <a href="#gateway">Gateway</a>
+  </nav>
+  <a class="nav-gh" href="https://github.com/wardedhq/warded">
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+    GitHub
+  </a>
 </header>
 
 <main id="top">
 
-<!-- Hero -->
-<div class="hero">
+<!-- ============================================================ hero -->
+<section class="hero" data-stage="hero">
   <div class="wrap">
-    <span class="pill"><b>Draft</b> Specification <span class="mono">warded/0.3</span> · pre-release</span>
-    <h1>Cooperate without <em>surrendering</em> your sovereignty.</h1>
-    <p class="lede">Warded is an open protocol for verifiable cooperation between humans, organizations, applications and AI agents. Independent actors identify themselves, delegate bounded authority, agree and revoke, and anyone can check the result offline. No central server. No provider owns the protocol.</p>
-    <div class="cta">
-      <a class="btn btn-primary" href="https://github.com/wardedhq/warded/tree/main/spec">Read the specification
-        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 8h10m-4-4 4 4-4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
-      <a class="btn btn-ghost" href="#try">Try a verifier</a>
-    </div>
-    <blockquote class="quote">
-      <p>Warded does not decide whom you should trust. Warded gives you the means to decide what you can trust, verify what others claim, and cooperate without surrendering your sovereignty.</p>
-    </blockquote>
-  </div>
-</div>
-
-<!-- Why -->
-<section class="alt" id="why">
-  <div class="wrap">
-    <p class="eyebrow">Why</p>
-    <h2>When an agent acts, someone should be able to check.</h2>
-    <p class="section-lede">Digital cooperation today relies on centralized platforms, proprietary identity, isolated permission models and implicit trust. That gap widens as AI agents act for people and organizations. Warded makes three questions answerable, by anyone, with the same answer every time.</p>
-    <div class="grid three">
-      <div class="card">
-        <div class="ico"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="7" cy="7" r="3"/><circle cx="14" cy="9" r="2.5"/><path d="M2 17c0-2.8 2.2-5 5-5s5 2.2 5 5M12 17c0-1.6.8-3 2-3.7"/></svg></div>
-        <h3>Who agreed to what?</h3>
-        <p>Which actor consented, in which role, to which exact text. Consents are bound to one version and one role.</p>
-      </div>
-      <div class="card">
-        <div class="ico"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h5v5H4zM11 11h5v5h-5zM9 6.5h3.5V11"/></svg></div>
-        <h3>Whose authority was used?</h3>
-        <p>Whether an agent's authority was real, bounded, attenuated at every hop, and still unrevoked.</p>
-      </div>
-      <div class="card">
-        <div class="ico"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2 3 5v5c0 4.2 3 7 7 8 4-1 7-3.8 7-8V5z"/><path d="m7 10 2 2 4-4"/></svg></div>
-        <h3>Without asking anyone.</h3>
-        <p>A verifier takes a bundle and a verification time. No clock, no network, no registry.</p>
+    <div>
+      <span class="chip rv"><span class="dot"></span>Spec <span>warded/0.3</span><b>draft · pre-release</b></span>
+      <h1 class="rv d1">Cooperate without surrendering your <em class="s grad">sovereignty.</em></h1>
+      <p class="lede rv d2">Warded is an open protocol for verifiable cooperation between humans, organizations, applications and AI agents. Agree, delegate bounded authority, revoke, and let anyone check the result offline. No central server, and no provider owns the protocol.</p>
+      <div class="cta rv d3">
+        <a class="btn primary" href="#playground">Break a bundle
+          <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 8h10m-4-4 4 4-4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+        <a class="btn" href="https://github.com/wardedhq/warded/tree/main/spec">Read the specification</a>
       </div>
     </div>
+    <div class="hero-meta rv d4">
+      <span>2 independent verifiers</span><span>0 central servers</span><span>3 verdicts, never 2</span>
+    </div>
   </div>
+  <span class="scroll-hint" aria-hidden="true"></span>
 </section>
 
-<!-- Rule -->
-<div class="rule">
+<!-- ============================================================ manifesto -->
+<section class="manifesto" data-stage="rule" aria-label="The rule">
   <div class="wrap">
-    <p>An actor may <span>request</span> authority. It must never <span>assume</span> authority.</p>
+    <p id="manifesto">An actor may <span class="k">request</span> authority. It must never <span class="k">assume</span> authority.</p>
     <small>The most important rule of the project</small>
   </div>
-</div>
+</section>
 
-<!-- Core ideas -->
-<section class="alt" id="ideas">
+<!-- ============================================================ why -->
+<section id="why" data-stage="why">
   <div class="wrap">
-    <p class="eyebrow">Core ideas</p>
-    <h2>The agreement is the unit of cooperation.</h2>
-    <p class="section-lede">A structured, signed expression of cooperation between two or more actors: participants, roles, intent, commitments, validity. It is created by its participants' signatures, not by a server.</p>
-    <div class="grid three">
-      <div class="card"><h3>Signature-created</h3><p>A version is accepted the moment the last required consent exists. Every verifier computes the same identifier and result from the same bytes.</p></div>
-      <div class="card"><h3>A signature is not authority</h3><p>A key signing something proves only that the key signed it. Acting for someone else needs an explicit, verifiable delegation that can never amplify authority.</p></div>
-      <div class="card"><h3>Explicit revocation freshness</h3><p>Every result states what revocation evidence it relied on, and the issue time of the status used for each delegation link.</p></div>
-      <div class="card"><h3>The resource owner still decides</h3><p>A valid agreement is an input to an access-control decision, never a replacement for it. The system that controls a resource keeps its own rules.</p></div>
-      <div class="card"><h3>Independence by default</h3><p>A new agreement inherits nothing from the ones it came from. A change creates a new immutable version; nothing is modified silently.</p></div>
-      <div class="card"><h3>Verifiable offline</h3><p>Content-derived identifiers, self-certifying <code>did:key</code> identities and strict canonical JSON make results reproducible anywhere.</p></div>
+    <div class="split">
+      <div>
+        <p class="eyebrow rv">Why</p>
+        <h2 class="rv d1">When an agent acts, someone should be able to <em class="s">check.</em></h2>
+      </div>
+      <p class="lede rv d2">Cooperation today runs on central platforms, proprietary identity, isolated permission models and implicit trust. That gap widens as AI agents act for people and organizations. Warded makes three questions answerable by anyone, with the same answer every time.</p>
     </div>
+    <div class="qgrid">
+      <article class="glass q rv"><span class="n">01 — consent</span><h3>Who agreed to what?</h3><p>Which actor consented, in which role, to which exact text. A consent is bound to one version and one role.</p></article>
+      <article class="glass q rv d1"><span class="n">02 — authority</span><h3>Whose authority was used?</h3><p>Whether an agent's authority was real, bounded, narrowed at every hop, and still unrevoked.</p></article>
+      <article class="glass q rv d2"><span class="n">03 — independence</span><h3>Without asking anyone.</h3><p>A verifier takes a bundle and a verification time. No clock, no network, no registry.</p></article>
+    </div>
+  </div>
+</section>
 
-    <h3 style="margin-top:56px">Three verdicts, never two</h3>
-    <p class="section-lede" style="margin-bottom:24px;font-size:16px">Anything other than <code>VALID</code> means “not established”.</p>
+<!-- ============================================================ verdicts -->
+<section id="verdicts" data-stage="verdicts">
+  <div class="wrap">
+    <p class="eyebrow rv">The result</p>
+    <h2 class="rv d1">Three verdicts. <em class="s">Never two.</em></h2>
+    <p class="lede rv d2">A binary answer hides the most dangerous case: “nothing looked wrong, but we could not tell”. Warded names it. Anything other than <code>VALID</code> means not established.</p>
     <div class="verdicts">
-      <div class="verdict v-valid"><span class="tag">VALID</span><p>Established from the evidence.</p><span class="exit mono">exit 0</span></div>
-      <div class="verdict v-invalid"><span class="tag">INVALID</span><p>Something is wrong, permanently.</p><span class="exit mono">exit 1</span></div>
-      <div class="verdict v-indet"><span class="tag">INDETERMINATE</span><p>Nothing wrong was found, but the evidence is not enough.</p><span class="exit mono">exit 2</span></div>
+      <article class="glass vcard v-valid rv" data-verdict="valid"><span class="glow"></span><span class="tag"><i></i>VALID</span><h3>Established.</h3><p>Proven from the evidence in the bundle, at the verification time.</p><span class="exit">exit 0</span></article>
+      <article class="glass vcard v-invalid rv d1" data-verdict="invalid"><span class="glow"></span><span class="tag"><i></i>INVALID</span><h3>Wrong, permanently.</h3><p>A broken signature, a revoked link, a consent outside its delegation. No later evidence repairs it.</p><span class="exit">exit 1</span></article>
+      <article class="glass vcard v-indet rv d2" data-verdict="indet"><span class="glow"></span><span class="tag"><i></i>INDETERMINATE</span><h3>Not enough evidence.</h3><p>Nothing wrong was found, but something needed is missing or stale. More evidence, or another time, may settle it.</p><span class="exit">exit 2</span></article>
     </div>
   </div>
 </section>
 
-<!-- How it works -->
-<section id="how">
+<!-- ============================================================ playground -->
+<section id="playground" data-stage="play">
   <div class="wrap">
-    <p class="eyebrow">How it works</p>
-    <h2>Delegated consent, checked by anyone.</h2>
-    <p class="section-lede">Alice lets her agent consent on her behalf, within limits she signs. Bob consents himself. Any verifier, given the bundle and a time, reaches the same verdict.</p>
+    <p class="eyebrow rv">Playground</p>
+    <h2 class="rv d1">Break the bundle. <em class="s">Watch the verdict.</em></h2>
+    <p class="lede rv d2">Alice lets her agent consent for her, within limits she signed. Bob consents himself. Flip a switch to tamper with the evidence: the result object, and the Ward behind it, follow the RFC-0004 rules.</p>
 
-    <div class="diagram" role="img" aria-label="Alice signs a bounded delegation to her agent. The agent and Bob each sign a consent to the same agreement version. A verifier takes the bundle and a verification time and returns VALID.">
-      <svg viewBox="0 0 980 330" xmlns="http://www.w3.org/2000/svg">
-        <defs>
-          <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" class="ah"/></marker>
-          <marker id="aa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" class="ah-acc"/></marker>
-        </defs>
+    <div class="play">
+      <form class="glass bundle rv" id="bundle" aria-label="Bundle scenario">
+        <div class="bundle-head">
+          <div>
+            <h3>“Shared calendar access”</h3>
+            <p>rule unanimous · not_after 2027-06-30</p>
+          </div>
+        </div>
+        <div class="parties">
+          <span class="party"><i></i>Alice <span style="color:var(--ink-3)">via her agent</span></span>
+          <span class="party"><i style="background:var(--teal)"></i>Bob</span>
+        </div>
+        <ul class="toggles">
+          <li><label class="tg i"><input type="checkbox" name="tamper"><span class="sw"></span><span class="tx"><b>Edit the text after signing</b><span>consents name another version</span></span></label></li>
+          <li><label class="tg i"><input type="checkbox" name="scope"><span class="sw"></span><span class="tx"><b>Agent signs outside its delegation</b><span>leaf scope does not cover the consent</span></span></label></li>
+          <li><label class="tg i"><input type="checkbox" name="revoked"><span class="sw"></span><span class="tx"><b>Alice revokes the delegation</b><span>signed status lists the link as revoked</span></span></label></li>
+          <li><label class="tg d"><input type="checkbox" name="stale"><span class="sw"></span><span class="tx"><b>Revocation status is stale</b><span>issued more than max_age before --at</span></span></label></li>
+          <li><label class="tg d"><input type="checkbox" name="nobob"><span class="sw"></span><span class="tx"><b>Bob has not signed yet</b><span>a required consent is missing</span></span></label></li>
+          <li><label class="tg t"><input type="checkbox" name="late"><span class="sw"></span><span class="tx"><b>Verify after not_after</b><span>--at 2027-09-01</span></span></label></li>
+        </ul>
+        <button type="reset" class="reset">↺ reset bundle</button>
+      </form>
 
-        <!-- Alice -->
-        <rect class="n" x="20" y="30" width="170" height="70" rx="12"/>
-        <text class="t" x="40" y="60">Alice</text>
-        <text class="m" x="40" y="82">did:key:z6Mk…A</text>
-
-        <!-- Agent -->
-        <rect class="n" x="20" y="200" width="170" height="70" rx="12"/>
-        <text class="t" x="40" y="230">Alice's agent</text>
-        <text class="m" x="40" y="252">did:key:z6Mk…G</text>
-
-        <!-- Delegation edge -->
-        <path class="e-acc" d="M105 100 V196" marker-end="url(#aa)"/>
-        <rect x="116" y="124" width="132" height="48" rx="8" fill="var(--surface)" stroke="var(--accent)"/>
-        <text class="m" x="126" y="144" style="fill:var(--accent)">delegation</text>
-        <text class="s" x="126" y="162">bounded · revocable</text>
-
-        <!-- Bob -->
-        <rect class="n" x="300" y="30" width="170" height="70" rx="12"/>
-        <text class="t" x="320" y="60">Bob</text>
-        <text class="m" x="320" y="82">did:key:z6Mk…B</text>
-
-        <!-- Agreement -->
-        <rect class="n-acc" x="300" y="180" width="230" height="110" rx="14"/>
-        <text class="t" x="320" y="210">Agreement version</text>
-        <text class="m" x="320" y="234">sha256:87e81733…</text>
-        <text class="s" x="320" y="256">participants · roles · intent</text>
-        <text class="s" x="320" y="274">commitments · validity</text>
-
-        <!-- consents -->
-        <path class="e" d="M190 235 H296" marker-end="url(#a)"/>
-        <text class="m" x="208" y="226">consent</text>
-        <path class="e" d="M385 100 V176" marker-end="url(#a)"/>
-        <text class="m" x="394" y="143">consent</text>
-
-        <!-- Bundle → Verifier -->
-        <path class="e e-dash" d="M530 235 H606" marker-end="url(#a)"/>
-        <text class="s" x="540" y="226">bundle</text>
-
-        <rect class="n" x="610" y="180" width="170" height="110" rx="14"/>
-        <text class="t" x="630" y="210">Any verifier</text>
-        <text class="s" x="630" y="232">Go · TypeScript · yours</text>
-        <text class="m" x="630" y="256">--at 2026-12-08</text>
-        <text class="s" x="630" y="274">no clock, no network</text>
-
-        <path class="e" d="M780 235 H836" marker-end="url(#a)"/>
-        <rect class="n-ok" x="840" y="208" width="120" height="54" rx="10"/>
-        <text class="ok" x="900" y="240" text-anchor="middle">VALID</text>
-
-        <!-- revocation status -->
-        <rect class="n" x="610" y="30" width="170" height="70" rx="12"/>
-        <text class="t" x="630" y="60">Revocation status</text>
-        <text class="s" x="630" y="82">signed by the delegator</text>
-        <path class="e e-dash" d="M695 100 V176" marker-end="url(#a)"/>
-        <path class="e e-dash" d="M190 65 Q400 -10 606 60" marker-end="url(#a)"/>
-        <text class="s" x="372" y="20">Alice signs</text>
-      </svg>
+      <div class="glass result rv d1" aria-live="polite">
+        <div class="result-head"><span class="lights"><i></i><i></i><i></i></span><span class="cmd" id="cmd">warded-verify verify --at 2026-12-08T12:00:00Z bundle.json</span></div>
+        <div class="verdict-big"><span class="v" id="v">VALID</span><span class="code" id="exit">exit 0</span></div>
+        <p class="verdict-why" id="why-text"></p>
+        <pre class="json" id="json"></pre>
+      </div>
     </div>
+    <p class="play-note">An illustration of RFC-0004 §8–9 running in your browser, with shortened identifiers. The conforming verifiers are in the repository.</p>
+  </div>
+</section>
 
+<!-- ============================================================ how -->
+<section id="how" data-stage="how-0">
+  <div class="wrap how">
+    <div class="how-intro">
+      <p class="eyebrow rv">How it works</p>
+      <h2 class="rv d1">Authority that only ever <em class="s">narrows.</em></h2>
+      <p class="lede rv d2">An agent consents for someone only through a signed chain of delegations, at most eight links, each one narrower than the last. A signature proves that a key signed. It never proves authority.</p>
+    </div>
     <div class="steps">
-      <div class="step"><h3>Delegate</h3><p>Alice signs a delegation: which actions, roles, agreements, counterparties and validity. At most 8 links, each one narrower.</p></div>
-      <div class="step"><h3>Consent</h3><p>The agent and Bob each sign a consent bound to one exact agreement version and one exact role.</p></div>
-      <div class="step"><h3>Revoke</h3><p>Alice can publish a signed status. A revoked link makes the consent <code>INVALID</code>; a stale one leaves it not established.</p></div>
-      <div class="step"><h3>Verify</h3><p>Anyone runs the same algorithm on the same bytes and a verification time, and gets the same result object.</p></div>
+      <article class="glass step" data-stage="how-0">
+        <span class="n">01 — Delegate</span>
+        <h3>Alice signs a bounded delegation.</h3>
+        <p>Which actions, roles, agreements, counterparties and validity. A root delegation always names agreements or counterparties.</p>
+<pre><span class="k">"issuer"</span>:   <span class="s">"did:key:z6Mk…Alice"</span>,
+<span class="k">"audience"</span>: <span class="s">"did:key:z6Mk…Agent"</span>,
+<span class="k">"actions"</span>:  [<span class="s">"consent"</span>],
+<span class="k">"revocation"</span>: { <span class="k">"check"</span>: <span class="s">"status"</span>, <span class="k">"max_age"</span>: <span class="s">"PT24H"</span> }</pre>
+      </article>
+      <article class="glass step" data-stage="how-1">
+        <span class="n">02 — Consent</span>
+        <h3>Each party signs one exact version.</h3>
+        <p>The agent and Bob each sign a consent bound to one content-derived version id and one role. The version is accepted the moment the last required consent exists.</p>
+<pre><span class="k">"agreement"</span>: <span class="s">"sha256:4f1c…"</span>,
+<span class="k">"participant"</span>: <span class="s">"did:key:z6Mk…Alice"</span>,
+<span class="k">"role"</span>: <span class="s">"owner"</span>,
+<span class="k">"authority"</span>: <span class="s">"sha256:d1e9…"</span>  <span class="c">// the delegation leaf</span></pre>
+      </article>
+      <article class="glass step" data-stage="how-2">
+        <span class="n">03 — Revoke</span>
+        <h3>The delegator can always take it back.</h3>
+        <p>Alice signs a status. A revoked link makes the consent INVALID. A link that requires a status needs one within <code>max_age</code> of the verification time, or the consent is not established.</p>
+      </article>
+      <article class="glass step" data-stage="how-3">
+        <span class="n">04 — Verify</span>
+        <h3>Anyone gets the same answer.</h3>
+        <p>Same bytes, same verification time, same result object: verdict, state, missing consents, validity window, and exactly which revocation evidence was relied on.</p>
+      </article>
     </div>
   </div>
 </section>
 
-<!-- What works today -->
-<section class="alt" id="today">
+<!-- ============================================================ built twice -->
+<section id="built" data-stage="built">
   <div class="wrap">
-    <p class="eyebrow">What works today</p>
-    <h2>Milestones M1 and M2, implemented twice.</h2>
-    <p class="section-lede">Signed multi-party agreements, delegated consent and verifiable revocation are specified and implemented by two independent verifiers that agree on every shared test vector.</p>
-    <div class="features">
-      <div class="feature">
-        <h3><a href="https://github.com/wardedhq/warded/blob/main/spec/RFC-0006-canonical-json-and-signatures.md">Strict canonical JSON</a><span class="ref">RFC-0006</span></h3>
-        <p>RFC 8785 (JCS) with a strict input profile: UTF-8 only, duplicate keys rejected, safe integers only, no Unicode normalization, size and depth limits, and a deterministic error code for every rejection.</p>
-      </div>
-      <div class="feature">
-        <h3><a href="https://github.com/wardedhq/warded/blob/main/spec/RFC-0006-canonical-json-and-signatures.md">Strict Ed25519 signatures</a><span class="ref">RFC-0006</span></h3>
-        <p>Domain-separated. Non-canonical and small-order encodings rejected, and the edge cases where libraries disagree are pinned by test vectors.</p>
-      </div>
-      <div class="feature">
-        <h3><a href="https://github.com/wardedhq/warded/blob/main/spec/RFC-0002-identity.md">Self-certifying identities</a><span class="ref">RFC-0002</span></h3>
-        <p><code>did:key</code> Ed25519, resolved without any network.</p>
-      </div>
-      <div class="feature">
-        <h3><a href="https://github.com/wardedhq/warded/blob/main/spec/RFC-0004-agreements.md">Agreements and consents</a><span class="ref">RFC-0004</span></h3>
-        <p>Content-derived identifiers, consents bound to one exact version and role, and a fully specified validation algorithm and result object.</p>
-      </div>
-      <div class="feature">
-        <h3><a href="https://github.com/wardedhq/warded/blob/main/spec/RFC-0003-delegation-and-revocation.md">Delegation and revocation</a><span class="ref">RFC-0003</span></h3>
-        <p>Attenuating delegation chains that can never amplify authority, revocation statuses signed by the delegator with explicit <code>max_age</code>, and a reusable chain check (VerifyChain).</p>
-      </div>
-      <div class="feature">
-        <h3><a href="https://github.com/wardedhq/warded/tree/main/interop">Two independent verifiers</a><span class="ref">protocol/ · interop/</span></h3>
-        <p>Go with the standard library only, and a TypeScript verifier written from the specification alone, without reading the Go code. CI checks they agree on every protocol change.</p>
-      </div>
-      <div class="feature">
-        <h3><a href="https://github.com/wardedhq/warded/tree/main/testvectors">Shared test vectors</a><span class="ref">testvectors/ · CC0</span></h3>
-        <p>Positive, negative and adversarial cases for canonicalization, agreements, delegation and revocation.</p>
-      </div>
+    <p class="eyebrow rv">Milestones M1 + M2</p>
+    <h2 class="rv d1">Specified once. <em class="s">Implemented twice.</em></h2>
+    <p class="lede rv d2">A Go reference verifier with no dependencies, and a TypeScript verifier written from the specification alone, without reading the Go code. CI checks they agree on every shared vector, on every protocol change.</p>
+    <div class="stats">
+      <div class="glass stat rv"><b class="grad">2</b><span>independent verifiers, one result</span></div>
+      <div class="glass stat rv d1"><b>0</b><span>dependencies outside the Go standard library</span></div>
+      <div class="glass stat rv d2"><b>8</b><span>delegation links at most, each one narrower</span></div>
+      <div class="glass stat rv d3"><b>1</b><span>canonical form: RFC 8785, strict profile</span></div>
     </div>
-  </div>
-</section>
-
-<!-- Try it -->
-<section id="try">
-  <div class="wrap try">
-    <div>
-      <p class="eyebrow">Try it</p>
-      <h2>Same bundle, same verdict.</h2>
-      <p class="section-lede" style="margin-bottom:20px">Clone the repository and run either verifier on a shared vector. Both print the same result object.</p>
-      <ul>
-        <li>Go verifier: no dependencies outside the standard library.</li>
-        <li>TypeScript verifier: Node.js 24+, no dependencies.</li>
-        <li>Run <code>interop/conformance.mjs</code> for the full cross-implementation check.</li>
-      </ul>
-    </div>
-    <div class="term">
-      <div class="term-bar"><i></i><i></i><i></i><span>warded-verify</span></div>
-<pre><span class="c"># Go verifier</span>
-<span class="p">$ </span>cd protocol
-<span class="p">$ </span>go run ./cmd/warded-verify verify --at 2026-12-08T12:00:00Z \
+    <div class="twin">
+      <div class="glass term rv">
+        <div class="result-head"><span class="lights"><i></i><i></i><i></i></span><span class="cmd">try it</span></div>
+<pre><span class="c"># Go</span>
+<span class="p">$ </span>cd protocol && go run ./cmd/warded-verify verify \
+    --at 2026-12-08T12:00:00Z \
     ../testvectors/agreement/002-valid-mvp-four-actors/bundle.json
 
-<span class="c"># TypeScript verifier</span>
-<span class="p">$ </span>cd ../interop/ts-verifier
-<span class="p">$ </span>node src/cli.ts verify --at 2026-12-08T12:00:00Z \
+<span class="c"># TypeScript (Node.js 24+, no dependencies)</span>
+<span class="p">$ </span>cd interop/ts-verifier && node src/cli.ts verify \
+    --at 2026-12-08T12:00:00Z \
     ../../testvectors/agreement/002-valid-mvp-four-actors/bundle.json
 
-{<span class="k">"verdict"</span>:<span class="ok">"VALID"</span>, <span class="k">"state"</span>:"ACCEPTED",
- <span class="k">"agreement_id"</span>:"sha256:87e81733…",
- <span class="k">"missing_consents"</span>:[], <span class="k">"window"</span>:"WITHIN_VALIDITY",
- <span class="k">"key_revocation"</span>:"unsupported",
- <span class="k">"delegation_revocation"</span>:"none", <span class="k">"authority"</span>:[]}</pre>
+{<span class="k">"verdict"</span>:<span class="ok">"VALID"</span>,<span class="k">"state"</span>:"ACCEPTED",<span class="k">"window"</span>:"WITHIN_VALIDITY",…}</pre>
+      </div>
+      <nav class="glass rfcs rv d1" aria-label="Specifications">
+        <a class="rfc" href="https://github.com/wardedhq/warded/blob/main/spec/RFC-0002-identity.md"><span class="id">RFC-0002</span><span class="t">Identity<small>did:key Ed25519, resolved offline</small></span><svg viewBox="0 0 16 16" fill="none"><path d="M5 11 11 5M6 5h5v5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></a>
+        <a class="rfc" href="https://github.com/wardedhq/warded/blob/main/spec/RFC-0003-delegation-and-revocation.md"><span class="id">RFC-0003</span><span class="t">Delegation and revocation<small>attenuating chains, signed statuses</small></span><svg viewBox="0 0 16 16" fill="none"><path d="M5 11 11 5M6 5h5v5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></a>
+        <a class="rfc" href="https://github.com/wardedhq/warded/blob/main/spec/RFC-0004-agreements.md"><span class="id">RFC-0004</span><span class="t">Agreements<small>consents, validation, result object</small></span><svg viewBox="0 0 16 16" fill="none"><path d="M5 11 11 5M6 5h5v5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></a>
+        <a class="rfc" href="https://github.com/wardedhq/warded/blob/main/spec/RFC-0006-canonical-json-and-signatures.md"><span class="id">RFC-0006</span><span class="t">Canonical JSON and signatures<small>strict JCS, strict Ed25519</small></span><svg viewBox="0 0 16 16" fill="none"><path d="M5 11 11 5M6 5h5v5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></a>
+        <a class="rfc" href="https://github.com/wardedhq/warded/tree/main/testvectors"><span class="id">vectors</span><span class="t">Shared test vectors<small>positive, negative, adversarial · CC0</small></span><svg viewBox="0 0 16 16" fill="none"><path d="M5 11 11 5M6 5h5v5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></a>
+      </nav>
     </div>
   </div>
 </section>
 
-<!-- Roadmap -->
-<section class="alt" id="roadmap">
+<!-- ============================================================ roadmap -->
+<section id="roadmap" data-stage="roadmap">
   <div class="wrap">
-    <p class="eyebrow">Roadmap</p>
-    <h2>Verify locally first, network last.</h2>
-    <p class="section-lede">The first MVP ends when two independent implementations verify a complete scenario with no central server: Alice, her agent and Bob agree; Charlie joins through a new independent agreement; a conflict is resolved with the consent of the affected parties; Alice revokes a capability and the operations that needed it stop.</p>
-    <div class="roadmap">
-      <div class="ms"><span class="id">M1</span><p>Canonical JSON, signature profile, identities, signed multi-party agreements, two independent verifiers, shared vectors.</p><span class="st st-done"><span>Done</span></span></div>
-      <div class="ms"><span class="id">M2</span><p>Delegated authority through verifiable, attenuating delegation chains; verifiable revocation with explicit freshness.</p><span class="st st-done"><span>Done</span></span></div>
-      <div class="ms"><span class="id">M2b</span><p>Identity key rotation and recovery.</p><span class="st st-dec"><span>Needs a decision</span></span></div>
-      <div class="ms"><span class="id">M3</span><p>Negotiation as an append-only signed event graph with deterministic state; open but consent-based admission.</p><span class="st st-plan"><span>Planned</span></span></div>
-      <div class="ms"><span class="id">M4</span><p>Explicit dependencies and conflicts; resolution only with the consent of affected actors.</p><span class="st st-plan"><span>Planned</span></span></div>
-      <div class="ms"><span class="id">M5</span><p>The gateway as reference resource server, checking resource capabilities and their revocation before acting.</p><span class="st st-plan"><span>Planned</span></span></div>
-      <div class="ms"><span class="id">Later</span><p>Evidence and lifecycle events, HTTP and MCP adapters, full SDKs, then an optional shared registry.</p><span class="st st-later"><span>Not started</span></span></div>
+    <p class="eyebrow rv">Roadmap</p>
+    <h2 class="rv d1">Verify locally first. <em class="s">Network last.</em></h2>
+    <p class="lede rv d2">The MVP ends when two implementations verify a complete scenario with no central server: Alice, her agent and Bob agree; Charlie joins through a new agreement; a conflict is resolved with the consent of those affected; Alice revokes, and what needed her authority stops.</p>
+    <div class="road">
+      <div class="ms done rv"><span class="id">M1</span><br><span class="st">Done</span><p>Canonical JSON, signatures, identities, signed multi-party agreements.</p></div>
+      <div class="ms done rv d1"><span class="id">M2</span><br><span class="st">Done</span><p>Delegated consent through attenuating chains, verifiable revocation.</p></div>
+      <div class="ms dec rv d2"><span class="id">M2b</span><br><span class="st">Needs a decision</span><p>Identity key rotation and recovery.</p></div>
+      <div class="ms rv d2"><span class="id">M3</span><br><span class="st">Planned</span><p>Negotiation as an append-only signed event graph.</p></div>
+      <div class="ms rv d3"><span class="id">M4</span><br><span class="st">Planned</span><p>Dependencies and conflicts, resolved only with consent.</p></div>
+      <div class="ms rv d3"><span class="id">M5</span><br><span class="st">Planned</span><p>The gateway enforces resource capabilities and revocation.</p></div>
+      <div class="ms rv d4"><span class="id">Later</span><br><span class="st">Not started</span><p>Evidence, HTTP and MCP adapters, SDKs, optional registry.</p></div>
     </div>
   </div>
 </section>
 
-<!-- Principles + not -->
-<section id="principles">
+<!-- ============================================================ principles -->
+<section id="principles" data-stage="principles" style="padding-top:40px">
   <div class="wrap">
-    <p class="eyebrow">Principles</p>
-    <h2>Constraints on every technical decision.</h2>
-    <div class="principles" style="margin-top:28px">
-      <span>Sovereignty</span><span>Explicit consent</span><span>Least authority</span><span>Revocability</span>
-      <span>Verifiability</span><span>Privacy by design</span><span>Pluralism</span><span>Interoperability</span>
-      <span>Open infrastructure</span><span>Neutral governance</span><span>Constitutional integrity</span><span>Negotiated cooperation</span>
-    </div>
-    <h3 style="margin-top:48px">What Warded is not</h3>
-    <div class="not">
+    <p class="eyebrow rv">Principles</p>
+    <h2 class="rv d1">Not a platform. <em class="s">A language.</em></h2>
+    <div class="not rv d2" aria-label="What Warded is not">
       <span>a platform</span><span>an identity provider</span><span>an authorization service</span><span>a blockchain</span><span>a DAO</span><span>a token</span>
     </div>
-    <p class="note">Some of these may become optional components later, such as a shared revocation registry. The protocol must work without them.</p>
+    <p class="lede rv d3">The resource owner still decides: a valid agreement is an input to an access-control decision, never a replacement for it. Optional components may come later; the protocol must work without them.</p>
   </div>
-</section>
-
-<!-- Gateway -->
-<section class="alt" id="gateway">
-  <div class="wrap gw">
-    <div>
-      <p class="eyebrow">Reference resource server</p>
-      <h2>warded gateway</h2>
-      <p class="section-lede" style="margin-bottom:24px">An MCP server that lets an AI assistant read the chats you choose and send messages only after you approve each one. It is the first concrete resource server for Warded.</p>
-      <ul class="checks">
-        <li>The model never sees or changes the policy.</li>
-        <li>Every send is confirmed by a human.</li>
-        <li>Storage is encrypted.</li>
-        <li>An audit log records sends and policy changes.</li>
-      </ul>
-      <p><a href="https://github.com/wardedhq/warded/blob/main/docs/gateway.md">Gateway guide</a> · <a href="https://github.com/wardedhq/warded/blob/main/THREAT_MODEL.md">Threat model</a></p>
-    </div>
-    <div>
-      <div class="term">
-        <div class="term-bar"><i></i><i></i><i></i><span>install</span></div>
-<pre><span class="p">$ </span>go install github.com/wardedhq/warded/cmd/warded@latest</pre>
-      </div>
-      <p class="disclaimer">The gateway uses an unofficial WhatsApp protocol implementation and may put the account at risk. warded is an independent open-source project, not affiliated with, endorsed by or sponsored by Meta Platforms, Inc. or WhatsApp LLC.</p>
+  <div class="marquee" aria-label="Principles">
+    <div class="marquee-track">
+      <span>Sovereignty</span><span>Explicit consent</span><span>Least authority</span><span>Revocability</span><span>Verifiability</span><span>Privacy by design</span><span>Pluralism</span><span>Interoperability</span><span>Open infrastructure</span><span>Neutral governance</span><span>Constitutional integrity</span><span>Negotiated cooperation</span>
+      <span aria-hidden="true">Sovereignty</span><span aria-hidden="true">Explicit consent</span><span aria-hidden="true">Least authority</span><span aria-hidden="true">Revocability</span><span aria-hidden="true">Verifiability</span><span aria-hidden="true">Privacy by design</span><span aria-hidden="true">Pluralism</span><span aria-hidden="true">Interoperability</span><span aria-hidden="true">Open infrastructure</span><span aria-hidden="true">Neutral governance</span><span aria-hidden="true">Constitutional integrity</span><span aria-hidden="true">Negotiated cooperation</span>
     </div>
   </div>
 </section>
 
-<!-- Open source -->
-<section id="open">
+<!-- ============================================================ gateway -->
+<section id="gateway" data-stage="gateway">
   <div class="wrap">
-    <p class="eyebrow">Open by design</p>
-    <h2>Licensed per component.</h2>
-    <p class="section-lede">Implementers can use the protocol code and the specifications freely. The GPL applies only to the gateway, because it links libsignal.</p>
-    <div class="lic-wrap">
-      <table class="lic">
-        <thead><tr><th>Path</th><th>What</th><th>License</th></tr></thead>
-        <tbody>
-          <tr><td><a class="mono" href="https://github.com/wardedhq/warded/tree/main/spec">spec/</a></td><td>Normative specifications (RFCs) and architecture decisions (ADRs)</td><td>CC-BY-4.0</td></tr>
-          <tr><td><a class="mono" href="https://github.com/wardedhq/warded/tree/main/protocol">protocol/</a></td><td>Go reference implementation, zero dependencies</td><td>Apache-2.0</td></tr>
-          <tr><td><a class="mono" href="https://github.com/wardedhq/warded/tree/main/interop">interop/</a></td><td>Independent TypeScript verifier and conformance runner</td><td>Apache-2.0</td></tr>
-          <tr><td><a class="mono" href="https://github.com/wardedhq/warded/tree/main/testvectors">testvectors/</a></td><td>Shared conformance vectors</td><td>CC0-1.0</td></tr>
-          <tr><td><a class="mono" href="https://github.com/wardedhq/warded/tree/main/cmd">cmd/, internal/</a></td><td>The gateway</td><td>GPL-3.0+</td></tr>
-        </tbody>
-      </table>
+    <div class="glass gw rv">
+      <div>
+        <p class="eyebrow">Reference resource server</p>
+        <h2>warded <em class="s">gateway</em></h2>
+        <p class="lede">An MCP server that lets an AI assistant read the chats you choose and send messages only after you approve each one. The first concrete resource server for Warded.</p>
+        <ul class="checks">
+          <li><svg viewBox="0 0 20 20" fill="none"><path d="m5 10.5 3.2 3.2L15 7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>The model never sees or changes the policy.</li>
+          <li><svg viewBox="0 0 20 20" fill="none"><path d="m5 10.5 3.2 3.2L15 7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Every send is confirmed by a human.</li>
+          <li><svg viewBox="0 0 20 20" fill="none"><path d="m5 10.5 3.2 3.2L15 7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Storage is encrypted.</li>
+          <li><svg viewBox="0 0 20 20" fill="none"><path d="m5 10.5 3.2 3.2L15 7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>An audit log records sends and policy changes.</li>
+        </ul>
+      </div>
+      <div>
+        <div class="install"><code id="install">go install github.com/wardedhq/warded/cmd/warded@latest</code><button class="copy" type="button" data-copy="install">copy</button></div>
+        <div class="gw-links"><a href="https://github.com/wardedhq/warded/blob/main/docs/gateway.md">Gateway guide</a><a href="https://github.com/wardedhq/warded/blob/main/THREAT_MODEL.md">Threat model</a><a href="https://github.com/wardedhq/warded/blob/main/SECURITY.md">Security policy</a></div>
+        <p class="disclaimer">The gateway uses an unofficial WhatsApp protocol implementation and may put the account at risk. warded is an independent open-source project, not affiliated with, endorsed by or sponsored by Meta Platforms, Inc. or WhatsApp LLC.</p>
+      </div>
     </div>
-    <div class="cta" style="margin-top:40px">
-      <a class="btn btn-primary" href="https://github.com/wardedhq/warded/blob/main/CONTRIBUTING.md">Contribute</a>
-      <a class="btn btn-ghost" href="https://github.com/wardedhq/warded/blob/main/SECURITY.md">Report a vulnerability</a>
+  </div>
+</section>
+
+<!-- ============================================================ end -->
+<section class="end" data-stage="end">
+  <div class="wrap">
+    <p class="eyebrow rv">Open by design</p>
+    <h2 class="rv d1">Decide what you can <em class="s grad">trust.</em></h2>
+    <p class="lede rv d2" style="margin-inline:auto">Warded does not decide whom you should trust. It gives you the means to decide what you can trust, verify what others claim, and cooperate without surrendering your sovereignty.</p>
+    <div class="cta rv d3">
+      <a class="btn primary" href="https://github.com/wardedhq/warded">Star on GitHub
+        <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 8h10m-4-4 4 4-4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+      <a class="btn" href="https://github.com/wardedhq/warded/blob/main/CONTRIBUTING.md">Contribute</a>
     </div>
-    <p class="note">For the protocol, any input that makes a conforming verifier return <code>VALID</code> when it should not is a security issue.</p>
+    <p class="footnote rv">Found an input that makes a conforming verifier return <code>VALID</code> when it should not? That is a security issue: <a href="https://github.com/wardedhq/warded/blob/main/SECURITY.md">report it privately</a>.</p>
+
+    <div class="lic rv" aria-label="Licenses by component">
+      <a href="https://github.com/wardedhq/warded/tree/main/spec"><span class="p">spec/</span><span class="d">RFCs and architecture decisions</span><span class="l">CC-BY-4.0</span></a>
+      <a href="https://github.com/wardedhq/warded/tree/main/protocol"><span class="p">protocol/</span><span class="d">Go reference implementation</span><span class="l">Apache-2.0</span></a>
+      <a href="https://github.com/wardedhq/warded/tree/main/interop"><span class="p">interop/</span><span class="d">TypeScript verifier, conformance</span><span class="l">Apache-2.0</span></a>
+      <a href="https://github.com/wardedhq/warded/tree/main/testvectors"><span class="p">testvectors/</span><span class="d">Shared conformance vectors</span><span class="l">CC0-1.0</span></a>
+      <a href="https://github.com/wardedhq/warded/blob/main/LICENSING.md"><span class="p">cmd/ internal/</span><span class="d">The gateway, links libsignal</span><span class="l">GPL-3.0+</span></a>
+    </div>
+    <div class="wordmark" aria-hidden="true">warded</div>
   </div>
 </section>
 
@@ -613,7 +321,7 @@ footer a { color: var(--ink-2); }
 
 <footer>
   <div class="wrap">
-    <span>Warded · an open protocol, early and pre-release. Nothing here is ready for production signatures yet.</span>
+    <span>Warded · early and pre-release. Nothing here is ready for production signatures yet. 3D scene modelled in Blender (<a href="https://github.com/wardedhq/warded/blob/main/site/3d/ward.py">source</a>).</span>
     <nav aria-label="Footer">
       <a href="https://github.com/wardedhq/warded">GitHub</a>
       <a href="https://github.com/wardedhq/warded/tree/main/spec">Specification</a>
@@ -622,5 +330,7 @@ footer a { color: var(--ink-2); }
   </div>
 </footer>
 
+<script src="assets/page.js"></script>
+<script type="module" src="assets/ward.js"></script>
 </body>
 </html>
