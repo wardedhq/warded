@@ -1,0 +1,11 @@
+{
+  "id": "029-event-spec-member",
+  "description": "RFC-0002 K1, §5.4, §5.6: the inception of alice-w with a spec member \"warded/0.6\" (key events carry no spec, §5.8), signed by alice-op-1 (E_SCHEMA).",
+  "category": "invalid",
+  "invariants": [],
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_SCHEMA",
+    "identities": null
+  }
+}

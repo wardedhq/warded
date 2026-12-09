@@ -1,0 +1,69 @@
+{
+  "type": "warded.key-event-log",
+  "key_events": [
+    {
+      "payload": {
+        "type": "warded.key-event",
+        "kind": "inception",
+        "sequence": 0,
+        "nonce": "11LY9Uefh8RfC_q8b2fRQg",
+        "key": "did:key:z6MkjSDm18AH9M8X87e2aiAHiP2DgdKq3GzV8v5mpe242duW",
+        "next": {
+          "threshold": 2,
+          "digests": [
+            "sha256:4d86682a964eecdd02d7de1e4eff3525ba4cbff1ce826f59423c8c8846268646",
+            "sha256:aecae7e7d0f56a005e771cf53520e97d5d919a21164f2814c8ec27199b29ab43",
+            "sha256:ce2c2599b6fbbb712cff652456d668496323bace5eec3626cdda82359d42d591"
+          ]
+        }
+      },
+      "signatures": [
+        {
+          "alg": "Ed25519",
+          "key": "did:key:z6MkjSDm18AH9M8X87e2aiAHiP2DgdKq3GzV8v5mpe242duW",
+          "value": "mbqLE1bGDeW3cIxkd3LZRlYDJrnYdMpk3BJngYp6CZZXOuixG5gbfdXvt3ft7c-TXJN_YejVVfM2yW4PWKYJCQ"
+        }
+      ]
+    },
+    {
+      "payload": {
+        "type": "warded.key-event",
+        "kind": "rotation",
+        "identity": "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+        "sequence": 1,
+        "prev": "sha256:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+        "nonce": "E5KiR0UG90Mgl1AGlJZkRg",
+        "key": "did:key:z6MkngqzeyT2LdMPaw1gUgpXNSrEW4G8DdtJs3EczCqoCLyc",
+        "next": {
+          "threshold": 2,
+          "digests": [
+            "sha256:870ea1f6fd3aba5d942008dbfec6d9d94bfbd77f19086fb7f5b0209b3ad4f410",
+            "sha256:b5b351bd6a797bffeb2edd6530301ef29916852d72721ab4599f7ccafc0b29b7",
+            "sha256:d6b542aaa8128b7514b05a6a21fa66ea7392c80076ec61faf2bc72deb194074f"
+          ]
+        },
+        "seals": [
+          "sha256:024263f6a13269959d69dffa48be30dd1f0ad7dc82becc6633fa3880ca6fa0a7",
+          "sha256:011f30ed4cfd5fbfbe7e5cf4a3ccac588d95127b6f9a2558bc33c5606e738f67"
+        ]
+      },
+      "signatures": [
+        {
+          "alg": "Ed25519",
+          "key": "did:key:z6MkngqzeyT2LdMPaw1gUgpXNSrEW4G8DdtJs3EczCqoCLyc",
+          "value": "KJx1b1dcZDylqKk0fCt44Btwb9g14q_l4EJgMbfybNunwkQ-eH1VVA9pnNzGzogc8S0IbS87-ChC7ElwgYcNAQ"
+        },
+        {
+          "alg": "Ed25519",
+          "key": "did:key:z6MkqhXuvSiiWxUGX84hLgFeN5hWC6a9RY2JufeGYDZAE6zD",
+          "value": "-Tbj4zkWEMejKkO801nPKv4eX-OZ2t_KCAmatqOjuRNowLQ5ohlfY8AQ81H6X7S3T10stneP6bck_g5pmKJGAA"
+        },
+        {
+          "alg": "Ed25519",
+          "key": "did:key:z6MksbXQekU7F7vznHv1YMVPpANREAHLPdkbu2UhyaEExWvk",
+          "value": "WWBnjJ9t5m5K05fu7LkcfQxgGxdhiLXUuuWf-KaIHCMWmtaJUFn5_Z9T_Jfvx4J5gfsmedOqWidGTqAn38eyAQ"
+        }
+      ]
+    }
+  ]
+}

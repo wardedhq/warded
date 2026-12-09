@@ -1,0 +1,36 @@
+{
+  "id": "402-kel-hard-rotation-resigned",
+  "description": "RFC-0002 §7.1 KS6, §5.5: after hard rotation 1 declaring alice-op-1, the same consent payload re-signed by alice-op-2, the current key. VALID; key_basis []; report compromised [alice-op-1].",
+  "category": "valid",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "VALID",
+    "error": null,
+    "agreement_id": "sha256:688c6edcce15f606b784ae31499cb93f70a907b0ca327ecb35b1b7c1ca9f5108",
+    "version_id": "sha256:688c6edcce15f606b784ae31499cb93f70a907b0ca327ecb35b1b7c1ca9f5108",
+    "lineage": [],
+    "depends_on": [],
+    "state": "ACCEPTED",
+    "missing_consents": [],
+    "window": "WITHIN_VALIDITY",
+    "key_revocation": "unsupported",
+    "identities": [
+      {
+        "identity": "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+        "tip": "sha256:ef04c3723089023c2e1f2c4c4cbc739ff1876f938bb81b48609f2eab28973d53",
+        "sequence": 1,
+        "terminal": false,
+        "fork": null,
+        "compromised": [
+          "did:key:z6MkjSDm18AH9M8X87e2aiAHiP2DgdKq3GzV8v5mpe242duW"
+        ]
+      }
+    ],
+    "key_basis": [],
+    "delegation_revocation": "none",
+    "authority": [],
+    "dependency_check": "unsupported",
+    "supersession": "unchecked"
+  }
+}

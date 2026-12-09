@@ -11,22 +11,24 @@
   "expected": {
     "verdict": "VALID",
     "error": null,
-    "agreement_id": "sha256:2ec457c35ab0ca5db57a96d11eda537f794af7b86c536e880cba037703a607ae",
-    "version_id": "sha256:2ec457c35ab0ca5db57a96d11eda537f794af7b86c536e880cba037703a607ae",
+    "agreement_id": "sha256:9082e426864447c4ee5ae2287ace199fc78342e42d3c195576fc177c4f5a5076",
+    "version_id": "sha256:9082e426864447c4ee5ae2287ace199fc78342e42d3c195576fc177c4f5a5076",
     "lineage": [],
     "depends_on": [],
     "state": "ACCEPTED",
     "missing_consents": [],
     "window": "WITHIN_VALIDITY",
     "key_revocation": "unsupported",
+    "identities": [],
+    "key_basis": [],
     "delegation_revocation": "unchecked",
     "authority": [
       {
         "participant": "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7",
         "signer": "did:key:z6MkgJWfme8e1S61vNjKFn9H38QRB6QvjMS8nEJif69kLWga",
         "chain": [
-          "sha256:36c9f9b657bacc7dd0b16013d9a6a08c30feb52de128744e601ffbc959005449",
-          "sha256:7ebc406fe62e85fad24b755e40ef0051fe294742423ef6a1e4dc0fdfab99ca2b"
+          "sha256:576ccb548bebed03b23244ac9470e28041be1a0d302be51be3eeec5195431dff",
+          "sha256:1b3b0eff6abc73b21638e782cb7a16018d8d001d6413a1d94c5a9feadb773309"
         ],
         "status_times": [
           "2026-12-08T09:00:00Z",

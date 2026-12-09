@@ -1,0 +1,25 @@
+{
+  "id": "424-kel-declared-key-revokes-own",
+  "description": "RFC-0003 §8 RevokedSet, RFC-0002 §7.4, C14: hard rotation 1 declares alice-op-1 and seals the delegation signed by alice-op-1 (judged ok(sealed) at D9); the fresh status signed by alice-op-2; plus an unsealed status signed by alice-op-1 that lists the link in revoked. A declared key still revokes what it signed: INVALID E_REVOKED.",
+  "category": "invalid",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_REVOKED",
+    "agreement_id": null,
+    "version_id": null,
+    "lineage": null,
+    "depends_on": null,
+    "state": null,
+    "missing_consents": null,
+    "window": null,
+    "key_revocation": "unsupported",
+    "identities": null,
+    "key_basis": null,
+    "delegation_revocation": null,
+    "authority": null,
+    "dependency_check": "unsupported",
+    "supersession": "unchecked"
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "id": "082-signature-forged-then-encoding",
+  "description": "RFC-0002 K5, K6: rotation 1 of alice-w whose first signature is forged and whose second decodes to 63 bytes. K5 checks every signature before K6 verifies any (E_SIGNATURE_ENCODING).",
+  "category": "invalid",
+  "invariants": [],
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_SIGNATURE_ENCODING",
+    "identities": null
+  }
+}

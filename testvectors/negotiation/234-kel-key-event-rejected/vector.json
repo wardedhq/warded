@@ -1,0 +1,24 @@
+{
+  "id": "234-kel-key-event-rejected",
+  "description": "RFC-0005 V5: the MVP with alice-w's join whose signature.key is 0100000000000000000000000000000000000000000000000000000000000000 (RFC-0006 §6.5 entry 1), rejected before any key state is computed (E_KEY).",
+  "category": "invalid",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_KEY",
+    "negotiation_id": null,
+    "state": null,
+    "members": null,
+    "heads": null,
+    "inert": null,
+    "ignored_agreements": null,
+    "candidates": null,
+    "conflicts": null,
+    "key_revocation": "unsupported",
+    "identities": null,
+    "key_basis": null,
+    "conflict_check": "declared",
+    "time": "declared"
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "id": "108-nonce-64-bytes",
+  "description": "RFC-0002 §5.4: an inception (op key alice-op-1, alice-rot-1 to alice-rot-3 with threshold 2) whose nonce decodes to 64 bytes, the maximum. VALID, one report, sequence 0.",
+  "category": "valid",
+  "invariants": [],
+  "expected": {
+    "verdict": "VALID",
+    "error": null,
+    "identities": [
+      {
+        "identity": "did:warded:9fba5df5b6b138ac48e1c07c49c6b7a612a4d6857da4a0e3aaa80cb709a69a12",
+        "tip": "sha256:9fba5df5b6b138ac48e1c07c49c6b7a612a4d6857da4a0e3aaa80cb709a69a12",
+        "sequence": 0,
+        "terminal": false,
+        "fork": null,
+        "compromised": []
+      }
+    ]
+  }
+}

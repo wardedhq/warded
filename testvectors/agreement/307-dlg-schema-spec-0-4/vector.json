@@ -1,6 +1,6 @@
 {
   "id": "307-dlg-schema-spec-0-4",
-  "description": "RFC-0003 §4.1, RFC-0004 D1: delegation spec \"warded/0.4\" (the previous protocol version) inside a warded/0.5 bundle (E_SCHEMA).",
+  "description": "RFC-0003 §4.1, RFC-0004 D1: delegation spec \"warded/0.4\" (an earlier protocol version) inside a warded/0.6 bundle (E_SCHEMA).",
   "category": "invalid",
   "invariants": [],
   "verification_time": "2026-12-08T12:00:00Z",
@@ -15,6 +15,8 @@
     "missing_consents": null,
     "window": null,
     "key_revocation": "unsupported",
+    "identities": null,
+    "key_basis": null,
     "delegation_revocation": null,
     "authority": null,
     "dependency_check": "unsupported",

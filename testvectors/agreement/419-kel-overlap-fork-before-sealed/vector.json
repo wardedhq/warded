@@ -1,0 +1,38 @@
+{
+  "id": "419-kel-overlap-fork-before-sealed",
+  "description": "RFC-0002 §7.1 (first match): soft rotation 1 lists the seal of the consent; a fork at sequence 2 (rotation 2 naming alice-op-3, and another naming alice-op-4); on the first branch a terminal rotation 3 declares alice-op-3; the consent signed by alice-op-3. Without KS4 the judgement would be ok(sealed) (alice-op-3 compromised, the seal in Seals, since rotation 1 precedes the fork); KS4 comes first: E_KEL_DUPLICITY. Report fork 2, tip rotation 1, compromised [alice-op-3].",
+  "category": "indeterminate",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "INDETERMINATE",
+    "error": "E_KEL_DUPLICITY",
+    "agreement_id": "sha256:688c6edcce15f606b784ae31499cb93f70a907b0ca327ecb35b1b7c1ca9f5108",
+    "version_id": "sha256:688c6edcce15f606b784ae31499cb93f70a907b0ca327ecb35b1b7c1ca9f5108",
+    "lineage": [],
+    "depends_on": [],
+    "state": "PROPOSED",
+    "missing_consents": [
+      "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0"
+    ],
+    "window": null,
+    "key_revocation": "unsupported",
+    "identities": [
+      {
+        "identity": "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+        "tip": "sha256:89f901217570456adc4219adb6f6032049de8a846d8522b8f2580398ea811f08",
+        "sequence": 1,
+        "terminal": false,
+        "fork": 2,
+        "compromised": [
+          "did:key:z6MkjH7gtvoDUhmGku799inNThoEqEjhFwL3CUGgKkdWKf8B"
+        ]
+      }
+    ],
+    "key_basis": [],
+    "delegation_revocation": "none",
+    "authority": [],
+    "dependency_check": "unsupported",
+    "supersession": "unchecked"
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "id": "101-missing-inception",
+  "description": "RFC-0002 K8, §8: rotations 1 and 2 of alice-w without her inception: both dangling. INDETERMINATE E_KEL_MISSING, identities [] (only resolved inceptions are reported; ADR-0009, confirmation 2).",
+  "category": "indeterminate",
+  "invariants": [],
+  "expected": {
+    "verdict": "INDETERMINATE",
+    "error": "E_KEL_MISSING",
+    "identities": []
+  }
+}

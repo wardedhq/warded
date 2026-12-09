@@ -5,10 +5,11 @@ JSON, time arithmetic, signatures), RFC-0002 (identity, key events),
 RFC-0003 (delegation, revocation), RFC-0004 (agreements, verification),
 RFC-0005 (negotiation). Protocol version: `warded/0.6`.
 
-The vectors committed in this directory are still the `warded/0.5` vectors
-of M4. They are re-minted under `warded/0.6`, and the M2b vectors are
-added, together with the implementation of M2b in both verifiers
-(ADR-0009); this file states the coverage required under `warded/0.6`.
+The vectors committed in this directory are the `warded/0.6` vectors: the
+vectors of M4 re-minted under `warded/0.6` as described below, and the M2b
+vectors (ADR-0009): 117 `canonical/`, 485 `agreement/`, 240
+`negotiation/` and 117 `keys/` vectors. This file states the coverage
+required under `warded/0.6`.
 
 Under `warded/0.6` every `agreement/` and every `negotiation/` vector is
 **re-minted**: every `spec` value becomes `"warded/0.6"`, so every
@@ -1079,6 +1080,10 @@ Key event logs (`keys/`, RFC-0002 §5, §6, §8):
     and a rotation signed by all 8 and by its op key (9 signatures);
   - two identities in one log → reports sorted by identifier; an empty
     log (`"key_events": []`) → `identities: []`;
+  - bounds that are accepted: a `nonce` decoding to 64 bytes; a terminal
+    rotation 16 declaring 16 op keys, those of its 16 ancestors (the
+    inception and 15 rotations naming `alice-op-2` to `alice-op-16`) →
+    `sequence: 16`, `terminal: true`, 16 keys in `compromised`;
   - a rotation listed before its parent, and at least three permutation
     twins of logs holding several identities or a fork → identical
     results (K8 does not depend on order);
@@ -1107,7 +1112,9 @@ Key event logs (`keys/`, RFC-0002 §5, §6, §8):
   report unaffected; the same element and an element with `alg: "X"`, as
   permutation twins → `E_UNSUPPORTED_KEY_EVENT` in both orders (pending
   notes, RFC-0002 §6.1); the same element followed by a key event that
-  fails K1 → INVALID `E_SCHEMA`;
+  fails K1 → INVALID `E_SCHEMA`; an element whose `payload.type` has a
+  suffix of 32 characters, the longest reserved one →
+  `E_UNSUPPORTED_KEY_EVENT`;
 - `E_KEY` (K2): the op key, a `compromised` entry and a signature `key`,
   each in the RFC-0006 §6.5 list (three vectors);
 - `E_DUPLICATE_KEY_EVENT` (K3): the same rotation twice, with identical
@@ -1129,12 +1136,44 @@ Key event logs (`keys/`, RFC-0002 §5, §6, §8):
   of a terminal rotation; `E_KEL_AUTHORITY` for fewer revealed rotation
   keys than the threshold, an extra signer that is neither a revealed
   rotation key nor the new op key, a new op key that does not sign, and a
-  new op key that is one of the revealed rotation keys, and a revealed
+  new op key that is one of the revealed rotation keys, a revealed
   rotation key that was the op key of an ancestor (its parent committed
-  it again, §5.7 rule 4); `E_KEL` for a `compromised` entry that is not
-  the op key of an ancestor, a new op key that the rotation itself or an
-  ancestor declares compromised, and a rotation committing to its own op
-  key;
+  it again, §5.7 rule 4), and a terminal rotation also signed by its
+  parent's op key (rule 3: only revealed rotation keys sign it); `E_KEL`
+  for a `compromised` entry that is not the op key of an ancestor, a new
+  op key that the rotation itself or an ancestor declares compromised
+  (the parent, and an ancestor other than the parent: rotation 3 naming
+  the key that hard rotation 1 declared), and a rotation committing to
+  its own op key;
+- K9 clause 3, no promotion (RFC-0002 §5.7; ADR-0009, confirmation 11):
+  `E_KEL` for a new op key that an ancestor other than the parent
+  committed as a rotation key (a key the parent committed is a revealed
+  rotation key, `E_KEL_AUTHORITY` above): an inception committing to
+  `alice-rot-1` and `alice-rot-2` with threshold 1, a rotation 1, and a
+  rotation 2 whose new op key is `alice-rot-2`, which the inception
+  committed and no rotation revealed; after the inception and rotations 1
+  and 2 of `alice-w`, a rotation 3 whose new op key is a rotation key
+  that rotation 1 committed and rotation 2 revealed, and a rotation 3
+  whose new op key is `alice-rot-3`, which the inception committed, three
+  events up, and no rotation revealed; and the first of these logs with,
+  listed before rotation 2, a rotation 1 signed by `alice-rot-2` alone
+  among the rotation keys and by `mallory-op`, naming `mallory-op` and
+  declaring `alice-op-1` → `E_KEL` (K9 accepts that rotation on its own,
+  then rejects the promotion: a thief of an op key can never sign a
+  rotation of its chain, so it cannot fork the identity);
+- K9 clause 3, scope of no promotion (RFC-0002 §5.7, §6.3, §10): after a
+  fork at sequence 1 of `alice-w` made by rotation keys of the inception,
+  a rotation 2 of one branch whose new op key, `alice-rot-10`, only the
+  rotation 1 of the other branch committed → `E_KEL_DUPLICITY`
+  (INDETERMINATE, fork 1: no promotion checks the commitments of
+  `Anc(R)` only, and a verifier that also checked other branches would
+  report `E_KEL`); and, after the inception, rotation 1, hard rotation 2
+  and terminal rotation 3 of `alice-w`, a rotation 5 (child of a
+  rotation 4 that follows the terminal rotation) whose new op key
+  `alice-rot-9` rotation 2 committed and no rotation revealed, listed
+  before a rotation 3 of rotation 2 that fails clause 2 → `E_KEL` (an
+  event of `Anc(R)` without `next` is skipped, not an end of the walk: a
+  verifier that stopped there would report `E_KEL_AUTHORITY`);
 - order of checks: an unauthorized rotation listed before a key event
   that fails K1 → `E_SCHEMA` (K9 starts only after K1–K7 have run for
   every element); a rotation 2 that fails K9 clause 2, listed before its
@@ -1143,10 +1182,15 @@ Key event logs (`keys/`, RFC-0002 §5, §6, §8):
 - missing events and forks (INDETERMINATE): a rotation whose parent is
   absent → `E_KEL_MISSING`, the identity reported from its inception; a
   rotation of an identity whose inception is absent → `E_KEL_MISSING`,
-  `identities: []` (ADR-0009, point for confirmation 2); two rotations of
+  `identities: []` (ADR-0009, confirmation 2); two rotations of
   the same parent → `E_KEL_DUPLICITY`, `fork` set to their `sequence`,
-  `tip` the parent, `compromised` the union over both branches; a gap and
-  a fork in one log → `E_KEL_MISSING`.
+  `tip` the parent, `compromised` the union over both branches; two
+  forks, at sequence 1 and at sequence 2 on one branch, as permutation
+  twins (the fork at sequence 2 listed first in one of them) →
+  `E_KEL_DUPLICITY`, `fork: 1` (the smallest forking sequence), `tip` the
+  inception, `compromised` the union over every branch; a gap and a fork
+  in one log → `E_KEL_MISSING`; a dangling rotation with `sequence`
+  65535, the largest accepted → `E_KEL_MISSING`.
 
 Agreements with `did:warded` actors (`agreement/`, RFC-0004 §8, RFC-0002
 §7). Unless stated otherwise the participants are `alice-w` and `bob` (a
@@ -1191,7 +1235,9 @@ and `key_events` holds the inception of `alice-w`:
     `alice-op-2` with only the inception → `E_KEY_UNKNOWN`;
   - a fork at sequence 1 (two rotations of the inception signed by
     different pairs of rotation keys): a consent by `alice-op-1` → VALID,
-    basis `"superseded"`; a consent by a key that only one branch
+    basis `"superseded"`; the same when one branch keeps `alice-op-1` as
+    its op key (KS4 does not apply: the inception, before the fork, also
+    names it) → VALID; a consent by a key that only one branch
     introduces → `E_KEL_DUPLICITY`, report `fork: 1`; a declaration of
     `alice-op-1` on one branch → `E_KEY_COMPROMISED`, also when that
     branch lists the consent's seal (seals after a fork are ignored);
@@ -1221,23 +1267,46 @@ and `key_events` holds the inception of `alice-w`:
     `E_KEY_COMPROMISED`, recorded at D9 and noted at C10 when the chain
     reaches the delegation, the consent not counted, `missing_consents:
     [alice-w]`, `authority: []`; the delegation signed by `alice-op-2` and
-    a status signed by `alice-op-1` that lists the link in `revoked` →
-    INVALID `E_REVOKED` (RFC-0002 §7.4); the delegation signed by
-    `alice-op-2` and, as the only status, one signed by `alice-op-1` that
-    lists the link in `active` → INDETERMINATE `E_REVOCATION_STALE` (C15:
-    S8 adds no note, since `alice-op-1` is in the issuer's chain), the
-    consent not counted; the same with a fresh status signed by
-    `alice-op-2` added → VALID, the older status ignored (four vectors);
+    the fresh status by `alice-op-2`, plus a status signed by `alice-op-1`
+    that lists the link in `revoked` → VALID, no revocation: S8 adds no
+    note, since `alice-op-1` is in the issuer's chain, and the `revoked`
+    list of a status not judged ok counts only for delegations signed by
+    its own key (RFC-0002 §7.4; ADR-0009, confirmation 10); the same with
+    rotation 1 also listing the seal of that `alice-op-1` status →
+    INVALID `E_REVOKED` (a sealed status is judged ok and revokes every
+    delegation of its issuer); the delegation signed by `alice-op-1` and
+    sealed by rotation 1, the fresh status by `alice-op-2`, plus an
+    unsealed status signed by `alice-op-1` that lists the link in
+    `revoked` → INVALID `E_REVOKED` (a declared key still revokes what it
+    signed); the same with the delegation re-signed by `alice-op-2`
+    instead of sealed (same payload, same `delegation_id`) → VALID, no
+    revocation (the re-signed copy is out of the declared key's reach);
+    the delegation signed by `alice-op-2` and, as the only status, one
+    signed by `alice-op-1` that lists the link in `active` →
+    INDETERMINATE `E_REVOCATION_STALE` (C15: S8 adds no note, since
+    `alice-op-1` is in the issuer's chain), the consent not counted; the
+    same with a fresh status signed by `alice-op-2` added → VALID, the
+    older status ignored; the VALID bundle above with the status signed
+    by `alice-op-1` that lists the link in `revoked`, with an authentic
+    rotation 2 added that seals that status → INVALID `E_REVOKED` (adding
+    a key event turns VALID into INVALID, and withholding it turns the
+    result back: RFC-0002 §9.3; ADR-0009, confirmation 12) (eight
+    vectors);
   - hard rotation 1 declaring `alice-op-1` and listing the seals of the
     delegation and of the status, both signed by `alice-op-1` → VALID,
     one `key_basis` entry with basis `"sealed"`. Its description quotes
     both payloads and their seals, the **fixed seals** of the delegation
     and revocation-status tags;
-  - a fork at sequence 1, the delegation signed by `alice-op-1` (judged
-    ok, superseded) and a status signed by a key that only one branch
-    introduces, listing the link in `revoked` → INVALID `E_REVOKED`: S8
-    judges the status `E_KEL_DUPLICITY`, but its key is in the issuer's
-    chain, so its `revoked` list counts, without a note;
+  - a fork at sequence 1, the delegation and the fresh status signed by
+    `alice-op-1` (judged ok, superseded), plus a status signed by a key
+    that only one branch introduces, listing the link in `revoked` →
+    VALID, no revocation and no note: S8 judges that status
+    `E_KEL_DUPLICITY`, its key is in the issuer's chain, and its `revoked`
+    list counts only for delegations signed by that key (confirmation
+    10); the same bundle with the other branch withheld → INVALID
+    `E_REVOKED` (that status is then judged ok and revokes every
+    delegation of its issuer: withholding a key event can make a result
+    INVALID, RFC-0002 §9.3; ADR-0009, confirmation 12);
   - an unused delegation issued by `bob-w`, without key events of `bob-w`
     → VALID: D9 records `E_KEL_MISSING` without a note, and `identities`
     also reports `bob-w`, an issuer that is not a participant, with
@@ -1246,7 +1315,15 @@ and `key_events` holds the inception of `alice-w`:
     `bob-w` absent from `identities` (KeyState is not called for it);
   - a status naming `alice-w` as issuer, signed by `mallory-op`, that
     lists the link in `revoked` → no revocation: INDETERMINATE
-    `E_KEY_UNKNOWN` (S8), the consent counted, `state: "ACCEPTED"`;
+    `E_KEY_UNKNOWN` (S8), the consent counted, `state: "ACCEPTED"`; a
+    status of `bob-w`, whose key events are absent, that lists the link
+    in `revoked` → INDETERMINATE `E_KEL_MISSING` (S8: the key is outside
+    the issuer's chain), the consent counted, `identities` also reporting
+    `bob-w` with `null` members;
+  - after hard rotation 1 declaring `alice-op-1`, a two-link chain whose
+    root, issued by `alice-w` to `agent-a`, is signed by `alice-op-1` →
+    INDETERMINATE `E_KEY_COMPROMISED` (D9, noted at C10 when the chain
+    resolved from the leaf reaches the root), `authority: []`;
   - C14a: `bob`'s consent delegated to `alice-op-1`, the op key of the
     participant `alice-w` → INDETERMINATE `E_PARTY_KEY`, the consent not
     counted; `alice-w`'s consent delegated to `alice-op-1` →
@@ -1255,10 +1332,28 @@ and `key_events` holds the inception of `alice-w`:
     key is `agent-a` → `E_PARTY_KEY`; collusion: with participants
     `alice-w` and `bob-w`, `alice-w`'s consent delegated to `agent-a`, and
     a rotation 1 of `bob-w` whose op key is `agent-a` → `E_PARTY_KEY`
-    (more authentic key events never turn VALID into INVALID);
+    (through C14a, a rotation that makes a delegate an op key adds an
+    `E_PARTY_KEY` note, not an INVALID code, ADR-0009, confirmation 6;
+    like any added key event, it can still make a result INVALID
+    `E_REVOKED` through a revocation status, for example one that the
+    delegate's key signed for that identity, RFC-0002 §9.3, ADR-0009,
+    confirmation 12); a three-link
+    chain whose middle audience is `alice-op-1` → `E_PARTY_KEY` (C14a
+    checks the audience of every link);
   - with participants `alice-w` and `bob-w`, a `counterparties` caveat
     listing `bob-op-1` instead of `bob-w` → `E_SCOPE`;
+  - order of `key_basis`: with participants `alice-w` and `bob-w`, after
+    soft rotations of both, three `"superseded"` judgements made at D9
+    (`alice-op-2`), S8 (`alice-op-1`) and C9a (`bob-op-1`) → VALID,
+    `key_basis` sorted by actor, then key, not in the order of the steps
+    (RFC-0002 §7.5);
   - a non-root link issued by `alice-w` → `E_AUTHORITY_CHAIN` (C11);
+- no promotion (RFC-0002 §5.7; ADR-0009, confirmation 11): the identity
+  of the `keys/` promotion vector as a participant, its consent signed by
+  its inception op key `alice-op-1`, with the three key events of that
+  vector → INVALID `E_KEL`; the same with the thief's rotation 1 listed
+  before rotation 2 → INVALID `E_KEL`: the thief cannot repudiate the
+  genuine consent (two vectors);
 - forms and keys: a `did:warded` `signature.key` on a consent, a
   delegation and a status → `E_SCHEMA` (C1, D1, S1); a `did:warded`
   delegation `audience` → `E_SCHEMA`; a participant, a delegation issuer
@@ -1323,6 +1418,14 @@ her consent:
     (same payload, same `event_id`) → VALID, every event admitted;
   - an event of a `did:warded` outsider whose key events are absent →
     `E_KEL_MISSING`, the event unestablished, not inert;
+- unresolved events count for the key members (RFC-0005 §11.3,
+  RFC-0002 §9.4): the all-`did:warded` variant plus a `join` of `charlie`
+  whose only `prev` names no event → `E_EVENT_MISSING`, the join
+  unresolved but established, so `key_revocation: "unsupported"`; the MVP
+  plus a `join` of `bob-w` whose only `prev` names no event, signed by a
+  key that a soft rotation of `bob-w` supersedes → `E_EVENT_MISSING`, the
+  join unresolved but judged at V9: `bob-w` in `identities` and its key in
+  `key_basis` (`"superseded"`);
 - each V9 code: `E_KEL_MISSING` (no outer key events), `E_KEY_UNKNOWN`
   (an event for `alice-w` signed by `mallory-op`), `E_KEY_COMPROMISED`
   and `E_KEL_DUPLICITY`;
@@ -1348,8 +1451,7 @@ her consent:
   to the outer `key_events`, with `alice-w`'s events signed by her new op
   key → VALID, the candidate still ACCEPTED with its result unchanged,
   while the outer `identities` lists the key in `compromised` (outer key
-  events never apply to embedded bundles; ADR-0009, point for
-  confirmation 9);
+  events never apply to embedded bundles; ADR-0009, confirmation 9);
 - an unauthorized rotation chained to `alice-w`'s inception in the outer
   `key_events` → INVALID `E_KEL_AUTHORITY`;
 - forms and keys: a founder and an event `actor` that fail W1 →
@@ -1385,11 +1487,13 @@ the outsider). M4 vectors add `dave` (a member who is not a party to
 (`charlie`'s delegate, a party to nothing). M2b vectors add the op keys
 (`-op-`) and rotation keys (`-rot-`) of the `did:warded` identities
 `alice-w` and `bob-w`, and `mallory-op`, a key that no key event of those
-identities contains. A `did:warded` identifier depends on an inception
-event, not on a name: the generator builds the inceptions of `alice-w` and
-`bob-w` with fixed nonces, like every other nonce, and the fixed identity
-vector quotes the resulting identifier; `keys.json` lists `did:key`
-identifiers only. (`agent-b` is added for M2 chains; keys of the other
+identities contains; `alice-op-5` to `alice-op-16`, listed last in
+`keys.json`, are the further op keys of the log that declares 16 keys. A
+`did:warded` identifier depends on an inception event, not on a name:
+the generator builds the inceptions of `alice-w` and `bob-w` with fixed
+nonces, like every other nonce, and the fixed identity vector quotes the
+resulting identifier; `keys.json` lists `did:key` identifiers only.
+(`agent-b` is added for M2 chains; keys of the other
 names are unchanged because each key depends only on its own name.) A
 chain longer than two links alternates audiences between `agent-a` and
 `agent-b`, which RFC-0003 §6 allows. The founder-limit vectors

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 The Warded Authors
 
-// Package negotiation builds the warded/0.5 objects of RFC-0005: the
+// Package negotiation builds the warded/0.6 objects of RFC-0005: the
 // negotiation genesis, signed negotiation events (including conflict
 // declarations) and negotiation bundles, and computes negotiation_id and
 // event_id.
@@ -30,7 +30,7 @@ const (
 	TypeEvent       = "warded.negotiation-event"
 	TypeBundle      = "warded.negotiation-bundle"
 
-	PolicyMemberInvite = "member-invite" // the only admission policy of warded/0.5
+	PolicyMemberInvite = "member-invite" // the only admission policy of warded/0.6
 
 	KindJoin            = "join"
 	KindPropose         = "propose"
@@ -39,7 +39,7 @@ const (
 	KindWithdraw        = "withdraw"
 	KindDeclareConflict = "declare-conflict"
 
-	// KindResolve is reserved and unused (RFC-0005 §6.5): under warded/0.5
+	// KindResolve is reserved and unused (RFC-0005 §6.5): under warded/0.6
 	// it is an unknown kind (E_SCHEMA at V1).
 	KindResolve = "resolve"
 
@@ -57,7 +57,7 @@ const (
 	TagEvent         = "warded/v1/negotiation-event"    // signature, RFC-0006 §6.2
 )
 
-// Kinds lists the six event kinds of warded/0.5 (RFC-0005 §6.1).
+// Kinds lists the six event kinds of warded/0.6 (RFC-0005 §6.1).
 var Kinds = []string{KindJoin, KindPropose, KindInvite, KindReject, KindWithdraw, KindDeclareConflict}
 
 // Genesis is the negotiation genesis (RFC-0005 §5.1). Optional members are
@@ -68,7 +68,7 @@ type Genesis struct {
 	CreatedAt string
 	Title     string
 	Intent    string
-	Founders  []string // did:key
+	Founders  []string // did:key or did:warded
 	Policy    string
 	Origin    []string // agreement_ids or version_ids, provenance only
 }
@@ -119,7 +119,7 @@ func NegotiationID(genesis canonical.Value) string {
 // are written sorted and without duplicates.
 type Event struct {
 	NegotiationID string
-	Actor         string // did:key, also the signer
+	Actor         string // did:key (also the signer) or did:warded
 	Kind          string
 	Prev          []string // event_ids of the causal parents
 	SignedAt      string
@@ -127,7 +127,7 @@ type Event struct {
 	Invite    string   // join: the invite event (absent for a founder)
 	Agreement string   // propose: the version_id of the proposed agreement
 	Counters  string   // propose: the proposal this one answers (optional)
-	Invitee   string   // invite: did:key of the invitee
+	Invitee   string   // invite: the invitee (did:key or did:warded)
 	Proposal  string   // invite, reject, withdraw: the proposal event
 	Versions  []string // declare-conflict: the version_ids in conflict
 	Reason    string   // reject, declare-conflict: optional, uninterpreted
@@ -188,7 +188,8 @@ func EventID(payload canonical.Value) string {
 // Sign signs an event payload with the actor's key sk over
 // M("warded/v1/negotiation-event", payload) and returns the signed
 // envelope (RFC-0005 §6.3). signature.key is the did:key of sk, which must
-// be the payload's actor.
+// be the payload's actor when it is a did:key, or an op key of the actor's
+// key events when it is a did:warded (RFC-0005 V5, V9).
 func Sign(payload canonical.Value, sk ed25519.PrivateKey) canonical.Value {
 	return agreement.SignTagged(TagEvent, payload, sk)
 }

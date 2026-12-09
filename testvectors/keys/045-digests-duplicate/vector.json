@@ -1,0 +1,11 @@
+{
+  "id": "045-digests-duplicate",
+  "description": "RFC-0002 K1, §5.4, §5.6: an inception whose digests are [d1, d1, d2] (not strictly ascending) (E_SCHEMA).",
+  "category": "invalid",
+  "invariants": [],
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_SCHEMA",
+    "identities": null
+  }
+}

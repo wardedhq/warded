@@ -1,0 +1,25 @@
+{
+  "id": "442-kel-schema-delegation-audience-warded",
+  "description": "RFC-0004 D1, RFC-0003 §4.1, RFC-0002 §3.3: the baseline plus an unused delegation of alice-w whose audience is bob-w; an audience is always a did:key (E_SCHEMA).",
+  "category": "invalid",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_SCHEMA",
+    "agreement_id": null,
+    "version_id": null,
+    "lineage": null,
+    "depends_on": null,
+    "state": null,
+    "missing_consents": null,
+    "window": null,
+    "key_revocation": "unsupported",
+    "identities": null,
+    "key_basis": null,
+    "delegation_revocation": null,
+    "authority": null,
+    "dependency_check": "unsupported",
+    "supersession": "unchecked"
+  }
+}

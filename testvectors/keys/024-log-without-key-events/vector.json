@@ -1,0 +1,11 @@
+{
+  "id": "024-log-without-key-events",
+  "description": "RFC-0002 §8 L1: a log without key_events (E_SCHEMA).",
+  "category": "invalid",
+  "invariants": [],
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_SCHEMA",
+    "identities": null
+  }
+}

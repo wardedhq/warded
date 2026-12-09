@@ -1,0 +1,38 @@
+{
+  "id": "400-kel-declaration-in-rotation-2",
+  "description": "RFC-0002 §7.1 KS5, ADR-0009 scenario S4: soft rotation 1, then rotation 2 (alice-op-3) declaring alice-op-1. INDETERMINATE E_KEY_COMPROMISED, missing [alice-w]; report sequence 2, compromised [alice-op-1].",
+  "category": "indeterminate",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "INDETERMINATE",
+    "error": "E_KEY_COMPROMISED",
+    "agreement_id": "sha256:688c6edcce15f606b784ae31499cb93f70a907b0ca327ecb35b1b7c1ca9f5108",
+    "version_id": "sha256:688c6edcce15f606b784ae31499cb93f70a907b0ca327ecb35b1b7c1ca9f5108",
+    "lineage": [],
+    "depends_on": [],
+    "state": "PROPOSED",
+    "missing_consents": [
+      "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0"
+    ],
+    "window": null,
+    "key_revocation": "unsupported",
+    "identities": [
+      {
+        "identity": "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+        "tip": "sha256:85892bca55dc6b1643b686ca73bd78f8af92bbb2c9256c2e9416a2f55a3a1410",
+        "sequence": 2,
+        "terminal": false,
+        "fork": null,
+        "compromised": [
+          "did:key:z6MkjSDm18AH9M8X87e2aiAHiP2DgdKq3GzV8v5mpe242duW"
+        ]
+      }
+    ],
+    "key_basis": [],
+    "delegation_revocation": "none",
+    "authority": [],
+    "dependency_check": "unsupported",
+    "supersession": "unchecked"
+  }
+}

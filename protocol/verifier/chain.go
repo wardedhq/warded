@@ -18,6 +18,7 @@ type chainContext struct {
 	byID           map[string]*parsedDelegation
 	statuses       []*parsedStatus // usable statuses only
 	revoked        map[[2]string]bool
+	partyKeys      map[string]bool // OpKeys(p) of every did:warded participant p
 	at             string
 }
 
@@ -43,7 +44,7 @@ func noteOutcome(code string) chainOutcome { return chainOutcome{kind: outcomeNo
 func failOutcome(code string) chainOutcome { return chainOutcome{kind: outcomeFail, code: code} }
 
 // verifyChain is VerifyChain(participant, signer, context, delegations,
-// statuses, at) of RFC-0003 §10.2, steps C10 to C15.
+// statuses, at) of RFC-0003 §10.2, steps C10 to C15 with C14a.
 func (c *chainContext) verifyChain(participant, signer, leafID, role string) chainOutcome {
 	// C10. Resolve from leaf to root, at most authority.MaxChain links.
 	var collected []*parsedDelegation
@@ -54,6 +55,11 @@ func (c *chainContext) verifyChain(participant, signer, leafID, role string) cha
 			return noteOutcome(EAuthorityMissing)
 		}
 		if !d.usable {
+			// Unusable at D9: the key-state code recorded there. Unusable
+			// at D6: uncounted, its E_UNSUPPORTED_ALG already noted.
+			if d.keyCode != "" {
+				return noteOutcome(d.keyCode)
+			}
 			return chainOutcome{kind: outcomeUncounted}
 		}
 		collected = append(collected, d)
@@ -98,6 +104,14 @@ func (c *chainContext) verifyChain(participant, signer, leafID, role string) cha
 	for _, d := range chain {
 		if c.revoked[[2]string{d.issuer, d.id}] {
 			return failOutcome(ERevoked)
+		}
+	}
+
+	// C14a. No link audience is an op key of a did:warded participant
+	// (RFC-0003 §7.7).
+	for _, d := range chain {
+		if c.partyKeys[d.audience] {
+			return noteOutcome(EPartyKey)
 		}
 	}
 

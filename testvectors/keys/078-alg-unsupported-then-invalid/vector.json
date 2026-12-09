@@ -1,0 +1,11 @@
+{
+  "id": "078-alg-unsupported-then-invalid",
+  "description": "RFC-0002 K4, K6: the alg \"X\" rotation 1 of alg-unsupported followed by rotation 2 whose first signature is forged. A note does not stop K1–K7: INVALID E_SIGNATURE.",
+  "category": "invalid",
+  "invariants": [],
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_SIGNATURE",
+    "identities": null
+  }
+}

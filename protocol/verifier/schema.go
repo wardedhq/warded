@@ -117,11 +117,16 @@ func isSigValue(s string) bool {
 	return true
 }
 
-// isDIDSyntax applies RFC-0002 §3 rules 1–4.
+// isDIDSyntax applies RFC-0002 §3.1 rules 1–4: a did:key, in a position
+// that accepts only that form (signature.key, delegation audience).
 func isDIDSyntax(s string) bool {
 	_, err := identity.ParseDIDKey(s)
 	return err == nil
 }
+
+// isActorSyntax applies the syntax rules of RFC-0002 §3.3 to a position
+// that accepts both forms: a did:key (rules 1–4) or a did:warded (W1).
+func isActorSyntax(s string) bool { return identity.IsActorSyntax(s) }
 
 // participant and parsedAgreement hold what later steps need.
 type participant struct{ actor, role string }
@@ -240,7 +245,7 @@ func checkAgreement(a canonical.Value) (parsedAgreement, bool) {
 		}
 		actor, ok1 := getString(p, "actor")
 		role, ok2 := getString(p, "role")
-		if !ok1 || !ok2 || !isDIDSyntax(actor) || !isRole(role) {
+		if !ok1 || !ok2 || !isActorSyntax(actor) || !isRole(role) {
 			return pa, false
 		}
 		pa.participants = append(pa.participants, participant{actor, role})
@@ -258,7 +263,7 @@ func checkAgreement(a canonical.Value) (parsedAgreement, bool) {
 		id, ok1 := getString(c, "id")
 		by, ok2 := getString(c, "by")
 		text, ok3 := getString(c, "text")
-		if !ok1 || !ok2 || !ok3 || !isCommitmentID(id) || ids[id] || !isDIDSyntax(by) || !byteLen(text, 4096) {
+		if !ok1 || !ok2 || !ok3 || !isCommitmentID(id) || ids[id] || !isActorSyntax(by) || !byteLen(text, 4096) {
 			return pa, false
 		}
 		ids[id] = true
@@ -388,7 +393,7 @@ func checkConsent(e canonical.Value) (parsedConsent, bool) {
 		}
 	}
 	if !canonical.IsHashRef(pc.agreementID) || !canonical.IsHashRef(pc.versionID) ||
-		!isDIDSyntax(pc.participant) || !isRole(pc.role) || !canonical.IsTimestamp(signedAt) {
+		!isActorSyntax(pc.participant) || !isRole(pc.role) || !canonical.IsTimestamp(signedAt) {
 		return pc, false
 	}
 	sig, sigOK := checkSignature(e)
@@ -404,8 +409,9 @@ func checkConsent(e canonical.Value) (parsedConsent, bool) {
 type parsedSignature struct{ alg, key, value string }
 
 // checkSignature checks the signature member of envelope e (RFC-0004
-// §6.2, shared by RFC-0003 §4.2 and §5.2): exactly alg, key and value with
-// their patterns, key an actor identifier (syntax rules).
+// §6.2, shared by RFC-0003 §4.2 and §5.2 and RFC-0005 §6.3): exactly alg,
+// key and value with their patterns, key a did:key (RFC-0002 rules 1–4; a
+// did:warded never signs, RFC-0002 §3.3).
 func checkSignature(e canonical.Value) (parsedSignature, bool) {
 	var ps parsedSignature
 	s, _ := e.Get("signature")
@@ -477,8 +483,9 @@ type parsedDelegation struct {
 	maxAge         int64 // when checkStatus
 	sig            parsedSignature
 
-	id     string // delegation_id (D4)
-	usable bool   // passed D8
+	id      string // delegation_id (D4)
+	usable  bool   // passed D8, and D9 for a did:warded issuer
+	keyCode string // the key-state code recorded at D9 ("" otherwise)
 }
 
 // checkDelegation is step D1: RFC-0003 §4.2 envelope and §4.1 payload.
@@ -499,7 +506,7 @@ func checkDelegation(e canonical.Value) (*parsedDelegation, bool) {
 	var ok1, ok2 bool
 	d.issuer, ok1 = getString(p, "issuer")
 	d.audience, ok2 = getString(p, "audience")
-	if !ok1 || !ok2 || !isDIDSyntax(d.issuer) || !isDIDSyntax(d.audience) || d.issuer == d.audience {
+	if !ok1 || !ok2 || !isActorSyntax(d.issuer) || !isDIDSyntax(d.audience) || d.issuer == d.audience {
 		return nil, false
 	}
 	nonce, ok := getString(p, "nonce")
@@ -523,7 +530,7 @@ func checkDelegation(e canonical.Value) (*parsedDelegation, bool) {
 		}
 	}
 	if v, present := p.Get("counterparties"); present {
-		if d.counterparties, ok = stringSet(v, 1, 16, isDIDSyntax); !ok {
+		if d.counterparties, ok = stringSet(v, 1, 16, isActorSyntax); !ok {
 			return nil, false
 		}
 	}
@@ -595,7 +602,11 @@ type parsedStatus struct {
 	sig      parsedSignature
 
 	id     string // status_id (S3)
-	usable bool   // passed S7
+	usable bool   // passed S7, and S8 for a did:warded issuer
+	// ownKey: unusable at S8 while InChain(issuer, signature.key) holds,
+	// so its revoked list counts for the delegations signed by its own
+	// key only (RFC-0003 §8, RFC-0002 §7.4).
+	ownKey bool
 }
 
 // maxStatusIDs is the maximum length of active and of revoked.
@@ -615,7 +626,7 @@ func checkStatus(e canonical.Value) (*parsedStatus, bool) {
 		return nil, false
 	}
 	var ok bool
-	if st.issuer, ok = getString(p, "issuer"); !ok || !isDIDSyntax(st.issuer) {
+	if st.issuer, ok = getString(p, "issuer"); !ok || !isActorSyntax(st.issuer) {
 		return nil, false
 	}
 	if st.issuedAt, ok = getString(p, "issued_at"); !ok || !canonical.IsTimestamp(st.issuedAt) {

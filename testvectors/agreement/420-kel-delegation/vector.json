@@ -1,0 +1,48 @@
+{
+  "id": "420-kel-delegation",
+  "description": "RFC-0004 D9, S8: alice-w's consent given by agent-a through a one-link chain issued by alice-w (check=status), the delegation and a fresh status of alice-w both signed by alice-op-1. VALID; one authority entry with participant alice-w; key_basis []. With a rotation 1 naming agent-a this bundle is kel-party-key-promotion.",
+  "category": "valid",
+  "invariants": [
+    "NEG-003",
+    "NEG-010"
+  ],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "VALID",
+    "error": null,
+    "agreement_id": "sha256:688c6edcce15f606b784ae31499cb93f70a907b0ca327ecb35b1b7c1ca9f5108",
+    "version_id": "sha256:688c6edcce15f606b784ae31499cb93f70a907b0ca327ecb35b1b7c1ca9f5108",
+    "lineage": [],
+    "depends_on": [],
+    "state": "ACCEPTED",
+    "missing_consents": [],
+    "window": "WITHIN_VALIDITY",
+    "key_revocation": "unsupported",
+    "identities": [
+      {
+        "identity": "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+        "tip": "sha256:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+        "sequence": 0,
+        "terminal": false,
+        "fork": null,
+        "compromised": []
+      }
+    ],
+    "key_basis": [],
+    "delegation_revocation": "fresh",
+    "authority": [
+      {
+        "participant": "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+        "signer": "did:key:z6MkeiBDeo3KRL84h69esRpTYb5jZ8BGC47Yg8BMRwpoNLho",
+        "chain": [
+          "sha256:ce208cf2820bb8dd6468bda28ae722af6eff49a85502814637442eeb5af9d217"
+        ],
+        "status_times": [
+          "2026-12-08T09:00:00Z"
+        ]
+      }
+    ],
+    "dependency_check": "unsupported",
+    "supersession": "unchecked"
+  }
+}

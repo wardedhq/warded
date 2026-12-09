@@ -1,9 +1,11 @@
-// Package verifier implements the warded/0.5 validation algorithm of
-// RFC-0004 §8, including the lineage steps of amendments (A7), the
-// delegation and revocation steps (D1–D8, S1–S7) and the VerifyChain
-// sub-procedure of RFC-0003 §10 (C10–C15), and the verification result of
+// Package verifier implements the warded/0.6 validation algorithm of
+// RFC-0004 §8, including the lineage steps of amendments (A7), the key
+// event steps (K1–K9, RFC-0002 §6, through package keylog), the
+// delegation and revocation steps (D1–D9, S1–S8), the judgement of
+// did:warded signers (C9a, RFC-0002 §7) and the VerifyChain sub-procedure
+// of RFC-0003 §10 (C10–C15 with C14a), and the verification result of
 // RFC-0004 §9.3. VerifyNegotiation implements RFC-0005 §9 (negotiation
-// bundles, candidates and declared conflicts).
+// bundles, candidates and declared conflicts, with V9).
 //
 // Verify is pure: its result depends only on the bundle bytes and the
 // verification time it is given. It reads no clock, network or state.
@@ -17,6 +19,7 @@ import (
 	"github.com/wardedhq/warded/protocol/authority"
 	"github.com/wardedhq/warded/protocol/canonical"
 	"github.com/wardedhq/warded/protocol/identity"
+	"github.com/wardedhq/warded/protocol/keylog"
 )
 
 // Verdicts (RFC-0004 §8.9).
@@ -94,20 +97,22 @@ var ErrInvalidTime = errors.New("verifier: verification time is not a valid time
 // Result is the verification result of RFC-0004 §9.3. Nil pointers and nil
 // slices encode as JSON null; the JSON member order is the order of §9.3.
 type Result struct {
-	Verdict              string           `json:"verdict"`
-	Error                *string          `json:"error"`
-	AgreementID          *string          `json:"agreement_id"`
-	VersionID            *string          `json:"version_id"`
-	Lineage              []string         `json:"lineage"`
-	DependsOn            []Dependency     `json:"depends_on"`
-	State                *string          `json:"state"`
-	MissingConsents      []string         `json:"missing_consents"`
-	Window               *string          `json:"window"`
-	KeyRevocation        string           `json:"key_revocation"`
-	DelegationRevocation *string          `json:"delegation_revocation"`
-	Authority            []AuthorityEntry `json:"authority"`
-	DependencyCheck      string           `json:"dependency_check"`
-	Supersession         string           `json:"supersession"`
+	Verdict              string                  `json:"verdict"`
+	Error                *string                 `json:"error"`
+	AgreementID          *string                 `json:"agreement_id"`
+	VersionID            *string                 `json:"version_id"`
+	Lineage              []string                `json:"lineage"`
+	DependsOn            []Dependency            `json:"depends_on"`
+	State                *string                 `json:"state"`
+	MissingConsents      []string                `json:"missing_consents"`
+	Window               *string                 `json:"window"`
+	KeyRevocation        string                  `json:"key_revocation"`
+	Identities           []keylog.IdentityReport `json:"identities"`
+	KeyBasis             []keylog.KeyBasis       `json:"key_basis"`
+	DelegationRevocation *string                 `json:"delegation_revocation"`
+	Authority            []AuthorityEntry        `json:"authority"`
+	DependencyCheck      string                  `json:"dependency_check"`
+	Supersession         string                  `json:"supersession"`
 }
 
 // Dependency is one entry of an agreement's depends_on, echoed in the
@@ -142,6 +147,7 @@ type run struct {
 	halted        bool     // stopped at B1 or A7.1
 	validConsents map[string]bool
 	entries       []countedEntry
+	judge         *keyJudge // the key state of K1–K9; nil before K9 passed
 
 	vidComputed bool // step A6 reached
 	versionID   string
@@ -189,7 +195,7 @@ func (r *run) exec(bundle []byte, at string) {
 		return
 	}
 
-	// B1. An object with a string spec; spec must be warded/0.5.
+	// B1. An object with a string spec; spec must be warded/0.6.
 	if root.Kind != canonical.KindObject {
 		r.fail(ESchema)
 		return
@@ -205,8 +211,8 @@ func (r *run) exec(bundle []byte, at string) {
 	}
 
 	// B2. Bundle members (§7). Absent lineage / delegations / revocations
-	// are [].
-	if !hasExactly(root, []string{"type", "spec", "agreement", "consents"}, []string{"lineage", "delegations", "revocations"}) ||
+	// / key_events are [].
+	if !hasExactly(root, []string{"type", "spec", "agreement", "consents"}, []string{"lineage", "delegations", "revocations", "key_events"}) ||
 		!isExactly(root, "type", agreement.TypeBundle) {
 		r.fail(ESchema)
 		return
@@ -230,7 +236,8 @@ func (r *run) exec(bundle []byte, at string) {
 	lineageElems, ok0 := optArray("lineage", agreement.MaxLineage)
 	delegationElems, ok1 := optArray("delegations", maxDelegations)
 	revocationElems, ok2 := optArray("revocations", maxRevocations)
-	if !ok0 || !ok1 || !ok2 {
+	keyElems, ok3 := optArray("key_events", keylog.MaxEvents)
+	if !ok0 || !ok1 || !ok2 || !ok3 {
 		r.fail(ESchema)
 		return
 	}
@@ -275,7 +282,20 @@ func (r *run) exec(bundle []byte, at string) {
 		r.note(EUnsupportedConsentRule)
 	}
 
-	// D1–D8, for each delegation in array order (§8.5).
+	// K1–K9. Key events (RFC-0002 §6): every element, in array order, then
+	// the pending notes (K1 first, then K4), then resolution and the chain
+	// checks. The derived state is fixed for the rest of the run.
+	judge, keyNotes, code := keySteps(keyElems)
+	if code != "" {
+		r.fail(code)
+		return
+	}
+	for _, n := range keyNotes {
+		r.note(n)
+	}
+	r.judge = judge
+
+	// D1–D9, for each delegation in array order (§8.5).
 	byID := map[string]*parsedDelegation{}
 	for _, e := range delegationElems {
 		d, ok := r.checkDelegationSteps(e, byID)
@@ -287,7 +307,7 @@ func (r *run) exec(bundle []byte, at string) {
 		}
 	}
 
-	// S1–S7, for each revocation status in array order (§8.6).
+	// S1–S8, for each revocation status in array order (§8.6).
 	var statuses []*parsedStatus
 	seenStatus := map[string]bool{}
 	for _, e := range revocationElems {
@@ -297,16 +317,35 @@ func (r *run) exec(bundle []byte, at string) {
 		}
 		statuses = append(statuses, st)
 	}
-	// RevokedSet (RFC-0003 §8): only usable statuses contribute.
+	// RevokedSet (RFC-0003 §8): the revoked list of a usable status
+	// counts in full; that of a status unusable at S8 whose key is in its
+	// issuer's presented chain counts for the delegations signed by that
+	// same key only; any other counts for nothing. Only usable statuses
+	// give freshness.
 	revoked := map[[2]string]bool{}
 	var usableStatuses []*parsedStatus
 	for _, st := range statuses {
-		if !st.usable {
-			continue
+		switch {
+		case st.usable:
+			usableStatuses = append(usableStatuses, st)
+			for _, id := range st.revoked {
+				revoked[[2]string{st.issuer, id}] = true
+			}
+		case st.ownKey:
+			for _, id := range st.revoked {
+				if d, ok := byID[id]; ok && d.sig.key == st.sig.key {
+					revoked[[2]string{st.issuer, id}] = true
+				}
+			}
 		}
-		usableStatuses = append(usableStatuses, st)
-		for _, id := range st.revoked {
-			revoked[[2]string{st.issuer, id}] = true
+	}
+	// The op keys of the did:warded participants, for C14a.
+	partyKeys := map[string]bool{}
+	for _, p := range pa.participants {
+		if identity.IsWarded(p.actor) {
+			for _, k := range judge.st.OpKeys(p.actor) {
+				partyKeys[k] = true
+			}
 		}
 	}
 
@@ -318,10 +357,11 @@ func (r *run) exec(bundle []byte, at string) {
 		byID:           byID,
 		statuses:       usableStatuses,
 		revoked:        revoked,
+		partyKeys:      partyKeys,
 		at:             at,
 	}
 
-	// C1–C15, for each consent in array order (§8.7).
+	// C1–C15 (with C9a and C14a), for each consent in array order (§8.7).
 	seen := map[string]bool{}
 	for _, e := range consents.Elems {
 		// C1. Envelope (§6.2) and payload (§6.1) schema.
@@ -354,14 +394,26 @@ func (r *run) exec(bundle []byte, at string) {
 		seen[pc.participant] = true
 		// C6. Signer rule.
 		var signerKey []byte
-		if pc.authority == "" {
-			// Self-signed: the signer is the participant (key checked in A3).
+		warded := identity.IsWarded(pc.participant)
+		switch {
+		case pc.authority == "" && !warded:
+			// Self-signed did:key: the signer is the participant (key
+			// checked in A3).
 			if pc.key != pc.participant {
 				r.fail(ESignerMismatch)
 				return
 			}
 			signerKey = keyOf[pc.key]
-		} else {
+		case pc.authority == "":
+			// Self-signed did:warded: the key satisfies rules 5–6; whether
+			// it counts for the participant is judged at C9a.
+			pub, ok := validKey(pc.key)
+			if !ok {
+				r.fail(EKey)
+				return
+			}
+			signerKey = pub
+		default:
 			// Delegated: the signer is not the participant, and its key
 			// satisfies rules 5–6 before any signature operation.
 			if pc.key == pc.participant {
@@ -391,7 +443,17 @@ func (r *run) exec(bundle []byte, at string) {
 			r.fail(ESignature)
 			return
 		}
+		if pc.authority == "" && !warded {
+			r.validConsents[pc.participant] = true
+			continue
+		}
+		// C9a. A self-signed consent of a did:warded participant counts if
+		// its key state is ok (RFC-0002 §7.1).
 		if pc.authority == "" {
+			if code := r.judge.keyState(pc.participant, pc.key, agreement.TagConsent, pc.payload); code != "" {
+				r.note(code)
+				continue
+			}
 			r.validConsents[pc.participant] = true
 			continue
 		}
@@ -461,9 +523,13 @@ func agreementSteps(agr canonical.Value) (parsedAgreement, map[string][]byte, st
 		}
 		seen[p.actor] = true
 	}
-	// A3. Participant keys satisfy RFC-0002 §3 rules 5–6, in array order.
+	// A3. The keys of did:key participants satisfy RFC-0002 §3.1 rules
+	// 5–6, in array order. A did:warded participant has no key here.
 	keyOf := map[string][]byte{}
 	for _, p := range pa.participants {
+		if identity.IsWarded(p.actor) {
+			continue
+		}
 		pub, ok := validKey(p.actor)
 		if !ok {
 			return pa, nil, EKey
@@ -566,9 +632,9 @@ func validKey(did string) ([]byte, bool) {
 	return pub, true
 }
 
-// checkDelegationSteps runs D1–D8 on one element. It returns ok = false
-// when the run failed (r.invalid is set). An unusable delegation (D6) is
-// returned with usable = false.
+// checkDelegationSteps runs D1–D9 on one element. It returns ok = false
+// when the run failed (r.invalid is set). An unusable delegation (D6, or
+// D9 with its key-state code) is returned with usable = false.
 func (r *run) checkDelegationSteps(e canonical.Value, byID map[string]*parsedDelegation) (*parsedDelegation, bool) {
 	// D1. Schema (RFC-0003 §4).
 	d, ok := checkDelegation(e)
@@ -576,11 +642,14 @@ func (r *run) checkDelegationSteps(e canonical.Value, byID map[string]*parsedDel
 		r.fail(ESchema)
 		return nil, false
 	}
-	// D2. Issuer key, then audience key, satisfy rules 5–6.
-	issuerKey, ok := validKey(d.issuer)
-	if !ok {
-		r.fail(EKey)
-		return nil, false
+	// D2. Issuer key if it is a did:key, then audience key, satisfy rules
+	// 5–6.
+	warded := identity.IsWarded(d.issuer)
+	if !warded {
+		if _, ok := validKey(d.issuer); !ok {
+			r.fail(EKey)
+			return nil, false
+		}
 	}
 	if _, ok := validKey(d.audience); !ok {
 		r.fail(EKey)
@@ -598,9 +667,15 @@ func (r *run) checkDelegationSteps(e canonical.Value, byID map[string]*parsedDel
 		r.fail(EDuplicateDelegation)
 		return nil, false
 	}
-	// D5. Signed by the issuer.
-	if d.sig.key != d.issuer {
+	// D5. Signer: the issuer itself (did:key), or a key satisfying rules
+	// 5–6 (did:warded), judged at D9.
+	if !warded && d.sig.key != d.issuer {
 		r.fail(ESignerMismatch)
+		return nil, false
+	}
+	signerKey, ok := validKey(d.sig.key)
+	if !ok {
+		r.fail(EKey)
 		return nil, false
 	}
 	// D6. Unsupported algorithm: note, unusable, next element.
@@ -615,15 +690,23 @@ func (r *run) checkDelegationSteps(e canonical.Value, byID map[string]*parsedDel
 	}
 	// D8. Signature over M("warded/v1/delegation", payload).
 	msg := agreement.SigningInput(authority.TagDelegation, d.payload)
-	if err := identity.VerifySignature(issuerKey, msg, d.sig.value); err != nil {
+	if err := identity.VerifySignature(signerKey, msg, d.sig.value); err != nil {
 		r.fail(ESignature)
 		return nil, false
+	}
+	// D9. Key state of a did:warded issuer: a note makes the delegation
+	// unusable and is recorded for C10, not noted here.
+	if warded {
+		if code := r.judge.keyState(d.issuer, d.sig.key, authority.TagDelegation, d.payload); code != "" {
+			d.keyCode = code
+			return d, true
+		}
 	}
 	d.usable = true
 	return d, true
 }
 
-// checkStatusSteps runs S1–S7 on one element, like checkDelegationSteps.
+// checkStatusSteps runs S1–S8 on one element, like checkDelegationSteps.
 func (r *run) checkStatusSteps(e canonical.Value, seen map[string]bool) (*parsedStatus, bool) {
 	// S1. Schema (RFC-0003 §5).
 	st, ok := checkStatus(e)
@@ -631,11 +714,13 @@ func (r *run) checkStatusSteps(e canonical.Value, seen map[string]bool) (*parsed
 		r.fail(ESchema)
 		return nil, false
 	}
-	// S2. Issuer key satisfies rules 5–6.
-	issuerKey, ok := validKey(st.issuer)
-	if !ok {
-		r.fail(EKey)
-		return nil, false
+	// S2. Issuer key, if it is a did:key, satisfies rules 5–6.
+	warded := identity.IsWarded(st.issuer)
+	if !warded {
+		if _, ok := validKey(st.issuer); !ok {
+			r.fail(EKey)
+			return nil, false
+		}
 	}
 	// S3. status_id, unique.
 	st.id = authority.StatusID(st.payload)
@@ -644,9 +729,15 @@ func (r *run) checkStatusSteps(e canonical.Value, seen map[string]bool) (*parsed
 		return nil, false
 	}
 	seen[st.id] = true
-	// S4. Signed by the issuer.
-	if st.sig.key != st.issuer {
+	// S4. Signer: the issuer itself (did:key), or a key satisfying rules
+	// 5–6 (did:warded), judged at S8.
+	if !warded && st.sig.key != st.issuer {
 		r.fail(ESignerMismatch)
+		return nil, false
+	}
+	signerKey, ok := validKey(st.sig.key)
+	if !ok {
+		r.fail(EKey)
 		return nil, false
 	}
 	// S5. Unsupported algorithm: note, unusable, next element.
@@ -661,9 +752,23 @@ func (r *run) checkStatusSteps(e canonical.Value, seen map[string]bool) (*parsed
 	}
 	// S7. Signature over M("warded/v1/revocation-status", payload).
 	msg := agreement.SigningInput(authority.TagRevocationStatus, st.payload)
-	if err := identity.VerifySignature(issuerKey, msg, st.sig.value); err != nil {
+	if err := identity.VerifySignature(signerKey, msg, st.sig.value); err != nil {
 		r.fail(ESignature)
 		return nil, false
+	}
+	// S8. Key state of a did:warded issuer. On a note, the status is
+	// unusable; its revoked list still counts for its own key, without a
+	// note, if that key is in the issuer's presented chain (polarity,
+	// RFC-0002 §7.4); otherwise the note is appended.
+	if warded {
+		if code := r.judge.keyState(st.issuer, st.sig.key, authority.TagRevocationStatus, st.payload); code != "" {
+			if r.judge.st.InChain(st.issuer, st.sig.key) {
+				st.ownKey = true
+			} else {
+				r.note(code)
+			}
+			return st, true
+		}
 	}
 	st.usable = true
 	return st, true
@@ -692,6 +797,16 @@ func (r *run) result() Result {
 		res.MissingConsents = r.missing
 	}
 	if !r.halted {
+		// key_revocation over the counted participants, and the reports of
+		// the key state judgements (RFC-0002 §7.5, §9.4). A run that is
+		// neither INVALID nor halted has passed K1–K9.
+		counted := make([]string, 0, len(r.validConsents))
+		for p := range r.validConsents {
+			counted = append(counted, p)
+		}
+		res.KeyRevocation = keyRevocation(counted)
+		res.Identities = r.judge.identities()
+		res.KeyBasis = r.judge.keyBasis()
 		// Entries ordered by the participant's position (§9.3).
 		sort.Slice(r.entries, func(i, j int) bool { return r.entries[i].position < r.entries[j].position })
 		res.Authority = []AuthorityEntry{}

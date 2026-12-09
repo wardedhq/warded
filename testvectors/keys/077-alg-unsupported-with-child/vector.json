@@ -1,0 +1,20 @@
+{
+  "id": "077-alg-unsupported-with-child",
+  "description": "RFC-0002 K4, K8, §8: the alg \"X\" rotation 1 of alg-unsupported followed by its usable child, rotation 2 (dangling: a gap as well). Still INDETERMINATE E_UNSUPPORTED_ALG (notes first); sequence 0.",
+  "category": "indeterminate",
+  "invariants": [],
+  "expected": {
+    "verdict": "INDETERMINATE",
+    "error": "E_UNSUPPORTED_ALG",
+    "identities": [
+      {
+        "identity": "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+        "tip": "sha256:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+        "sequence": 0,
+        "terminal": false,
+        "fork": null,
+        "compromised": []
+      }
+    ]
+  }
+}

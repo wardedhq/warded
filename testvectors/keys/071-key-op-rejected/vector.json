@@ -1,0 +1,11 @@
+{
+  "id": "071-key-op-rejected",
+  "description": "RFC-0002 K2: an inception whose op key is 0100000000000000000000000000000000000000000000000000000000000000 (RFC-0006 §6.5 entry 1), signed by alice-op-1 (E_KEY).",
+  "category": "invalid",
+  "invariants": [],
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_KEY",
+    "identities": null
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "id": "079-signature-encoding",
+  "description": "RFC-0002 K5, RFC-0006 §6.4 step 1: rotation 1 of alice-w whose first signature value decodes to 63 bytes (E_SIGNATURE_ENCODING).",
+  "category": "invalid",
+  "invariants": [],
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_SIGNATURE_ENCODING",
+    "identities": null
+  }
+}

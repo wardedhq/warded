@@ -7,9 +7,9 @@ import (
 	"bytes"
 	"crypto/ed25519"
 	"crypto/sha256"
-	"fmt"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/wardedhq/warded/protocol/agreement"
 	"github.com/wardedhq/warded/protocol/canonical"
@@ -23,7 +23,9 @@ var keyNames = []string{"alice", "agent-a", "agent-b", "agent-c", "bob", "charli
 // signerOrder fixes the signed_at of each identity's consents
 // (10:05 + its index): the M1–M3 identities first, in their original
 // order, then the mixed-order key, then the identities added by M4, so
-// that adding an identity never changes an existing vector.
+// that adding an identity never changes an existing vector. The
+// did:warded identities of M2b (wardedNames) continue the sequence, and
+// the did:key identities of M2b (wardedKeyNames) follow them.
 var signerOrder = []string{"alice", "agent-a", "agent-b", "bob", "charlie", "mallory", "mixed-order", "agent-c", "dave"}
 
 // Fixed times used by the vectors.
@@ -42,10 +44,13 @@ type actor struct {
 	signedAt string
 }
 
-// gen holds the deterministic test identities.
+// gen holds the deterministic test identities. A did:warded identity is
+// an actor whose sk is its default op key (wardedNames); incs holds its
+// inception.
 type gen struct {
 	actors map[string]*actor
 	byDID  map[string]*actor
+	incs   map[string]kev
 }
 
 // testSeed is SHA-256("warded test vector key: " || name).
@@ -55,8 +60,8 @@ func testSeed(name string) []byte {
 }
 
 func newGen() *gen {
-	g := &gen{actors: map[string]*actor{}, byDID: map[string]*actor{}}
-	for i, name := range signerOrder {
+	g := &gen{actors: map[string]*actor{}, byDID: map[string]*actor{}, incs: map[string]kev{}}
+	add := func(name string, i int) {
 		seed := testSeed(name)
 		sk := ed25519.NewKeyFromSeed(seed)
 		a := &actor{
@@ -64,12 +69,26 @@ func newGen() *gen {
 			seed:     seed,
 			sk:       sk,
 			did:      identity.EncodeDIDKey(sk.Public().(ed25519.PublicKey)),
-			signedAt: fmt.Sprintf("2026-12-08T10:%02d:00Z", 5+i),
+			signedAt: signedAt(i),
 		}
 		g.actors[name] = a
 		g.byDID[a.did] = a
 	}
+	for i, name := range signerOrder {
+		add(name, i)
+	}
+	for i, name := range wardedKeyNames {
+		add(name, len(signerOrder)+len(wardedNames)+i)
+	}
+	for i, w := range wardedNames {
+		g.addWarded(w, len(signerOrder)+i)
+	}
 	return g
+}
+
+// signedAt is 2026-12-08T10:05:00Z plus i minutes.
+func signedAt(i int) string {
+	return time.Date(2026, 12, 8, 10, 5+i, 0, 0, time.UTC).Format(time.RFC3339)
 }
 
 func (g *gen) did(name string) string { return g.actors[name].did }

@@ -568,7 +568,7 @@ func (g *gen) m4NegotiationVectors() []negVector {
 		vals(dl3.link.env), vals(dl3.status)), lin3)
 	pdp := s.propose("alice", tm(20), v3bID, nil, e5)
 	add("limit-deepest-embedded-lineage", "valid",
-		"RFC-0005 §7.3, §9.8: the deepest legal warded/0.5 RFC-0004 bundle with a lineage (depth 5 through lineage, agreement, participants, participant, and through delegations, envelope, payload, validity) embedded at depth 7: V3b, version 2 of AGR-003 (lineage [V3]), with alice's consent delegated to agent-a by a root scoped agreements [V3b] with a fresh status, proposed by alice. Its candidate result equals its standalone result: VALID, agreement_id V3, lineage [V3], one authority entry; candidate version 2, amends_origin false, ACCEPTED; RESOLVED.",
+		"RFC-0005 §7.3, §9.8: the deepest legal warded/0.6 RFC-0004 bundle with a lineage and without key events (depth 5 through lineage, agreement, participants, participant, and through delegations, envelope, payload, validity) embedded at depth 7: V3b, version 2 of AGR-003 (lineage [V3]), with alice's consent delegated to agent-a by a root scoped agreements [V3b] with a fresh status, proposed by alice. Its candidate result equals its standalone result: VALID, agreement_id V3, lineage [V3], one authority entry; candidate version 2, amends_origin false, ACCEPTED; RESOLVED.",
 		inv("NEG-004"), s.bytes(plus(pdp), ags(b2full, b3bDeep)),
 		s.expect("", outcome{state: stResolved, members: abc, heads: []nev{pdp},
 			cands: []candExp{v2Cand, g.cand(candSpec{v: v3bID, props: []nev{pdp}, participants: ab, status: accepted,

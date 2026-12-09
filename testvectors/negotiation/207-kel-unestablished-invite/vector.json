@@ -1,0 +1,108 @@
+{
+  "id": "207-kel-unestablished-invite",
+  "description": "RFC-0005 V9, G1, G2: after the hard rotation of kel-fixed-seal-event (alice-w's join sealed), her invite e4 signed by alice-op-1 and not sealed; e6 reject(bob, e3) with e4 in prev. INDETERMINATE E_KEY_COMPROMISED: e4 is unestablished, neither admitted nor listed in inert; e6 is resolved and admitted; charlie's join citing e4 is resolved and inert E_NOT_INVITED. Members alice-w and bob; V2 UNATTRIBUTED (unadmitted [charlie], rejected_by [bob]); UNDER_DISCUSSION; heads [e5, e6].",
+  "category": "adversarial",
+  "invariants": [
+    "NEG-012"
+  ],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "INDETERMINATE",
+    "error": "E_KEY_COMPROMISED",
+    "negotiation_id": "sha256:f18ce72488c406286ba26594ced19b29e869c65a6e2a5efad3c27088c43b032d",
+    "state": "UNDER_DISCUSSION",
+    "members": [
+      "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp",
+      "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0"
+    ],
+    "heads": [
+      "sha256:2b72b8eb2a1aec29052f439b05457a4b58cb6db594fc9d7a0a2ce2cfeb3d2c54",
+      "sha256:e5234023cb6b7215fea5b04df3bcfa8e3b733077d1c366f01044dbc1232a9a54"
+    ],
+    "inert": [
+      {
+        "event": "sha256:2b72b8eb2a1aec29052f439b05457a4b58cb6db594fc9d7a0a2ce2cfeb3d2c54",
+        "code": "E_NOT_INVITED"
+      }
+    ],
+    "ignored_agreements": [],
+    "candidates": [
+      {
+        "version_id": "sha256:a55719b465c01e576c7502ab081a4285a806cc514e6efaa4c92e3b8d8e803325",
+        "version": 1,
+        "agreement_id": "sha256:a55719b465c01e576c7502ab081a4285a806cc514e6efaa4c92e3b8d8e803325",
+        "amends_origin": false,
+        "proposals": [
+          "sha256:4e973cfefe365253e49f816346d584b94a7c13f0c1c9dd9749916d9d5b40e152"
+        ],
+        "proposers": [
+          "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp"
+        ],
+        "counters": [],
+        "participants": [
+          "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+          "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp",
+          "did:key:z6MkgWu8FzVU3VdKyakFy1ggFHTqeQYKKAJMg1P5YzDBuVWe"
+        ],
+        "unadmitted": [
+          "did:key:z6MkgWu8FzVU3VdKyakFy1ggFHTqeQYKKAJMg1P5YzDBuVWe"
+        ],
+        "rejected_by": [
+          "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp"
+        ],
+        "withdrawn": false,
+        "status": "UNATTRIBUTED",
+        "result": {
+          "verdict": "VALID",
+          "error": null,
+          "agreement_id": "sha256:a55719b465c01e576c7502ab081a4285a806cc514e6efaa4c92e3b8d8e803325",
+          "version_id": "sha256:a55719b465c01e576c7502ab081a4285a806cc514e6efaa4c92e3b8d8e803325",
+          "lineage": [],
+          "depends_on": [],
+          "state": "ACCEPTED",
+          "missing_consents": [],
+          "window": "WITHIN_VALIDITY",
+          "key_revocation": "unsupported",
+          "identities": [
+            {
+              "identity": "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+              "tip": "sha256:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+              "sequence": 0,
+              "terminal": false,
+              "fork": null,
+              "compromised": []
+            }
+          ],
+          "key_basis": [],
+          "delegation_revocation": "none",
+          "authority": [],
+          "dependency_check": "unsupported",
+          "supersession": "unchecked"
+        }
+      }
+    ],
+    "conflicts": [],
+    "key_revocation": "unsupported",
+    "identities": [
+      {
+        "identity": "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+        "tip": "sha256:4bcaab373a56c6b9e8884fe42871738e069c0dc3a292e66c7c7d125d45ad5946",
+        "sequence": 1,
+        "terminal": false,
+        "fork": null,
+        "compromised": [
+          "did:key:z6MkjSDm18AH9M8X87e2aiAHiP2DgdKq3GzV8v5mpe242duW"
+        ]
+      }
+    ],
+    "key_basis": [
+      {
+        "actor": "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+        "key": "did:key:z6MkjSDm18AH9M8X87e2aiAHiP2DgdKq3GzV8v5mpe242duW",
+        "basis": "sealed"
+      }
+    ],
+    "conflict_check": "declared",
+    "time": "declared"
+  }
+}

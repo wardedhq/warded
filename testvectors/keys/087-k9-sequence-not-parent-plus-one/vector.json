@@ -1,0 +1,11 @@
+{
+  "id": "087-k9-sequence-not-parent-plus-one",
+  "description": "RFC-0002 K9, §5.7: clause 1: rotation 1 of alice-w with sequence 2 (its parent is the inception) (E_KEL).",
+  "category": "invalid",
+  "invariants": [],
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_KEL",
+    "identities": null
+  }
+}

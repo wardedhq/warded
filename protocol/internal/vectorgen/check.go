@@ -10,16 +10,17 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/wardedhq/warded/protocol/keylog"
 	"github.com/wardedhq/warded/protocol/verifier"
 )
 
-// checkAgainstVerifier runs the reference verifier over every agreement
-// and negotiation vector and returns an error listing each vector whose
-// hand-written expected result differs from the verifier's result. The
-// expectations are never taken from the verifier; this check only makes
-// the generator fail when the two disagree, so that a wrong expectation
-// or a verifier bug is found before the vectors are written.
-func checkAgainstVerifier(avs []agrVector, nvs []negVector) error {
+// checkAgainstVerifier runs the reference verifier over every agreement,
+// negotiation and key event log vector and returns an error listing each
+// vector whose hand-written expected result differs from the verifier's
+// result. The expectations are never taken from the verifier; this check
+// only makes the generator fail when the two disagree, so that a wrong
+// expectation or a verifier bug is found before the vectors are written.
+func checkAgainstVerifier(avs []agrVector, nvs []negVector, kvs []keyVector) error {
 	var errs []string
 	for _, v := range avs {
 		got, err := verifier.Verify(v.bundle, v.at)
@@ -31,6 +32,12 @@ func checkAgainstVerifier(avs []agrVector, nvs []negVector) error {
 		got, err := verifier.VerifyNegotiation(v.bundle, v.at)
 		if msg := compareJSON(got, err, v.exp); msg != "" {
 			errs = append(errs, "negotiation "+v.name+": "+msg)
+		}
+	}
+	for _, v := range kvs {
+		got := keylog.VerifyKeyEvents(v.log)
+		if msg := compareJSON(got, nil, v.exp); msg != "" {
+			errs = append(errs, "keys "+v.name+": "+msg)
 		}
 	}
 	if len(errs) > 0 {

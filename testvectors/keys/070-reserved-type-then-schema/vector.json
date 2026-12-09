@@ -1,0 +1,11 @@
+{
+  "id": "070-reserved-type-then-schema",
+  "description": "RFC-0002 K1, §6.1: the reserved element of reserved-type, then the inception of bob-w with a spec member. A note does not stop K1–K7: INVALID E_SCHEMA.",
+  "category": "invalid",
+  "invariants": [],
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_SCHEMA",
+    "identities": null
+  }
+}

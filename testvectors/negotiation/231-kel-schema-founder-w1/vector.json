@@ -1,0 +1,24 @@
+{
+  "id": "231-kel-schema-founder-w1",
+  "description": "RFC-0005 N1, RFC-0002 §2.2 W1: a genesis whose first founder is alice-w's identifier with uppercase hex digits; e1 join(bob) (E_SCHEMA).",
+  "category": "invalid",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_SCHEMA",
+    "negotiation_id": null,
+    "state": null,
+    "members": null,
+    "heads": null,
+    "inert": null,
+    "ignored_agreements": null,
+    "candidates": null,
+    "conflicts": null,
+    "key_revocation": "unsupported",
+    "identities": null,
+    "key_basis": null,
+    "conflict_check": "declared",
+    "time": "declared"
+  }
+}

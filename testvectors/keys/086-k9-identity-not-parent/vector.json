@@ -1,0 +1,11 @@
+{
+  "id": "086-k9-identity-not-parent",
+  "description": "RFC-0002 K9, §5.7: clause 1: rotation 1 chained to the inception of alice-w, signed as rotation 1, whose identity is bob-w (E_KEL).",
+  "category": "invalid",
+  "invariants": [],
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_KEL",
+    "identities": null
+  }
+}

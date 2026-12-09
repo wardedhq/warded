@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 The Warded Authors
 
-// Package agreement builds warded/0.5 protocol objects of RFC-0004:
+// Package agreement builds warded/0.6 protocol objects of RFC-0004:
 // agreement versions (version 1 and amendments, with their dependencies and
 // resolution declarations), consent payloads (self-signed or delegated),
 // signed envelopes and bundles (with their lineage), and computes their
@@ -23,7 +23,7 @@ import (
 
 // Protocol constants (RFC-0004, RFC-0006).
 const (
-	Spec                = "warded/0.5"
+	Spec                = "warded/0.6"
 	TypeAgreement       = "warded.agreement"
 	TypeConsent         = "warded.consent"
 	TypeBundle          = "warded.bundle"
@@ -50,19 +50,19 @@ const (
 	OutcomeTermination = "termination"
 )
 
-// Outcomes lists the five resolution outcomes of warded/0.5.
+// Outcomes lists the five resolution outcomes of warded/0.6.
 var Outcomes = []string{OutcomeException, OutcomeAmendment, OutcomeReplacement, OutcomeSuspension, OutcomeTermination}
 
 // Participant is one entry of participants (RFC-0004 §4).
 type Participant struct {
-	Actor string // did:key
+	Actor string // did:key or did:warded
 	Role  string
 }
 
 // Commitment is one entry of commitments (RFC-0004 §4).
 type Commitment struct {
 	ID   string
-	By   string // did:key of a participant
+	By   string // the actor of a participant
 	Text string
 }
 
@@ -302,8 +302,9 @@ func Envelope(payload canonical.Value, alg, key, value string) canonical.Value {
 
 // Sign signs a consent payload with sk (deterministic Ed25519 over
 // M("warded/v1/consent", payload)) and returns the signed envelope. The
-// signature key is the did:key of sk's public key: the participant for a
-// self-signed consent, the delegate for a delegated one.
+// signature key is the did:key of sk's public key: for a self-signed
+// consent, the participant if it is a did:key, or an op key of its key
+// events if it is a did:warded; the delegate for a delegated one.
 func Sign(payload canonical.Value, sk ed25519.PrivateKey) canonical.Value {
 	return SignTagged(TagConsent, payload, sk)
 }
@@ -318,7 +319,8 @@ func SignTagged(tag string, payload canonical.Value, sk ed25519.PrivateKey) cano
 }
 
 // Bundle returns a bundle (RFC-0004 §7) holding agreement and consents,
-// without the optional delegations and revocations members.
+// without the optional lineage, delegations, revocations and key_events
+// members.
 func Bundle(agreement canonical.Value, consents ...canonical.Value) canonical.Value {
 	S, M := canonical.String, canonical.M
 	return canonical.Object(
@@ -359,5 +361,17 @@ func WithLineage(bundle canonical.Value, lineage []canonical.Value) canonical.Va
 		out = append(out, canonical.M("lineage", canonical.Array(lineage...)))
 	}
 	b.Members = out
+	return b
+}
+
+// WithKeyEvents returns a copy of bundle with the key_events member set to
+// the given key event envelopes (RFC-0004 §7; RFC-0002 §5), placed last,
+// in the member order of RFC-0004 §7. It also serves for a negotiation
+// bundle, whose key_events member is last too (RFC-0005 §7.1). A nil
+// keyEvents writes [].
+func WithKeyEvents(bundle canonical.Value, keyEvents []canonical.Value) canonical.Value {
+	b := bundle.Clone()
+	b.Delete("key_events")
+	b.Set("key_events", canonical.Array(keyEvents...))
 	return b
 }

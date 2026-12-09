@@ -1,0 +1,20 @@
+{
+  "id": "007-rotation-all-rotation-keys",
+  "description": "RFC-0002 §5.7 rule 1: rotation 1 signed by all three rotation keys the inception committed to (threshold 2) and by alice-op-2. VALID, sequence 1.",
+  "category": "valid",
+  "invariants": [],
+  "expected": {
+    "verdict": "VALID",
+    "error": null,
+    "identities": [
+      {
+        "identity": "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+        "tip": "sha256:97f0f55f59950afccf83a07c7734fdf8afdea7516cc4790728fa3e75f2645515",
+        "sequence": 1,
+        "terminal": false,
+        "fork": null,
+        "compromised": []
+      }
+    ]
+  }
+}

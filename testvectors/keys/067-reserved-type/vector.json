@@ -1,0 +1,20 @@
+{
+  "id": "067-reserved-type",
+  "description": "RFC-0002 K1, §5.8: beside the inception of alice-w, an element whose payload.type is \"warded.key-event.witness\" (a reserved key event type), with otherwise arbitrary members and no signatures member. INDETERMINATE E_UNSUPPORTED_KEY_EVENT; the element is unusable, alice-w's report is unaffected (sequence 0).",
+  "category": "indeterminate",
+  "invariants": [],
+  "expected": {
+    "verdict": "INDETERMINATE",
+    "error": "E_UNSUPPORTED_KEY_EVENT",
+    "identities": [
+      {
+        "identity": "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+        "tip": "sha256:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+        "sequence": 0,
+        "terminal": false,
+        "fork": null,
+        "compromised": []
+      }
+    ]
+  }
+}

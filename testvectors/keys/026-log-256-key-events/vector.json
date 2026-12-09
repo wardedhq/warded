@@ -1,0 +1,20 @@
+{
+  "id": "026-log-256-key-events",
+  "description": "RFC-0002 §8 L1: a log of 256 key events, the maximum: the inception of alice-w and 255 rotations, each keeping alice-op-1 and committing again to alice-rot-1 to alice-rot-3 with a fresh nonce, signed by alice-rot-1, alice-rot-2 and alice-op-1. VALID, sequence 255.",
+  "category": "valid",
+  "invariants": [],
+  "expected": {
+    "verdict": "VALID",
+    "error": null,
+    "identities": [
+      {
+        "identity": "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+        "tip": "sha256:1532e582568acae399a996d8d23c2863fe1291894cda64364a0702dbff946f2a",
+        "sequence": 255,
+        "terminal": false,
+        "fork": null,
+        "compromised": []
+      }
+    ]
+  }
+}

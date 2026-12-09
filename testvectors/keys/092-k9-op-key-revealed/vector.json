@@ -1,0 +1,11 @@
+{
+  "id": "092-k9-op-key-revealed",
+  "description": "RFC-0002 K9, §5.7: clause 2, rule 2: rotation 1 of alice-w whose new op key is alice-rot-3, one of the rotation keys it reveals (signed by alice-rot-1, alice-rot-2 and alice-rot-3) (E_KEL_AUTHORITY).",
+  "category": "invalid",
+  "invariants": [],
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_KEL_AUTHORITY",
+    "identities": null
+  }
+}

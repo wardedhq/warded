@@ -1,0 +1,11 @@
+{
+  "id": "043-digests-9",
+  "description": "RFC-0002 K1, §5.4, §5.6: an inception committing to 9 rotation keys (alice-rot-1 to alice-rot-9) (E_SCHEMA).",
+  "category": "invalid",
+  "invariants": [],
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_SCHEMA",
+    "identities": null
+  }
+}

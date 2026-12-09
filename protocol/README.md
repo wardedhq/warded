@@ -1,30 +1,37 @@
-# Warded protocol — Go reference implementation (M1 to M4)
+# Warded protocol — Go reference implementation (M1 to M4, M2b)
 
 This directory is the independent Go module
 `github.com/wardedhq/warded/protocol`. It implements protocol version
-`warded/0.5`: milestone M1 (signed multi-party agreements that any party can
+`warded/0.6`: milestone M1 (signed multi-party agreements that any party can
 verify offline, with identical results across implementations), milestone
 M2 (consent given by a delegate through a verifiable, attenuating
 delegation chain, and verifiable revocation with explicit freshness),
 milestone M3 (a verifiable negotiation: a signed event graph of joins,
 proposals, invitations, rejections and withdrawals, whose candidate
-agreements are verified with the M1/M2 algorithm, RFC-0005) and milestone
+agreements are verified with the M1/M2 algorithm, RFC-0005), milestone
 M4 (amendments: agreement versions 2 to 32 that carry a hash-linked
 `lineage` and keep every earlier actor; `depends_on`, declared and
 reported but never evaluated; conflicts declared by a member with
 `declare-conflict` and reported RESOLVED only through an agreement in
-force that every affected actor consented to).
-M1 to M4 are also implemented, independently, in
-`interop/ts-verifier/`; the two agree on every `canonical/`, `agreement/`
-and `negotiation/` vector of `warded/0.5`. The M3 and M4
-designs are `spec/adr/ADR-0007-negotiation-event-graph.md` and
-`spec/adr/ADR-0008-amendments-dependencies-conflicts.md`. `warded/0.5`
-supersedes `warded/0.4` (RFC-0004 §14.1, RFC-0005 §21.1): new agreement
-members `base`, `depends_on` and `resolves`, a bundle `lineage`, steps A7,
-O5 and Z5, new result keys and error codes, the `declare-conflict` event
-kind, and delegated consent scoped to exact versions. A verifier halts
-with `E_UNSUPPORTED_SPEC` on any other bundle `spec` value, including
-`warded/0.4` (RFC-0004 §14.2 to §14.4 record the earlier changes).
+force that every affected actor consented to) and milestone M2b
+(rotatable `did:warded` identities defined by self-certifying key event
+logs that travel with the evidence: rotation by m-of-n pre-committed
+rotation keys, declared compromise with sealed survivors, and
+`VerifyKeyEvents` for a key event log on its own, RFC-0002).
+`interop/ts-verifier/` is an independent TypeScript implementation,
+written from the specification and the vectors alone;
+`interop/conformance.mjs` checks that the two agree on every vector. The
+M3, M4 and M2b designs are `spec/adr/ADR-0007-negotiation-event-graph.md`,
+`spec/adr/ADR-0008-amendments-dependencies-conflicts.md` and
+`spec/adr/ADR-0009-identity-rotation-and-recovery.md`. `warded/0.6`
+supersedes `warded/0.5` (RFC-0004 §14.1, RFC-0005 §21.1): the `did:warded`
+identifier form, key events and the bundle member `key_events`, steps
+K1–K9, D9, S8, C9a, C14a and V9, the result keys `identities` and
+`key_basis`, a computed `key_revocation`, and new error codes; nothing
+changes for inputs whose actors are all `did:key` apart from `spec` and
+the identifiers. A verifier halts with `E_UNSUPPORTED_SPEC` on any other
+bundle `spec` value, including `warded/0.5` (RFC-0004 §14.2 to §14.5
+record the earlier changes).
 
 Normative documents: `spec/RFC-0006-canonical-json-and-signatures.md`,
 `spec/RFC-0002-identity.md`, `spec/RFC-0003-delegation-and-revocation.md`,
@@ -39,12 +46,13 @@ its own repository, [wardedhq/warded-mcp](https://github.com/wardedhq/warded-mcp
 | Package | Content |
 |---|---|
 | `canonical/` | `warded-json-v1` strict parser (RFC-0006 §2), `warded-jcs-v1` canonical serializer (§3), timestamp and hashref formats (§4.1), integer time arithmetic `Secs` (§4.2), domain-separated hash `H` / `HashRef` (§5) |
-| `identity/` | `did:key` Ed25519 identifiers (RFC-0002), base58btc, strict b64url, strict Ed25519 verification profile (RFC-0006 §6.4–§6.5) using `crypto/ed25519` |
+| `identity/` | `did:key` Ed25519 identifiers and the `did:warded` syntax W1 (RFC-0002 §2–§3), the positions that accept either form, base58btc, strict b64url, strict Ed25519 verification profile (RFC-0006 §6.4–§6.5) using `crypto/ed25519` |
+| `keylog/` | Key events (RFC-0002 §5–§9): inception, rotation and terminal rotation builders and signing, `event_id`, `nextdigest` commitments, statement seals; steps K1–K9 with the signer rules; the derived state (fork, prefix, tip, op keys, compromised keys, seals, gaps), `KeyState` KS1–KS6 and `InChain`; identity reports and `key_basis`; `VerifyKeyEvents(log)` and its §8 result; `Merge` by `event_id` (§5.9) |
 | `agreement/` | Builders for agreement versions (with `base`, `depends_on` and `resolves`), consent payloads (self-signed or delegated), signed envelopes and bundles (with `lineage`); `version_id` / `agreement_id` (derived from the lineage for a version n ≥ 2); signing input `M(tag, payload)` (RFC-0004 §4–§7) |
 | `authority/` | Builders for delegations and revocation statuses; `delegation_id` / `status_id`; their signatures (RFC-0003 §4–§6) |
 | `negotiation/` | Builders for negotiation geneses, signed negotiation events (including `declare-conflict`) and negotiation bundles; `negotiation_id` / `event_id` (RFC-0005 §5–§7) |
-| `verifier/` | `Verify(bundle, at)`: the RFC-0004 §8 algorithm (P, B, A, D, S, C, R steps, including the lineage checks of A7 and VerifyChain C10–C15 of RFC-0003 §10) and the §9.3 result; `VerifyNegotiation(bundle, at)`: the RFC-0005 §9 algorithm (P, B, N, V, G, O, Z steps, including `Structure`, the conflict subjects of O5 and the conflicts of Z5) and the §11.3 result |
-| `cmd/warded-verify/` | Command-line verifier and canonicalizer |
+| `verifier/` | `Verify(bundle, at)`: the RFC-0004 §8 algorithm (P, B, A, K, D, S, C, R steps, including the lineage checks of A7, the key judgements of D9, S8 and C9a, `RevokedSet`, and VerifyChain C10–C15 of RFC-0003 §10 with C14a) and the §9.3 result; `VerifyNegotiation(bundle, at)`: the RFC-0005 §9 algorithm (P, B, N, K, V, G, O, Z steps, including V9 and unestablished events, `Structure`, the conflict subjects of O5 and the conflicts of Z5) and the §11.3 result |
+| `cmd/warded-verify/` | Command-line verifier, key event log verifier, key event merger and canonicalizer |
 | `internal/vectorgen/` | Deterministic generator of `testvectors/` |
 
 ## Command line
@@ -52,15 +60,44 @@ its own repository, [wardedhq/warded-mcp](https://github.com/wardedhq/warded-mcp
 ```sh
 go run ./cmd/warded-verify verify --at 2026-12-08T12:00:00Z bundle.json
 go run ./cmd/warded-verify verify-negotiation --at 2026-12-08T12:00:00Z negotiation.json
+go run ./cmd/warded-verify keys key-event-log.json
+go run ./cmd/warded-verify keys merge bundle.json key-event-log.json
 go run ./cmd/warded-verify canonicalize input.json
 ```
 
 `verify` prints the RFC-0004 §9.3 result object and `verify-negotiation`
 the RFC-0005 §11.3 result object, each as one line of JSON; both take the
-same arguments and exit 0 (VALID), 1 (INVALID) or 2 (INDETERMINATE). `canonicalize` writes the canonical bytes
-and exits 0, or prints `{"error":"E_..."}` and exits 1. Usage errors,
-including an invalid `--at` and unreadable input, exit 64. A file argument
-of `-` reads standard input.
+same arguments and exit 0 (VALID), 1 (INVALID) or 2 (INDETERMINATE).
+`keys` verifies a key event log (`{"type": "warded.key-event-log",
+"key_events": [...]}`) with `VerifyKeyEvents`, which takes no
+verification time (so `keys` takes no `--at`), prints the RFC-0002 §8
+result object as one line of JSON and exits like `verify`; a log file
+named `merge` is given as `./merge`. `keys merge` merges the key events
+of two or more JSON objects (key event logs or bundles; an object without
+`key_events` contributes none) by `event_id` in argument order, keeping
+one copy of each event (RFC-0002 §5.9), and writes the first object with
+its `key_events` set to the merged list, in canonical form: the way for a
+relying party to add an actor's latest key events to a bundle. When the
+first object is a negotiation bundle, the merged outer key events, those
+the first object already held included, also go into each embedded
+bundle (`agreements`) that names their identity, as a participant or as
+the issuer of a delegation or status, because outer key events never
+apply to embedded bundles (RFC-0002 §5.9, RFC-0005 §7.2): a compromise
+declaration in the merged outer list thereby reaches every candidate that
+judges its identity, and the other embedded bundles are left unchanged.
+`keys merge` is assembler tooling of the Go command only, not a
+verification entry point: it does not verify its output, and rejects
+input that does not parse, an input that is not an object or whose
+`key_events` is not an array, a negotiation bundle
+whose `agreements` is not an array or an embedded bundle it changes whose
+`key_events` is not an array, and a merged list of more than 256 events
+(in any bundle), with `{"error":"E_..."}` and exit 1. The TypeScript CLI
+has no `keys merge` (it rejects it as a usage error), and the
+cross-implementation conformance check runs it on the Go command alone.
+`canonicalize` writes the canonical bytes and exits 0, or prints
+`{"error":"E_..."}` and exits 1. Usage errors, including an invalid
+`--at` and unreadable input, exit 64. A file argument of `-` reads
+standard input (at most once).
 
 ## Tests and vectors
 
@@ -68,23 +105,28 @@ of `-` reads standard input.
 gofmt -l .                     # must print nothing
 go vet ./...
 go test -race ./...            # unit tests, all vectors, regeneration check
-go test -fuzz=FuzzCanonicalize -fuzztime=30s ./canonical
+go test -fuzz='^FuzzCanonicalize$' -fuzztime=30s ./canonical
 go test -fuzz='^FuzzVerify$' -fuzztime=30s ./verifier
-go test -fuzz=FuzzVerifyNegotiation -fuzztime=30s ./verifier
+go test -fuzz='^FuzzVerifyNegotiation$' -fuzztime=30s ./verifier
+go test -fuzz='^FuzzVerifyKeyEvents$' -fuzztime=30s ./keylog
 go run ./internal/vectorgen -out ../testvectors   # regenerate the vectors
 ```
 
-The vector tests run the verifier and the canonicalizer over every vector in
-`../testvectors` (117 canonical, 386 agreement, 198 negotiation) and
-require an exact match; for every negotiation candidate they also check
+The vector tests run the verifiers and the canonicalizer over every vector
+in `../testvectors` (117 canonical, 485 agreement, 240 negotiation,
+117 keys) and require an exact match, the agreement, negotiation and keys
+vectors also through the command line; for every negotiation candidate
+they also check
 that the embedded bundle verified alone, from its original bytes and from
 its canonical bytes, gives exactly the candidate's hand-written expected
-result (RFC-0005 §9.8). Another test regenerates all
+result (RFC-0005 §9.8), and they check that shuffling `events` and
+`agreements` of a negotiation bundle, or `key_events` of a key event log,
+changes no result that is not INVALID. Another test regenerates all
 vectors into a temporary directory and requires byte-identical output.
 Expected results in the generator are written by hand from the
 specification, never computed by the verifier; the generator runs the
-verifier over every agreement and negotiation vector and refuses to write
-anything if a result differs from its expectation.
+verifiers over every agreement, negotiation and keys vector and refuses to
+write anything if a result differs from its expectation.
 
 ## License
 

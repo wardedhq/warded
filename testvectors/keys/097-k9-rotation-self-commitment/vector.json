@@ -1,0 +1,11 @@
+{
+  "id": "097-k9-rotation-self-commitment",
+  "description": "RFC-0002 K9, §5.7: clause 3: rotation 1 of alice-w commits to its own op key alice-op-2 (E_KEL).",
+  "category": "invalid",
+  "invariants": [],
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_KEL",
+    "identities": null
+  }
+}

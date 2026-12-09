@@ -1,9 +1,9 @@
 {
   "type": "warded.bundle",
-  "spec": "warded/0.5",
+  "spec": "warded/0.6",
   "agreement": {
     "type": "warded.agreement",
-    "spec": "warded/0.5",
+    "spec": "warded/0.6",
     "version": 1,
     "nonce": "2kLZseGKoQMqQrg4VucdQQ",
     "created_at": "2026-12-08T10:00:00Z",
@@ -38,37 +38,37 @@
     {
       "payload": {
         "type": "warded.consent",
-        "spec": "warded/0.5",
-        "agreement_id": "sha256:2ec457c35ab0ca5db57a96d11eda537f794af7b86c536e880cba037703a607ae",
-        "version_id": "sha256:2ec457c35ab0ca5db57a96d11eda537f794af7b86c536e880cba037703a607ae",
+        "spec": "warded/0.6",
+        "agreement_id": "sha256:9082e426864447c4ee5ae2287ace199fc78342e42d3c195576fc177c4f5a5076",
+        "version_id": "sha256:9082e426864447c4ee5ae2287ace199fc78342e42d3c195576fc177c4f5a5076",
         "participant": "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7",
         "role": "resource-owner",
         "decision": "accept",
         "signed_at": "2026-12-08T10:06:00Z",
-        "authority": "sha256:69403eca165782b43179a1ead7edb39cdffe5f0e8ceb3c7ee08bdb033a1f089a"
+        "authority": "sha256:3067aca30cec1be8e7e193d25d3136f2c6f41dd7237c1832abc6c9ff57deacfa"
       },
       "signature": {
         "alg": "Ed25519",
         "key": "did:key:z6MkeiBDeo3KRL84h69esRpTYb5jZ8BGC47Yg8BMRwpoNLho",
-        "value": "OG0EC4z7Qg-5gR-sy8P5eKegQAMx0Y38G6pqDxH7boMNJOOfsx0QykKDx8awutJowsS1-dqVLDfnBWLO-L2oBQ"
+        "value": "G1W58Fhq9mcbJbbGmVxNXBWrgp7O39EwelltedxEx8Y5bNi6aE5CjJYZ6A2GaUYumRwPu2t58281l89ysV60Cg"
       }
     },
     {
       "payload": {
         "type": "warded.consent",
-        "spec": "warded/0.5",
-        "agreement_id": "sha256:2ec457c35ab0ca5db57a96d11eda537f794af7b86c536e880cba037703a607ae",
-        "version_id": "sha256:2ec457c35ab0ca5db57a96d11eda537f794af7b86c536e880cba037703a607ae",
+        "spec": "warded/0.6",
+        "agreement_id": "sha256:9082e426864447c4ee5ae2287ace199fc78342e42d3c195576fc177c4f5a5076",
+        "version_id": "sha256:9082e426864447c4ee5ae2287ace199fc78342e42d3c195576fc177c4f5a5076",
         "participant": "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp",
         "role": "counterparty",
         "decision": "accept",
         "signed_at": "2026-12-08T10:06:00Z",
-        "authority": "sha256:ff2baaff392e6c2d6661ad8285c089d7b74996411efc6e8313197867ead3ba9e"
+        "authority": "sha256:b99a1b828d5f01b7b7f15a2f9616659ac106eb51b0835beeba89e7f3c433227f"
       },
       "signature": {
         "alg": "Ed25519",
         "key": "did:key:z6MkeiBDeo3KRL84h69esRpTYb5jZ8BGC47Yg8BMRwpoNLho",
-        "value": "Mc7qMQF4GRGBvQHKFQMwNk09BkdmCRtgGS40_s2_kBa0CoxhWd6lkj42MntwoaaFe63k6kIphBmkH4pQheYKBg"
+        "value": "h4ZmnTLGBTeIgC9YYkD36ZlAPGsP19d-9GXGMqbRDmS5DLonk-J23fHc4Nt7g-7M4HH5G5-ry55DPiZXONoQDA"
       }
     }
   ],
@@ -76,7 +76,7 @@
     {
       "payload": {
         "type": "warded.delegation",
-        "spec": "warded/0.5",
+        "spec": "warded/0.6",
         "issuer": "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7",
         "audience": "did:key:z6MkeiBDeo3KRL84h69esRpTYb5jZ8BGC47Yg8BMRwpoNLho",
         "nonce": "iK927er38ixRkd4YLVsNiQ",
@@ -102,13 +102,13 @@
       "signature": {
         "alg": "Ed25519",
         "key": "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7",
-        "value": "7XjhO5ABZip50jf_l3QsYSJpkFT1bKIFkKQcc2GpH-eMvuGgipxh9UW1fxOmOHs2vOFHNH-TXcwcWS_9r7UBBA"
+        "value": "HnJO9VsmzCZRUsZeG2EM9T4Drm7EpNX7-JbtFJGML3HdWMzZomHTKfBlPYhC-O7P45ZscX8S_NTIkEPiSQ5wAQ"
       }
     },
     {
       "payload": {
         "type": "warded.delegation",
-        "spec": "warded/0.5",
+        "spec": "warded/0.6",
         "issuer": "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp",
         "audience": "did:key:z6MkeiBDeo3KRL84h69esRpTYb5jZ8BGC47Yg8BMRwpoNLho",
         "nonce": "nveAng5IyOZxN7BwGg7q0A",
@@ -134,7 +134,7 @@
       "signature": {
         "alg": "Ed25519",
         "key": "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp",
-        "value": "BYrXVa75iqGqk5HEOxyZpALdQ_B2G5B3XidydlJqesKel0PTSs3nWPufOWZLHN7AioA3LzZN3B43M1kx-hSiCQ"
+        "value": "2FgcIrC-nZyHdHRN_IxXPserzFzR_hJZyFma9Ce_F9un_DiK-AymCFwG26ZPULCOrqz8Y7aNJ-Zo_SgECtUBCQ"
       }
     }
   ],
@@ -142,35 +142,35 @@
     {
       "payload": {
         "type": "warded.revocation-status",
-        "spec": "warded/0.5",
+        "spec": "warded/0.6",
         "issuer": "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7",
         "issued_at": "2026-12-08T09:00:00Z",
         "active": [
-          "sha256:69403eca165782b43179a1ead7edb39cdffe5f0e8ceb3c7ee08bdb033a1f089a"
+          "sha256:3067aca30cec1be8e7e193d25d3136f2c6f41dd7237c1832abc6c9ff57deacfa"
         ],
         "revoked": []
       },
       "signature": {
         "alg": "Ed25519",
         "key": "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7",
-        "value": "suiH70jOGcr4uzsGKm8pgw0qsZewCCI-IZdgLQfIUcfa5HwO2SGZmaNH0N9L_rvZGxox7oIjKhDkG_nqReO5AA"
+        "value": "FNY1dTGr8i43sAmzoAMC2c8HxwxcRknYBvlyIhhKT-XbCIeMb2HX5ePPHbshM-LwpXKTLEYP3zNQmhH6iIOBDg"
       }
     },
     {
       "payload": {
         "type": "warded.revocation-status",
-        "spec": "warded/0.5",
+        "spec": "warded/0.6",
         "issuer": "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp",
         "issued_at": "2026-12-08T09:00:00Z",
         "active": [
-          "sha256:ff2baaff392e6c2d6661ad8285c089d7b74996411efc6e8313197867ead3ba9e"
+          "sha256:b99a1b828d5f01b7b7f15a2f9616659ac106eb51b0835beeba89e7f3c433227f"
         ],
         "revoked": []
       },
       "signature": {
         "alg": "Ed25519",
         "key": "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp",
-        "value": "ZgazXTyr2a-e3jLUEsadRNc20X5VrN_z8X89dAZfFCSsrbXjP3JvlsJGYhhpKUbyUT_uwMfcvwomjeAcjGunDg"
+        "value": "YnUwyOTwHCPzM2TRaR7wx7KhVa1jCcDjk84jTooraFtteEyYqQ-kZ-AmNEaFW1xpbL2iic6sGi2ZlYVgIXOuCQ"
       }
     }
   ]

@@ -1,0 +1,20 @@
+{
+  "id": "008-threshold-one",
+  "description": "RFC-0002 §5.4, §5.7: an inception committing to the single rotation key alice-rot-1 with threshold 1, and its rotation 1 signed by alice-rot-1 and alice-op-2 (committing to alice-rot-4 with threshold 1). VALID, sequence 1.",
+  "category": "valid",
+  "invariants": [],
+  "expected": {
+    "verdict": "VALID",
+    "error": null,
+    "identities": [
+      {
+        "identity": "did:warded:c18f74e4561add03ecb716a84bec17cb58ac694727af4fb5b36d24aab4d65cc5",
+        "tip": "sha256:40abe5b2395546f7eb7ab84d4f9017832d93aaa8a11cfa7bcd1baaf87031700d",
+        "sequence": 1,
+        "terminal": false,
+        "fork": null,
+        "compromised": []
+      }
+    ]
+  }
+}

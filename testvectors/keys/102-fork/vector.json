@@ -1,0 +1,23 @@
+{
+  "id": "102-fork",
+  "description": "RFC-0002 §6.4, §8: two rotations 2 of alice-w with the same parent, rotation 1: one (signed by alice-rot-4 and alice-rot-5) declares alice-op-1, the other (signed by alice-rot-5 and alice-rot-6, naming alice-op-4) declares alice-op-2. INDETERMINATE E_KEL_DUPLICITY: fork 2, tip rotation 1 (sequence 1), compromised the union over both branches [alice-op-1, alice-op-2].",
+  "category": "indeterminate",
+  "invariants": [],
+  "expected": {
+    "verdict": "INDETERMINATE",
+    "error": "E_KEL_DUPLICITY",
+    "identities": [
+      {
+        "identity": "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+        "tip": "sha256:4b346012f9c12075e802e8811989b657c549ad128bb29cfa2f8e30a8e48cff3d",
+        "sequence": 1,
+        "terminal": false,
+        "fork": 2,
+        "compromised": [
+          "did:key:z6MkjSDm18AH9M8X87e2aiAHiP2DgdKq3GzV8v5mpe242duW",
+          "did:key:z6MkngqzeyT2LdMPaw1gUgpXNSrEW4G8DdtJs3EczCqoCLyc"
+        ]
+      }
+    ]
+  }
+}

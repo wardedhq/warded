@@ -1,0 +1,11 @@
+{
+  "id": "098-order-k1-before-k9",
+  "description": "RFC-0002 §6.1, K9: rotation 1 of alice-w signed by alice-rot-1 and alice-op-2 only (it would fail K9 clause 2), listed before the inception of bob-w with a spec member, which fails K1. K9 starts only after K1–K7 have run for every element (E_SCHEMA).",
+  "category": "invalid",
+  "invariants": [],
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_SCHEMA",
+    "identities": null
+  }
+}

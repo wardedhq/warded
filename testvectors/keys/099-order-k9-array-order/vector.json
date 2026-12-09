@@ -1,0 +1,11 @@
+{
+  "id": "099-order-k9-array-order",
+  "description": "RFC-0002 K9: a rotation (sequence 3, signed by alice-rot-4 and alice-op-3 only: it fails clause 2) listed before its parent, rotation 1 of alice-w with sequence 2 (it fails clause 1). K9 follows array order, not sequence (E_KEL_AUTHORITY).",
+  "category": "invalid",
+  "invariants": [],
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_KEL_AUTHORITY",
+    "identities": null
+  }
+}

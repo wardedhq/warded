@@ -1,0 +1,11 @@
+{
+  "id": "048-compromised-17",
+  "description": "RFC-0002 K1, §5.4, §5.6: hard rotation 1 of alice-w declaring 17 keys (sorted) (E_SCHEMA).",
+  "category": "invalid",
+  "invariants": [],
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_SCHEMA",
+    "identities": null
+  }
+}

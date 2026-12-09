@@ -1,0 +1,11 @@
+{
+  "id": "020-json-duplicate-member",
+  "description": "RFC-0002 §8 P1: the log has the member type twice (E_DUPLICATE_KEY).",
+  "category": "invalid",
+  "invariants": [],
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_DUPLICATE_KEY",
+    "identities": null
+  }
+}

@@ -1,0 +1,37 @@
+{
+  "id": "391-kel-baseline",
+  "description": "RFC-0004 C9a, §9.3, RFC-0002 §7.1: participants alice-w (a did:warded, resource-owner) and bob (a did:key, counterparty); alice-w's consent is self-signed by alice-op-1, the op key of her inception, which key_events holds. VALID; key_revocation unsupported (bob is a did:key); identities one report (sequence 0, tip the inception, terminal false, fork null, compromised []); key_basis [] (alice-op-1 is current).",
+  "category": "valid",
+  "invariants": [
+    "NEG-003",
+    "NEG-010"
+  ],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "VALID",
+    "error": null,
+    "agreement_id": "sha256:688c6edcce15f606b784ae31499cb93f70a907b0ca327ecb35b1b7c1ca9f5108",
+    "version_id": "sha256:688c6edcce15f606b784ae31499cb93f70a907b0ca327ecb35b1b7c1ca9f5108",
+    "lineage": [],
+    "depends_on": [],
+    "state": "ACCEPTED",
+    "missing_consents": [],
+    "window": "WITHIN_VALIDITY",
+    "key_revocation": "unsupported",
+    "identities": [
+      {
+        "identity": "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+        "tip": "sha256:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+        "sequence": 0,
+        "terminal": false,
+        "fork": null,
+        "compromised": []
+      }
+    ],
+    "key_basis": [],
+    "delegation_revocation": "none",
+    "authority": [],
+    "dependency_check": "unsupported",
+    "supersession": "unchecked"
+  }
+}

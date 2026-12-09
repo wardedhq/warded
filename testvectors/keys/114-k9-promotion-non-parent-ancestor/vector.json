@@ -1,0 +1,11 @@
+{
+  "id": "114-k9-promotion-non-parent-ancestor",
+  "description": "RFC-0002 K9, §5.7: clause 3, no promotion: the inception, rotation 1 (committing to alice-rot-4 to alice-rot-6) and rotation 2 (signed by alice-rot-4, alice-rot-5 and alice-op-3) of alice-w, then a rotation 3 signed by alice-rot-7 and alice-rot-8, rotation keys of its parent, and by its new op key alice-rot-4. Rotation 1, its grandparent, committed alice-rot-4 and rotation 2 revealed it: clause 2 passes (the parent did not commit it), clause 3 rejects it (E_KEL).",
+  "category": "invalid",
+  "invariants": [],
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_KEL",
+    "identities": null
+  }
+}

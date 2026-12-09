@@ -1,0 +1,38 @@
+{
+  "id": "449-kel-amend-warded-added",
+  "description": "RFC-0004 A7.4, §10.2: a version 2 of the two-party agreement (alice and bob, did:keys) that adds alice-w (role successor) beside alice, with lineage [V1], the three consents and alice-w's inception. VALID; lineage [V1]; identities alice-w.",
+  "category": "valid",
+  "invariants": [
+    "AN-004"
+  ],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "VALID",
+    "error": null,
+    "agreement_id": "sha256:9082e426864447c4ee5ae2287ace199fc78342e42d3c195576fc177c4f5a5076",
+    "version_id": "sha256:a40fbcb917de93083e9a0374222c2db063558405db0d304eb2c0e3c90d07abc7",
+    "lineage": [
+      "sha256:9082e426864447c4ee5ae2287ace199fc78342e42d3c195576fc177c4f5a5076"
+    ],
+    "depends_on": [],
+    "state": "ACCEPTED",
+    "missing_consents": [],
+    "window": "WITHIN_VALIDITY",
+    "key_revocation": "unsupported",
+    "identities": [
+      {
+        "identity": "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+        "tip": "sha256:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+        "sequence": 0,
+        "terminal": false,
+        "fork": null,
+        "compromised": []
+      }
+    ],
+    "key_basis": [],
+    "delegation_revocation": "none",
+    "authority": [],
+    "dependency_check": "unsupported",
+    "supersession": "unchecked"
+  }
+}

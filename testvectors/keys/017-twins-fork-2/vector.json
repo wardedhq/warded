@@ -1,0 +1,20 @@
+{
+  "id": "017-twins-fork-2",
+  "description": "RFC-0002 K8, §6.4, §8: permutation twins (three vectors) of a log with a fork at sequence 1 (rotation 1 naming alice-op-2 and its rotation 2, and another rotation 1 signed by alice-rot-2 and alice-rot-3 naming alice-op-4). Identical results: INDETERMINATE E_KEL_DUPLICITY, fork 1, tip the inception (Prefix ends before the fork), sequence 0.",
+  "category": "indeterminate",
+  "invariants": [],
+  "expected": {
+    "verdict": "INDETERMINATE",
+    "error": "E_KEL_DUPLICITY",
+    "identities": [
+      {
+        "identity": "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+        "tip": "sha256:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+        "sequence": 0,
+        "terminal": false,
+        "fork": 1,
+        "compromised": []
+      }
+    ]
+  }
+}

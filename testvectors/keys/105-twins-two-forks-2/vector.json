@@ -1,0 +1,23 @@
+{
+  "id": "105-twins-two-forks-2",
+  "description": "RFC-0002 §6.4, K8: permutation twins (two vectors, the second listing the fork at sequence 2 first) of a log with two forks: at sequence 1 (rotation 1 naming alice-op-2, and the rotation 1 signed by alice-rot-2 and alice-rot-3 naming alice-op-4) and at sequence 2 on the first branch (the two rotations 2 of fork: one declaring alice-op-1, the other alice-op-2). Fork(X) is the smallest forking sequence: INDETERMINATE E_KEL_DUPLICITY, fork 1, tip the inception (sequence 0), compromised the union over every branch [alice-op-1, alice-op-2].",
+  "category": "indeterminate",
+  "invariants": [],
+  "expected": {
+    "verdict": "INDETERMINATE",
+    "error": "E_KEL_DUPLICITY",
+    "identities": [
+      {
+        "identity": "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+        "tip": "sha256:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+        "sequence": 0,
+        "terminal": false,
+        "fork": 1,
+        "compromised": [
+          "did:key:z6MkjSDm18AH9M8X87e2aiAHiP2DgdKq3GzV8v5mpe242duW",
+          "did:key:z6MkngqzeyT2LdMPaw1gUgpXNSrEW4G8DdtJs3EczCqoCLyc"
+        ]
+      }
+    ]
+  }
+}

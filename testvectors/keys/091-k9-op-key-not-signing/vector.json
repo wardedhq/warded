@@ -1,0 +1,11 @@
+{
+  "id": "091-k9-op-key-not-signing",
+  "description": "RFC-0002 K9, §5.7: clause 2, rule 2: rotation 1 of alice-w signed by alice-rot-1 and alice-rot-2 only: its new op key alice-op-2 does not sign (E_KEL_AUTHORITY).",
+  "category": "invalid",
+  "invariants": [],
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_KEL_AUTHORITY",
+    "identities": null
+  }
+}

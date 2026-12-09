@@ -17,6 +17,8 @@
     "missing_consents": null,
     "window": null,
     "key_revocation": "unsupported",
+    "identities": null,
+    "key_basis": null,
     "delegation_revocation": null,
     "authority": null,
     "dependency_check": "unsupported",

@@ -1,0 +1,25 @@
+{
+  "id": "444-kel-schema-delegation-issuer-w1",
+  "description": "RFC-0004 D1, W1: the baseline plus an unused delegation whose issuer is alice-w's identifier without its last hex digit (63 digits), signed by alice-op-1 (E_SCHEMA).",
+  "category": "invalid",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_SCHEMA",
+    "agreement_id": null,
+    "version_id": null,
+    "lineage": null,
+    "depends_on": null,
+    "state": null,
+    "missing_consents": null,
+    "window": null,
+    "key_revocation": "unsupported",
+    "identities": null,
+    "key_basis": null,
+    "delegation_revocation": null,
+    "authority": null,
+    "dependency_check": "unsupported",
+    "supersession": "unchecked"
+  }
+}

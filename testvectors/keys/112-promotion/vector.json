@@ -1,0 +1,11 @@
+{
+  "id": "112-promotion",
+  "description": "RFC-0002 §5.7 (no promotion), K9 clause 3, ADR-0009 confirmation 11: an inception (op key alice-op-1) committing to alice-rot-1 and alice-rot-2 with threshold 1; rotation 1 signed by alice-rot-1 and alice-op-2, committing to alice-rot-4; rotation 2 signed by alice-rot-4 and by its new op key alice-rot-2, a rotation key that the inception, an ancestor other than the parent, committed and no rotation revealed, committing to alice-rot-5. Clause 2 passes (rule 2 looks only at the parent's commitments and rule 4 only at the op keys of ancestors); clause 3 rejects a new op key that an ancestor committed as a rotation key (E_KEL).",
+  "category": "invalid",
+  "invariants": [],
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_KEL",
+    "identities": null
+  }
+}

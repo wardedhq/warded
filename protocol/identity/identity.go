@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 The Warded Authors
 
-// Package identity implements M1 actor identifiers (RFC-0002: did:key
-// restricted to Ed25519), the strict b64url encoding of RFC-0006 §4.1 and
-// the strict Ed25519 verification profile of RFC-0006 §6.4–§6.5.
+// Package identity implements the actor identifiers of RFC-0002: did:key
+// restricted to Ed25519 (rules 1–6) and the syntax of did:warded (rule
+// W1), whose key state is defined by key events (package keylog); the
+// strict b64url encoding of RFC-0006 §4.1; and the strict Ed25519
+// verification profile of RFC-0006 §6.4–§6.5.
 //
 // It never performs curve arithmetic: key and R checks are byte checks,
 // and the verification equation is delegated to crypto/ed25519.
@@ -13,6 +15,7 @@ import (
 	"bytes"
 	"crypto/ed25519"
 	"encoding/hex"
+	"strings"
 )
 
 // Error codes reported by this package (RFC-0004 §11).
@@ -33,17 +36,55 @@ func (e *Error) Error() string { return e.Code + ": " + e.Reason }
 
 func fail(code, reason string) *Error { return &Error{Code: code, Reason: reason} }
 
-// DIDKeyPrefix is the fixed prefix of an M1 actor identifier.
+// DIDKeyPrefix is the fixed prefix of a did:key identifier.
 const DIDKeyPrefix = "did:key:z"
 
-// DIDKeyLength is the exact length of a valid M1 actor identifier.
+// DIDKeyLength is the exact length of a valid did:key identifier.
 const DIDKeyLength = 56
+
+// DIDWardedPrefix is the fixed prefix of a did:warded identifier
+// (RFC-0002 §2.2).
+const DIDWardedPrefix = "did:warded:"
+
+// DIDWardedLength is the exact length of a valid did:warded identifier:
+// the prefix and 64 lowercase hex digits.
+const DIDWardedLength = 75
+
+// IsDIDWarded applies rule W1 of RFC-0002 §3.2: s matches
+// ^did:warded:[0-9a-f]{64}$.
+func IsDIDWarded(s string) bool {
+	if len(s) != DIDWardedLength || s[:len(DIDWardedPrefix)] != DIDWardedPrefix {
+		return false
+	}
+	for i := len(DIDWardedPrefix); i < len(s); i++ {
+		c := s[i]
+		if (c < '0' || c > '9') && (c < 'a' || c > 'f') {
+			return false
+		}
+	}
+	return true
+}
+
+// IsActorSyntax applies the syntax rules of RFC-0002 §3.3 to a member that
+// accepts both forms: s is a did:key satisfying rules 1–4, or a did:warded
+// satisfying W1. The key validity rules 5–6 are not checked.
+func IsActorSyntax(s string) bool {
+	if strings.HasPrefix(s, DIDWardedPrefix) {
+		return IsDIDWarded(s)
+	}
+	_, err := ParseDIDKey(s)
+	return err == nil
+}
+
+// IsWarded reports whether the actor identifier s, whose syntax was
+// already checked, is a did:warded (otherwise it is a did:key).
+func IsWarded(s string) bool { return strings.HasPrefix(s, DIDWardedPrefix) }
 
 // ed25519PubCodec is the unsigned-varint multicodec prefix ed25519-pub.
 var ed25519PubCodec = [2]byte{0xED, 0x01}
 
 // EncodeDIDKey returns the did:key identifier of a 32-byte Ed25519 public
-// key (RFC-0002 §2). It does not validate the key.
+// key (RFC-0002 §2.1). It does not validate the key.
 func EncodeDIDKey(pub []byte) string {
 	b := make([]byte, 0, 34)
 	b = append(b, ed25519PubCodec[:]...)
@@ -51,7 +92,7 @@ func EncodeDIDKey(pub []byte) string {
 	return DIDKeyPrefix + Base58Encode(b)
 }
 
-// ParseDIDKey applies the syntax rules 1–4 of RFC-0002 §3 and returns the
+// ParseDIDKey applies the syntax rules 1–4 of RFC-0002 §3.1 and returns the
 // 32-byte public key. A failure is an *Error with code E_SCHEMA. Rule 1
 // (pattern and length) is checked before any base58 decoding.
 func ParseDIDKey(s string) ([]byte, error) {
@@ -81,7 +122,7 @@ func ParseDIDKey(s string) ([]byte, error) {
 	return raw[2:], nil
 }
 
-// CheckKey applies the key validity rules 5–6 of RFC-0002 §3 to a 32-byte
+// CheckKey applies the key validity rules 5–6 of RFC-0002 §3.1 to a 32-byte
 // public key. A failure is an *Error with code E_KEY.
 func CheckKey(pub []byte) error {
 	if len(pub) != 32 {
@@ -96,7 +137,7 @@ func CheckKey(pub []byte) error {
 	return nil
 }
 
-// ValidateDIDKey applies all rules of RFC-0002 §3 in order.
+// ValidateDIDKey applies all rules of RFC-0002 §3.1 in order.
 func ValidateDIDKey(s string) ([]byte, error) {
 	pub, err := ParseDIDKey(s)
 	if err != nil {

@@ -18,6 +18,8 @@
     "candidates": null,
     "conflicts": null,
     "key_revocation": "unsupported",
+    "identities": null,
+    "key_basis": null,
     "conflict_check": "declared",
     "time": "declared"
   }

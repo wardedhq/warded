@@ -175,7 +175,8 @@ func TestNegotiationPermutations(t *testing.T) {
 // TestNegotiationInvalidIndependentOfTime: INVALID and its code depend
 // only on the bytes (RFC-0005 §11.1); so do every field but state, the
 // candidates' status and result, and the conflicts' missing_instruments,
-// effective and status (§9.1).
+// effective and status (§9.1), including key_revocation, identities and
+// key_basis (the key steps K1–K9 and V9 never read at).
 func TestNegotiationInvalidIndependentOfTime(t *testing.T) {
 	for _, path := range readNegVectors(t) {
 		d, b := loadNegVector(t, path)
@@ -184,7 +185,9 @@ func TestNegotiationInvalidIndependentOfTime(t *testing.T) {
 			if got.Verdict != d.Expected.Verdict || !reflect.DeepEqual(got.Error, d.Expected.Error) ||
 				!reflect.DeepEqual(got.NegotiationID, d.Expected.NegotiationID) || !reflect.DeepEqual(got.Members, d.Expected.Members) ||
 				!reflect.DeepEqual(got.Heads, d.Expected.Heads) || !reflect.DeepEqual(got.Inert, d.Expected.Inert) ||
-				!reflect.DeepEqual(got.IgnoredAgreements, d.Expected.IgnoredAgreements) || len(got.Candidates) != len(d.Expected.Candidates) {
+				!reflect.DeepEqual(got.IgnoredAgreements, d.Expected.IgnoredAgreements) || len(got.Candidates) != len(d.Expected.Candidates) ||
+				got.KeyRevocation != d.Expected.KeyRevocation || !reflect.DeepEqual(got.Identities, d.Expected.Identities) ||
+				!reflect.DeepEqual(got.KeyBasis, d.Expected.KeyBasis) {
 				t.Fatalf("%s at %s: fields that depend only on the bytes changed", path, other)
 			}
 			for i, c := range got.Candidates {
@@ -226,14 +229,14 @@ func TestVerifyNegotiationInvalidTime(t *testing.T) {
 
 // TestEmbeddedDepth31 checks RFC-0005 §7.3: an element of depth 31 makes
 // the negotiation bundle E_DEPTH, while the same element alone (depth 31)
-// halts at RFC-0004 B1 (spec warded/0.6); depth 30 embedded parses.
+// halts at RFC-0004 B1 (spec warded/0.7); depth 30 embedded parses.
 func TestEmbeddedDepth31(t *testing.T) {
 	deep := func(arrays int) canonical.Value {
 		x := canonical.Array()
 		for i := 1; i < arrays; i++ {
 			x = canonical.Array(x)
 		}
-		return canonical.Object(canonical.M("spec", canonical.String("warded/0.6")),
+		return canonical.Object(canonical.M("spec", canonical.String("warded/0.7")),
 			canonical.M("agreement", canonical.Object(canonical.M("x", x))))
 	}
 	alone, err := Verify(canonical.Encode(deep(29)), at)
@@ -422,10 +425,11 @@ func TestNegotiationSteps(t *testing.T) {
 		{"not an object", []byte(`[]`), ESchema},
 		{"spec not a string", []byte(`{"spec":4}`), ESchema},
 		{"spec only, unsupported", []byte(`{"spec":"warded/1.0"}`), EUnsupportedSpec},
-		{"spec warded/0.4", []byte(`{"type":"warded.negotiation-bundle","spec":"warded/0.4","negotiation":{},"events":[]}`), EUnsupportedSpec},
-		{"negotiation not an object", []byte(`{"type":"warded.negotiation-bundle","spec":"warded/0.5","negotiation":[],"events":[]}`), ESchema},
-		{"events missing", []byte(`{"type":"warded.negotiation-bundle","spec":"warded/0.5","negotiation":{}}`), ESchema},
-		{"empty genesis", []byte(`{"type":"warded.negotiation-bundle","spec":"warded/0.5","negotiation":{},"events":[]}`), ESchema},
+		{"spec warded/0.5", []byte(`{"type":"warded.negotiation-bundle","spec":"warded/0.5","negotiation":{},"events":[]}`), EUnsupportedSpec},
+		{"negotiation not an object", []byte(`{"type":"warded.negotiation-bundle","spec":"warded/0.6","negotiation":[],"events":[]}`), ESchema},
+		{"events missing", []byte(`{"type":"warded.negotiation-bundle","spec":"warded/0.6","negotiation":{}}`), ESchema},
+		{"empty genesis", []byte(`{"type":"warded.negotiation-bundle","spec":"warded/0.6","negotiation":{},"events":[]}`), ESchema},
+		{"key_events not an array", []byte(`{"type":"warded.negotiation-bundle","spec":"warded/0.6","negotiation":{},"events":[],"key_events":null}`), ESchema},
 		{"valid", f.bytes(base, []canonical.Value{b}), ""},
 		{"agreements absent with a proposal", f.bytes(base, nil), EProposalContentMissing},
 		{"agreement member not an object", f.bytes(base, []canonical.Value{canonical.Object(canonical.M("agreement", canonical.String("x")))}), ESchema},
@@ -590,13 +594,17 @@ func set(v canonical.Value, name string, x canonical.Value) canonical.Value {
 // invariants on a result.
 func checkNegConsistent(t *testing.T, r NegotiationResult) {
 	t.Helper()
-	if r.KeyRevocation != "unsupported" || r.ConflictCheck != "declared" || r.Time != "declared" {
+	if r.ConflictCheck != "declared" || r.Time != "declared" {
 		t.Fatalf("markers: %+v", r)
 	}
 	computed := r.State != nil
 	if (r.Members != nil) != computed || (r.Heads != nil) != computed || (r.Inert != nil) != computed ||
-		(r.IgnoredAgreements != nil) != computed || (r.Candidates != nil) != computed || (r.Conflicts != nil) != computed {
+		(r.IgnoredAgreements != nil) != computed || (r.Candidates != nil) != computed || (r.Conflicts != nil) != computed ||
+		(r.Identities != nil) != computed || (r.KeyBasis != nil) != computed {
 		t.Fatalf("computed fields must be set together: %+v", r)
+	}
+	if r.KeyRevocation != KeyRevocationUnsupported && (r.KeyRevocation != KeyRevocationUnchecked || !computed) {
+		t.Fatalf("key_revocation: %+v", r)
 	}
 	switch r.Verdict {
 	case Invalid:
@@ -706,8 +714,8 @@ func checkNegConsistent(t *testing.T, r NegotiationResult) {
 // deterministic, satisfies the §11.3 table, and that INVALID does not
 // depend on the verification time.
 func FuzzVerifyNegotiation(f *testing.F) {
-	f.Add([]byte(`{"spec":"warded/0.6"}`))
-	f.Add([]byte(`{"type":"warded.negotiation-bundle","spec":"warded/0.5","negotiation":{},"events":[]}`))
+	f.Add([]byte(`{"spec":"warded/0.7"}`))
+	f.Add([]byte(`{"type":"warded.negotiation-bundle","spec":"warded/0.6","negotiation":{},"events":[],"key_events":[]}`))
 	if raw, err := os.ReadFile(filepath.Join(vectorsDir, "index.json")); err == nil {
 		var index struct{ Negotiation []string }
 		if json.Unmarshal(raw, &index) == nil {

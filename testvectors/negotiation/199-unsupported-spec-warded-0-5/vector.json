@@ -1,0 +1,24 @@
+{
+  "id": "199-unsupported-spec-warded-0-5",
+  "description": "RFC-0005 B1, §21.1: the MVP negotiation bundle with bundle spec \"warded/0.5\" (the previous version) halts with E_UNSUPPORTED_SPEC; negotiation_id and everything else null.",
+  "category": "indeterminate",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "INDETERMINATE",
+    "error": "E_UNSUPPORTED_SPEC",
+    "negotiation_id": null,
+    "state": null,
+    "members": null,
+    "heads": null,
+    "inert": null,
+    "ignored_agreements": null,
+    "candidates": null,
+    "conflicts": null,
+    "key_revocation": "unsupported",
+    "identities": null,
+    "key_basis": null,
+    "conflict_check": "declared",
+    "time": "declared"
+  }
+}

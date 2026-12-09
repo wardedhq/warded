@@ -1,0 +1,20 @@
+{
+  "id": "009-nine-signatures",
+  "description": "RFC-0002 §5.4, §5.6: an inception committing to 8 rotation keys (alice-rot-1 to alice-rot-8, threshold 8) and its rotation 1 signed by all 8 and by alice-op-2: 9 signatures, the maximum. VALID, sequence 1.",
+  "category": "valid",
+  "invariants": [],
+  "expected": {
+    "verdict": "VALID",
+    "error": null,
+    "identities": [
+      {
+        "identity": "did:warded:c51a431b2c0e57da4cb13545ac18776852df93a9273bd695deca4e617e00a2bf",
+        "tip": "sha256:9fcfced6252d026413cd1a49da643fb826538ceffd51a91b2960d73b9ab606d4",
+        "sequence": 1,
+        "terminal": false,
+        "fork": null,
+        "compromised": []
+      }
+    ]
+  }
+}

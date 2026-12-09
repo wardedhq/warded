@@ -12,7 +12,8 @@ import (
 )
 
 // TestNegotiationCoverage checks the parts of the README "Required
-// coverage for M3" and "Required coverage for M4" lists that can be
+// coverage for M3", "Required coverage for M4" and "Required coverage
+// for M2b" lists that can be
 // checked mechanically: every RFC-0005 §15 code, every inert code, status,
 // state and conflict status, the §11.3 shape of every expected result, the
 // permutation twins, and one named vector per item.
@@ -58,7 +59,9 @@ func TestNegotiationCoverage(t *testing.T) {
 		"E_DUPLICATE_EVENT", "E_SIGNER_MISMATCH", "E_SIGNATURE_ENCODING", "E_SIGNATURE",
 		"E_DUPLICATE_AGREEMENT", "E_UNREFERENCED_AGREEMENT", "E_UNSUPPORTED_SPEC",
 		"E_UNSUPPORTED_ADMISSION_POLICY", "E_UNSUPPORTED_ALG", "E_EVENT_MISSING",
-		"E_PROPOSAL_CONTENT_MISSING", "E_DEPTH", "E_DUPLICATE_KEY"} {
+		"E_PROPOSAL_CONTENT_MISSING", "E_DEPTH", "E_DUPLICATE_KEY",
+		// M2b: the key steps (K1–K9) and V9.
+		"E_KEL_AUTHORITY", "E_UNSUPPORTED_KEY_EVENT", "E_KEL_MISSING", "E_KEY_UNKNOWN", "E_KEY_COMPROMISED", "E_KEL_DUPLICITY"} {
 		if !codes[c] {
 			t.Errorf("no negotiation vector for %s", c)
 		}
@@ -134,7 +137,7 @@ func TestNegotiationCoverage(t *testing.T) {
 		t.Error("order-invalid pair is not a permutation")
 	}
 
-	for milestone, list := range map[string]map[string]string{"M3": m3Checklist, "M4": m4NegChecklist} {
+	for milestone, list := range map[string]map[string]string{"M3": m3Checklist, "M4": m4NegChecklist, "M2b": m2bNegChecklist} {
 		for name, code := range list {
 			v, ok := byName[name]
 			if !ok {
@@ -155,15 +158,28 @@ func TestNegotiationCoverage(t *testing.T) {
 			t.Errorf("M4 vector %s is not in the M4 checklist", v.name)
 		}
 	}
+	m2bTwins := 0
+	for _, v := range g.kelNegVectors() {
+		if strings.HasPrefix(v.name, "twin-") {
+			m2bTwins++
+			continue
+		}
+		if _, ok := m2bNegChecklist[v.name]; !ok {
+			t.Errorf("M2b vector %s is not in the M2b checklist", v.name)
+		}
+	}
+	if m2bTwins < 5 {
+		t.Errorf("%d M2b permutation twins, want at least 5", m2bTwins)
+	}
 
-	// Spec version: every bundle declares warded/0.5 unless its point is
+	// Spec version: every bundle declares warded/0.6 unless its point is
 	// another spec; INVALID vectors are exempt.
 	for _, v := range vs {
 		if v.exp.Verdict == "INVALID" || (v.exp.Error != nil && *v.exp.Error == "E_UNSUPPORTED_SPEC") {
 			continue
 		}
-		if !bytes.Contains(v.bundle, []byte(`"spec": "warded/0.5"`)) {
-			t.Errorf("%s: not a warded/0.5 negotiation bundle", v.name)
+		if !bytes.Contains(v.bundle, []byte(`"spec": "warded/0.6"`)) {
+			t.Errorf("%s: not a warded/0.6 negotiation bundle", v.name)
 		}
 	}
 }
@@ -173,12 +189,28 @@ func TestNegotiationCoverage(t *testing.T) {
 func checkNegExpectedShape(t *testing.T, v negVector) {
 	t.Helper()
 	e := v.exp
-	if e.KeyRevocation != "unsupported" || e.ConflictCheck != "declared" || e.Time != "declared" {
-		t.Errorf("%s: fixed members %q %q %q", v.name, e.KeyRevocation, e.ConflictCheck, e.Time)
+	if e.ConflictCheck != "declared" || e.Time != "declared" {
+		t.Errorf("%s: fixed members %q %q", v.name, e.ConflictCheck, e.Time)
 	}
 	allNull := e.State == nil && e.Members == nil && e.Heads == nil && e.Inert == nil && e.IgnoredAgreements == nil && e.Candidates == nil && e.Conflicts == nil
 	noneNull := e.State != nil && e.Members != nil && e.Heads != nil && e.Inert != nil && e.IgnoredAgreements != nil && e.Candidates != nil && e.Conflicts != nil
 	halt := e.Error != nil && (*e.Error == "E_UNSUPPORTED_SPEC" || *e.Error == "E_UNSUPPORTED_ADMISSION_POLICY")
+	// key_revocation is computed, "unchecked" only on a run that did not
+	// halt; identities and key_basis are null exactly on INVALID and
+	// halted runs (§11.3), each sorted.
+	if e.KeyRevocation != "unsupported" && (e.KeyRevocation != "unchecked" || e.Verdict == "INVALID" || halt) {
+		t.Errorf("%s: key_revocation %q", v.name, e.KeyRevocation)
+	}
+	noKeys := e.Verdict == "INVALID" || halt
+	if (e.Identities == nil) != noKeys || (e.KeyBasis == nil) != noKeys {
+		t.Errorf("%s: identities and key_basis must be null exactly on INVALID and halted runs", v.name)
+	}
+	checkKeyReports(t, v.name, e.Identities, e.KeyBasis)
+	for _, c := range e.Candidates {
+		if c.Result != nil {
+			checkExpectedShape(t, agrVector{name: v.name + " candidate " + c.VersionID, exp: *c.Result})
+		}
+	}
 	switch {
 	case e.Verdict == "INVALID":
 		if e.Error == nil || e.NegotiationID != nil || !allNull {
@@ -417,7 +449,10 @@ var m3Checklist = map[string]string{
 	"proposal-content-missing":            "INDETERMINATE E_PROPOSAL_CONTENT_MISSING",
 	"unsupported-spec-warded-0-3":         "INDETERMINATE E_UNSUPPORTED_SPEC",
 	"unsupported-spec-warded-0-4":         "INDETERMINATE E_UNSUPPORTED_SPEC",
-	"unsupported-spec-warded-0-6":         "INDETERMINATE E_UNSUPPORTED_SPEC",
+	"unsupported-spec-warded-0-5":         "INDETERMINATE E_UNSUPPORTED_SPEC",
+	"unreferenced-agreement-warded-0-5":   "INVALID E_UNREFERENCED_AGREEMENT",
+	"proposed-warded-0-5-bundle":          "VALID",
+	"unsupported-spec-warded-0-7":         "INDETERMINATE E_UNSUPPORTED_SPEC",
 	"unreferenced-agreement-warded-0-4":   "INVALID E_UNREFERENCED_AGREEMENT",
 	"proposed-warded-0-4-bundle":          "VALID",
 	"unsupported-admission-policy":        "INDETERMINATE E_UNSUPPORTED_ADMISSION_POLICY",
@@ -445,6 +480,7 @@ var m3Checklist = map[string]string{
 	"schema-admission-extra-member": "INVALID E_SCHEMA",
 	"schema-event-spec-0-3":         "INVALID E_SCHEMA",
 	"schema-event-spec-0-4":         "INVALID E_SCHEMA",
+	"schema-event-spec-0-5":         "INVALID E_SCHEMA",
 	// Inert codes.
 	"inert-not-invited-no-invite":           "VALID",
 	"inert-not-invited-founder-with-invite": "VALID",
@@ -529,20 +565,20 @@ func TestCheckAgainstVerifierDetectsMismatch(t *testing.T) {
 			v = x
 		}
 	}
-	if err := checkAgainstVerifier(nil, []negVector{v}); err != nil {
+	if err := checkAgainstVerifier(nil, []negVector{v}, nil); err != nil {
 		t.Fatalf("correct expectation rejected: %v", err)
 	}
 	bad := v
 	st := stDiscussion
 	bad.exp.State = &st
-	err := checkAgainstVerifier(nil, []negVector{bad})
+	err := checkAgainstVerifier(nil, []negVector{bad}, nil)
 	if err == nil || !strings.Contains(err.Error(), "negotiation mvp-resolved-self-signed") {
 		t.Fatalf("mismatch not detected: %v", err)
 	}
 	// Agreement vectors are checked too.
 	av := newGen().agreementVectors()[0]
 	av.exp.Verdict = "INVALID"
-	if err := checkAgainstVerifier([]agrVector{av}, nil); err == nil {
+	if err := checkAgainstVerifier([]agrVector{av}, nil, nil); err == nil {
 		t.Fatal("agreement mismatch not detected")
 	}
 }

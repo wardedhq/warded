@@ -1,0 +1,25 @@
+{
+  "id": "403-kel-hard-rotation-both-copies",
+  "description": "RFC-0004 C5: after hard rotation 1, alice-w's consent signed by alice-op-1 and the same payload re-signed by alice-op-2, both in consents. Two consents of one participant (E_DUPLICATE_CONSENT), before any key state is computed.",
+  "category": "invalid",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_DUPLICATE_CONSENT",
+    "agreement_id": null,
+    "version_id": null,
+    "lineage": null,
+    "depends_on": null,
+    "state": null,
+    "missing_consents": null,
+    "window": null,
+    "key_revocation": "unsupported",
+    "identities": null,
+    "key_basis": null,
+    "delegation_revocation": null,
+    "authority": null,
+    "dependency_check": "unsupported",
+    "supersession": "unchecked"
+  }
+}

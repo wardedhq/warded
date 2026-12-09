@@ -1,0 +1,11 @@
+{
+  "id": "072-key-compromised-rejected",
+  "description": "RFC-0002 K2: hard rotation 1 of alice-w declaring the key 0100000000000000000000000000000000000000000000000000000000000000 (RFC-0006 §6.5 entry 1) (E_KEY).",
+  "category": "invalid",
+  "invariants": [],
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_KEY",
+    "identities": null
+  }
+}
