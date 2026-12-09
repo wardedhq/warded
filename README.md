@@ -241,7 +241,7 @@ The order is deliberate: verify locally first, network last.
 | **M4** | Explicit dependencies and conflicts; resolution only with the consent of affected actors; amendments (agreement versions 2 and later) | Done: specified (`warded/0.5`) and implemented in both verifiers; design ([ADR-0008](spec/adr/ADR-0008-amendments-dependencies-conflicts.md)) Accepted |
 | M3.1 | Agents in negotiations: a negotiation-scoped delegation caveat, so an agent can sign negotiation events for its principal | Planned |
 | M2b.1 | Witness checkpoints for identity key state: a maximum age for the key events a result relies on, bounding withheld rotations and compromise declarations (`key_revocation: "fresh"`, [ADR-0009](spec/adr/ADR-0009-identity-rotation-and-recovery.md) decision D4) | Planned |
-| **M5** | warded-mcp ([wardedhq/warded-mcp](https://github.com/wardedhq/warded-mcp)) as reference resource server: it checks resource capabilities (an existing system, UCAN as reference candidate, [ADR-0006](spec/adr/ADR-0006-warded-ucan-boundary.md)) and their revocation before acting, on top of its local policy and human confirmation | Planned |
+| **M5** | warded-mcp ([wardedhq/warded-mcp](https://github.com/wardedhq/warded-mcp)) as reference resource server: before acting, it checks the Warded consent behind each agent action (an owner-to-agent delegation, optionally an agreement with the recipient) and its revocation, on top of its local policy and human confirmation | In design: Warded-native, no external capability format; [ADR-0006](spec/adr/ADR-0006-warded-ucan-boundary.md) to be amended by the M5 ADR |
 | Later | Evidence and lifecycle events, HTTP and MCP adapters, full SDKs, then an optional shared registry | Not started |
 
 The end goal of the first MVP: two independent implementations verify a
@@ -280,9 +280,11 @@ Warded:
 - storage is encrypted;
 - an audit log records sends and policy changes.
 
-Milestone M5 will make warded-mcp check Warded authority and its revocation
-before acting (resource capabilities: UCAN as reference candidate, see
-[ADR-0006](spec/adr/ADR-0006-warded-ucan-boundary.md)).
+Milestone M5 will make warded-mcp check Warded consent and its revocation
+before acting: which agent may do what, for whom, and until when, signed by
+the owner and revocable with one command. M5 uses Warded's own objects
+rather than an external capability format; the M5 ADR amends
+[ADR-0006](spec/adr/ADR-0006-warded-ucan-boundary.md) accordingly.
 
 > The gateway uses an unofficial WhatsApp protocol implementation and may put
 > the account at risk. warded is an independent open-source project, not
@@ -311,10 +313,11 @@ rather than silently. Among the open ones (full list in
   consent; signing negotiation events for a principal needs a
   negotiation-scoped delegation caveat (M3.1)
   ([ADR-0007](spec/adr/ADR-0007-negotiation-event-graph.md), decision D5).
-- **Resource capabilities for M5**: UCAN or Biscuit, decided by the M5 ADR
-  (the boundary itself is settled:
-  [ADR-0006](spec/adr/ADR-0006-warded-ucan-boundary.md), *Accepted*,
-  keeps consent authority native).
+- **Resource authority for M5**: the maintainer chose a Warded-native
+  design (no UCAN or Biscuit in M5); the M5 ADR settles which objects
+  authorise a tool call, whether `warded/0.7` needs a small extension, and
+  amends [ADR-0006](spec/adr/ADR-0006-warded-ucan-boundary.md), which
+  recommended an external capability system.
 - **Identity rotation, recovery and key compromise** (M2b): decided by
   [ADR-0009](spec/adr/ADR-0009-identity-rotation-and-recovery.md)
   (*Accepted*, with maintainer confirmations 1–12): rotatable
