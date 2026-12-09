@@ -13,19 +13,20 @@ and revoke, and anyone can check the result. No common Warded server is
 needed, and no provider owns the protocol.
 
 > **Status: early, pre-release.** The specification is a draft
-> (`warded/0.4`, which supersedes `warded/0.3`, `warded/0.2` and
-> `warded/0.1`; an older bundle is reported as `E_UNSUPPORTED_SPEC`, see
+> (`warded/0.5`, which supersedes `warded/0.4`, `warded/0.3`, `warded/0.2`
+> and `warded/0.1`; an older bundle is reported as `E_UNSUPPORTED_SPEC`, see
 > [RFC-0004 §14](spec/RFC-0004-agreements.md)). Milestones M1 (signed
 > multi-party agreements), M2 (delegated consent and verifiable
-> revocation) and M3 (autonomous negotiation,
-> [RFC-0005](spec/RFC-0005-negotiation.md)) are specified and implemented
-> by two independent verifiers that agree on every shared test vector; the
-> M2 and M3 designs ([ADR-0005](spec/adr/ADR-0005-delegation-and-revocation.md),
-> [ADR-0007](spec/adr/ADR-0007-negotiation-event-graph.md)) are
-> *Accepted*. Milestone M4 (dependencies, conflicts and amendments) is in
-> design. Nothing here is ready for production
-> signatures yet; see [Roadmap](#roadmap) and
-> [Open decisions](#open-decisions).
+> revocation), M3 (autonomous negotiation,
+> [RFC-0005](spec/RFC-0005-negotiation.md)) and M4 (dependencies,
+> conflicts and amendments) are specified and implemented by two
+> independent verifiers that agree on every shared `warded/0.5` test
+> vector; the M2, M3 and M4 designs
+> ([ADR-0005](spec/adr/ADR-0005-delegation-and-revocation.md),
+> [ADR-0007](spec/adr/ADR-0007-negotiation-event-graph.md),
+> [ADR-0008](spec/adr/ADR-0008-amendments-dependencies-conflicts.md)) are
+> *Accepted*. Nothing here is ready for production signatures yet; see
+> [Roadmap](#roadmap) and [Open decisions](#open-decisions).
 
 ---
 
@@ -149,10 +150,12 @@ full in [docs/PROJECT_HANDOFF.md](docs/PROJECT_HANDOFF.md) §3:
   - Go: [`protocol/`](protocol/), standard library only.
   - TypeScript: [`interop/ts-verifier/`](interop/ts-verifier/), written from
     the specification alone, without reading the Go code.
-- **Shared test vectors** ([`testvectors/`](testvectors/)): 560
-  positive, negative and adversarial cases (117 canonicalization, 305
-  agreement, delegation and revocation, 138 negotiation). The two
-  implementations agree on all of them, and CI checks this on every protocol change.
+- **Shared test vectors** ([`testvectors/`](testvectors/)): 701
+  positive, negative and adversarial cases under `warded/0.5` (117
+  canonicalization; 386 agreement, amendment, delegation and revocation;
+  198 negotiation and declared conflicts). CI runs both implementations on
+  every vector on every protocol change and fails unless they agree with
+  each other and with the expected results; both pass all of them.
 
 ### Try it
 
@@ -172,7 +175,7 @@ Both print the same result and exit with 0 (VALID), 1 (INVALID) or 2
 (INDETERMINATE):
 
 ```json
-{"verdict":"VALID","error":null,"agreement_id":"sha256:cb4eb6ea…","version_id":"sha256:cb4eb6ea…","state":"ACCEPTED","missing_consents":[],"window":"WITHIN_VALIDITY","key_revocation":"unsupported","delegation_revocation":"none","authority":[]}
+{"verdict":"VALID","error":null,"agreement_id":"sha256:feac08aa…","version_id":"sha256:feac08aa…","lineage":[],"depends_on":[],"state":"ACCEPTED","missing_consents":[],"window":"WITHIN_VALIDITY","key_revocation":"unsupported","delegation_revocation":"none","authority":[],"dependency_check":"unsupported","supersession":"unchecked"}
 ```
 
 A negotiation bundle (RFC-0005) is verified with `verify-negotiation`, which
@@ -200,7 +203,7 @@ The order is deliberate: verify locally first, network last.
 | **M2** | Delegated authority: an agent consents for someone only through a verifiable, attenuating delegation chain; verifiable revocation with explicit freshness ([RFC-0003](spec/RFC-0003-delegation-and-revocation.md)) | Done: specified and implemented in both verifiers; design ([ADR-0005](spec/adr/ADR-0005-delegation-and-revocation.md)) Accepted |
 | M2b | Identity key rotation and recovery | Needs a decision |
 | **M3** | Negotiation as an append-only signed event graph with deterministic state; open but consent-based admission; independent new agreements ([RFC-0005](spec/RFC-0005-negotiation.md)) | Done: specified (`warded/0.4`) and implemented in both verifiers; design ([ADR-0007](spec/adr/ADR-0007-negotiation-event-graph.md)) Accepted |
-| **M4** | Explicit dependencies and conflicts; resolution only with the consent of affected actors; amendments (agreement versions 2 and later) | In progress: design |
+| **M4** | Explicit dependencies and conflicts; resolution only with the consent of affected actors; amendments (agreement versions 2 and later) | Done: specified (`warded/0.5`) and implemented in both verifiers; design ([ADR-0008](spec/adr/ADR-0008-amendments-dependencies-conflicts.md)) Accepted |
 | M3.1 | Agents in negotiations: a negotiation-scoped delegation caveat, so an agent can sign negotiation events for its principal | Planned |
 | **M5** | warded-mcp ([wardedhq/warded-mcp](https://github.com/wardedhq/warded-mcp)) as reference resource server: it checks resource capabilities (an existing system, UCAN as reference candidate, [ADR-0006](spec/adr/ADR-0006-warded-ucan-boundary.md)) and their revocation before acting, on top of its local policy and human confirmation | Planned |
 | Later | Evidence and lifecycle events, HTTP and MCP adapters, full SDKs, then an optional shared registry | Not started |
@@ -259,7 +262,7 @@ rather than silently. Among the open ones (full list in
 - **Signature, hash and identifier profile**
   ([ADR-0004](spec/adr/ADR-0004-signature-profile.md), *Proposed*), notably
   the domain-separation prefix and `did:key` as the only identity type for
-  `warded/0.4`.
+  `warded/0.5`.
 - **Durable delegated consent**: delegated consents stay retroactively
   revocable until Warded can prove time (for example a countersigned
   consent receipt); deferred to the evidence work
@@ -277,9 +280,15 @@ rather than silently. Among the open ones (full list in
 - **Identity rotation, recovery and key compromise** (M2b): KERI-style
   pre-rotation, a web-anchored DID, or something else; and how historical
   signatures are judged after a compromise.
-- **M4, in design:** amendment consent rules, dependency invalidation
-  semantics and conflict detection boundaries; the options will be put to
-  the maintainer before the specification is written.
+- **After M4:** M4's rules for amendments, dependencies and conflicts are
+  decided in [ADR-0008](spec/adr/ADR-0008-amendments-dependencies-conflicts.md)
+  (*Accepted*). Still open: dependency evaluation and supersession (which
+  version of an agreement is in force), deferred to the lifecycle work
+  (EPIC 5), since M4 only declares and reports them
+  (`"dependency_check": "unsupported"`, `"supersession": "unchecked"`);
+  conflict detection beyond member declarations; and a cross-spec
+  continuity mechanism for agreement identities, required before 1.0
+  (ADR-0008, decision D4).
 - **Later:** closure and finality of negotiations, leave and expiry,
   evidence privacy, and the legal interpretation of agreement types. Partial agreements and
   negotiation concurrency are decided for M3 by

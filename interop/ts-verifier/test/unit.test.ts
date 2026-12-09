@@ -2,8 +2,9 @@
 // Copyright 2026 The Warded Authors
 
 // Unit tests derived from the examples and rules of RFC-0006, RFC-0002 and
-// RFC-0004 (M1 behaviour, under warded/0.4). They do not depend on
-// testvectors/. Delegation and revocation tests are in m2.test.ts.
+// RFC-0004 (M1 behaviour, under warded/0.5). They do not depend on
+// testvectors/. Delegation and revocation tests are in m2.test.ts;
+// amendments, dependencies and resolutions (M4) in m4.test.ts.
 
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
@@ -462,7 +463,7 @@ describe("RFC-0004 §8 verification", () => {
   test("consents in any order; non-canonical bundle formatting is irrelevant", () => {
     const b = makeBundle(ag, [cB, cA]);
     expectError(run(b), "VALID", null);
-    const pretty = ascii(' {\n "consents": ' + new TextDecoderLite().decode(bytesOf(b.consents!)) + ', "type":"warded.bundle","spec":"warded/0.4","agreement":' + new TextDecoderLite().decode(bytesOf(ag)) + "}\n");
+    const pretty = ascii(' {\n "consents": ' + new TextDecoderLite().decode(bytesOf(b.consents!)) + ', "type":"warded.bundle","spec":"warded/0.5","agreement":' + new TextDecoderLite().decode(bytesOf(ag)) + "}\n");
     expectError(verifyBundle(pretty, AT), "VALID", null);
   });
 
@@ -517,12 +518,16 @@ describe("RFC-0004 §8 verification", () => {
       error: "E_JSON",
       agreement_id: null,
       version_id: null,
+      lineage: null,
+      depends_on: null,
       state: null,
       missing_consents: null,
       window: null,
       key_revocation: "unsupported",
       delegation_revocation: null,
       authority: null,
+      dependency_check: "unsupported",
+      supersession: "unchecked",
     });
   });
 
@@ -534,24 +539,40 @@ describe("RFC-0004 §8 verification", () => {
     expectError(r, "INDETERMINATE", "E_CONSENT_MISSING");
     assert.deepEqual(r.missing_consents, [alice.did, bob.did]);
 
-    r = run({ spec: "warded/0.5", anything: [1, 2, { x: null }] });
+    r = run({ spec: "warded/0.6", anything: [1, 2, { x: null }] });
     expectError(r, "INDETERMINATE", "E_UNSUPPORTED_SPEC");
-    r = run({ spec: "warded/0.3", anything: [1, 2, { x: null }] });
+    r = run({ spec: "warded/0.4", anything: [1, 2, { x: null }] });
     expectError(r, "INDETERMINATE", "E_UNSUPPORTED_SPEC");
     assert.equal(r.delegation_revocation, null);
     assert.equal(r.authority, null);
     assert.equal(r.agreement_id, null);
+    assert.equal(r.version_id, null);
+    assert.equal(r.lineage, null);
+    assert.equal(r.depends_on, null);
     assert.equal(r.state, null);
     assert.equal(r.missing_consents, null);
+    assert.equal(r.dependency_check, "unsupported");
+    assert.equal(r.supersession, "unchecked");
 
-    const v2 = { ...ag, version: 2, validity: { not_before: "2026-01-01T00:00:00Z", not_after: "2027-01-01T00:00:00Z" } };
+    // A version 2 with a valid `base` and no lineage halts at A7.1
+    // (E_UNSUPPORTED_VERSION is retired, RFC-0004 §11, §14.1).
+    const base = "sha256:" + "ab".repeat(32);
+    const v2 = { ...ag, version: 2, base, validity: { not_before: "2026-01-01T00:00:00Z", not_after: "2027-01-01T00:00:00Z" } };
     r = run(makeBundle(v2, []));
-    expectError(r, "INDETERMINATE", "E_UNSUPPORTED_VERSION");
+    expectError(r, "INDETERMINATE", "E_LINEAGE_MISSING");
+    assert.match(r.version_id!, /^sha256:[0-9a-f]{64}$/);
     assert.equal(r.agreement_id, null);
+    assert.equal(r.lineage, null);
+    assert.equal(r.depends_on, null);
+    assert.equal(r.state, null);
+    assert.equal(r.missing_consents, null);
     assert.equal(r.delegation_revocation, null);
     assert.equal(r.authority, null);
-    const v2bad = { ...ag, version: 2, validity: { not_before: "2027-01-01T00:00:00Z", not_after: "2027-01-01T00:00:00Z" } };
+    // Inverted validity: A5 precedes A7. Without `base`: E_SCHEMA at A1.
+    const v2bad = { ...ag, version: 2, base, validity: { not_before: "2027-01-01T00:00:00Z", not_after: "2027-01-01T00:00:00Z" } };
     expectError(run(makeBundle(v2bad, [])), "INVALID", "E_VALIDITY");
+    const { base: _b, ...v2noBase } = v2bad;
+    expectError(run(makeBundle(v2noBase, [])), "INVALID", "E_SCHEMA");
 
     const maj = { ...ag, consent: { rule: "majority" } };
     r = run(makeBundle(maj, [makeConsent(maj, alice, "resource-owner"), makeConsent(maj, bob, "counterparty")]));
@@ -585,7 +606,12 @@ describe("RFC-0004 §8 verification", () => {
       ["agreement wrong spec", makeBundle({ ...ag, spec: "warded/0.1" }, [])],
       ["null intent", makeBundle({ ...ag, intent: null }, [])],
       ["version 0", makeBundle({ ...ag, version: 0 }, [])],
+      ["version 33", makeBundle({ ...ag, version: 33, base: "sha256:" + "ab".repeat(32) }, [])],
       ["version string", makeBundle({ ...ag, version: "1" }, [])],
+      ["version 1 with base", makeBundle({ ...ag, base: "sha256:" + "ab".repeat(32) }, [])],
+      ["version 2 without base", makeBundle({ ...ag, version: 2 }, [])],
+      ["lineage not an array", { ...makeBundle(ag, []), lineage: {} }],
+      ["lineage of 32 elements", { ...makeBundle(ag, []), lineage: new Array(32).fill(ag) }],
       ["rule Unanimous", makeBundle({ ...ag, consent: { rule: "Unanimous" } }, [])],
       ["empty validity", makeBundle({ ...ag, validity: {} }, [])],
       ["validity extra member", makeBundle({ ...ag, validity: { not_before: "2026-01-01T00:00:00Z", x: 1 } }, [])],

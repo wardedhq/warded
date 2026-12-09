@@ -1,0 +1,30 @@
+{
+  "id": "340-depends-on-pinned",
+  "description": "RFC-0004 §10.3: one entry pinning a version (agreement and version are filler hashrefs; a pin is never resolved or checked against its agreement). VALID; depends_on echoed exactly with its version.",
+  "category": "valid",
+  "invariants": [
+    "AN-002"
+  ],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "VALID",
+    "error": null,
+    "agreement_id": "sha256:926e6e2561548dd888028e27be1e0698aad6a5779530cf6b9fdf14a95cf778e5",
+    "version_id": "sha256:926e6e2561548dd888028e27be1e0698aad6a5779530cf6b9fdf14a95cf778e5",
+    "lineage": [],
+    "depends_on": [
+      {
+        "agreement": "sha256:dc398e27f5ab5d95ba95ba02e525e0ac2f4daf8d1e31414a94a32f5a82fed379",
+        "version": "sha256:85030e23a02aaf77b8445626af6af7978e37e84c66d227b7e56f80b8d7f14579"
+      }
+    ],
+    "state": "ACCEPTED",
+    "missing_consents": [],
+    "window": "WITHIN_VALIDITY",
+    "key_revocation": "unsupported",
+    "delegation_revocation": "none",
+    "authority": [],
+    "dependency_check": "unsupported",
+    "supersession": "unchecked"
+  }
+}

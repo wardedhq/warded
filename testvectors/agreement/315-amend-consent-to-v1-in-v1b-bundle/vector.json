@@ -1,0 +1,26 @@
+{
+  "id": "315-amend-consent-to-v1-in-v1b-bundle",
+  "description": "RFC-0004 C2, §10.2: Bob's valid consent to V1 (agreement_id and version_id V1) is placed in V1b's bundle; a consent to one version never counts for another (E_WRONG_AGREEMENT).",
+  "category": "adversarial",
+  "invariants": [
+    "NEG-006",
+    "NEG-009"
+  ],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_WRONG_AGREEMENT",
+    "agreement_id": null,
+    "version_id": null,
+    "lineage": null,
+    "depends_on": null,
+    "state": null,
+    "missing_consents": null,
+    "window": null,
+    "key_revocation": "unsupported",
+    "delegation_revocation": null,
+    "authority": null,
+    "dependency_check": "unsupported",
+    "supersession": "unchecked"
+  }
+}

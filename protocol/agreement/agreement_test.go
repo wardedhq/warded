@@ -145,7 +145,7 @@ func TestConsentAuthorityAndBundleWith(t *testing.T) {
 	if a, ok := v.Get("authority"); !ok || a.Str != c.Authority || v.Members[len(v.Members)-1].Name != "authority" {
 		t.Fatalf("authority member: %s", canonical.Encode(v))
 	}
-	if s, _ := v.Get("spec"); s.Str != "warded/0.4" {
+	if s, _ := v.Get("spec"); s.Str != "warded/0.5" {
 		t.Fatalf("spec %q", s.Str)
 	}
 	b := BundleWith(agr, nil, nil, nil)
@@ -157,5 +157,90 @@ func TestConsentAuthorityAndBundleWith(t *testing.T) {
 	}
 	if _, ok := Bundle(agr).Get("delegations"); ok {
 		t.Fatal("Bundle must omit delegations")
+	}
+}
+
+func memberNames(v canonical.Value) string {
+	var names []string
+	for _, m := range v.Members {
+		names = append(names, m.Name)
+	}
+	return strings.Join(names, ",")
+}
+
+func TestAmendmentMembersAndOrder(t *testing.T) {
+	h := func(c string) string { return "sha256:" + strings.Repeat(c, 64) }
+	a := sample()
+	a.Version = 2
+	a.Base = h("1")
+	a.Intent = "i"
+	a.Validity = &Validity{NotBefore: "2026-12-08T00:00:00Z"}
+	a.Origin = []string{h("2")}
+	a.DependsOn = []Dependency{{Agreement: h("3")}, {Agreement: h("4"), Version: h("5")}}
+	a.Resolves = &Resolution{Versions: []string{h("6"), h("7")}, Outcome: OutcomeException}
+	v := a.Value()
+	want := "type,spec,version,base,nonce,created_at,title,intent,participants,commitments,consent,validity,origin,depends_on,resolves"
+	if got := memberNames(v); got != want {
+		t.Fatalf("members %s", got)
+	}
+	d, _ := v.Get("depends_on")
+	if got := string(canonical.Encode(d)); got != `[{"agreement":"`+h("3")+`"},{"agreement":"`+h("4")+`","version":"`+h("5")+`"}]` {
+		t.Fatalf("depends_on %s", got)
+	}
+	r, _ := v.Get("resolves")
+	if memberNames(r) != "versions,outcome" {
+		t.Fatalf("resolves %s", canonical.Encode(r))
+	}
+	a.Resolves.Instruments = []string{h("8")}
+	r, _ = a.Value().Get("resolves")
+	if memberNames(r) != "versions,outcome,instruments" {
+		t.Fatalf("resolves %s", canonical.Encode(r))
+	}
+	if len(Outcomes) != 5 || MaxVersion != 32 || MaxLineage != 31 {
+		t.Fatal("constants")
+	}
+}
+
+func TestVersionConsentAndLineage(t *testing.T) {
+	v1 := sample().Value()
+	a2 := sample()
+	a2.Version, a2.Base = 2, VersionID(v1)
+	v2 := a2.Value()
+	a3 := sample()
+	a3.Version, a3.Base = 3, VersionID(v2)
+	v3 := a3.Value()
+	lineage := []canonical.Value{v1, v2}
+	if AgreementIDOf(v3, lineage) != VersionID(v1) || AgreementIDOf(v1, nil) != VersionID(v1) {
+		t.Fatal("AgreementIDOf")
+	}
+	if ids := LineageIDs(lineage); len(ids) != 2 || ids[0] != VersionID(v1) || ids[1] != VersionID(v2) {
+		t.Fatalf("LineageIDs %v", ids)
+	}
+	c := NewVersionConsent(v3, lineage, did(key("alice")), "a", "2026-12-08T10:05:00Z")
+	if c.AgreementID != VersionID(v1) || c.VersionID != VersionID(v3) {
+		t.Fatalf("consent ids %+v", c)
+	}
+	if c1 := NewVersionConsent(v1, nil, did(key("alice")), "a", "2026-12-08T10:05:00Z"); c1 != NewConsent(v1, did(key("alice")), "a", "2026-12-08T10:05:00Z") {
+		t.Fatal("a version 1 consent must equal NewConsent")
+	}
+	b := WithLineage(BundleWith(v3, nil, nil, nil), lineage)
+	if got := memberNames(b); got != "type,spec,agreement,lineage,consents,delegations,revocations" {
+		t.Fatalf("bundle members %s", got)
+	}
+	l, _ := b.Get("lineage")
+	if len(l.Elems) != 2 || VersionID(l.Elems[0]) != VersionID(v1) {
+		t.Fatal("lineage elements")
+	}
+	// Replacing the lineage keeps one member; nil writes [].
+	b = WithLineage(b, nil)
+	if got := memberNames(b); got != "type,spec,agreement,lineage,consents,delegations,revocations" {
+		t.Fatalf("bundle members %s", got)
+	}
+	if l, _ := b.Get("lineage"); l.Kind != canonical.KindArray || len(l.Elems) != 0 {
+		t.Fatal("nil lineage must be []")
+	}
+	// Without an agreement member, lineage is appended.
+	if got := memberNames(WithLineage(canonical.Object(), nil)); got != "lineage" {
+		t.Fatalf("members %s", got)
 	}
 }

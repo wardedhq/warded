@@ -1,0 +1,76 @@
+{
+  "id": "182-amendment-origin-lists-v1b",
+  "description": "RFC-0005 §12.4 item 4: a genesis whose origin lists V1 and V1b's version_id; the MVP under that genesis, then alice proposes V1b with its bundle (lineage [V1], all consents) embedded. The propose is inert E_ORIGIN_PROPOSED (a hash comparison); V1b is listed in ignored_agreements; V2 ACCEPTED, RESOLVED.",
+  "category": "adversarial",
+  "invariants": [
+    "NEG-006"
+  ],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "VALID",
+    "error": null,
+    "negotiation_id": "sha256:bd8e004b09f852c2a9f22fc1ece1fc044924936347bcdb983a6b9632a3d5a06c",
+    "state": "RESOLVED",
+    "members": [
+      "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7",
+      "did:key:z6MkgWu8FzVU3VdKyakFy1ggFHTqeQYKKAJMg1P5YzDBuVWe",
+      "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp"
+    ],
+    "heads": [
+      "sha256:07017ef231884fc926470e4f38c56957a7d6375f88919c1a33f2b0493a14e147"
+    ],
+    "inert": [
+      {
+        "event": "sha256:07017ef231884fc926470e4f38c56957a7d6375f88919c1a33f2b0493a14e147",
+        "code": "E_ORIGIN_PROPOSED"
+      }
+    ],
+    "ignored_agreements": [
+      "sha256:6208630988333fad102ce4ce2faf9692f044bd29259fa3e9ddd3f77c114a571b"
+    ],
+    "candidates": [
+      {
+        "version_id": "sha256:1b24c15711e8325f742dc245aed920a21cac141956376ebfe8503499a2787750",
+        "version": 1,
+        "agreement_id": "sha256:1b24c15711e8325f742dc245aed920a21cac141956376ebfe8503499a2787750",
+        "amends_origin": false,
+        "proposals": [
+          "sha256:8e5cd05a85200c5f719b43f02f640e57a394fe9f1f00e0af66d9980f0366e31d"
+        ],
+        "proposers": [
+          "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp"
+        ],
+        "counters": [],
+        "participants": [
+          "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7",
+          "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp",
+          "did:key:z6MkgWu8FzVU3VdKyakFy1ggFHTqeQYKKAJMg1P5YzDBuVWe"
+        ],
+        "unadmitted": [],
+        "rejected_by": [],
+        "withdrawn": false,
+        "status": "ACCEPTED",
+        "result": {
+          "verdict": "VALID",
+          "error": null,
+          "agreement_id": "sha256:1b24c15711e8325f742dc245aed920a21cac141956376ebfe8503499a2787750",
+          "version_id": "sha256:1b24c15711e8325f742dc245aed920a21cac141956376ebfe8503499a2787750",
+          "lineage": [],
+          "depends_on": [],
+          "state": "ACCEPTED",
+          "missing_consents": [],
+          "window": "WITHIN_VALIDITY",
+          "key_revocation": "unsupported",
+          "delegation_revocation": "none",
+          "authority": [],
+          "dependency_check": "unsupported",
+          "supersession": "unchecked"
+        }
+      }
+    ],
+    "conflicts": [],
+    "key_revocation": "unsupported",
+    "conflict_check": "declared",
+    "time": "declared"
+  }
+}

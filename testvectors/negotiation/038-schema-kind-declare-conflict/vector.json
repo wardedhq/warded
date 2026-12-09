@@ -1,6 +1,6 @@
 {
   "id": "038-schema-kind-declare-conflict",
-  "description": "RFC-0005 §6.5: the reserved kind \"declare-conflict\" is unknown under warded/0.4 (E_SCHEMA).",
+  "description": "RFC-0005 §6.2, V1: e3 relabelled with kind \"declare-conflict\" (a kind since warded/0.5): it carries agreement, a member of propose, and lacks the required versions (E_SCHEMA).",
   "category": "invalid",
   "invariants": [],
   "verification_time": "2026-12-08T12:00:00Z",
@@ -14,8 +14,9 @@
     "inert": null,
     "ignored_agreements": null,
     "candidates": null,
+    "conflicts": null,
     "key_revocation": "unsupported",
-    "conflict_check": "unsupported",
+    "conflict_check": "declared",
     "time": "declared"
   }
 }

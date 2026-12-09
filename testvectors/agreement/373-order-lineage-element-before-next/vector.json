@@ -1,0 +1,23 @@
+{
+  "id": "373-order-lineage-element-before-next",
+  "description": "RFC-0004 A7.2 (L[k] is checked completely before L[k + 1]): V1c (version 3) with lineage [V1b, V1 plus an unknown member extensions]: L[0] passes A1–A5 but its version is 2, not 1 (E_LINEAGE), before L[1] would fail A1 (E_SCHEMA).",
+  "category": "invalid",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_LINEAGE",
+    "agreement_id": null,
+    "version_id": null,
+    "lineage": null,
+    "depends_on": null,
+    "state": null,
+    "missing_consents": null,
+    "window": null,
+    "key_revocation": "unsupported",
+    "delegation_revocation": null,
+    "authority": null,
+    "dependency_check": "unsupported",
+    "supersession": "unchecked"
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "id": "366-dlg-amendment-scoped-v1b",
+  "description": "RFC-0003 §7.3, C13: Alice's consent to V1b under a one-link chain scoped agreements [V1b] with a fresh status counts. VALID, one authority entry.",
+  "category": "valid",
+  "invariants": [
+    "NEG-003",
+    "NEG-005"
+  ],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "VALID",
+    "error": null,
+    "agreement_id": "sha256:2ec457c35ab0ca5db57a96d11eda537f794af7b86c536e880cba037703a607ae",
+    "version_id": "sha256:8ac0d931a228a45a1bd059a59e606fbfc822850a79ecd393dd4757baefbcf6ec",
+    "lineage": [
+      "sha256:2ec457c35ab0ca5db57a96d11eda537f794af7b86c536e880cba037703a607ae"
+    ],
+    "depends_on": [],
+    "state": "ACCEPTED",
+    "missing_consents": [],
+    "window": "WITHIN_VALIDITY",
+    "key_revocation": "unsupported",
+    "delegation_revocation": "fresh",
+    "authority": [
+      {
+        "participant": "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7",
+        "signer": "did:key:z6MkeiBDeo3KRL84h69esRpTYb5jZ8BGC47Yg8BMRwpoNLho",
+        "chain": [
+          "sha256:0eebdf23c2af64049b61a011e3d7cf6ff9f7dd37b90aab8453fff95ee159d8db"
+        ],
+        "status_times": [
+          "2026-12-08T09:00:00Z"
+        ]
+      }
+    ],
+    "dependency_check": "unsupported",
+    "supersession": "unchecked"
+  }
+}

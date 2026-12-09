@@ -2,8 +2,8 @@
 
 | | |
 |---|---|
-| Status | Draft (normative for milestones M1, M2 and M3) |
-| Protocol version | `warded/0.4` |
+| Status | Draft (normative for milestones M1, M2, M3 and M4) |
+| Protocol version | `warded/0.5` |
 | License | CC-BY-4.0 (see `spec/LICENSE`) |
 | Related | ADR-0003 (canonicalization), ADR-0004 (signature profile), RFC-0002, RFC-0003, RFC-0004, RFC-0005 |
 
@@ -140,7 +140,7 @@ Examples (input → first error):
 - `[1.]`, `[1.0e]`, `[1e+]`, `[-]`, `[.5]`, `[+1]`, `[-a]` → `E_JSON`
 - `[9007199254740991]`, `[-9007199254740991]`, `[0]` → valid
 
-Rationale: protocol objects (M1, M2, M3) contain no non-integer numbers. Rejecting fractions and
+Rationale: protocol objects (M1 to M4) contain no non-integer numbers. Rejecting fractions and
 exponents, even integral ones such as `1.0`, removes the ECMAScript
 number-formatting step of RFC 8785 §3.2.2.3 from the interoperability surface.
 
@@ -266,7 +266,7 @@ H(tag, v) = SHA-256( UTF8(tag) || 0x00 || C(v) )
 hashref(tag, v) = "sha256:" || lowercase-hex( H(tag, v) )
 ```
 
-Hash tags defined for `warded/0.4`:
+Hash tags defined for `warded/0.5`:
 
 | Tag | Used for |
 |---|---|
@@ -305,7 +305,7 @@ The signature is `Ed25519-Sign(sk, M(tag, payload))`. The signed bytes are the
 that a Warded signature can never be reinterpreted as a signature over another
 kind of object or another protocol's message (ADR-0004).
 
-Signature tags defined for `warded/0.4`:
+Signature tags defined for `warded/0.5`:
 
 | Tag | Used for |
 |---|---|

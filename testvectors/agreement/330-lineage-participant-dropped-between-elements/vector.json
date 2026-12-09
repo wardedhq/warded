@@ -1,0 +1,25 @@
+{
+  "id": "330-lineage-participant-dropped-between-elements",
+  "description": "RFC-0004 A7.4: a version 3 (Alice, Bob, Charlie) with lineage [V1, D], where D is a version 2 of V1 without Bob: Bob is dropped between L[0] and L[1], although the version 3 lists him again (E_PARTICIPANT_DROPPED).",
+  "category": "invalid",
+  "invariants": [
+    "AN-004"
+  ],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_PARTICIPANT_DROPPED",
+    "agreement_id": null,
+    "version_id": null,
+    "lineage": null,
+    "depends_on": null,
+    "state": null,
+    "missing_consents": null,
+    "window": null,
+    "key_revocation": "unsupported",
+    "delegation_revocation": null,
+    "authority": null,
+    "dependency_check": "unsupported",
+    "supersession": "unchecked"
+  }
+}

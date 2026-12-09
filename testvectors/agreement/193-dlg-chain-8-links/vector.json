@@ -10,8 +10,10 @@
   "expected": {
     "verdict": "VALID",
     "error": null,
-    "agreement_id": "sha256:6b3bf154c6706d8a99c553554735e4e9b32827fc40babbff488c99777a6e9d76",
-    "version_id": "sha256:6b3bf154c6706d8a99c553554735e4e9b32827fc40babbff488c99777a6e9d76",
+    "agreement_id": "sha256:2ec457c35ab0ca5db57a96d11eda537f794af7b86c536e880cba037703a607ae",
+    "version_id": "sha256:2ec457c35ab0ca5db57a96d11eda537f794af7b86c536e880cba037703a607ae",
+    "lineage": [],
+    "depends_on": [],
     "state": "ACCEPTED",
     "missing_consents": [],
     "window": "WITHIN_VALIDITY",
@@ -22,14 +24,14 @@
         "participant": "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7",
         "signer": "did:key:z6MkgJWfme8e1S61vNjKFn9H38QRB6QvjMS8nEJif69kLWga",
         "chain": [
-          "sha256:6b961844a53e7dcbe3fc32d32ccb849605bb8ceb0385d7a1b795e5c670506b31",
-          "sha256:f673f8ade6b12f6574454bb484b3ad2cdb2a71570129a706cb386fa16661fdbe",
-          "sha256:04212c2535820ffb92dadf0718a0abd5715be77fcdf89e2adc3dd2e9853208f8",
-          "sha256:c33882d33677a4e9f55a344eb2876616fc8396649ef6f5eef091e36883f3a80b",
-          "sha256:cfec79dc169ff83a9878be7b4da2a8fb1ef665b9eb1fafffc7aebec8c4a9881b",
-          "sha256:7a3020c470f89d8b5e134d4232b87ce464c0a09bd997282ed5ba4d0737f0343e",
-          "sha256:ef8b222fa57b31073ff2e7ef27d44ff7f98e3819c2bc1201036fb1515da3a4f5",
-          "sha256:a3171c2b20ada34b0013839b84cd239b2fcac89ebc195f78aa49fa767d7067da"
+          "sha256:5d5235e0ece590a77dec8a616d39034907cc89860d8b62446b8b6a45e870aac9",
+          "sha256:6c45a55ab0afc9a70d9e1c8910d6dc6d4922253a250420fcd80925221bc51663",
+          "sha256:eb0c7cd8c9176229aa1071614bc646cfabc1e7e2a6acc97e9998eef7e49aae0e",
+          "sha256:fc08431cd8c8b81086f98550144ee857271115aaa42e37e807c33555eefa6d64",
+          "sha256:00c1f9ad61888cea56d427cbb7ed5cd3345088bf0596b209bfe1b0c523176d46",
+          "sha256:5292f4475c606c954a4e1b9007acb0eea381f7857b0f019ce6a0291b1058c878",
+          "sha256:91817018164ddc12a691f944182f3d673b04a31515b46d13b2b4a7daf8cda137",
+          "sha256:e5de6202a53fa22cd8a3cef766316dd105a88d8425511da49fdef894718e1470"
         ],
         "status_times": [
           "2026-12-08T09:00:00Z",
@@ -42,6 +44,8 @@
           "2026-12-08T09:00:00Z"
         ]
       }
-    ]
+    ],
+    "dependency_check": "unsupported",
+    "supersession": "unchecked"
   }
 }

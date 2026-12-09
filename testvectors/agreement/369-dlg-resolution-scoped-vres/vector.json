@@ -1,0 +1,37 @@
+{
+  "id": "369-dlg-resolution-scoped-vres",
+  "description": "RFC-0003 §7.3, C13: Alice's consent to Vres under a one-link chain scoped agreements [Vres] with a fresh status counts. VALID, one authority entry.",
+  "category": "valid",
+  "invariants": [
+    "NEG-003",
+    "NEG-005"
+  ],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "VALID",
+    "error": null,
+    "agreement_id": "sha256:20f70970015a5e3d47b4010c9413b9e9e261d00c9a88787e8410ee29c6bea0a7",
+    "version_id": "sha256:20f70970015a5e3d47b4010c9413b9e9e261d00c9a88787e8410ee29c6bea0a7",
+    "lineage": [],
+    "depends_on": [],
+    "state": "ACCEPTED",
+    "missing_consents": [],
+    "window": "WITHIN_VALIDITY",
+    "key_revocation": "unsupported",
+    "delegation_revocation": "fresh",
+    "authority": [
+      {
+        "participant": "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7",
+        "signer": "did:key:z6MkeiBDeo3KRL84h69esRpTYb5jZ8BGC47Yg8BMRwpoNLho",
+        "chain": [
+          "sha256:aa937196122ba82cdb397e2234c64ec8dc8ce9036fb514c47c1fbfdc7efa52ad"
+        ],
+        "status_times": [
+          "2026-12-08T09:00:00Z"
+        ]
+      }
+    ],
+    "dependency_check": "unsupported",
+    "supersession": "unchecked"
+  }
+}

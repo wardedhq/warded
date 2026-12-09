@@ -1,6 +1,6 @@
 {
   "id": "109-limit-deepest-embedded",
-  "description": "RFC-0005 §7.3: the deepest legal warded/0.4 RFC-0004 bundle (depth 5: bundle, delegations, envelope, payload, validity) embedded at depth 7: V2 with alice's and bob's consents delegated (agent-a, agent-b). Its candidate result equals its standalone result: VALID with two authority entries in participants order.",
+  "description": "RFC-0005 §7.3: the deepest legal warded/0.5 RFC-0004 bundle without a lineage (depth 5: bundle, delegations, envelope, payload, validity) embedded at depth 7: V2 with alice's and bob's consents delegated (agent-a, agent-b). Its candidate result equals its standalone result: VALID with two authority entries in participants order.",
   "category": "valid",
   "invariants": [
     "NEG-004"
@@ -9,7 +9,7 @@
   "expected": {
     "verdict": "VALID",
     "error": null,
-    "negotiation_id": "sha256:d4c3e1a113daa605ea129bc403c5e11f2ed16f008c2b976507e2634befcc946f",
+    "negotiation_id": "sha256:3e97d27f6b291c8c8dd03cec9811d1abd9c58f2130ca59d2c0c9062d48198421",
     "state": "RESOLVED",
     "members": [
       "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7",
@@ -17,16 +17,18 @@
       "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp"
     ],
     "heads": [
-      "sha256:2f112241b3f3c1a9ff10c27a58b848af57f49c166863143ce459b1138ef07870"
+      "sha256:ed3b6a4494576fbd742071af83dd4e6f50cc4b134f8e4170adc36ff6951c48ef"
     ],
     "inert": [],
     "ignored_agreements": [],
     "candidates": [
       {
-        "version_id": "sha256:26092c3a74f32ae6da4f467086722ae1d4449e9dfc412712d2b8eab42db45b1f",
-        "agreement_id": "sha256:26092c3a74f32ae6da4f467086722ae1d4449e9dfc412712d2b8eab42db45b1f",
+        "version_id": "sha256:1b24c15711e8325f742dc245aed920a21cac141956376ebfe8503499a2787750",
+        "version": 1,
+        "agreement_id": "sha256:1b24c15711e8325f742dc245aed920a21cac141956376ebfe8503499a2787750",
+        "amends_origin": false,
         "proposals": [
-          "sha256:1f401d2f2eb9e0d910c85ae108c306f0ca7ed2fae79e53a6c964b5a2f5da8979"
+          "sha256:a9deeb1cbba1a83573feb2ab39280d26f77f5ec4fc56108f51a28ffd9f409e82"
         ],
         "proposers": [
           "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp"
@@ -44,8 +46,10 @@
         "result": {
           "verdict": "VALID",
           "error": null,
-          "agreement_id": "sha256:26092c3a74f32ae6da4f467086722ae1d4449e9dfc412712d2b8eab42db45b1f",
-          "version_id": "sha256:26092c3a74f32ae6da4f467086722ae1d4449e9dfc412712d2b8eab42db45b1f",
+          "agreement_id": "sha256:1b24c15711e8325f742dc245aed920a21cac141956376ebfe8503499a2787750",
+          "version_id": "sha256:1b24c15711e8325f742dc245aed920a21cac141956376ebfe8503499a2787750",
+          "lineage": [],
+          "depends_on": [],
           "state": "ACCEPTED",
           "missing_consents": [],
           "window": "WITHIN_VALIDITY",
@@ -56,7 +60,7 @@
               "participant": "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7",
               "signer": "did:key:z6MkeiBDeo3KRL84h69esRpTYb5jZ8BGC47Yg8BMRwpoNLho",
               "chain": [
-                "sha256:f28262ac7adba29a3180b93911facfb31e5a432c8d23e869cf599a653e2fc26f"
+                "sha256:e3fc9bbac37b619613a4b72d7c46a334b6b21cff028a3c7133d918181b467db5"
               ],
               "status_times": [
                 "2026-12-08T09:00:00Z"
@@ -66,18 +70,21 @@
               "participant": "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp",
               "signer": "did:key:z6MkgJWfme8e1S61vNjKFn9H38QRB6QvjMS8nEJif69kLWga",
               "chain": [
-                "sha256:ea4ff01023343b2a691e646184018b66427d31f36aa946317a008f743e6b41de"
+                "sha256:4d24eaf98f570f0ad434e3b93c331e6f17c15e7202a516c1225a1c51bfba5e78"
               ],
               "status_times": [
                 "2026-12-08T09:00:00Z"
               ]
             }
-          ]
+          ],
+          "dependency_check": "unsupported",
+          "supersession": "unchecked"
         }
       }
     ],
+    "conflicts": [],
     "key_revocation": "unsupported",
-    "conflict_check": "unsupported",
+    "conflict_check": "declared",
     "time": "declared"
   }
 }

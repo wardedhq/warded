@@ -1,0 +1,25 @@
+{
+  "id": "361-resolves-outcome-termination",
+  "description": "RFC-0004 §4, §10.4: resolves with outcome \"termination\", a consented label (handoff Decision C). VALID.",
+  "category": "valid",
+  "invariants": [
+    "AN-005"
+  ],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "VALID",
+    "error": null,
+    "agreement_id": "sha256:9e4d7b7bcbd675dcd8d7788b652cd4c44ebd693b43bb03f0c37eab1124ef7fbd",
+    "version_id": "sha256:9e4d7b7bcbd675dcd8d7788b652cd4c44ebd693b43bb03f0c37eab1124ef7fbd",
+    "lineage": [],
+    "depends_on": [],
+    "state": "ACCEPTED",
+    "missing_consents": [],
+    "window": "WITHIN_VALIDITY",
+    "key_revocation": "unsupported",
+    "delegation_revocation": "none",
+    "authority": [],
+    "dependency_check": "unsupported",
+    "supersession": "unchecked"
+  }
+}

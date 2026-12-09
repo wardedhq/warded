@@ -1,0 +1,74 @@
+{
+  "id": "341-depends-on-16-entries",
+  "description": "RFC-0004 §4: depends_on with 16 entries (the maximum), strictly ascending. VALID; all 16 echoed.",
+  "category": "valid",
+  "invariants": [
+    "AN-002"
+  ],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "VALID",
+    "error": null,
+    "agreement_id": "sha256:78029caff43eea31b7949229f62f0cd9c0d2632255fbbe2c6a7275c00fcea869",
+    "version_id": "sha256:78029caff43eea31b7949229f62f0cd9c0d2632255fbbe2c6a7275c00fcea869",
+    "lineage": [],
+    "depends_on": [
+      {
+        "agreement": "sha256:0dd4e6cb71f93574b9c0b2dd57a38bf54d723c55a219757b6e952c3029bf7b63"
+      },
+      {
+        "agreement": "sha256:18d91a33f790bb96d1e29aeac86e2ed7cf3f577571f6c426d214828d353e934d"
+      },
+      {
+        "agreement": "sha256:247fe7ed1259be8d21bb0dc45b66b372be810aec67b9e7a95868de558f603b82"
+      },
+      {
+        "agreement": "sha256:24a31fa696c7967784c2fe04f352d846cc92322a79bf68aa7bcac7cdaf15f4b5"
+      },
+      {
+        "agreement": "sha256:2b3b57a16150f694c7310d8d0f02283b777921fdb6a629c36beda3b6f41c29d1"
+      },
+      {
+        "agreement": "sha256:4993203fbe2aedc5e1710ce49e067fe586493e68db05b05efab3d9e24b96cabd"
+      },
+      {
+        "agreement": "sha256:54f306b3c1bd56162daa37a87107ffb597d7fa46c5dd3f1ad51cb01a3f009ff3"
+      },
+      {
+        "agreement": "sha256:598c86f9fbcedecfd780a6cf857c38553b89d7ece0a0501321bffbf241b457ed"
+      },
+      {
+        "agreement": "sha256:7ce880d2fb28f8bc03b89450ad058330d29dd1c3990631c0b5640c0e5bb3c8fd"
+      },
+      {
+        "agreement": "sha256:9c218e172b510942b53a9a4e174ac7e01f0da98eb2d9490f44348b4b985a26e0"
+      },
+      {
+        "agreement": "sha256:a51e13f8e6391877b1e2308edecf76e3cd65bd78e5ae07809607842c50aee694"
+      },
+      {
+        "agreement": "sha256:af0385f85cdc814863c70b9272aa32f1ef62753ad8e76f317f6634aa0cbb190a"
+      },
+      {
+        "agreement": "sha256:b092a56537a864473bca27ddd3d60888bae2bf046865323ccb7c00253eeaec2e"
+      },
+      {
+        "agreement": "sha256:b5d9b8db789aaadb04121d92ac2e5bc4d59be447e620c89c39a9988f197ad778"
+      },
+      {
+        "agreement": "sha256:beff1a347a45803d7c67a1af63e07d873919aaf236b8a54bc027723149f87172"
+      },
+      {
+        "agreement": "sha256:da8a83ee1b0392e2eddfda83b71a99876ba6f6577dd2856b9b745f37da28423c"
+      }
+    ],
+    "state": "ACCEPTED",
+    "missing_consents": [],
+    "window": "WITHIN_VALIDITY",
+    "key_revocation": "unsupported",
+    "delegation_revocation": "none",
+    "authority": [],
+    "dependency_check": "unsupported",
+    "supersession": "unchecked"
+  }
+}

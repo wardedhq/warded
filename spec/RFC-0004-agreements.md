@@ -2,10 +2,10 @@
 
 | | |
 |---|---|
-| Status | Draft (normative for milestones M1 and M2; embedded unchanged by RFC-0005 for M3) |
-| Protocol version | `warded/0.4` (pre-release; see §14 for changes from `warded/0.3`, `warded/0.2` and `warded/0.1`) |
+| Status | Draft (normative for milestones M1 to M4; embedded unchanged by RFC-0005 for M3 and M4) |
+| Protocol version | `warded/0.5` (pre-release; see §14 for changes from `warded/0.4`, `warded/0.3`, `warded/0.2` and `warded/0.1`) |
 | License | CC-BY-4.0 (see `spec/LICENSE`) |
-| Related | RFC-0002 (identity), RFC-0003 (delegation, revocation), RFC-0005 (negotiation), RFC-0006 (canonical JSON, time, signatures), `testvectors/README.md` |
+| Related | RFC-0002 (identity), RFC-0003 (delegation, revocation), RFC-0005 (negotiation, conflicts), RFC-0006 (canonical JSON, time, signatures), ADR-0008 (amendments, dependencies, conflicts), `testvectors/README.md` |
 
 Key words as in RFC 2119 / RFC 8174.
 
@@ -21,18 +21,26 @@ whether such an agreement is accepted.
 In scope: the agreement version object, the consent statement, the
 verification bundle, identifier derivation, the validation algorithm, the
 verification result (`VALID` / `INVALID` / `INDETERMINATE`) and error codes.
+Since `warded/0.5` (M4) this includes **amendments**: versions 2 to 32 of an
+agreement, each naming its predecessor in `base` and carried with the
+earlier versions in the bundle's `lineage`, so that every version of one
+agreement shares one `agreement_id` (§5, §10.2); and two consented
+declarations, **`depends_on`** (explicit functional dependencies, §10.3)
+and **`resolves`** (the conflict an agreement declares it resolves, §10.4).
 The delegation and revocation status objects carried in a bundle, and the
 VerifyChain sub-procedure used by the algorithm, are defined in RFC-0003
 (M2).
 
-Out of scope (later milestones): amendments and version chains, revocation
-or rotation of identity keys (M2b), standalone authority checks (deferred,
-ADR-0005), resource capabilities (M5, an existing capability system,
-ADR-0006), dependencies, conflicts, evidence, withdrawal of consent,
-suspension and termination. Negotiation events, invitations and admission
-policies are defined in RFC-0005 (M3), which embeds bundles of this document
-and verifies each one with this algorithm, unchanged; nothing in a
-negotiation changes the result of a bundle.
+Out of scope (later milestones): evaluation of dependencies, detection of
+conflicts, supersession and currency ("which version is in force"),
+revocation or rotation of identity keys (M2b), standalone authority checks
+(deferred, ADR-0005), resource capabilities (M5, an existing capability
+system, ADR-0006), evidence, withdrawal of consent, removal of a
+participant, suspension and termination (lifecycle, EPIC 5). Negotiation
+events, invitations, admission policies, conflict declarations and the
+effectiveness of resolutions are defined in RFC-0005 (M3, M4), which embeds
+bundles of this document and verifies each one with this algorithm,
+unchanged; nothing in a negotiation changes the result of a bundle.
 
 ## 2. Concepts
 
@@ -40,6 +48,11 @@ negotiation changes the result of a bundle.
 - **Agreement version**: an immutable JSON object (§4). Its identifier is
   derived from its content (§5). Changing any byte of its canonical form
   produces a different version.
+- **Agreement**: the versions that share one `agreement_id`: a version 1,
+  and every version n ≥ 2 whose `base` chain leads back to it (§5).
+- **Amendment**: a version n ≥ 2. It names its immediate predecessor in
+  `base` and travels with its **lineage**, the agreement objects of
+  versions 1 to n − 1, without their consents (§7, §8.4 step A7).
 - **Consent**: a statement accepting one exact agreement version in one exact
   role on behalf of one participant (§6). It is **self-signed** when the
   participant's own key signs it, and **delegated** when another key signs
@@ -67,12 +80,13 @@ and the same result.
   any consent rule that needs parameters, and any signature algorithm whose
   key or signature does not fit the §6.2 syntax MUST be introduced under a new
   bundle `spec` value, on which a verifier of this specification halts at
-  step B1 (`E_UNSUPPORTED_SPEC`). Within `warded/0.4`, steps A6, A8, D6, S5
+  step B1 (`E_UNSUPPORTED_SPEC`). Within `warded/0.5`, steps A8, D6, S5
   and C7 apply only to values that otherwise fit the schema exactly.
-- The protocol is **pre-release**. `warded/0.4` replaces `warded/0.3`
-  (which replaced `warded/0.2`, which replaced `warded/0.1`); a
-  `warded/0.4` verifier supports exactly the bundle `spec` value
-  `"warded/0.4"` and no other (§14).
+- The protocol is **pre-release**. `warded/0.5` replaces `warded/0.4`
+  (which replaced `warded/0.3`, `warded/0.2` and `warded/0.1`); a
+  `warded/0.5` verifier supports exactly the bundle `spec` value
+  `"warded/0.5"` and no other (§14). Every agreement object it accepts,
+  including every element of a `lineage`, carries `spec` `"warded/0.5"`.
 - Patterns follow RFC-0006 §4.0 (full-string match, ASCII classes).
 - "Required" members MUST be present; "optional" members MAY be absent but,
   when present, MUST satisfy their rule. `null` is never a valid value in a
@@ -81,13 +95,18 @@ and the same result.
   decoding.
 - "Unique" for an array means no two elements are equal (strings compared
   exactly).
+- "Strictly ascending" for an array of strings means that each element is
+  greater than the previous one in the byte order of their UTF-8 encodings
+  (hence unique). For an array of objects it applies to the named member.
+  Every value so ordered in this document is a `hashref`, which is ASCII,
+  so byte order equals code-point order.
 
 ## 4. Agreement version object
 
 ```json
 {
   "type": "warded.agreement",
-  "spec": "warded/0.4",
+  "spec": "warded/0.5",
   "version": 1,
   "nonce": "3q2-7wAAAAAAAAAAAAAAAA",
   "created_at": "2026-12-08T10:00:00Z",
@@ -110,8 +129,9 @@ and the same result.
 | Member | Req. | Type / rule |
 |---|---|---|
 | `type` | yes | exactly `"warded.agreement"` |
-| `spec` | yes | exactly `"warded/0.4"` |
-| `version` | yes | integer ≥ 1 (checked in step A1). Only `1` is supported (step A6). |
+| `spec` | yes | exactly `"warded/0.5"` |
+| `version` | yes | integer from 1 to 32 (checked in step A1). Version 1 starts an agreement; a version n ≥ 2 is an amendment (§10.2). |
+| `base` | iff `version` ≥ 2 | `hashref`: the `version_id` of the immediate predecessor (version n − 1). Required when `version` ≥ 2 and forbidden when `version` is 1 (step A1); its value is checked against the `lineage` in step A7. |
 | `nonce` | yes | `b64url` decoding to 16–64 bytes. Chosen at random (≥ 128 bits of entropy) by the creator, so that two agreements with otherwise identical content get distinct identifiers. |
 | `created_at` | yes | `timestamp`. A **declaration** by the creator, not a verified fact. |
 | `title` | yes | string, 1–256 bytes |
@@ -125,7 +145,18 @@ and the same result.
 | `commitments[].text` | yes | string, 1–4096 bytes. Human-readable obligation; not interpreted. |
 | `consent` | yes | object with exactly one member `rule`: string matching `^[a-z][a-z0-9-]{0,62}$`. Only `"unanimous"` is supported. The pattern is checked in step A1, the supported value in step A8. |
 | `validity` | no | object with members `not_before` and/or `not_after` (at least one), each a `timestamp`. `not_before` is inclusive, `not_after` exclusive. |
-| `origin` | no | array of 1–16 unique `hashref`. Agreement identifiers this agreement was derived from, **for provenance only** (§10). |
+| `origin` | no | array of 1–16 unique `hashref`. Agreement identifiers or version identifiers this agreement was derived from, **for provenance only** (§10.1). |
+| `depends_on` | no | array of 1–16 dependency objects, **strictly ascending** by `agreement` (hence at most one entry per target agreement). Explicit functional dependencies, declared and consented, never evaluated (§10.3). |
+| `depends_on[].agreement` | yes | `hashref`: the `agreement_id` of the agreement depended on |
+| `depends_on[].version` | no | `hashref`: a `version_id` of that agreement, pinning the exact version relied on |
+| `resolves` | no | resolution object: the conflict this agreement declares it resolves (§10.4). Its effect is defined by RFC-0005 §10.4 only. |
+| `resolves.versions` | yes | array of 2–16 `hashref`, strictly ascending: the `version_id`s of the agreement versions in conflict (the conflict key) |
+| `resolves.outcome` | yes | exactly one of `"exception"`, `"amendment"`, `"replacement"`, `"suspension"`, `"termination"` (handoff Decision C). Any other value is `E_SCHEMA`. |
+| `resolves.instruments` | no | array of 1–16 `hashref`, strictly ascending: `version_id`s of other agreement versions through which the resolution is carried out (for example the amendment it relies on) |
+
+A dependency object has exactly the members `agreement` and, optionally,
+`version`; a resolution object has exactly `versions`, `outcome` and,
+optionally, `instruments` (§3, closed objects).
 
 The order of `participants` is significant only for reporting
 (`missing_consents` and `authority` are listed in this order). It is part of
@@ -135,14 +166,20 @@ the hashed content.
 
 ```
 version_id   = hashref("warded/v1/agreement-version", agreement)    (RFC-0006 §5)
-agreement_id = version_id    when version = 1
+agreement_id = version_id                    when version = 1
+agreement_id = vid(lineage[0])               when version ≥ 2
+vid(x)       = hashref("warded/v1/agreement-version", x)
 ```
 
 `agreement` here is the parsed agreement version object, canonicalized with
-`warded-jcs-v1`. The identifier of an agreement is the identifier of its first
-version. Only first versions are handled, so both identifiers are equal; they
-are kept as two fields so that amendments (later milestones) can reference
-the stable `agreement_id` while consenting to a specific `version_id`.
+`warded-jcs-v1`; `lineage` is the bundle member of §7. The identifier of an
+agreement is the identifier of its first version. For version 1 both
+identifiers are equal. For a version n ≥ 2, `agreement_id` is derived only
+after step A7 has checked that `lineage` holds versions 1 to n − 1, each
+linked to the next by `base` (§8.4). Because every `base` is a hash, the
+lineage that passes A7 is fixed by the agreement bytes: the `agreement_id`
+of a version is a function of its `version_id`, whoever assembled the
+bundle. The `agreement_id` is never written inside an agreement object.
 
 Delegation and revocation status identifiers are defined in RFC-0003 §6.
 
@@ -153,7 +190,7 @@ Delegation and revocation status identifiers are defined in RFC-0003 §6.
 ```json
 {
   "type": "warded.consent",
-  "spec": "warded/0.4",
+  "spec": "warded/0.5",
   "agreement_id": "sha256:…",
   "version_id": "sha256:…",
   "participant": "did:key:z6Mk...alice",
@@ -167,9 +204,9 @@ Delegation and revocation status identifiers are defined in RFC-0003 §6.
 | Member | Req. | Rule |
 |---|---|---|
 | `type` | yes | exactly `"warded.consent"` |
-| `spec` | yes | exactly `"warded/0.4"` |
-| `agreement_id` | yes | `hashref` |
-| `version_id` | yes | `hashref` |
+| `spec` | yes | exactly `"warded/0.5"` |
+| `agreement_id` | yes | `hashref`: the `agreement_id` of the version consented to (§5). For a version ≥ 2 it is the `version_id` of version 1, not of the version consented to. |
+| `version_id` | yes | `hashref`: the `version_id` of the exact version consented to. A consent to one version never counts for another version of the same agreement (C2). |
 | `participant` | yes | actor identifier. The participant on whose behalf the consent is given. |
 | `role` | yes | role syntax (§4). Repeating the role makes the consent explicit about *what position* is accepted (handoff Decision B, item 3). |
 | `decision` | yes | exactly `"accept"`. Refusals are RFC-0005 `reject` events, which never affect the result of a bundle. |
@@ -216,8 +253,9 @@ from any other relationship.
 ```json
 {
   "type": "warded.bundle",
-  "spec": "warded/0.4",
+  "spec": "warded/0.5",
   "agreement": { …agreement version… },
+  "lineage": [ …agreement versions 1 … n−1, without consents… ],
   "consents": [ …signed consent envelopes… ],
   "delegations": [ …signed delegation envelopes… ],
   "revocations": [ …signed revocation status envelopes… ]
@@ -229,6 +267,7 @@ from any other relationship.
 | `type` | yes | exactly `"warded.bundle"` |
 | `spec` | yes | string; see step B1 |
 | `agreement` | yes | object (validated in steps A1–A8) |
+| `lineage` | no | array of 0–31 values: the agreement objects of versions 1 to n − 1 of the same agreement, in **ascending version order** (`lineage[k]` is version k + 1), where n is `agreement.version` (each validated in step A7). Absent is equivalent to `[]`. |
 | `consents` | yes | array of 0–32 values (each validated in steps C1–C15) |
 | `delegations` | no | array of 0–32 values (each validated in steps D1–D8). Absent is equivalent to `[]`. |
 | `revocations` | no | array of 0–32 values (each validated in steps S1–S7). Absent is equivalent to `[]`. |
@@ -237,12 +276,21 @@ A bundle is a transport container. It is **not** signed and has no
 identifier; its formatting is irrelevant because every hash and signature is
 computed over the canonical form of the agreement and of each payload. The
 order of elements in `delegations` and `revocations` affects only which error
-is reported first; it never changes whether a consent counts.
+is reported first; it never changes whether a consent counts. The order of
+`lineage` is fixed (ascending versions); any other order is `E_LINEAGE`.
+
+The `lineage` carries agreement objects only: no consents, delegations or
+statuses of earlier versions. The consents of version n alone decide whether
+version n is accepted (§10.2). An earlier version's own bundle, with its own
+consents, stays a separate object, unchanged by the existence of later
+versions.
 
 Bundle assembly is outside the validation algorithm, but assemblers SHOULD
 include at most one consent per participant, SHOULD include only consents,
 delegations and statuses they have checked individually against the
-agreement, and MUST deduplicate statuses by `status_id` (RFC-0003 §5.3).
+agreement, MUST deduplicate statuses by `status_id` (RFC-0003 §5.3), and,
+for a version n ≥ 2, MUST include exactly versions 1 to n − 1 in `lineage`
+(the chain of `base` links fixes which objects they are).
 Because validation stops at the first error, one defective or extra element
 makes the whole bundle INVALID, even when the other elements alone would
 yield VALID (§13, bundle poisoning). A relying party MAY add revocation
@@ -264,6 +312,7 @@ The algorithm maintains:
 
 - `invalid`: the first INVALID error code (once set, the algorithm stops);
 - `indeterminate`: the list of INDETERMINATE reason codes, in order;
+- `version_id` (A6), and `agreement_id` and `lineage_ids` (A7);
 - `valid_consents`: the set of participants with a counted consent;
 - `authority_entries`: the authority entries of counted delegated consents
   (RFC-0003 §10.3);
@@ -271,9 +320,9 @@ The algorithm maintains:
 - for each revocation status: its `status_id` and a usable flag;
 - `RevokedSet` (RFC-0003 §8).
 
-The steps below run in order: P1, B1–B2, A1–A8, D1–D8 for each delegation,
-S1–S7 for each status, construction of `RevokedSet`, C1–C15 for each consent,
-R1–R4. "**Fail X**" means: set `invalid = X` and stop. "**Note X**" means:
+The steps below run in order: P1, B1–B2, A1–A8 (A7 in sub-steps A7.1 to
+A7.5), D1–D8 for each delegation, S1–S7 for each status, construction of
+`RevokedSet`, C1–C15 for each consent, R1–R4. "**Fail X**" means: set `invalid = X` and stop. "**Note X**" means:
 append `X` to `indeterminate` and continue. "**Halt X**" means: append `X` to
 `indeterminate` and stop.
 
@@ -289,23 +338,28 @@ and which INVALID code is reported, depend only on the bundle bytes (§9.1).
 ### 8.3 Bundle
 
 - **B1.** The value is an object with a member `spec` whose value is a
-  string; otherwise fail `E_SCHEMA`. If `spec` is not `"warded/0.4"`, halt
+  string; otherwise fail `E_SCHEMA`. If `spec` is not `"warded/0.5"`, halt
   `E_UNSUPPORTED_SPEC`.
 - **B2.** The bundle satisfies §7: exactly the listed members, with every
   required member present; `type` is `"warded.bundle"`; `agreement` is an
-  object; `consents` is an array of at most 32 elements; `delegations`, if
+  object; `lineage`, if present, is an array of at most 31 elements;
+  `consents` is an array of at most 32 elements; `delegations`, if
   present, is an array of at most 32 elements; `revocations`, if present, is
   an array of at most 32 elements. Otherwise fail `E_SCHEMA`. The elements
-  themselves are checked in D1, S1 and C1.
+  themselves are checked in A7, D1, S1 and C1.
 
 ### 8.4 Agreement
 
 - **A1.** The agreement satisfies every rule of §4 except the ones checked in
   later steps (participant uniqueness, A2; key validity, A3; commitment
-  authors, A4; validity order, A5; `version` equal to 1, A6; `consent.rule`
-  equal to `"unanimous"`, A8). `spec` being `"warded/0.4"`, `version` being
-  an integer ≥ 1 and `consent.rule` matching its pattern are checked here.
-  Identifier rules 1–4 of RFC-0002 §3 apply here. Otherwise fail `E_SCHEMA`.
+  authors, A4; validity order, A5; the value of `base` and of the
+  `depends_on` targets against the lineage, A7; `consent.rule` equal to
+  `"unanimous"`, A8). Checked here: `spec` being `"warded/0.5"`; `version`
+  being an integer from 1 to 32; `base` present if and only if `version`
+  ≥ 2; `consent.rule` matching its pattern; `depends_on` and `resolves`
+  having exactly their members, their lengths, their value sets and their
+  strict ascending order. Identifier rules 1–4 of RFC-0002 §3 apply here.
+  Otherwise fail `E_SCHEMA`.
 - **A2.** The `participants[].actor` values are unique; otherwise fail
   `E_DUPLICATE_PARTICIPANT`.
 - **A3.** For each participant in array order, its actor key satisfies
@@ -314,8 +368,43 @@ and which INVALID code is reported, depend only on the bundle bytes (§9.1).
   otherwise fail `E_UNKNOWN_PARTICIPANT`.
 - **A5.** If both `validity.not_before` and `validity.not_after` are present,
   `not_before < not_after`; otherwise fail `E_VALIDITY`.
-- **A6.** If `version` is not `1`, halt `E_UNSUPPORTED_VERSION`.
-- **A7.** Compute `version_id` and `agreement_id` (§5).
+- **A6.** Compute `version_id = vid(agreement)` (§5).
+- **A7. Lineage and agreement identifier.** Let `n = agreement.version`,
+  `L` the bundle's `lineage` (`[]` if absent) and `|L|` its length.
+  - **A7.1 Count.** If `|L| > n − 1` (in particular, any element in the
+    lineage of a version 1), fail `E_LINEAGE`. If `|L| < n − 1`, halt
+    `E_LINEAGE_MISSING`.
+  - **A7.2 Elements.** For k = 0 … n − 2, in order, `L[k]` is checked
+    completely before `L[k + 1]`: `L[k]` passes steps A1 to A5 as an
+    agreement object of its own, with the same codes (`E_SCHEMA`,
+    `E_DUPLICATE_PARTICIPANT`, `E_KEY`, `E_UNKNOWN_PARTICIPANT`,
+    `E_VALIDITY`); then `L[k].version` equals k + 1, otherwise fail
+    `E_LINEAGE`.
+  - **A7.3 Hash links.** For k = 1 … n − 2, `L[k].base` equals
+    `vid(L[k − 1])`; and, if n ≥ 2, `agreement.base` equals
+    `vid(L[n − 2])`. Otherwise fail `E_LINEAGE`. (`L[0]` is a version 1 and
+    has no `base`, by A1.)
+  - **A7.4 No removal.** With `actors(x)` the set of `participants[].actor`
+    values of `x`: for k = 0 … n − 3, `actors(L[k]) ⊆ actors(L[k + 1])`,
+    and, if n ≥ 2, `actors(L[n − 2]) ⊆ actors(agreement)`. Otherwise fail
+    `E_PARTICIPANT_DROPPED`. Roles, commitments, `validity`, `title`,
+    `intent`, `origin`, `depends_on` and `resolves` may change from one
+    version to the next; participants may be added, never removed.
+  - **A7.5 Identifier.** Set `agreement_id = version_id` if n = 1, else
+    `agreement_id = vid(L[0])`; set `lineage_ids = [vid(L[0]), …,
+    vid(L[n − 2])]` (`[]` if n = 1). If an entry of `agreement.depends_on`
+    has `agreement` equal to `agreement_id`, or has `version` in
+    `lineage_ids`, fail `E_DEPENDENCY`.
+
+  For n = 1, A7.1 has checked that `L` is empty, the ranges of A7.2–A7.4
+  are empty and their "if n ≥ 2" clauses do not apply, so A7.2–A7.4 check
+  nothing; no step indexes `L` outside `0 … n − 2`.
+
+  A7 reads only the bytes of `agreement` and `lineage`. Lineage elements
+  are checked by A1–A5 only: A8 does not apply to them, self-dependency is
+  checked for the agreement being verified only, and the `depends_on`,
+  `resolves`, `origin` and `consent` members of lineage elements have no
+  other effect.
 - **A8.** If `consent.rule` is not `"unanimous"`, note
   `E_UNSUPPORTED_CONSENT_RULE`.
 
@@ -326,7 +415,7 @@ or not any consent uses it. For each element `d`:
 
 - **D1.** `d` satisfies RFC-0003 §4.2 (envelope) and its `payload` satisfies
   RFC-0003 §4.1, all of: `type` is `"warded.delegation"` and `spec` is
-  `"warded/0.4"`; `issuer` and `audience` satisfy RFC-0002 §3 rules 1–4 and
+  `"warded/0.5"`; `issuer` and `audience` satisfy RFC-0002 §3 rules 1–4 and
   `issuer != audience`; `nonce` decodes to 16–64 bytes; `actions` and
   `roles` are each 1–16 unique strings matching their patterns;
   `agreements`, if present, is 1–16 unique `hashref`; `counterparties`, if
@@ -368,7 +457,7 @@ or not it concerns any chain. For each element `r`:
 
 - **S1.** `r` satisfies RFC-0003 §5.2 (envelope) and its `payload` satisfies
   RFC-0003 §5.1, all of: `type` is `"warded.revocation-status"` and `spec`
-  is `"warded/0.4"`; `issuer` satisfies RFC-0002 §3 rules 1–4; `issued_at`
+  is `"warded/0.5"`; `issuer` satisfies RFC-0002 §3 rules 1–4; `issued_at`
   is a timestamp; `active` and `revoked` are each arrays of 0–256 unique
   `hashref`; no `hashref` is in both `active` and `revoked`; no other member.
   Otherwise fail `E_SCHEMA`.
@@ -395,12 +484,13 @@ Then build `RevokedSet = { (S.issuer, id) | S usable, id ∈ S.revoked }`
 For each element `e` of `consents`, in array order:
 
 - **C1.** `e` satisfies §6.2 and its `payload` satisfies §6.1 (members,
-  types, syntax including `spec` equal to `"warded/0.4"` and the optional
+  types, syntax including `spec` equal to `"warded/0.5"` and the optional
   `authority` `hashref`; identifier rules 1–4 of RFC-0002 §3); otherwise
   fail `E_SCHEMA`.
 - **C2.** `payload.agreement_id` equals `agreement_id` and
-  `payload.version_id` equals `version_id`; otherwise fail
-  `E_WRONG_AGREEMENT`.
+  `payload.version_id` equals `version_id`, both as derived in A6 and A7;
+  otherwise fail `E_WRONG_AGREEMENT`. (For a version ≥ 2, a consent that
+  carries the `version_id` as its `agreement_id` fails here.)
 - **C3.** `payload.participant` is a participant actor; otherwise fail
   `E_NOT_PARTICIPANT`.
 - **C4.** `payload.role` equals that participant's role; otherwise fail
@@ -435,8 +525,9 @@ For each element `e` of `consents`, in array order:
 - **C10–C15. VerifyChain.** Run `VerifyChain(payload.participant,
   signature.key, context, delegations, statuses, at)` as
   specified in RFC-0003 §10, with `context` made of `payload.authority`,
-  `payload.role`, `agreement_id`, the participant actors and the
-  commitments. Its steps and codes are:
+  `payload.role`, `version_id`, whether the agreement has a `base` or a
+  `resolves` member, the participant actors and the commitments. Its steps
+  and codes are:
   - **C10.** Resolve the chain from `authority` to the root, at most 8
     links: a missing link → note `E_AUTHORITY_MISSING`; an unusable link →
     not counted, no note; an 8th link that still has a `parent` → fail
@@ -446,8 +537,11 @@ For each element `e` of `consents`, in array order:
     `E_AUTHORITY_CHAIN`.
   - **C12.** Attenuation between every parent and child → fail
     `E_AMPLIFICATION`.
-  - **C13.** Leaf scope against this consent and agreement, and no link
-    audience is a participant → fail `E_SCOPE`.
+  - **C13.** Leaf scope against this consent and agreement (a leaf
+    `agreements` caveat is matched against `version_id`, and an agreement
+    with `base` or `resolves` requires an `agreements` caveat on the root,
+    hence on every link, listing its `version_id`, RFC-0003 §7.3), and no
+    link audience is a participant → fail `E_SCOPE`.
   - **C14.** A link revoked by its own issuer (`RevokedSet`) → fail
     `E_REVOKED`.
   - **C15.** At `at`: leaf not yet valid → note `E_AUTHORITY_NOT_YET_VALID`;
@@ -475,7 +569,7 @@ For each element `e` of `consents`, in array order:
   not_after`; otherwise `WITHIN_VALIDITY`. Otherwise `window` is `null`.
 
 `state = ACCEPTED` does not imply that `indeterminate` is empty. Under
-`warded/0.4` a note can coexist with every required consent being counted:
+`warded/0.5` a note can coexist with every required consent being counted:
 for example an `E_UNSUPPORTED_ALG` noted at D6 or S5 for a delegation or
 status that no counted consent depends on, or for a status whose `revoked`
 list would have revoked a counted link. R3 then sets `state = ACCEPTED` with
@@ -504,21 +598,27 @@ is what conformance checks.
 **VALID** — the bundle is well-formed; every required participant has
 consented to this exact agreement version in their declared role, either by
 signing with the key matching their identifier, or through a delegate whose
-authority is proved by a chain satisfying RFC-0003 §10 at `at`; every check
-of §8 passed; nothing in the bundle was unsupported. *VALID establishes, from
-the bundle and `at` alone, that the agreement version is accepted by all its
-participants.* RFC-0003 §11 states what this does and does not establish for
-delegated consents.
+authority is proved by a chain satisfying RFC-0003 §10 at `at`; for a
+version n ≥ 2, the lineage holds versions 1 to n − 1, hash-linked by
+`base`, and no actor of an earlier version was removed; every check of §8
+passed; nothing in the bundle was unsupported. *VALID establishes, from the
+bundle and `at` alone, that the agreement version is accepted by all its
+participants*, and, for a version n ≥ 2, that it belongs to the agreement
+`agreement_id` and that every actor of every earlier version is among those
+participants (§10.2). RFC-0003 §11 states what this does and does not
+establish for delegated consents.
 
 **INVALID** — the bundle contains something that is wrong: malformed or
 non-canonicalizable input, a schema violation, an inconsistent agreement, a
+lineage that does not match the agreement (wrong elements, order or links,
+a removed participant, or a dependency on itself), a
 consent bound to another version, signed by someone else, duplicated, or
 carrying a bad signature; a malformed, duplicated or badly signed delegation
 or status; a delegation chain that is malformed, amplifies authority, is out
 of scope for the consent, or contains a link revoked by its issuer. INVALID
 **depends only on the bundle bytes**, never on `at`, and is **permanent under
-`warded/0.4`**: no additional evidence and no other `at` can make this bundle
-valid for a `warded/0.4` verifier; adding or fixing data yields a different
+`warded/0.5`**: no additional evidence and no other `at` can make this bundle
+valid for a `warded/0.5` verifier; adding or fixing data yields a different
 bundle. Because objects are closed (§3), an object written for a later
 specification is INVALID here unless its bundle `spec` differs (B1). An
 INVALID result is a judgement on the bundle, not on the agreement version: a
@@ -528,14 +628,15 @@ bundle rebuilt from correctly verified elements may be VALID (§13).
 verifier cannot conclude that the agreement is accepted: required consents
 are missing; a delegated consent's chain refers to a delegation absent from
 the bundle; a delegated consent's authority is not yet valid or has expired
-at `at`; a `check=status` link has no fresh status at `at`; or the bundle
-declares a protocol version (`spec`) the verifier does not support, or uses,
-in an object that otherwise fits the schema, an agreement version, consent
-rule or signature algorithm the verifier does not support (§3). Another
-verifier, the same verifier with more consents, delegations or statuses, or
-the same bundle at another `at`, may reach VALID. INDETERMINATE does **not**
-assert the absence of defects (a halt stops checking early, and C10 stops at
-the first missing link).
+at `at`; a `check=status` link has no fresh status at `at`; the lineage of
+a version n ≥ 2 has fewer than n − 1 elements, so its `agreement_id` cannot
+be derived; or the bundle declares a protocol version (`spec`) the verifier
+does not support, or uses, in an object that otherwise fits the schema, a
+consent rule or signature algorithm the verifier does not support (§3).
+Another verifier, the same verifier with more consents, delegations,
+statuses or lineage elements, or the same bundle at another `at`, may reach
+VALID. INDETERMINATE does **not** assert the absence of defects (a halt
+stops checking early, and C10 stops at the first missing link).
 
 Consumers MUST treat anything other than VALID as "not established".
 
@@ -548,7 +649,7 @@ Consumers MUST treat anything other than VALID as "not established".
   access control (handoff §10); an agreement is an input to that decision,
   never a replacement for it.
 - It does **not** mean no identity key was compromised or revoked: identity
-  key revocation does not exist in `warded/0.4` (M2b). Every result carries
+  key revocation does not exist in `warded/0.5` (M2b). Every result carries
   `"key_revocation": "unsupported"` to say so explicitly (NEG-010).
 - For delegated consents, it does **not** mean the consent was signed while
   the authority was valid, that no revocation exists outside the bundle, or
@@ -557,6 +658,19 @@ Consumers MUST treat anything other than VALID as "not established".
   SHOULD require self-signed consents.
 - Timestamps (`created_at`, `signed_at`, `issued_at`) are declarations by
   their authors and are not verified (AN-007).
+- It does **not** mean the version is **current**. A VALID version n does
+  not show that no version n + 1 exists, nor that it is the only version
+  built on its `base`: two different VALID versions on the same `base`
+  (a **fork**) are possible and are not detected. Supersession is not
+  evaluated; every result carries `"supersession": "unchecked"` to say so.
+  Earlier versions stay VALID on their own bundles (§10.2).
+- It does **not** mean the agreement's dependencies are satisfied.
+  `depends_on` is reported verbatim (§9.3) and never evaluated; every
+  result carries `"dependency_check": "unsupported"` (§10.3). An agreement
+  with a non-empty `depends_on` is conditional, whatever its verdict.
+- It does **not** mean a conflict declared resolved by `resolves` is
+  resolved. Whether a resolution is effective is decided by RFC-0005
+  §10.4, against the material of a negotiation, never by this algorithm.
 
 ### 9.3 Result object
 
@@ -568,6 +682,8 @@ A verifier reports:
   "error": "E_… or null",
   "agreement_id": "sha256:… or null",
   "version_id": "sha256:… or null",
+  "lineage": ["sha256:…version 1…", "…"],
+  "depends_on": [ { "agreement": "sha256:…", "version": "sha256:…" } ],
   "state": "ACCEPTED | PROPOSED | null",
   "missing_consents": ["did:key:…"],
   "window": "BEFORE_VALIDITY | WITHIN_VALIDITY | AFTER_VALIDITY | null",
@@ -577,23 +693,39 @@ A verifier reports:
     { "participant": "did:key:…", "signer": "did:key:…",
       "chain": ["sha256:root…", "…", "sha256:leaf…"],
       "status_times": ["2026-12-08T09:00:00Z", null] }
-  ]
+  ],
+  "dependency_check": "unsupported",
+  "supersession": "unchecked"
 }
 ```
 
-A run is **halted** if it stopped at B1 (`E_UNSUPPORTED_SPEC`) or A6
-(`E_UNSUPPORTED_VERSION`).
+A run is **halted** if it stopped at B1 (`E_UNSUPPORTED_SPEC`) or A7.1
+(`E_LINEAGE_MISSING`).
 
 | Field | VALID | INVALID | INDETERMINATE |
 |---|---|---|---|
 | `error` | `null` | the failing code | the **first** noted reason |
-| `agreement_id`, `version_id` | set | `null` | set if step A7 was reached, else `null` |
+| `version_id` | set | `null` | `null` if halted at B1, else set (A6) |
+| `agreement_id` | set | `null` | `null` if halted, else set (A7.5) |
+| `lineage` | set | `null` | `null` if halted, else set |
+| `depends_on` | set | `null` | `null` if halted, else set |
 | `state` | `ACCEPTED` | `null` | the value set by R3 (`ACCEPTED` or `PROPOSED`) if R3 ran, else `null` |
 | `missing_consents` | `[]` | `null` | the list computed by R2 (possibly `[]`) if R2 ran, else `null` |
 | `window` | set | `null` | always `null` (R4 computes `window` only when `indeterminate` is empty) |
 | `key_revocation` | `"unsupported"` | `"unsupported"` | `"unsupported"` |
 | `delegation_revocation` | computed (below) | `null` | `null` if halted, else computed |
 | `authority` | the entries (below) | `null` | `null` if halted, else the entries |
+| `dependency_check` | `"unsupported"` | `"unsupported"` | `"unsupported"` |
+| `supersession` | `"unchecked"` | `"unchecked"` | `"unchecked"` |
+
+`lineage`, when set, is `lineage_ids` (A7.5): the `version_id`s of versions
+1 to n − 1 in ascending version order, `[]` for a version 1. `depends_on`,
+when set, is the agreement's `depends_on` array exactly as in its bytes
+(each object with its `agreement` and, if present, `version`), or `[]` if
+the member is absent; a relying party therefore cannot read a result
+without seeing that the agreement is conditional. `dependency_check` and
+`supersession` are constants that state what this algorithm does not
+evaluate (§9.2).
 
 `delegation_revocation`, when computed, considers only the delegated consents
 that were **counted** (the entries of `authority_entries`):
@@ -628,13 +760,25 @@ An implementation MAY add a non-normative human-readable `detail` string.
 Conformance compares the parsed result with exactly the key set above (plus
 the optional `detail`, which is ignored) and every other field exactly.
 
-## 10. Independence and provenance (AN-001, NEG-004, NEG-006)
+## 10. Independence, provenance, amendments, dependencies and resolutions
+
+### 10.1 Independence and provenance (AN-001, NEG-004, NEG-006)
 
 - An agreement inherits **nothing** from the agreements listed in `origin`:
   no participants, permissions, obligations or constraints. `origin` is a
-  provenance declaration. Verifiers do not resolve it and its presence never
+  provenance declaration. Its entries MAY be `agreement_id`s or
+  `version_id`s. Verifiers do not resolve it and its presence never
   changes the verdict. It is an unverified claim: listing an agreement in
   `origin` proves no relationship with it.
+- `origin`, `base`/`lineage`, `depends_on` and `resolves` are four distinct
+  relations and never substitute for one another: `origin` is unverified
+  provenance; `base` and `lineage` make a version part of an existing
+  agreement (§10.2), checked by hash; `depends_on` declares a functional
+  dependency (§10.3); `resolves` declares the conflict this agreement is
+  meant to resolve (§10.4). Apart from the syntax of all four (A1), only
+  `base` and `lineage` (A7), the self-reference rule of `depends_on`
+  (A7.5) and the scope rule for delegated consent to an agreement with
+  `base` or `resolves` (C13) affect the verdict.
 - The creator of an agreement version is not authenticated as such. What is
   authenticated is each participant's consent to the whole version.
 - An agreement version is immutable. Any change produces a new `version_id`;
@@ -644,6 +788,88 @@ the optional `detail`, which is ignored) and every other field exactly.
 - A delegation is not an agreement and is not part of one. It grants
   authority to consent; it creates no obligation and is never inherited
   through `origin`.
+
+### 10.2 Amendments (AN-004, AN-006, NEG-006)
+
+A version n ≥ 2 is a new, immutable agreement version: it has its own
+`version_id`, nonce, participants, commitments, validity and consents. What
+it shares with versions 1 to n − 1 is the `agreement_id`, proved by the
+hash-linked lineage (A7). The rules are:
+
+- **Consent to version n is consent by the version's own participants**
+  (R2, unchanged), and the participants of version n include every actor of
+  every earlier version (A7.4). Unanimous consent to version n is therefore
+  consent by every actor of every earlier version, in the role version n
+  gives it. Participants can be added by an amendment, never removed.
+- **The earlier versions need not be shown accepted.** The lineage carries
+  agreement objects without consents, and no step checks that a `base`
+  was ever accepted. Since every earlier actor must consent to version n
+  anyway, an intermediate version that was never accepted gives no one any
+  power over version n. In particular, no revocation, expiry or
+  INDETERMINATE result of an earlier version's bundle affects version n.
+- **Earlier versions are never modified.** Their bytes, identifiers,
+  consents and standalone results are unchanged by the existence of later
+  versions (AN-006, NEG-006). Verifying the bundle of version n − 1 alone
+  gives the same result before and after version n exists.
+- **VALID does not mean current** (§9.2). This algorithm sees one version
+  and its predecessors; it cannot see later versions or concurrent
+  versions on the same `base`. Two VALID versions on one `base` (a fork)
+  are both reported VALID; `supersession` is `"unchecked"`. Deciding which
+  version is in force is lifecycle work (EPIC 5).
+- **Removal and exit** of a participant through an amendment do not exist
+  in `warded/0.5`. A new, independent agreement among the remaining actors,
+  listing the old one in `origin`, is the available workaround (§10.1).
+
+### 10.3 Dependencies (AN-002)
+
+`depends_on` declares that this agreement functionally depends on other
+agreements. Each entry names a target `agreement_id` and, optionally, pins
+one `version_id` of it.
+
+- A dependency is a **declaration consented by every participant**: it is
+  part of the version's bytes, so each consent covers it (NEG-009). It is
+  never inherited, neither from `origin` nor from an earlier version of the
+  same agreement: each version declares its own `depends_on`.
+- A pinned `version` means that the parties relied on those exact bytes. An
+  entry without `version` means the cooperation identified by
+  `agreement_id`, whatever its versions.
+- Verifiers never resolve or evaluate a dependency. A dependency never
+  changes the verdict, state, window or result of the dependent agreement
+  or of any other agreement (NEG-008). The only check is syntactic (A1) and
+  against self-reference (A7.5, `E_DEPENDENCY`). Every result echoes
+  `depends_on` and carries `"dependency_check": "unsupported"`.
+- A consumer that needs "this agreement only while that one holds" MUST
+  verify the target agreement's own bundle itself, at its own `at`, and
+  decide.
+- The verifier does not check that a pinned `version` belongs to the
+  `agreement` of the same entry: an entry `{agreement: X, version: W}`
+  where `W` is a version of another agreement is echoed as it is. Before
+  relying on a pin, a consumer MUST verify the bundle of `W` and check that
+  the `agreement_id` it derives equals `X`. (The self-reference rule of
+  A7.5 rejects an entry whose `agreement` is the agreement's own
+  `agreement_id`, or whose `version` is one of its `lineage_ids`, whatever
+  the other member of the entry says; a mismatched pair that points
+  elsewhere is not detected.)
+- What happens to a dependent agreement when a target fails, ends or is
+  superseded (handoff Q8) is lifecycle semantics. It is reserved for EPIC 5
+  and is not defined by `warded/0.5`.
+
+### 10.4 Resolution declarations (AN-005)
+
+`resolves` declares that this agreement is meant to resolve a conflict
+between the agreement versions listed in `resolves.versions`, with the
+declared `outcome` and, optionally, through the listed `instruments`.
+
+- This algorithm checks only its syntax (A1) and applies the scope rule for
+  delegated consent (C13). It never decides whether the conflict exists or
+  is resolved. RFC-0005 §10.4 defines when a declared conflict counts as
+  resolved inside a negotiation: among other conditions, every actor of the
+  conflicting versions must be a participant of the resolving agreement and
+  must have consented to it.
+- `resolves` changes nothing in the agreements it names: their bytes,
+  consents and results are unchanged (NEG-006, NEG-008). The outcomes
+  `"suspension"` and `"termination"` are consented labels; nothing in
+  `warded/0.5` enforces them.
 
 ## 11. Error codes
 
@@ -656,11 +882,14 @@ the optional `detail`, which is ignored) and every other field exactly.
 | `E_NUMBER` | INVALID | P1 |
 | `E_DUPLICATE_KEY` | INVALID | P1 |
 | `E_DEPTH` | INVALID | P1 |
-| `E_SCHEMA` | INVALID | B1, B2, A1, D1, S1, C1 |
-| `E_DUPLICATE_PARTICIPANT` | INVALID | A2 |
-| `E_KEY` | INVALID | A3, D2, S2, C6 |
-| `E_UNKNOWN_PARTICIPANT` | INVALID | A4 |
-| `E_VALIDITY` | INVALID | A5, D3 |
+| `E_SCHEMA` | INVALID | B1, B2, A1, A7.2, D1, S1, C1 |
+| `E_DUPLICATE_PARTICIPANT` | INVALID | A2, A7.2 |
+| `E_KEY` | INVALID | A3, A7.2, D2, S2, C6 |
+| `E_UNKNOWN_PARTICIPANT` | INVALID | A4, A7.2 |
+| `E_VALIDITY` | INVALID | A5, A7.2, D3 |
+| `E_LINEAGE` | INVALID | A7.1, A7.2, A7.3 |
+| `E_PARTICIPANT_DROPPED` | INVALID | A7.4 |
+| `E_DEPENDENCY` | INVALID | A7.5 |
 | `E_DUPLICATE_DELEGATION` | INVALID | D4 |
 | `E_DUPLICATE_REVOCATION` | INVALID | S3 |
 | `E_WRONG_AGREEMENT` | INVALID | C2 |
@@ -675,7 +904,7 @@ the optional `detail`, which is ignored) and every other field exactly.
 | `E_SCOPE` | INVALID | C13 |
 | `E_REVOKED` | INVALID | C14 |
 | `E_UNSUPPORTED_SPEC` | INDETERMINATE (halt) | B1 |
-| `E_UNSUPPORTED_VERSION` | INDETERMINATE (halt) | A6 |
+| `E_LINEAGE_MISSING` | INDETERMINATE (halt) | A7.1 |
 | `E_UNSUPPORTED_CONSENT_RULE` | INDETERMINATE | A8 |
 | `E_UNSUPPORTED_ALG` | INDETERMINATE | D6, S5, C7 |
 | `E_AUTHORITY_MISSING` | INDETERMINATE | C10 |
@@ -684,22 +913,30 @@ the optional `detail`, which is ignored) and every other field exactly.
 | `E_REVOCATION_STALE` | INDETERMINATE | C15 |
 | `E_CONSENT_MISSING` | INDETERMINATE | R3 |
 
+`E_UNSUPPORTED_VERSION` (halt at A6 in `warded/0.1` to `warded/0.4`) is
+**retired**: in `warded/0.5` a `version` outside 1–32 is `E_SCHEMA` at A1,
+and a version from 2 to 32 is verified, so each input has exactly one code.
+A later change of the version range needs a new `spec` value, on which B1
+halts first. The code name MUST NOT be reused with another meaning.
+
 ## 12. Invariants covered
 
 | Invariant | How it is enforced | Steps |
 |---|---|---|
-| AN-001 independence | New agreement = new object; `origin` is provenance only | §10 |
+| AN-001 independence | New agreement = new object; `origin` is provenance only; nothing is inherited from `origin` or from earlier versions | §10.1, §10.3 |
+| AN-002 explicit dependencies | Functional dependencies are declared in `depends_on`, consented by every participant, echoed in every result; never implicit, never evaluated (`dependency_check: "unsupported"`) | A1, A7.5, §9.3, §10.3 |
 | AN-003 new participants consent | Every participant must consent | R2 |
-| AN-004 affected actors consent (approximation) | Every participant must consent; exactly the participants are treated as the affected actors. Effects on actors outside the agreement are out of scope until M4 | R2 |
-| AN-006 immutable versions | Content-derived `version_id`; consents bound to it | A7, C2 |
+| AN-004 affected actors consent (approximation) | Every participant must consent; exactly the participants are treated as the affected actors. An amendment keeps every actor of every earlier version as a participant, so all of them must consent to it. Effects on actors of other agreements are handled by declared conflicts (RFC-0005 §10.4) | R2, A7.4 |
+| AN-005 conflicts need explicit resolution | A resolution is an agreement declaring `resolves`, consented by its participants like any agreement; whether it resolves a declared conflict is decided by RFC-0005 §10.4, never inferred here | A1, §10.4 |
+| AN-006 immutable versions | Content-derived `version_id`; consents bound to it; an amendment is a new version linked by hash, and earlier versions and their results are untouched | A6, A7, C2, §10.2 |
 | AN-007 declarations vs facts | Timestamps are declarations; the result says so; `status_times` reports declared `issued_at` values | §9.2, RFC-0003 §9 |
 | AN-008 privacy (guidance) | Narrow delegations and statuses | RFC-0003 §13 |
 | NEG-002 participation ≠ consent | Being listed is not consenting; missing consent → not VALID | R3 |
 | NEG-003 no commitment without authority | A consent counts only if signed by the participant's own key, or by a delegate through a verified, in-scope, unrevoked, fresh chain rooted in that key; a key that is a party to the agreement cannot also act as a delegate in it. Self-dealing through keys that are not parties (one delegate for several principals, or a counterparty key the delegate controls) is limited only by the principal's caveats (RFC-0003 §7.7, §12) | C6, C9, C10–C15 |
-| NEG-004 own lifecycle | Agreement identity independent of origin | §10 |
+| NEG-004 own lifecycle | Agreement identity independent of origin; `agreement_id` derived from the version's own lineage | §10.1, A7.5 |
 | NEG-005 delegation cannot amplify | Every caveat, the depth and the window attenuate between parent and child | C12 |
-| NEG-006 no silent modification | Any change → new version → old consents do not apply | C2 |
-| NEG-009 signatures bound to exact version | Payload binds `version_id`; signature over canonical bytes | C2, C9 |
+| NEG-006 no silent modification | Any change → new version → old consents do not apply; an amendment cannot drop an actor and needs every actor's consent; delegated consent to an amendment or a resolution needs authority scoped to its exact `version_id` | C2, A7.4, C13 |
+| NEG-009 signatures bound to exact version | Payload binds `version_id` and the derived `agreement_id`; signature over canonical bytes; an `agreements` caveat names exact versions | C2, C9, C13 |
 | NEG-010 explicit revocation freshness | `key_revocation: "unsupported"` in every result; `delegation_revocation` and per-link `status_times`; stale links are not counted | §9.3, C15 |
 | Principle 3.4 revocability | Only a link's issuer can revoke it; revocation is verifiable offline; revocation, staleness, expiration and withdrawal are distinct | C14, C15, RFC-0003 §11.3 |
 
@@ -716,22 +953,27 @@ the optional `detail`, which is ignored) and every other field exactly.
 - **Delegated authority.** See RFC-0003 §12 for amplification, self-dealing,
   status withholding and replay, equivocation and time supplied by the
   caller.
-- **Key compromise.** Undetectable in `warded/0.4` (no identity rotation or
+- **Key compromise.** Undetectable in `warded/0.5` (no identity rotation or
   revocation; M2b). A compromised principal key can mint delegations and
   statuses. Do not use agreements to gate high-value resources without the
   resource server's own controls.
-- **Privacy (AN-008).** The whole agreement, every delegation and every
-  status are visible to anyone holding the bundle. Do not put private content
+- **Privacy (AN-008).** The whole agreement, every earlier version in its
+  lineage, every delegation and every status are visible to anyone holding
+  the bundle. Do not put private content
   in them; reference private documents by hash in `text`/`intent` instead.
   Selective disclosure is future work.
 - **Human display.** `title`, `intent` and commitment `text` are signed
   verbatim with no normalization. Applications that ask a human to consent
   SHOULD show invisible, bidirectional and confusable characters explicitly.
 - **Denial of service.** Size, depth and array limits bound verifier work
-  (at most 32 consents, 32 delegations, 32 statuses, chains of 8 links).
+  (at most 32 consents, 32 delegations, 32 statuses, chains of 8 links,
+  31 lineage elements, each checked once and hashed once, all within the
+  1 MiB input). A lineage does not change the nesting depth: a
+  schema-conforming bundle has depth at most 5 (bundle → `lineage` →
+  agreement → `participants` → participant).
 - **Unsupported features fail safe.** Nothing a verifier does not understand
-  ever yields VALID. A different bundle `spec` (B1), an agreement `version`
-  other than 1 (A6), a consent `rule` other than `unanimous` (A8) and an
+  ever yields VALID. A different bundle `spec` (B1), a consent `rule` other
+  than `unanimous` (A8) and an
   `alg` other than `Ed25519` on a delegation (D6), a status (S5) or a consent
   (C7) yield INDETERMINATE when the object otherwise fits the schema. Any
   other unknown member, shape or key type is `E_SCHEMA` (INVALID). Forward
@@ -742,6 +984,39 @@ the optional `detail`, which is ignored) and every other field exactly.
   a status triggers `E_DUPLICATE_REVOCATION` at S3). This never produces a
   false VALID. Assemblers should check elements individually and deduplicate
   statuses (§7).
+- **Amendment forks.** Any set of actors that includes every earlier actor
+  can produce a version n + 1, and two such versions on one `base` are both
+  VALID. The algorithm does not detect forks or decide which version is
+  current (`supersession: "unchecked"`, §10.2). Relying parties that need
+  one current version MUST obtain it by other means until lifecycle work
+  (EPIC 5) defines currency. A fork cannot exclude anyone: each branch
+  needs the consent of every earlier actor.
+- **Fake intermediate versions.** Anyone can write an unaccepted version
+  and use it as the `base` of a later one. This gains nothing: the later
+  version must keep every actor of the fake one, which keeps every earlier
+  actor (A7.4), and all of them must consent to the later version (R2).
+- **Delegated consent to amendments and resolutions.** A delegate scoped
+  by `counterparties` only, or by `agreements` naming an earlier version,
+  could otherwise consent to an amendment that rewrites the principal's
+  commitments, or to a resolution that waives the principal's rights.
+  Since `warded/0.5` an `agreements` caveat is matched against the exact
+  `version_id`, and a delegated consent to an agreement with `base` or
+  `resolves` requires the root of the chain, which the principal signs, to
+  carry an `agreements` caveat, so that every link lists that `version_id`
+  (C12, C13, RFC-0003 §7.3); otherwise `E_SCOPE`. A requirement on the leaf
+  alone would let a delegate re-delegate from a `counterparties`-only root
+  to a child listing a version the principal never saw. A delegation can
+  therefore authorize consent to such an agreement only after its exact
+  bytes exist, and only if the principal itself named them. A delegation covering "every future version" cannot be
+  expressed in `warded/0.5`.
+- **Lineage withholding.** A bundle of version n with fewer than n − 1
+  lineage elements halts with `E_LINEAGE_MISSING` (INDETERMINATE, with
+  `version_id` set): its `agreement_id` is not established. An assembler
+  fixes it by adding the missing versions, which are fixed by hash.
+- **Conditional agreements.** A VALID agreement with a non-empty
+  `depends_on` may be meaningless if its targets do not hold. The result
+  echoes `depends_on` so that a consumer cannot miss it, and consumers
+  MUST evaluate the targets themselves (§10.3).
 - **Nonce quality.** Verifiers cannot check that `nonce` was random. A
   predictable nonce lets others precompute identifiers; a reused nonce with
   identical content yields the same identifier (the same agreement, or the
@@ -749,12 +1024,68 @@ the optional `detail`, which is ignored) and every other field exactly.
 
 ## 14. Version history
 
-### 14.1 Changes from `warded/0.3`
+### 14.1 Changes from `warded/0.4`
 
-`warded/0.3` (milestone M2 as amended) is superseded, without
-compatibility: a `warded/0.4` verifier halts on a `warded/0.3`,
-`warded/0.2` or `warded/0.1` bundle with `E_UNSUPPORTED_SPEC` (B1), so such
-a bundle is INDETERMINATE. The change records the maintainer decisions of
+`warded/0.4` (milestone M3) is superseded, without compatibility: a
+`warded/0.5` verifier halts on a `warded/0.4`, `warded/0.3`, `warded/0.2`
+or `warded/0.1` bundle with `E_UNSUPPORTED_SPEC` (B1), so such a bundle is
+INDETERMINATE. The change records the maintainer decisions D1–D6 of
+2026-12-08 on ADR-0008, taken with milestone M4 (amendments, dependencies,
+conflicts).
+
+- `spec` is `"warded/0.5"` in the bundle, the agreement, every lineage
+  element and every consent, delegation and revocation status. A
+  `warded/0.4` agreement cannot be amended or named in a lineage: it must be
+  re-minted under `warded/0.5`, which gives it new identifiers (ADR-0008,
+  decision D4). Domain tags keep their `v1` names; no tag is added.
+- Agreement object (§4): `version` is an integer from 1 to 32, checked at
+  A1 (a value above 32 is `E_SCHEMA`); new members `base` (required if and
+  only if `version` ≥ 2), `depends_on` and `resolves`; `origin` entries may
+  be `version_id`s.
+- Bundle (§7): new optional member `lineage`, 0–31 agreement objects of
+  versions 1 to n − 1, in ascending version order, without consents.
+- Identifiers (§5): for a version n ≥ 2, `agreement_id` is the `version_id`
+  of version 1, derived from the lineage. Consents to such a version carry
+  that `agreement_id` (C2).
+- Steps (§8): B2 checks `lineage`; A1 checks the new members; A6 computes
+  `version_id` (the old A6 halt is removed and the old A7 moves up); A7 is
+  new (lineage count, elements, hash links, no removal of an actor,
+  `agreement_id`, self-dependency). The order is P1, B1–B2, A1–A8, D1–D8,
+  S1–S7, `RevokedSet`, C1–C15, R1–R4.
+- Scope of delegated consent (C13, RFC-0003 §7.3, ADR-0008 decision D2): a
+  leaf `agreements` caveat is matched against `version_id` instead of
+  `agreement_id`, and a delegated consent to an agreement with `base` or
+  `resolves` requires an `agreements` caveat on the root of its chain,
+  hence on every link, containing its `version_id`. For a version 1 without `resolves` the two identifiers are
+  equal, so every existing M2 and M3 scope vector keeps its code.
+- Changed outcomes for existing inputs: a `version: 2` agreement without
+  `base` is now `E_SCHEMA` (A1), and one with `base` but no lineage halts
+  with `E_LINEAGE_MISSING` (A7.1), instead of halting with
+  `E_UNSUPPORTED_VERSION` (old A6). A `version: 2` agreement with `base`
+  and inverted validity is `E_VALIDITY` (A5 precedes A7); without `base`
+  it is `E_SCHEMA` (A1).
+- Result object (§9.3): new keys `lineage`, `depends_on`,
+  `dependency_check` (always `"unsupported"`) and `supersession` (always
+  `"unchecked"`). A run is halted if it stops at B1 or at A7.1; on
+  `E_LINEAGE_MISSING`, `version_id` is set and `agreement_id` is `null`.
+- Error codes (§11): new `E_LINEAGE`, `E_PARTICIPANT_DROPPED`,
+  `E_DEPENDENCY` (INVALID) and `E_LINEAGE_MISSING` (INDETERMINATE, halt);
+  `E_UNSUPPORTED_VERSION` is retired. `E_SCHEMA`, `E_DUPLICATE_PARTICIPANT`,
+  `E_KEY`, `E_UNKNOWN_PARTICIPANT` and `E_VALIDITY` are also reported for
+  lineage elements (A7.2).
+- Section numbers: §10 is split into §10.1 (independence and provenance,
+  the former §10) and the new §10.2 (amendments), §10.3 (dependencies) and
+  §10.4 (resolution declarations). §14.1 is new; the former §14.1–§14.3
+  are now §14.2–§14.4.
+- Every `agreement/` test vector is re-minted under `warded/0.5`, and its
+  expected result gains the new keys with their constant or empty values.
+
+### 14.2 Changes from `warded/0.3` to `warded/0.4`
+
+`warded/0.3` (milestone M2 as amended) was superseded, without
+compatibility: a `warded/0.4` verifier halted on a `warded/0.3`,
+`warded/0.2` or `warded/0.1` bundle with `E_UNSUPPORTED_SPEC` (B1); for the
+current rule, see §14.1. The change recorded the maintainer decisions of
 2026-12-08 on ADR-0007 (decision D3), taken with milestone M3.
 
 - `spec` is `"warded/0.4"` in the bundle, the agreement and every consent,
@@ -772,7 +1103,7 @@ a bundle is INDETERMINATE. The change records the maintainer decisions of
 - RFC-0006 §5 and §6.2 register three new tags for RFC-0005; this document
   does not use them.
 
-### 14.2 Changes from `warded/0.2` to `warded/0.3`
+### 14.3 Changes from `warded/0.2` to `warded/0.3`
 
 `warded/0.2` (milestone M2) was superseded, without compatibility: a
 `warded/0.3` verifier halted on a `warded/0.2` or `warded/0.1` bundle with
@@ -791,7 +1122,7 @@ recorded the maintainer decisions of 2026-12-08 on ADR-0005.
   (RFC-0003 §11.3) and the 24-hour `check=none` cap (step D3) are confirmed, not
   changed.
 
-### 14.3 Changes from `warded/0.1` to `warded/0.2`
+### 14.4 Changes from `warded/0.1` to `warded/0.2`
 
 `warded/0.1` (milestone M1) was superseded by `warded/0.2`. The protocol is
 pre-release: no compatibility with `warded/0.1` bundles is kept, and its

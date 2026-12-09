@@ -1,0 +1,22 @@
+{
+  "id": "160-schema-declare-conflict-duplicate-version",
+  "description": "RFC-0005 §6.2, V1: e6 with versions [V1, V1] (not strictly ascending) (E_SCHEMA).",
+  "category": "invalid",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_SCHEMA",
+    "negotiation_id": null,
+    "state": null,
+    "members": null,
+    "heads": null,
+    "inert": null,
+    "ignored_agreements": null,
+    "candidates": null,
+    "conflicts": null,
+    "key_revocation": "unsupported",
+    "conflict_check": "declared",
+    "time": "declared"
+  }
+}

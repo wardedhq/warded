@@ -14,8 +14,9 @@
     "inert": null,
     "ignored_agreements": null,
     "candidates": null,
+    "conflicts": null,
     "key_revocation": "unsupported",
-    "conflict_check": "unsupported",
+    "conflict_check": "declared",
     "time": "declared"
   }
 }

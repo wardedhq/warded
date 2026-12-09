@@ -1,0 +1,25 @@
+{
+  "id": "359-resolves-outcome-replacement",
+  "description": "RFC-0004 §4, §10.4: resolves with outcome \"replacement\", a consented label (handoff Decision C). VALID.",
+  "category": "valid",
+  "invariants": [
+    "AN-005"
+  ],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "VALID",
+    "error": null,
+    "agreement_id": "sha256:ad24ad1f54113dda5a51bc813408f345e66e5717b131feae08a3740e022c8d2d",
+    "version_id": "sha256:ad24ad1f54113dda5a51bc813408f345e66e5717b131feae08a3740e022c8d2d",
+    "lineage": [],
+    "depends_on": [],
+    "state": "ACCEPTED",
+    "missing_consents": [],
+    "window": "WITHIN_VALIDITY",
+    "key_revocation": "unsupported",
+    "delegation_revocation": "none",
+    "authority": [],
+    "dependency_check": "unsupported",
+    "supersession": "unchecked"
+  }
+}

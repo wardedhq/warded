@@ -1,0 +1,25 @@
+{
+  "id": "360-resolves-outcome-suspension",
+  "description": "RFC-0004 §4, §10.4: resolves with outcome \"suspension\", a consented label (handoff Decision C). VALID.",
+  "category": "valid",
+  "invariants": [
+    "AN-005"
+  ],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "VALID",
+    "error": null,
+    "agreement_id": "sha256:fbec5b04addb5fd118aea63d2e57ac7c1c68d3158fa3a3576dd4890d9f86e654",
+    "version_id": "sha256:fbec5b04addb5fd118aea63d2e57ac7c1c68d3158fa3a3576dd4890d9f86e654",
+    "lineage": [],
+    "depends_on": [],
+    "state": "ACCEPTED",
+    "missing_consents": [],
+    "window": "WITHIN_VALIDITY",
+    "key_revocation": "unsupported",
+    "delegation_revocation": "none",
+    "authority": [],
+    "dependency_check": "unsupported",
+    "supersession": "unchecked"
+  }
+}

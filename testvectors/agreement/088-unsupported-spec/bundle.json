@@ -1,6 +1,6 @@
 {
   "type": "warded.bundle",
-  "spec": "warded/0.5",
+  "spec": "warded/0.6",
   "agreement": "opaque",
   "proofs": [1, 2, 3]
 }

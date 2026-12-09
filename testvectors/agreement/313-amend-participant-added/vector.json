@@ -1,0 +1,27 @@
+{
+  "id": "313-amend-participant-added",
+  "description": "RFC-0004 A7.4, §10.2: a version 2 of V1 that adds Charlie as a participant; consents of Alice, Bob and Charlie. VALID.",
+  "category": "valid",
+  "invariants": [
+    "AN-004"
+  ],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "VALID",
+    "error": null,
+    "agreement_id": "sha256:2ec457c35ab0ca5db57a96d11eda537f794af7b86c536e880cba037703a607ae",
+    "version_id": "sha256:1404af36339ef82a9a96a80b6b7463c8138d0a0329ba73c591e12acb49632cdc",
+    "lineage": [
+      "sha256:2ec457c35ab0ca5db57a96d11eda537f794af7b86c536e880cba037703a607ae"
+    ],
+    "depends_on": [],
+    "state": "ACCEPTED",
+    "missing_consents": [],
+    "window": "WITHIN_VALIDITY",
+    "key_revocation": "unsupported",
+    "delegation_revocation": "none",
+    "authority": [],
+    "dependency_check": "unsupported",
+    "supersession": "unchecked"
+  }
+}

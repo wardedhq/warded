@@ -16,8 +16,15 @@ import (
 	"github.com/wardedhq/warded/protocol/identity"
 )
 
-// keyNames are the public test identities (testvectors/README.md).
-var keyNames = []string{"alice", "agent-a", "agent-b", "bob", "charlie", "mallory"}
+// keyNames are the public test identities, in the order of keys.json
+// (testvectors/README.md).
+var keyNames = []string{"alice", "agent-a", "agent-b", "agent-c", "bob", "charlie", "dave", "mallory"}
+
+// signerOrder fixes the signed_at of each identity's consents
+// (10:05 + its index): the M1–M3 identities first, in their original
+// order, then the mixed-order key, then the identities added by M4, so
+// that adding an identity never changes an existing vector.
+var signerOrder = []string{"alice", "agent-a", "agent-b", "bob", "charlie", "mallory", "mixed-order", "agent-c", "dave"}
 
 // Fixed times used by the vectors.
 const (
@@ -49,7 +56,7 @@ func testSeed(name string) []byte {
 
 func newGen() *gen {
 	g := &gen{actors: map[string]*actor{}, byDID: map[string]*actor{}}
-	for i, name := range append(append([]string{}, keyNames...), "mixed-order") {
+	for i, name := range signerOrder {
 		seed := testSeed(name)
 		sk := ed25519.NewKeyFromSeed(seed)
 		a := &actor{
@@ -152,6 +159,64 @@ func (g *gen) allConsents(agr canonical.Value) []canonical.Value {
 // bundle builds a bundle of agr with all participants' consents.
 func (g *gen) fullBundle(agr canonical.Value) canonical.Value {
 	return agreement.Bundle(agr, g.allConsents(agr)...)
+}
+
+// vpayload is the consent payload of actor name, as the participant with
+// role, for agreement version agr whose lineage (versions 1 to n-1, nil
+// for a version 1) fixes its agreement_id (RFC-0004 §5, §6.1).
+func (g *gen) vpayload(agr canonical.Value, lineage []canonical.Value, name, role string) canonical.Value {
+	a := g.actors[name]
+	return agreement.NewVersionConsent(agr, lineage, a.did, role, a.signedAt).Value()
+}
+
+// vconsent is a correct, signed consent of actor name to agr.
+func (g *gen) vconsent(agr canonical.Value, lineage []canonical.Value, name, role string) canonical.Value {
+	return g.signAs(g.vpayload(agr, lineage, name, role), name)
+}
+
+// allVConsents signs one correct consent per participant of agr, in
+// order, with the agreement_id that lineage fixes.
+func (g *gen) allVConsents(agr canonical.Value, lineage []canonical.Value) []canonical.Value {
+	var out []canonical.Value
+	ps, _ := agr.Get("participants")
+	for _, p := range ps.Elems {
+		actor, _ := p.Get("actor")
+		role, _ := p.Get("role")
+		out = append(out, g.vconsent(agr, lineage, g.byDID[actor.Str].name, role.Str))
+	}
+	return out
+}
+
+// versionBundle is the bundle of a version n >= 2 with its lineage and
+// the given consents.
+func versionBundle(agr canonical.Value, lineage []canonical.Value, consents ...canonical.Value) canonical.Value {
+	return agreement.WithLineage(agreement.Bundle(agr, consents...), lineage)
+}
+
+// fullVersionBundle is the bundle of a version n >= 2 with its lineage and
+// every participant's consent.
+func (g *gen) fullVersionBundle(agr canonical.Value, lineage []canonical.Value) canonical.Value {
+	return versionBundle(agr, lineage, g.allVConsents(agr, lineage)...)
+}
+
+// nextVersion returns version prev.Version+1 of prev: the same content
+// with base = vid(prev), a fresh nonce for label and created_at at.
+// Slices are copied so that the caller may modify the result.
+func nextVersion(prev agreement.Agreement, label, at string) agreement.Agreement {
+	a := prev
+	a.Version = prev.Version + 1
+	a.Base = agreement.VersionID(prev.Value())
+	a.Nonce = nonce("version " + label)
+	a.CreatedAt = at
+	a.Participants = append([]agreement.Participant{}, prev.Participants...)
+	a.Commitments = append([]agreement.Commitment{}, prev.Commitments...)
+	a.Origin = append([]string(nil), prev.Origin...)
+	a.DependsOn = append([]agreement.Dependency(nil), prev.DependsOn...)
+	if prev.Resolves != nil {
+		r := *prev.Resolves
+		a.Resolves = &r
+	}
+	return a
 }
 
 // set returns a deep copy of v with the member at a dotted path replaced

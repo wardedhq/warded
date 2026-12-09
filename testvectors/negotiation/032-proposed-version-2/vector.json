@@ -1,6 +1,6 @@
 {
   "id": "032-proposed-version-2",
-  "description": "RFC-0005 §10.1, §12.4 item 4: e3 proposes a version 2 agreement (otherwise valid under warded/0.4, all consents). Outer VALID; inner INDETERMINATE E_UNSUPPORTED_VERSION; participants set (A1–A5 pass), unadmitted []; agreement_id null; PENDING.",
+  "description": "RFC-0005 §10.1, RFC-0004 A7.1: e3 proposes a version 2 agreement (base V2, otherwise valid under warded/0.5, all consents) whose bundle has no lineage. Outer VALID; inner INDETERMINATE E_LINEAGE_MISSING (inner version_id set, agreement_id null); candidate participants set (A1–A5 pass), unadmitted [], version 2, agreement_id null (A7.1 halts), amends_origin false; PENDING. This replaces the warded/0.4 E_UNSUPPORTED_VERSION vector.",
   "category": "adversarial",
   "invariants": [
     "NEG-006"
@@ -9,7 +9,7 @@
   "expected": {
     "verdict": "VALID",
     "error": null,
-    "negotiation_id": "sha256:d4c3e1a113daa605ea129bc403c5e11f2ed16f008c2b976507e2634befcc946f",
+    "negotiation_id": "sha256:3e97d27f6b291c8c8dd03cec9811d1abd9c58f2130ca59d2c0c9062d48198421",
     "state": "UNDER_DISCUSSION",
     "members": [
       "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7",
@@ -17,16 +17,18 @@
       "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp"
     ],
     "heads": [
-      "sha256:6804fcd94a4a10a42fd9aac65acefa451b782d95851ddedb3132134cbc144a54"
+      "sha256:6db9e0ec17586359550a0f9781db57c156d3bf460e1bd926342f8dee22f88845"
     ],
     "inert": [],
     "ignored_agreements": [],
     "candidates": [
       {
-        "version_id": "sha256:eea9e7ed65647cf26714761abb8ab815dcff9b759f97765dbcb6640a73a52e6e",
+        "version_id": "sha256:f84162c334d7cd1ddf20431b82f5bbd8855fb73d93bcc8830c61f0427f188667",
+        "version": 2,
         "agreement_id": null,
+        "amends_origin": false,
         "proposals": [
-          "sha256:6c52f2829fb01edcacbfe89fb390463b282584e810e634378efcf41e077dc8d6"
+          "sha256:6c01fc293e868f9bb223ff08cdca1bbb69c5212454ccf303069109715a4cb65f"
         ],
         "proposers": [
           "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp"
@@ -43,20 +45,25 @@
         "status": "PENDING",
         "result": {
           "verdict": "INDETERMINATE",
-          "error": "E_UNSUPPORTED_VERSION",
+          "error": "E_LINEAGE_MISSING",
           "agreement_id": null,
-          "version_id": null,
+          "version_id": "sha256:f84162c334d7cd1ddf20431b82f5bbd8855fb73d93bcc8830c61f0427f188667",
+          "lineage": null,
+          "depends_on": null,
           "state": null,
           "missing_consents": null,
           "window": null,
           "key_revocation": "unsupported",
           "delegation_revocation": null,
-          "authority": null
+          "authority": null,
+          "dependency_check": "unsupported",
+          "supersession": "unchecked"
         }
       }
     ],
+    "conflicts": [],
     "key_revocation": "unsupported",
-    "conflict_check": "unsupported",
+    "conflict_check": "declared",
     "time": "declared"
   }
 }

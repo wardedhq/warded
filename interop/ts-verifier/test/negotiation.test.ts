@@ -130,15 +130,18 @@ describe("RFC-0005 MVP (§19)", () => {
     assert.equal(r.candidates!.length, 1);
     const c = r.candidates![0]!;
     assert.equal(c.version_id, V2);
+    assert.equal(c.version, 1);
     assert.equal(c.agreement_id, V2);
+    assert.equal(c.amends_origin, false);
     assert.deepEqual(c.proposals, [e3.id]);
     assert.deepEqual(c.proposers, [bob.did]);
     assert.deepEqual(c.participants, [alice.did, bob.did, charlie.did]);
     assert.deepEqual(c.unadmitted, []);
     assert.equal(c.status, "ACCEPTED");
     assert.equal((c.result as { verdict: string }).verdict, "VALID");
+    assert.deepEqual(r.conflicts, []);
     assert.deepEqual(r.key_revocation, "unsupported");
-    assert.deepEqual(r.conflict_check, "unsupported");
+    assert.deepEqual(r.conflict_check, "declared");
     assert.deepEqual(r.time, "declared");
   });
 
@@ -169,7 +172,12 @@ describe("RFC-0005 MVP (§19)", () => {
     const keys = Object.keys(JSON.parse(negotiationResultToJson(run(nbundle(mvp, [v2Accepted])))));
     assert.deepEqual(keys, [
       "verdict", "error", "negotiation_id", "state", "members", "heads", "inert",
-      "ignored_agreements", "candidates", "key_revocation", "conflict_check", "time",
+      "ignored_agreements", "candidates", "conflicts", "key_revocation", "conflict_check", "time",
+    ]);
+    const c = JSON.parse(negotiationResultToJson(run(nbundle(mvp, [v2Accepted])))).candidates[0];
+    assert.deepEqual(Object.keys(c), [
+      "version_id", "version", "agreement_id", "amends_origin", "proposals", "proposers", "counters",
+      "participants", "unadmitted", "rejected_by", "withdrawn", "status", "result",
     ]);
   });
 });
@@ -193,7 +201,7 @@ describe("usage and halts", () => {
     }
   });
 
-  for (const spec of ["warded/0.3", "warded/0.5", "warded/0.2"]) {
+  for (const spec of ["warded/0.4", "warded/0.6", "warded/0.2"]) {
     test(`B1: bundle spec ${spec} → halt E_UNSUPPORTED_SPEC, negotiation_id null`, () => {
       const r = run({ ...nbundle(mvp, [v2Accepted]), spec });
       expectVerdict(r, "INDETERMINATE", "E_UNSUPPORTED_SPEC");
@@ -372,7 +380,9 @@ describe("resolution and notes (G1, O4)", () => {
     expectVerdict(r, "INDETERMINATE", "E_PROPOSAL_CONTENT_MISSING");
     const c = r.candidates![0]!;
     assert.equal(c.result, null);
+    assert.equal(c.version, null);
     assert.equal(c.agreement_id, null);
+    assert.equal(c.amends_origin, false);
     assert.equal(c.participants, null);
     assert.equal(c.unadmitted, null);
     assert.equal(c.status, "PENDING");
@@ -550,14 +560,17 @@ describe("candidates and state (§10)", () => {
     assert.deepEqual(r.candidates![0]!.proposals, sorted([e3.id, c1.id, c2.id]));
   });
 
-  test("participants are read from the agreement bytes, not the inner verdict", () => {
-    // Poisoned bundle (a junk consent element): inner INVALID, participants kept.
+  test("participants, version and agreement_id are read from the agreement bytes, not the inner verdict", () => {
+    // Poisoned bundle (a junk consent element): inner INVALID, structure kept
+    // (§9.8.1: Structure never reads `result`).
     const poisoned = makeBundle(v2, [...consents, 1]);
     const rej = ev(charlie, "reject", [e5], { proposal: e3.id });
     let r = run(nbundle([...mvp, rej], [poisoned]));
     const c = r.candidates![0]!;
     assert.equal((c.result as { verdict: string }).verdict, "INVALID");
-    assert.equal(c.agreement_id, null);
+    assert.equal((c.result as { agreement_id: string | null }).agreement_id, null);
+    assert.equal(c.version, 1);
+    assert.equal(c.agreement_id, V2);
     assert.deepEqual(c.participants, [alice.did, bob.did, charlie.did]);
     assert.equal(c.status, "REJECTED");
 
@@ -568,6 +581,8 @@ describe("candidates and state (§10)", () => {
     const rj = ev(alice, "reject", [p], { proposal: p.id });
     r = run(nbundle([e1, e2, p, rj], [oldBundle]));
     expectVerdict(r, "VALID", null);
+    assert.equal(r.candidates![0]!.version, null);
+    assert.equal(r.candidates![0]!.agreement_id, null);
     assert.equal(r.candidates![0]!.participants, null);
     assert.equal(r.candidates![0]!.unadmitted, null);
     assert.equal(r.candidates![0]!.status, "PENDING");
@@ -587,7 +602,8 @@ describe("depth (§7.3)", () => {
   test("an embedded element of depth 31 makes the bundle E_DEPTH; depth 30 parses", () => {
     const nest = (d: number): Plain => (d <= 1 ? [] : [nest(d - 1)]);
     // Element depth: element object (1) → agreement object (2) → x array (3) ...
-    const elem = (depth: number): Plain => ({ spec: "warded/0.5", agreement: { x: nest(depth - 2) } });
+    // A `warded/0.6` element: RFC-0004 halts it at B1 when verified alone.
+    const elem = (depth: number): Plain => ({ spec: "warded/0.6", agreement: { x: nest(depth - 2) } });
     const vid = (el: Plain): string => agreementVersionId((el as Obj).agreement!);
     for (const [depth, want] of [[30, "VALID"], [31, "INVALID"]] as const) {
       const el = elem(depth);
@@ -669,7 +685,7 @@ describe("invariance over the negotiation vectors", () => {
     }
   });
 
-  test("only status, result and state depend on `at` (§9.1)", () => {
+  test("only status, result, state and three conflict members depend on `at` (§9.1)", () => {
     for (const id of negotiationIds) {
       const dir = join(root, id);
       const desc = readJson(join(dir, "vector.json"));
@@ -681,6 +697,14 @@ describe("invariance over the negotiation vectors", () => {
           ...r,
           state: null,
           candidates: r.candidates === null ? null : r.candidates.map((c) => ({ ...c, status: "PENDING", result: null })),
+          conflicts:
+            r.conflicts === null
+              ? null
+              : r.conflicts.map((k) => ({
+                  ...k,
+                  resolutions: k.resolutions.map((x) => ({ ...x, missing_instruments: [], effective: false })),
+                  status: "UNRESOLVED",
+                })),
         });
       assert.equal(strip(a), strip(b), id);
       assert.equal(a.verdict, b.verdict, id);

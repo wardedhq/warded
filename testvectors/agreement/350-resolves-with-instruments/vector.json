@@ -1,0 +1,25 @@
+{
+  "id": "350-resolves-with-instruments",
+  "description": "RFC-0004 §4, §10.4: resolves with outcome amendment and instruments [one filler version_id]. VALID.",
+  "category": "valid",
+  "invariants": [
+    "AN-005"
+  ],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "VALID",
+    "error": null,
+    "agreement_id": "sha256:2d99fcba503420068e34bc545cb97ea01bba67407a5ef55a43e9ed1acd5cb1da",
+    "version_id": "sha256:2d99fcba503420068e34bc545cb97ea01bba67407a5ef55a43e9ed1acd5cb1da",
+    "lineage": [],
+    "depends_on": [],
+    "state": "ACCEPTED",
+    "missing_consents": [],
+    "window": "WITHIN_VALIDITY",
+    "key_revocation": "unsupported",
+    "delegation_revocation": "none",
+    "authority": [],
+    "dependency_check": "unsupported",
+    "supersession": "unchecked"
+  }
+}

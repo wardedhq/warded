@@ -1,6 +1,0 @@
-{
-  "type": "warded.negotiation-bundle",
-  "spec": "warded/0.5",
-  "negotiation": "opaque",
-  "seal": [1, 2, 3]
-}

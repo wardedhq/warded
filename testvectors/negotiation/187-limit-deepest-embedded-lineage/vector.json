@@ -1,0 +1,119 @@
+{
+  "id": "187-limit-deepest-embedded-lineage",
+  "description": "RFC-0005 §7.3, §9.8: the deepest legal warded/0.5 RFC-0004 bundle with a lineage (depth 5 through lineage, agreement, participants, participant, and through delegations, envelope, payload, validity) embedded at depth 7: V3b, version 2 of AGR-003 (lineage [V3]), with alice's consent delegated to agent-a by a root scoped agreements [V3b] with a fresh status, proposed by alice. Its candidate result equals its standalone result: VALID, agreement_id V3, lineage [V3], one authority entry; candidate version 2, amends_origin false, ACCEPTED; RESOLVED.",
+  "category": "valid",
+  "invariants": [
+    "NEG-004"
+  ],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "VALID",
+    "error": null,
+    "negotiation_id": "sha256:3e97d27f6b291c8c8dd03cec9811d1abd9c58f2130ca59d2c0c9062d48198421",
+    "state": "RESOLVED",
+    "members": [
+      "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7",
+      "did:key:z6MkgWu8FzVU3VdKyakFy1ggFHTqeQYKKAJMg1P5YzDBuVWe",
+      "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp"
+    ],
+    "heads": [
+      "sha256:f713edc38d708624a78e93483a31dc9983112886bf9b314a8489e94c89831ad3"
+    ],
+    "inert": [],
+    "ignored_agreements": [],
+    "candidates": [
+      {
+        "version_id": "sha256:1b24c15711e8325f742dc245aed920a21cac141956376ebfe8503499a2787750",
+        "version": 1,
+        "agreement_id": "sha256:1b24c15711e8325f742dc245aed920a21cac141956376ebfe8503499a2787750",
+        "amends_origin": false,
+        "proposals": [
+          "sha256:a9deeb1cbba1a83573feb2ab39280d26f77f5ec4fc56108f51a28ffd9f409e82"
+        ],
+        "proposers": [
+          "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp"
+        ],
+        "counters": [],
+        "participants": [
+          "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7",
+          "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp",
+          "did:key:z6MkgWu8FzVU3VdKyakFy1ggFHTqeQYKKAJMg1P5YzDBuVWe"
+        ],
+        "unadmitted": [],
+        "rejected_by": [],
+        "withdrawn": false,
+        "status": "ACCEPTED",
+        "result": {
+          "verdict": "VALID",
+          "error": null,
+          "agreement_id": "sha256:1b24c15711e8325f742dc245aed920a21cac141956376ebfe8503499a2787750",
+          "version_id": "sha256:1b24c15711e8325f742dc245aed920a21cac141956376ebfe8503499a2787750",
+          "lineage": [],
+          "depends_on": [],
+          "state": "ACCEPTED",
+          "missing_consents": [],
+          "window": "WITHIN_VALIDITY",
+          "key_revocation": "unsupported",
+          "delegation_revocation": "none",
+          "authority": [],
+          "dependency_check": "unsupported",
+          "supersession": "unchecked"
+        }
+      },
+      {
+        "version_id": "sha256:4a16efec5341ae4f71562dec54e462cc27bfb2783e50325a887b8ba0e6e17787",
+        "version": 2,
+        "agreement_id": "sha256:7d7c6a07759e8695c717973955d14f6872652b7953ec37cbc86e817a1ef819c0",
+        "amends_origin": false,
+        "proposals": [
+          "sha256:f713edc38d708624a78e93483a31dc9983112886bf9b314a8489e94c89831ad3"
+        ],
+        "proposers": [
+          "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7"
+        ],
+        "counters": [],
+        "participants": [
+          "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7",
+          "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp"
+        ],
+        "unadmitted": [],
+        "rejected_by": [],
+        "withdrawn": false,
+        "status": "ACCEPTED",
+        "result": {
+          "verdict": "VALID",
+          "error": null,
+          "agreement_id": "sha256:7d7c6a07759e8695c717973955d14f6872652b7953ec37cbc86e817a1ef819c0",
+          "version_id": "sha256:4a16efec5341ae4f71562dec54e462cc27bfb2783e50325a887b8ba0e6e17787",
+          "lineage": [
+            "sha256:7d7c6a07759e8695c717973955d14f6872652b7953ec37cbc86e817a1ef819c0"
+          ],
+          "depends_on": [],
+          "state": "ACCEPTED",
+          "missing_consents": [],
+          "window": "WITHIN_VALIDITY",
+          "key_revocation": "unsupported",
+          "delegation_revocation": "fresh",
+          "authority": [
+            {
+              "participant": "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7",
+              "signer": "did:key:z6MkeiBDeo3KRL84h69esRpTYb5jZ8BGC47Yg8BMRwpoNLho",
+              "chain": [
+                "sha256:47a691fecd62dcfd66b4c01ed443cde460aed09b2e41aaa8cad9ccffb4c82fa8"
+              ],
+              "status_times": [
+                "2026-12-08T09:00:00Z"
+              ]
+            }
+          ],
+          "dependency_check": "unsupported",
+          "supersession": "unchecked"
+        }
+      }
+    ],
+    "conflicts": [],
+    "key_revocation": "unsupported",
+    "conflict_check": "declared",
+    "time": "declared"
+  }
+}

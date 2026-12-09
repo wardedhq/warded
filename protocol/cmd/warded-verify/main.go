@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 The Warded Authors
 
-// Command warded-verify verifies Warded bundles (warded/0.4, including
-// delegated consents and revocation statuses) and negotiation bundles
-// (RFC-0005), and canonicalizes warded-json-v1 documents.
+// Command warded-verify verifies Warded bundles (warded/0.5, including
+// amendments with their lineage, delegated consents and revocation
+// statuses) and negotiation bundles (RFC-0005, including declared
+// conflicts), and canonicalizes warded-json-v1 documents.
 //
 //	warded-verify verify --at <timestamp> <bundle-file>
 //	warded-verify verify-negotiation --at <timestamp> <negotiation-file>
@@ -122,9 +123,11 @@ func cmdCanonicalize(args []string, stdin io.Reader, stdout, stderr io.Writer) i
 		if errors.As(err, &ce) {
 			code = ce.Code
 		}
-		writeJSON(stdout, struct {
+		if err := writeJSON(stdout, struct {
 			Error string `json:"error"`
-		}{code})
+		}{code}); err != nil {
+			return exitUsage
+		}
 		return 1
 	}
 	if _, err := stdout.Write(out); err != nil {
@@ -178,7 +181,7 @@ func parseVerifyArgs(args []string) (at, file string, err error) {
 // canonical.MaxSize+1 bytes are read: anything larger is rejected with
 // E_SIZE by the parser either way.
 func readInput(name string, stdin io.Reader) ([]byte, error) {
-	var r io.Reader = stdin
+	r := stdin
 	if name != "-" {
 		f, err := os.Open(name)
 		if err != nil {

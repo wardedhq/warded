@@ -1,0 +1,23 @@
+{
+  "id": "322-lineage-broken-link",
+  "description": "RFC-0004 A7.3: a version 3 with lineage [V1, M] where M is a version 2 whose base is the MVP agreement's version_id, not vid(V1) (L[1].base != vid(L[0])); the version 3's own base is vid(M) (E_LINEAGE).",
+  "category": "invalid",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_LINEAGE",
+    "agreement_id": null,
+    "version_id": null,
+    "lineage": null,
+    "depends_on": null,
+    "state": null,
+    "missing_consents": null,
+    "window": null,
+    "key_revocation": "unsupported",
+    "delegation_revocation": null,
+    "authority": null,
+    "dependency_check": "unsupported",
+    "supersession": "unchecked"
+  }
+}

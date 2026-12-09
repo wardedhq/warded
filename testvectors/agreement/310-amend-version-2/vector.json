@@ -1,0 +1,29 @@
+{
+  "id": "310-amend-version-2",
+  "description": "RFC-0004 §5, §10.2, A7: V1b, version 2 of V1 (base vid(V1), Bob's commitment narrowed, a fresh nonce), with lineage [V1] and both consents carrying agreement_id V1. VALID; agreement_id = V1, version_id = vid(V1b), lineage [V1].",
+  "category": "valid",
+  "invariants": [
+    "AN-004",
+    "AN-006",
+    "NEG-006"
+  ],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "VALID",
+    "error": null,
+    "agreement_id": "sha256:2ec457c35ab0ca5db57a96d11eda537f794af7b86c536e880cba037703a607ae",
+    "version_id": "sha256:8ac0d931a228a45a1bd059a59e606fbfc822850a79ecd393dd4757baefbcf6ec",
+    "lineage": [
+      "sha256:2ec457c35ab0ca5db57a96d11eda537f794af7b86c536e880cba037703a607ae"
+    ],
+    "depends_on": [],
+    "state": "ACCEPTED",
+    "missing_consents": [],
+    "window": "WITHIN_VALIDITY",
+    "key_revocation": "unsupported",
+    "delegation_revocation": "none",
+    "authority": [],
+    "dependency_check": "unsupported",
+    "supersession": "unchecked"
+  }
+}

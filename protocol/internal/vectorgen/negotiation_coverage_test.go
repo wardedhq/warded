@@ -12,13 +12,16 @@ import (
 )
 
 // TestNegotiationCoverage checks the parts of the README "Required
-// coverage for M3" list that can be checked mechanically: every RFC-0005
-// §15 code, every inert code, status and state, the §11.3 shape of every
-// expected result, the permutation twins, and one named vector per item.
+// coverage for M3" and "Required coverage for M4" lists that can be
+// checked mechanically: every RFC-0005 §15 code, every inert code, status,
+// state and conflict status, the §11.3 shape of every expected result, the
+// permutation twins, and one named vector per item.
 func TestNegotiationCoverage(t *testing.T) {
-	vs := newGen().negotiationVectors()
+	g := newGen()
+	vs := g.negotiationVectors()
 	byName := map[string]negVector{}
 	codes, inert, statuses, states, cats := map[string]bool{}, map[string]bool{}, map[string]bool{}, map[string]bool{}, map[string]bool{}
+	conflictStatuses := map[string]bool{}
 	for _, v := range vs {
 		if _, dup := byName[v.name]; dup {
 			t.Errorf("duplicate name %s", v.name)
@@ -40,7 +43,15 @@ func TestNegotiationCoverage(t *testing.T) {
 		for _, c := range v.exp.Candidates {
 			statuses[c.Status] = true
 		}
+		for _, c := range v.exp.Conflicts {
+			conflictStatuses[c.Status] = true
+		}
 		checkNegExpectedShape(t, v)
+	}
+	for _, s := range []string{cResolved, cUnresolved} {
+		if !conflictStatuses[s] {
+			t.Errorf("no negotiation vector with a conflict %s", s)
+		}
 	}
 	// Every verdict code of §15 (RFC-0005 §20), the P1 codes included.
 	for _, c := range []string{"E_SIZE", "E_UTF8", "E_JSON", "E_STRING", "E_NUMBER", "E_SCHEMA", "E_DUPLICATE_PARTICIPANT", "E_KEY", "E_WRONG_NEGOTIATION",
@@ -99,8 +110,23 @@ func TestNegotiationCoverage(t *testing.T) {
 			t.Errorf("%s: category %s, original %s", v.name, v.category, o.category)
 		}
 	}
-	if twins < 6 {
-		t.Errorf("%d permutation twins, want at least 6", twins)
+	if twins < 12 {
+		t.Errorf("%d permutation twins, want at least 6 for M3 and 6 for M4", twins)
+	}
+	m4Twins := 0
+	for _, v := range g.m4NegotiationVectors() {
+		if strings.HasPrefix(v.name, "twin-") {
+			m4Twins++
+		}
+	}
+	if m4Twins < 6 {
+		t.Errorf("%d M4 permutation twins, want at least 6", m4Twins)
+	}
+	for _, name := range []string{"twin-conflict-subject-missing", "twin-conflict-redeclared-by-second-member",
+		"twin-conflict-overlapping-keys-prefix", "twin-conflict-overlapping-keys-not-prefix"} {
+		if _, ok := byName[name]; !ok {
+			t.Errorf("no M4 twin %s", name)
+		}
 	}
 	// The only order-dependent field: INVALID with two defects.
 	a, b := byName["order-invalid-schema-first"], byName["order-invalid-signature-first"]
@@ -108,29 +134,36 @@ func TestNegotiationCoverage(t *testing.T) {
 		t.Error("order-invalid pair is not a permutation")
 	}
 
-	for name, code := range m3Checklist {
-		v, ok := byName[name]
-		if !ok {
-			t.Errorf("M3 checklist: no vector %s", name)
-			continue
+	for milestone, list := range map[string]map[string]string{"M3": m3Checklist, "M4": m4NegChecklist} {
+		for name, code := range list {
+			v, ok := byName[name]
+			if !ok {
+				t.Errorf("%s checklist: no vector %s", milestone, name)
+				continue
+			}
+			got := v.exp.Verdict
+			if v.exp.Error != nil {
+				got += " " + *v.exp.Error
+			}
+			if got != code {
+				t.Errorf("%s checklist: %s expects %q, checklist says %q", milestone, name, got, code)
+			}
 		}
-		got := v.exp.Verdict
-		if v.exp.Error != nil {
-			got += " " + *v.exp.Error
-		}
-		if got != code {
-			t.Errorf("M3 checklist: %s expects %q, checklist says %q", name, got, code)
+	}
+	for _, v := range g.m4NegotiationVectors() {
+		if _, ok := m4NegChecklist[v.name]; !ok && !strings.HasPrefix(v.name, "twin-") {
+			t.Errorf("M4 vector %s is not in the M4 checklist", v.name)
 		}
 	}
 
-	// Spec version: every bundle declares warded/0.4 unless its point is
+	// Spec version: every bundle declares warded/0.5 unless its point is
 	// another spec; INVALID vectors are exempt.
 	for _, v := range vs {
 		if v.exp.Verdict == "INVALID" || (v.exp.Error != nil && *v.exp.Error == "E_UNSUPPORTED_SPEC") {
 			continue
 		}
-		if !bytes.Contains(v.bundle, []byte(`"spec": "warded/0.4"`)) {
-			t.Errorf("%s: not a warded/0.4 negotiation bundle", v.name)
+		if !bytes.Contains(v.bundle, []byte(`"spec": "warded/0.5"`)) {
+			t.Errorf("%s: not a warded/0.5 negotiation bundle", v.name)
 		}
 	}
 }
@@ -140,11 +173,11 @@ func TestNegotiationCoverage(t *testing.T) {
 func checkNegExpectedShape(t *testing.T, v negVector) {
 	t.Helper()
 	e := v.exp
-	if e.KeyRevocation != "unsupported" || e.ConflictCheck != "unsupported" || e.Time != "declared" {
+	if e.KeyRevocation != "unsupported" || e.ConflictCheck != "declared" || e.Time != "declared" {
 		t.Errorf("%s: fixed members %q %q %q", v.name, e.KeyRevocation, e.ConflictCheck, e.Time)
 	}
-	allNull := e.State == nil && e.Members == nil && e.Heads == nil && e.Inert == nil && e.IgnoredAgreements == nil && e.Candidates == nil
-	noneNull := e.State != nil && e.Members != nil && e.Heads != nil && e.Inert != nil && e.IgnoredAgreements != nil && e.Candidates != nil
+	allNull := e.State == nil && e.Members == nil && e.Heads == nil && e.Inert == nil && e.IgnoredAgreements == nil && e.Candidates == nil && e.Conflicts == nil
+	noneNull := e.State != nil && e.Members != nil && e.Heads != nil && e.Inert != nil && e.IgnoredAgreements != nil && e.Candidates != nil && e.Conflicts != nil
 	halt := e.Error != nil && (*e.Error == "E_UNSUPPORTED_SPEC" || *e.Error == "E_UNSUPPORTED_ADMISSION_POLICY")
 	switch {
 	case e.Verdict == "INVALID":
@@ -214,8 +247,22 @@ func checkNegExpectedShape(t *testing.T, v negVector) {
 		if c.Status == rejected && len(c.RejectedBy) == 0 {
 			t.Errorf("%s: REJECTED with empty rejected_by", v.name)
 		}
+		// version and agreement_id come from Structure (RFC-0005 §9.8.1).
+		if (c.Version == nil) != (c.Participants == nil) {
+			t.Errorf("%s: version must be null exactly when participants is", v.name)
+		}
+		if c.Participants == nil && c.AgreementID != nil {
+			t.Errorf("%s: agreement_id without participants", v.name)
+		}
+		if c.Version != nil && *c.Version == 1 && c.AgreementID != nil && *c.AgreementID != c.VersionID {
+			t.Errorf("%s: a version 1 candidate has agreement_id = version_id", v.name)
+		}
+		if c.AmendsOrigin && (c.AgreementID == nil || c.Version == nil || *c.Version < 2) {
+			t.Errorf("%s: amends_origin on a candidate that is not a later version", v.name)
+		}
 	}
 	sortedUnique("candidates", vids)
+	checkConflictShape(t, v, sortedUnique)
 	for _, vid := range e.IgnoredAgreements {
 		for _, c := range vids {
 			if c == vid {
@@ -223,6 +270,125 @@ func checkNegExpectedShape(t *testing.T, v negVector) {
 			}
 		}
 	}
+}
+
+// checkConflictShape enforces RFC-0005 §10.4.2–§10.4.3 on the conflicts
+// of a hand-written expected result.
+func checkConflictShape(t *testing.T, v negVector, sortedUnique func(string, []string)) {
+	t.Helper()
+	e := v.exp
+	for i, c := range e.Conflicts {
+		if i > 0 && !keyLess(e.Conflicts[i-1].Versions, c.Versions) {
+			t.Errorf("%s: conflicts not sorted element-wise by key", v.name)
+		}
+		sortedUnique("versions", c.Versions)
+		if len(c.Versions) < 2 || len(c.Versions) > 16 || len(c.Subjects) != len(c.Versions) {
+			t.Errorf("%s: conflict key of %d versions, %d subjects", v.name, len(c.Versions), len(c.Subjects))
+		}
+		// affected is null only if some subject has no participants, and
+		// such a subject also has no agreement_id (§9.8.1); a subject
+		// without agreement_id may still have participants (A7 failed).
+		someNullAID := false
+		for j, s := range c.Subjects {
+			if j < len(c.Versions) && s.VersionID != c.Versions[j] {
+				t.Errorf("%s: subjects not in the order of the key", v.name)
+			}
+			sortedUnique("later_versions", s.LaterVersions)
+			someNullAID = someNullAID || s.AgreementID == nil
+		}
+		if c.Affected == nil && !someNullAID {
+			t.Errorf("%s: affected null although every subject has an agreement_id", v.name)
+		}
+		sortedUnique("declarations", c.Declarations)
+		sortedUnique("declared_by", c.DeclaredBy)
+		if len(c.Declarations) == 0 || len(c.DeclaredBy) == 0 || len(c.DeclaredBy) > len(c.Declarations) {
+			t.Errorf("%s: declarations and declared_by", v.name)
+		}
+		if c.Affected != nil {
+			sortedUnique("affected", c.Affected)
+		}
+		effective := false
+		var rids []string
+		for _, r := range c.Resolutions {
+			rids = append(rids, r.VersionID)
+			if (r.MissingAffected == nil) != (c.Affected == nil) || r.MissingInstruments == nil {
+				t.Errorf("%s: resolution %s: missing_affected null exactly when affected is", v.name, r.VersionID)
+			}
+			if r.Effective && (c.Affected == nil || len(r.MissingAffected) != 0 || len(r.MissingInstruments) != 0) {
+				t.Errorf("%s: resolution %s effective with something missing", v.name, r.VersionID)
+			}
+			effective = effective || r.Effective
+			found := false
+			for _, cand := range e.Candidates {
+				found = found || cand.VersionID == r.VersionID
+			}
+			if !found {
+				t.Errorf("%s: resolution %s is not a candidate", v.name, r.VersionID)
+			}
+		}
+		sortedUnique("resolutions", rids)
+		if want := map[bool]string{true: cResolved, false: cUnresolved}[effective]; c.Status != want {
+			t.Errorf("%s: conflict status %s, want %s", v.name, c.Status, want)
+		}
+	}
+}
+
+// m4NegChecklist maps each item of the README M4 coverage list for
+// negotiation/ to the vector that covers it: its verdict, then its error
+// code if any.
+var m4NegChecklist = map[string]string{
+	// Conflicts, MVP (RFC-0005 §19 steps 10–11).
+	"conflict-step10-declared":                          "VALID",
+	"conflict-step11-approval":                          "VALID",
+	"conflict-step11-approval-delegated":                "VALID",
+	"conflict-step11-rejection":                         "VALID",
+	"conflict-step11-reject-and-consent":                "VALID",
+	"conflict-step11-reject-by-non-participant":         "VALID",
+	"conflict-unilateral-resolution":                    "VALID",
+	"conflict-resolution-unattributed":                  "VALID",
+	"conflict-resolution-delegated-counterparties-only": "VALID",
+	// Conflicts, edge cases.
+	"conflict-declared-by-outsider":                    "VALID",
+	"conflict-subject-named-only-by-inert-declaration": "VALID",
+	"conflict-subject-missing":                         "VALID",
+	"conflict-subject-fails-a1-a5":                     "VALID",
+	"conflict-subject-lineage-missing":                 "VALID",
+	"conflict-unreferenced-agreement":                  "INVALID E_UNREFERENCED_AGREEMENT",
+	"schema-declare-conflict-one-version":              "INVALID E_SCHEMA",
+	"schema-declare-conflict-17-versions":              "INVALID E_SCHEMA",
+	"schema-declare-conflict-unsorted":                 "INVALID E_SCHEMA",
+	"schema-declare-conflict-duplicate-version":        "INVALID E_SCHEMA",
+	"schema-declare-conflict-reason-1025-bytes":        "INVALID E_SCHEMA",
+	"schema-declare-conflict-reason-empty":             "INVALID E_SCHEMA",
+	"schema-declare-conflict-proposal-member":          "INVALID E_SCHEMA",
+	"conflict-reason-1024-bytes":                       "VALID",
+	"conflict-key-16-versions":                         "VALID",
+	// Conflicts, semantics.
+	"conflict-redeclared-by-second-member":   "VALID",
+	"conflict-redeclared-by-same-member":     "VALID",
+	"conflict-overlapping-keys-prefix":       "VALID",
+	"conflict-overlapping-keys-not-prefix":   "VALID",
+	"conflict-resolution-expired":            "VALID",
+	"conflict-instrument-absent":             "VALID",
+	"conflict-instrument-not-valid":          "VALID",
+	"conflict-instrument-lineage-mismatch":   "VALID",
+	"conflict-instrument-in-force":           "VALID",
+	"conflict-amendment-without-instruments": "VALID",
+	"conflict-stale-key-later-version":       "VALID",
+	"conflict-subject-two-later-versions":    "VALID",
+	// Amendment candidates.
+	"amendment-candidate-origin":          "VALID",
+	"amendment-candidate-without-join":    "VALID",
+	"amendment-candidate-missing-consent": "VALID",
+	"amendment-propose-origin-v1-inert":   "VALID",
+	"amendment-origin-lists-v1b":          "VALID",
+	"amendment-origin-lists-only-v1b":     "VALID",
+	"amendment-self-dependency":           "VALID",
+	"amendment-lineage-missing":           "VALID",
+	"amendment-poisoned-junk-consent":     "VALID",
+	"amendment-poisoned-lineage":          "VALID",
+	"candidate-version-1-with-lineage":    "VALID",
+	"limit-deepest-embedded-lineage":      "VALID", // RFC-0005 §7.3, §20
 }
 
 // m3Checklist maps each item of the README M3 coverage list to the vector
@@ -250,7 +416,10 @@ var m3Checklist = map[string]string{
 	"event-missing":                       "INDETERMINATE E_EVENT_MISSING",
 	"proposal-content-missing":            "INDETERMINATE E_PROPOSAL_CONTENT_MISSING",
 	"unsupported-spec-warded-0-3":         "INDETERMINATE E_UNSUPPORTED_SPEC",
-	"unsupported-spec-warded-0-5":         "INDETERMINATE E_UNSUPPORTED_SPEC",
+	"unsupported-spec-warded-0-4":         "INDETERMINATE E_UNSUPPORTED_SPEC",
+	"unsupported-spec-warded-0-6":         "INDETERMINATE E_UNSUPPORTED_SPEC",
+	"unreferenced-agreement-warded-0-4":   "INVALID E_UNREFERENCED_AGREEMENT",
+	"proposed-warded-0-4-bundle":          "VALID",
 	"unsupported-admission-policy":        "INDETERMINATE E_UNSUPPORTED_ADMISSION_POLICY",
 	"event-alg-x":                         "INDETERMINATE E_UNSUPPORTED_ALG",
 	"founder-key-rejected":                "INVALID E_KEY",
@@ -275,6 +444,7 @@ var m3Checklist = map[string]string{
 	"schema-founders-empty":         "INVALID E_SCHEMA",
 	"schema-admission-extra-member": "INVALID E_SCHEMA",
 	"schema-event-spec-0-3":         "INVALID E_SCHEMA",
+	"schema-event-spec-0-4":         "INVALID E_SCHEMA",
 	// Inert codes.
 	"inert-not-invited-no-invite":           "VALID",
 	"inert-not-invited-founder-with-invite": "VALID",

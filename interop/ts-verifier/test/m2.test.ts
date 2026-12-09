@@ -157,12 +157,16 @@ describe("valid delegated consents and result fields", () => {
       error: null,
       agreement_id: AID,
       version_id: AID,
+      lineage: [],
+      depends_on: [],
       state: "ACCEPTED",
       missing_consents: [],
       window: "WITHIN_VALIDITY",
       key_revocation: "unsupported",
       delegation_revocation: "fresh",
       authority: [{ participant: alice.did, signer: agentA.did, chain: [root1.id], status_times: [T9] }],
+      dependency_check: "unsupported",
+      supersession: "unchecked",
     });
   });
 
@@ -430,7 +434,7 @@ describe("C13 leaf scope → E_SCOPE", () => {
   test("consent role not in leaf roles", () => {
     expectError(via({ links: [makeDelegation(alice, agentA, { roles: ["counterparty"] })] }), "INVALID", "E_SCOPE");
   });
-  test("agreement_id not in leaf agreements; present → VALID", () => {
+  test("version_id (= agreement_id for a version 1) not in leaf agreements; present → VALID", () => {
     expectError(via({ links: [makeDelegation(alice, agentA, { agreements: [OTHER_ID] })] }), "INVALID", "E_SCOPE");
     expectError(via({ links: [makeDelegation(alice, agentA, { agreements: [OTHER_ID, AID] })] }), "VALID", null);
   });
@@ -528,12 +532,16 @@ describe("C14 revocation (union) → E_REVOKED", () => {
       error: "E_UNSUPPORTED_ALG",
       agreement_id: AID,
       version_id: AID,
+      lineage: [],
+      depends_on: [],
       state: "ACCEPTED",
       missing_consents: [],
       window: null,
       key_revocation: "unsupported",
       delegation_revocation: "fresh",
       authority: [{ participant: alice.did, signer: agentA.did, chain: [root1.id], status_times: [T9] }],
+      dependency_check: "unsupported",
+      supersession: "unchecked",
     });
     // Same object for an unused status with alg X.
     const unused = makeStatus(charlie, T9, [], [], { alg: "X" });
@@ -861,7 +869,8 @@ describe("E_SCHEMA for delegations, statuses, bundle members and authority", () 
     ["spec warded/0.1", d({ spec: "warded/0.1" })],
     ["spec warded/0.2", d({ spec: "warded/0.2" })],
     ["spec warded/0.3", d({ spec: "warded/0.3" })],
-    ["spec warded/0.5", d({ spec: "warded/0.5" })],
+    ["spec warded/0.4", d({ spec: "warded/0.4" })],
+    ["spec warded/0.6", d({ spec: "warded/0.6" })],
     ["wrong type", d({ type: "warded.delegation-status" })],
     ["nonce 15 bytes", d({ nonce: b64urlEncode(new Uint8Array(15)) })],
     ["nonce 65 bytes", d({ nonce: b64urlEncode(new Uint8Array(65)) })],
@@ -886,7 +895,8 @@ describe("E_SCHEMA for delegations, statuses, bundle members and authority", () 
     ["spec warded/0.1", st({ spec: "warded/0.1" })],
     ["spec warded/0.2", st({ spec: "warded/0.2" })],
     ["spec warded/0.3", st({ spec: "warded/0.3" })],
-    ["spec warded/0.5", st({ spec: "warded/0.5" })],
+    ["spec warded/0.4", st({ spec: "warded/0.4" })],
+    ["spec warded/0.6", st({ spec: "warded/0.6" })],
     ["invalid issued_at", st({ issued_at: "2026-12-08T09:00:00+00:00" })],
     ["missing revoked", { ...status, payload: (({ revoked: _r, ...rest }) => rest)(status.payload) }],
     ["non-object element", "x"],
@@ -922,8 +932,8 @@ describe("E_SCHEMA for delegations, statuses, bundle members and authority", () 
 
 // ---------------------------------------------------------------------------
 describe("spec value", () => {
-  // RFC-0004 §14.1: a warded/0.4 verifier halts on every earlier spec.
-  for (const spec of ["warded/0.3", "warded/0.2", "warded/0.1", "warded/0.5"]) {
+  // RFC-0004 §14.1: a warded/0.5 verifier halts on every other spec.
+  for (const spec of ["warded/0.4", "warded/0.3", "warded/0.2", "warded/0.1", "warded/0.6"]) {
     test(spec + " bundle → halt E_UNSUPPORTED_SPEC with null authority fields", () => {
       const b = { ...(bundleVia({ links: [root1] }) as { [k: string]: Plain }), spec };
       assert.deepEqual(JSON.parse(resultToJson(run(b))), {
@@ -931,12 +941,16 @@ describe("spec value", () => {
         error: "E_UNSUPPORTED_SPEC",
         agreement_id: null,
         version_id: null,
+        lineage: null,
+        depends_on: null,
         state: null,
         missing_consents: null,
         window: null,
         key_revocation: "unsupported",
         delegation_revocation: null,
         authority: null,
+        dependency_check: "unsupported",
+        supersession: "unchecked",
       });
     });
   }
@@ -950,7 +964,7 @@ describe("spec value", () => {
 });
 
 // ---------------------------------------------------------------------------
-// Since warded/0.3 (unchanged in warded/0.4): a root (no `parent`) carries
+// Since warded/0.3 (unchanged in warded/0.5): a root (no `parent`) carries
 // `agreements` or `counterparties`, or both (RFC-0003 §4.1, RFC-0004 §8.5
 // D1); otherwise E_SCHEMA at D1.
 describe("D1 root caveat (warded/0.3 and later)", () => {

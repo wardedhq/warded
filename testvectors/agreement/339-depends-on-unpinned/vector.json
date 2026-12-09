@@ -1,0 +1,29 @@
+{
+  "id": "339-depends-on-unpinned",
+  "description": "RFC-0004 §10.3, §9.3: a version 1 whose depends_on has one unpinned entry (the MVP agreement's agreement_id). VALID; depends_on echoed exactly, dependency_check unsupported.",
+  "category": "valid",
+  "invariants": [
+    "AN-002"
+  ],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "VALID",
+    "error": null,
+    "agreement_id": "sha256:a293740e4877c9b4f8bfdea719fa4e753c670dc79e50be935344b4fc4af76493",
+    "version_id": "sha256:a293740e4877c9b4f8bfdea719fa4e753c670dc79e50be935344b4fc4af76493",
+    "lineage": [],
+    "depends_on": [
+      {
+        "agreement": "sha256:feac08aaf99a65b3e21ddf4cb447cda6574c7ce96d4d506e7ae73346cde6ef13"
+      }
+    ],
+    "state": "ACCEPTED",
+    "missing_consents": [],
+    "window": "WITHIN_VALIDITY",
+    "key_revocation": "unsupported",
+    "delegation_revocation": "none",
+    "authority": [],
+    "dependency_check": "unsupported",
+    "supersession": "unchecked"
+  }
+}

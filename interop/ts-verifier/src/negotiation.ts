@@ -1,19 +1,23 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 The Warded Authors
 
-// Negotiation validation algorithm VerifyNegotiation (RFC-0005 §9), steps in
-// their exact order (P1, B1–B2, N1–N5, V1–V8 per event, G1, G2, O1–O3 per
-// embedded bundle, O4, Z1–Z4), candidates and state (§10), and the result
-// object (§11.3). Each embedded RFC-0004 bundle is verified by the unchanged
-// RFC-0004 entry point (verify.ts) on its canonical bytes.
+// Negotiation validation algorithm VerifyNegotiation (RFC-0005 §9,
+// `warded/0.5`), steps in their exact order (P1, B1–B2, N1–N5, V1–V8 per
+// event, G1, G2, O1–O3 per embedded bundle, O4, O5, Z1–Z5), `Structure`
+// (§9.8.1), candidates and state (§10), declared conflicts (§10.4), and the
+// result object (§11.3). Each embedded RFC-0004 bundle of a candidate is
+// verified by the unchanged RFC-0004 entry point (verify.ts) on its
+// canonical bytes; subjects are read for their structure only.
 
 import { hashref, parse, serialize, taggedInput } from "./canonical.ts";
 import type { JsonObject, JsonValue } from "./canonical.ts";
 import { checkSignatureEncoding, ed25519Verify, fullMatch, isTimestamp, isValidKey, parseDidKey } from "./identity.ts";
 import {
   SPEC,
+  byteCompare,
   envelopeOk,
   hasExactMembers,
+  isAscendingHashrefArray,
   isHashrefValue,
   isIdentifier,
   isNonce,
@@ -23,7 +27,15 @@ import {
   isTimestampValue,
   isUniqueStringArray,
 } from "./schema.ts";
-import { TAG_AGREEMENT_VERSION, UsageError, checkAgreement, resultToPlain, verifyBundle } from "./verify.ts";
+import {
+  MAX_LINEAGE,
+  TAG_AGREEMENT_VERSION,
+  UsageError,
+  checkAgreement,
+  checkLineage,
+  resultToPlain,
+  verifyBundle,
+} from "./verify.ts";
 
 export const TAG_NEGOTIATION_ID = "warded/v1/negotiation-id";
 export const TAG_NEGOTIATION_EVENT_ID = "warded/v1/negotiation-event-id";
@@ -36,7 +48,9 @@ export const MAX_FOUNDERS = 32;
 export const SUPPORTED_POLICY = "member-invite";
 
 const POLICY_RE = /^[a-z][a-z0-9-]{0,62}$/;
-const KINDS = ["join", "propose", "invite", "reject", "withdraw"] as const;
+// `resolve` stays reserved and unused (§6.5): like any other value outside
+// this list it is E_SCHEMA at V1.
+const KINDS = ["join", "propose", "invite", "reject", "withdraw", "declare-conflict"] as const;
 type Kind = (typeof KINDS)[number];
 
 /** Members added by each kind to the common payload (§6.2). */
@@ -46,6 +60,7 @@ const KIND_MEMBERS: Record<Kind, { required: string[]; optional: string[] }> = {
   invite: { required: ["invitee", "proposal"], optional: [] },
   reject: { required: ["proposal"], optional: ["reason"] },
   withdraw: { required: ["proposal"], optional: [] },
+  "declare-conflict": { required: ["versions"], optional: ["reason"] },
 };
 const COMMON_MEMBERS = ["type", "spec", "negotiation_id", "actor", "kind", "prev", "signed_at"];
 
@@ -56,7 +71,9 @@ export type CandidateStatus = "ACCEPTED" | "UNATTRIBUTED" | "WITHDRAWN" | "REJEC
 /** Candidate object (§10.1); `result` is the RFC-0004 §9.3 result as plain JSON. */
 export interface Candidate {
   version_id: string;
+  version: number | null;
   agreement_id: string | null;
+  amends_origin: boolean;
   proposals: string[];
   proposers: string[];
   counters: string[];
@@ -73,6 +90,33 @@ export interface InertEntry {
   code: string;
 }
 
+/** Subject object of a conflict (§10.4.2). */
+export interface ConflictSubject {
+  version_id: string;
+  agreement_id: string | null;
+  later_versions: string[];
+}
+
+/** Resolution object (§10.4.3). */
+export interface ConflictResolution {
+  version_id: string;
+  outcome: string;
+  missing_affected: string[] | null;
+  missing_instruments: string[];
+  effective: boolean;
+}
+
+/** Conflict object (§10.4.2). */
+export interface Conflict {
+  versions: string[];
+  subjects: ConflictSubject[];
+  declarations: string[];
+  declared_by: string[];
+  affected: string[] | null;
+  resolutions: ConflictResolution[];
+  status: "RESOLVED" | "UNRESOLVED";
+}
+
 /** Result object (§11.3). */
 export interface NegotiationResult {
   verdict: NegotiationVerdict;
@@ -84,8 +128,9 @@ export interface NegotiationResult {
   inert: InertEntry[] | null;
   ignored_agreements: string[] | null;
   candidates: Candidate[] | null;
+  conflicts: Conflict[] | null;
   key_revocation: "unsupported";
-  conflict_check: "unsupported";
+  conflict_check: "declared";
   time: "declared";
 }
 
@@ -99,14 +144,27 @@ interface Event {
   usable: boolean;
 }
 
-/** Ascending order of the UTF-8 bytes; every sorted value here is ASCII (§4). */
-function byteCompare(a: string, b: string): number {
-  return a < b ? -1 : a > b ? 1 : 0;
-}
-
 /** Sorted, without duplicates (§4). */
 function sortedUnique(values: Iterable<string>): string[] {
   return [...new Set(values)].sort(byteCompare);
+}
+
+/**
+ * Element-wise order of conflict keys (§4): the first differing element
+ * decides, in byte order; a proper prefix sorts first. Never by
+ * concatenation.
+ */
+function compareKeys(a: readonly string[], b: readonly string[]): number {
+  const n = Math.min(a.length, b.length);
+  for (let i = 0; i < n; i++) {
+    const c = byteCompare(a[i]!, b[i]!);
+    if (c !== 0) return c;
+  }
+  return a.length - b.length;
+}
+
+function sameKey(a: readonly string[], b: readonly string[]): boolean {
+  return a.length === b.length && a.every((x, i) => x === b[i]);
 }
 
 function str(o: JsonObject, k: string): string | undefined {
@@ -157,13 +215,8 @@ function eventSchemaOk(e: JsonValue): e is JsonObject {
   if (p.get("spec") !== SPEC) return false;
   if (!isHashrefValue(p.get("negotiation_id"))) return false;
   if (!isIdentifier(p.get("actor"))) return false;
-  const prev = p.get("prev");
-  if (!Array.isArray(prev) || prev.length > MAX_PREV) return false;
-  for (let i = 0; i < prev.length; i++) {
-    const h = prev[i];
-    if (!isHashrefValue(h)) return false;
-    if (i > 0 && !(byteCompare(prev[i - 1] as string, h) < 0)) return false; // strictly ascending
-  }
+  // `prev`: 0–16 `hashref` values, strictly ascending.
+  if (!isAscendingHashrefArray(p.get("prev"), 0, MAX_PREV)) return false;
   if (!isTimestampValue(p.get("signed_at"))) return false;
   switch (kind as Kind) {
     case "join":
@@ -184,8 +237,55 @@ function eventSchemaOk(e: JsonValue): e is JsonObject {
     case "withdraw":
       if (!isHashrefValue(p.get("proposal"))) return false;
       break;
+    case "declare-conflict":
+      // `versions`: 2–16 `hashref` values, strictly ascending (the key).
+      if (!isAscendingHashrefArray(p.get("versions"), 2, 16)) return false;
+      if (p.has("reason") && !isStringBytes(p.get("reason"), 1, 1024)) return false;
+      break;
   }
   return true;
+}
+
+/**
+ * `Structure(a)` (§9.8.1): read from the bytes of `a.agreement` and
+ * `a.lineage` only, never from the bundle's `spec`, consents, delegations,
+ * statuses, any result or `at`. All four values are null when no element
+ * exists for the version.
+ */
+interface Structure {
+  participants: string[] | null;
+  version: number | null;
+  lineage: string[] | null;
+  agreementId: string | null;
+  /** `resolves` of an agreement that passes A1–A5, else null (§10.4.2). */
+  resolves: { versions: string[]; outcome: string; instruments: string[] | null } | null;
+}
+
+const NO_STRUCTURE: Structure = { participants: null, version: null, lineage: null, agreementId: null, resolves: null };
+
+function structureOf(a: JsonObject, vid: string): Structure {
+  // `participants` and `version`: RFC-0004 A1–A5 on `a.agreement` alone.
+  const checked = checkAgreement(a.get("agreement")!);
+  if (!checked.ok) return NO_STRUCTURE;
+  const s: Structure = {
+    participants: checked.participants.map((p) => p.actor),
+    version: checked.version,
+    lineage: null,
+    agreementId: null,
+    resolves: checked.resolves,
+  };
+  // `lineage` and `agreement_id`: `a.lineage` absent or an array of at most
+  // 31 elements, and A7.1–A7.5 with no fail and no halt (`vid` is the
+  // agreement's `version_id`, A6).
+  const lineage = a.has("lineage") ? a.get("lineage") : [];
+  if (Array.isArray(lineage) && lineage.length <= MAX_LINEAGE) {
+    const r = checkLineage(checked, vid, lineage);
+    if (r.kind === "ok") {
+      s.lineage = r.lineageIds;
+      s.agreementId = r.agreementId;
+    }
+  }
+  return s;
 }
 
 // ---------------------------------------------------------------------------
@@ -202,8 +302,9 @@ function emptyResult(verdict: NegotiationVerdict, error: string, negotiationId: 
     inert: null,
     ignored_agreements: null,
     candidates: null,
+    conflicts: null,
     key_revocation: "unsupported",
-    conflict_check: "unsupported",
+    conflict_check: "declared",
     time: "declared",
   };
 }
@@ -371,8 +472,10 @@ export function verifyNegotiation(input: Uint8Array, at: string): NegotiationRes
         }
       }
       if (!member) code = "E_NOT_MEMBER";
+      // `declare-conflict` has no other check: no body event reference, and
+      // admission never depends on its `versions`.
       // 2. body references name admitted proposals in Anc(e)
-      if (code === null) {
+      if (code === null && ev.kind !== "declare-conflict") {
         const refs: string[] = [];
         if (ev.kind === "propose") {
           const c = str(ev.payload, "counters");
@@ -419,10 +522,14 @@ export function verifyNegotiation(input: Uint8Array, at: string): NegotiationRes
   }
   const admittedEvents = order.filter((ev) => admittedMemo.get(ev.id) === null);
 
-  // O1–O3, each embedded bundle in array order.
-  const proposedByWellFormed = new Set(
-    events.filter((ev) => ev.kind === "propose").map((ev) => str(ev.payload, "agreement")!),
-  );
+  // O1–O3, each embedded bundle in array order. O3 counts every
+  // well-formed `propose` and `declare-conflict` (admitted, inert,
+  // unresolved or unusable); every element of `events` is well-formed here.
+  const namedByWellFormed = new Set<string>();
+  for (const ev of events) {
+    if (ev.kind === "propose") namedByWellFormed.add(str(ev.payload, "agreement")!);
+    else if (ev.kind === "declare-conflict") for (const v of ev.payload.get("versions") as string[]) namedByWellFormed.add(v);
+  }
   const elements = new Map<string, JsonObject>(); // vid → element
   for (const a of agreementElements) {
     // O1
@@ -431,9 +538,19 @@ export function verifyNegotiation(input: Uint8Array, at: string): NegotiationRes
     // O2
     if (elements.has(vid)) return fail("E_DUPLICATE_AGREEMENT");
     // O3
-    if (!proposedByWellFormed.has(vid)) return fail("E_UNREFERENCED_AGREEMENT");
+    if (!namedByWellFormed.has(vid)) return fail("E_UNREFERENCED_AGREEMENT");
     elements.set(vid, a);
   }
+  const structures = new Map<string, Structure>(); // memoized Structure(V)
+  const structure = (v: string): Structure => {
+    let s = structures.get(v);
+    if (s === undefined) {
+      const a = elements.get(v);
+      s = a === undefined ? NO_STRUCTURE : structureOf(a, v);
+      structures.set(v, s);
+    }
+    return s;
+  };
 
   // O4
   const admittedProposes = admittedEvents.filter((ev) => ev.kind === "propose");
@@ -449,6 +566,12 @@ export function verifyNegotiation(input: Uint8Array, at: string): NegotiationRes
     }
   }
 
+  // O5: subjects, read for their structure only (never run through
+  // RFC-0004); no fail and no note.
+  const admittedDeclarations = admittedEvents.filter((ev) => ev.kind === "declare-conflict");
+  const subjectIds = sortedUnique(admittedDeclarations.flatMap((ev) => ev.payload.get("versions") as string[]));
+  for (const v of subjectIds) structure(v);
+
   // Z1
   const members = sortedUnique(admittedEvents.filter((ev) => ev.kind === "join").map((ev) => ev.actor));
   const memberSet = new Set(members);
@@ -459,7 +582,8 @@ export function verifyNegotiation(input: Uint8Array, at: string): NegotiationRes
   for (const [id, code] of admittedMemo) if (code !== null) inert.push({ event: id, code });
   inert.sort((x, y) => byteCompare(x.event, y.event));
   const candidateSet = new Set(candidateIds);
-  const ignored = sortedUnique([...elements.keys()].filter((vid) => !candidateSet.has(vid)));
+  const subjectSet = new Set(subjectIds);
+  const ignored = sortedUnique([...elements.keys()].filter((vid) => !candidateSet.has(vid) && !subjectSet.has(vid)));
 
   // Z2, Z3
   const admittedRejects = admittedEvents.filter((ev) => ev.kind === "reject");
@@ -471,12 +595,12 @@ export function verifyNegotiation(input: Uint8Array, at: string): NegotiationRes
     const proposals = sortedUnique(ps.map((ev) => ev.id));
     const proposalSet = new Set(proposals);
     const result = results.get(v)!;
-    let participants: string[] | null = null;
-    const a = elements.get(v);
-    if (a !== undefined) {
-      const checked = checkAgreement(a.get("agreement") as JsonObject);
-      if (checked.ok) participants = checked.participants.map((p) => p.actor);
-    }
+    // `participants`, `version`, `agreement_id` and `amends_origin` come
+    // from Structure(V), never from `result` (§10.1).
+    const st = structure(v);
+    const participants = st.participants;
+    const amendsOrigin =
+      st.agreementId !== null && [...(st.lineage ?? []), st.agreementId].some((x) => origin.has(x));
     const unadmitted = participants === null ? null : participants.filter((p) => !memberSet.has(p));
     const rejectedBy = sortedUnique(
       admittedRejects.filter((ev) => proposalSet.has(str(ev.payload, "proposal")!)).map((ev) => ev.actor),
@@ -491,7 +615,9 @@ export function verifyNegotiation(input: Uint8Array, at: string): NegotiationRes
     else status = "PENDING";
     return {
       version_id: v,
-      agreement_id: result === null ? null : (result.agreement_id as string | null),
+      version: st.version,
+      agreement_id: st.agreementId,
+      amends_origin: amendsOrigin,
       proposals,
       proposers: sortedUnique(ps.map((ev) => ev.actor)),
       counters: sortedUnique(
@@ -516,6 +642,84 @@ export function verifyNegotiation(input: Uint8Array, at: string): NegotiationRes
   else if (anyAccepted) state = "RESOLVED";
   else state = "NO_AGREEMENT";
 
+  // Z5: one conflict per distinct key, sorted element-wise (§10.4).
+  // InForce(V): a candidate whose result is VALID and WITHIN_VALIDITY.
+  const inForce = (v: string): boolean => {
+    if (!candidateSet.has(v)) return false;
+    const r = results.get(v);
+    return r !== undefined && r !== null && r.verdict === "VALID" && r.window === "WITHIN_VALIDITY";
+  };
+  // `later_versions` of each version S: the candidates and subjects W
+  // (never ignored elements), in ascending order, whose Structure lineage
+  // contains S. Only embedded elements have a lineage, so this index is
+  // built once instead of scanning every candidate and subject for each
+  // subject of each key.
+  const laterVersions = new Map<string, string[]>();
+  for (const W of sortedUnique([...candidateIds, ...subjectIds])) {
+    for (const S of structure(W).lineage ?? []) {
+      const list = laterVersions.get(S);
+      if (list === undefined) laterVersions.set(S, [W]);
+      else list.push(W);
+    }
+  }
+  const keys: string[][] = [];
+  for (const ev of admittedDeclarations) {
+    const k = ev.payload.get("versions") as string[];
+    if (!keys.some((x) => sameKey(x, k))) keys.push(k);
+  }
+  keys.sort(compareKeys);
+  const conflicts: Conflict[] = keys.map((K) => {
+    const declarations = admittedDeclarations.filter((ev) => sameKey(ev.payload.get("versions") as string[], K));
+    const subjects: ConflictSubject[] = K.map((S) => ({
+      version_id: S,
+      agreement_id: structure(S).agreementId,
+      later_versions: [...(laterVersions.get(S) ?? [])],
+    }));
+    let affected: string[] | null = [];
+    for (const S of K) {
+      const ps = structure(S).participants;
+      if (ps === null) {
+        affected = null;
+        break;
+      }
+      affected.push(...ps);
+    }
+    if (affected !== null) affected = sortedUnique(affected);
+    const resolutions: ConflictResolution[] = [];
+    for (const R of candidateIds) {
+      const st = structure(R);
+      if (st.participants === null || st.resolves === null || !sameKey(st.resolves.versions, K)) continue;
+      const rParticipants = new Set(st.participants);
+      const missingAffected = affected === null ? null : affected.filter((x) => !rParticipants.has(x));
+      const missingInstruments = (st.resolves.instruments ?? []).filter(
+        (I) =>
+          !inForce(I) ||
+          (st.resolves!.outcome === "amendment" && !K.some((k) => structure(I).lineage?.includes(k) ?? false)),
+      );
+      resolutions.push({
+        version_id: R,
+        outcome: st.resolves.outcome,
+        missing_affected: missingAffected,
+        missing_instruments: missingInstruments,
+        effective:
+          affected !== null &&
+          missingAffected !== null &&
+          missingAffected.length === 0 &&
+          missingInstruments.length === 0 &&
+          inForce(R),
+      });
+    }
+    return {
+      versions: K,
+      subjects,
+      declarations: sortedUnique(declarations.map((ev) => ev.id)),
+      declared_by: sortedUnique(declarations.map((ev) => ev.actor)),
+      affected,
+      resolutions,
+      status: resolutions.some((r) => r.effective) ? "RESOLVED" : "UNRESOLVED",
+    };
+  });
+
   return {
     verdict: notes.length > 0 ? "INDETERMINATE" : "VALID",
     error: notes.length > 0 ? notes[0]! : null,
@@ -526,8 +730,9 @@ export function verifyNegotiation(input: Uint8Array, at: string): NegotiationRes
     inert,
     ignored_agreements: ignored,
     candidates,
+    conflicts,
     key_revocation: "unsupported",
-    conflict_check: "unsupported",
+    conflict_check: "declared",
     time: "declared",
   };
 }
@@ -548,7 +753,9 @@ export function negotiationResultToJson(r: NegotiationResult): string {
         ? null
         : r.candidates.map((c) => ({
             version_id: c.version_id,
+            version: c.version,
             agreement_id: c.agreement_id,
+            amends_origin: c.amends_origin,
             proposals: c.proposals,
             proposers: c.proposers,
             counters: c.counters,
@@ -558,6 +765,28 @@ export function negotiationResultToJson(r: NegotiationResult): string {
             withdrawn: c.withdrawn,
             status: c.status,
             result: c.result,
+          })),
+    conflicts:
+      r.conflicts === null
+        ? null
+        : r.conflicts.map((c) => ({
+            versions: c.versions,
+            subjects: c.subjects.map((s) => ({
+              version_id: s.version_id,
+              agreement_id: s.agreement_id,
+              later_versions: s.later_versions,
+            })),
+            declarations: c.declarations,
+            declared_by: c.declared_by,
+            affected: c.affected,
+            resolutions: c.resolutions.map((x) => ({
+              version_id: x.version_id,
+              outcome: x.outcome,
+              missing_affected: x.missing_affected,
+              missing_instruments: x.missing_instruments,
+              effective: x.effective,
+            })),
+            status: c.status,
           })),
     key_revocation: r.key_revocation,
     conflict_check: r.conflict_check,

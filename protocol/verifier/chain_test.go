@@ -149,7 +149,7 @@ func fakeChain(n int) map[string]*parsedDelegation {
 // the precedence of C10 over C12.
 func TestVerifyChainResolution(t *testing.T) {
 	run := func(m map[string]*parsedDelegation, leaf string, signer string) chainOutcome {
-		c := &chainContext{agreementID: "A", participants: map[string]string{"alice": "r", "bob": "r"},
+		c := &chainContext{versionID: "A", participants: map[string]string{"alice": "r", "bob": "r"},
 			byID: m, revoked: map[[2]string]bool{}, at: "2026-12-08T12:00:00Z"}
 		return c.verifyChain("alice", signer, leaf, "r")
 	}
@@ -192,6 +192,41 @@ func TestVerifyChainResolution(t *testing.T) {
 	m["L2"].audience = "bob" // a participant
 	if out := run(m, "L2", "bob"); out.kind != outcomeFail || out.code != EScope {
 		t.Fatalf("participant audience: %+v", out)
+	}
+}
+
+// TestInScopeExactVersionAndRoot checks C13 under warded/0.5 (RFC-0003
+// §7.3): a leaf agreements caveat is matched against version_id, and an
+// agreement with base or resolves needs an agreements caveat on the root,
+// whatever the leaf says.
+func TestInScopeExactVersionAndRoot(t *testing.T) {
+	link := func(agreements, counterparties []string) *parsedDelegation {
+		return &parsedDelegation{actions: []string{authority.ActionConsent}, roles: []string{"r"},
+			agreements: agreements, counterparties: counterparties, audience: "delegate"}
+	}
+	for _, tc := range []struct {
+		name      string
+		needsRoot bool
+		chain     []*parsedDelegation
+		want      bool
+	}{
+		{"v1, leaf lists the version", false, []*parsedDelegation{link([]string{"V"}, nil)}, true},
+		{"v1, leaf lists another version", false, []*parsedDelegation{link([]string{"W"}, nil)}, false},
+		{"v1, counterparties only", false, []*parsedDelegation{link(nil, []string{"bob"})}, true},
+		{"amendment, counterparties only", true, []*parsedDelegation{link(nil, []string{"bob"})}, false},
+		{"amendment, root lists the version", true, []*parsedDelegation{link([]string{"V"}, nil)}, true},
+		{"amendment, root lists another version", true, []*parsedDelegation{link([]string{"W"}, nil)}, false},
+		{"amendment, open root re-delegated to an exact child", true,
+			[]*parsedDelegation{link(nil, []string{"bob"}), link([]string{"V"}, []string{"bob"})}, false},
+		{"amendment, exact root and exact child", true,
+			[]*parsedDelegation{link([]string{"V"}, nil), link([]string{"V"}, nil)}, true},
+		{"v1, open root re-delegated to an exact child", false,
+			[]*parsedDelegation{link(nil, []string{"bob"}), link([]string{"V"}, []string{"bob"})}, true},
+	} {
+		c := &chainContext{versionID: "V", needsRootScope: tc.needsRoot, participants: map[string]string{"alice": "r", "bob": "r"}}
+		if got := c.inScope(tc.chain, "alice", "r"); got != tc.want {
+			t.Errorf("%s: inScope = %v, want %v", tc.name, got, tc.want)
+		}
 	}
 }
 

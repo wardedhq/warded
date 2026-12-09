@@ -173,8 +173,9 @@ func TestNegotiationPermutations(t *testing.T) {
 }
 
 // TestNegotiationInvalidIndependentOfTime: INVALID and its code depend
-// only on the bytes (RFC-0005 §11.1); so do every field but state and the
-// candidates' status and result (§9.1).
+// only on the bytes (RFC-0005 §11.1); so do every field but state, the
+// candidates' status and result, and the conflicts' missing_instruments,
+// effective and status (§9.1).
 func TestNegotiationInvalidIndependentOfTime(t *testing.T) {
 	for _, path := range readNegVectors(t) {
 		d, b := loadNegVector(t, path)
@@ -189,8 +190,26 @@ func TestNegotiationInvalidIndependentOfTime(t *testing.T) {
 			for i, c := range got.Candidates {
 				w := d.Expected.Candidates[i]
 				if c.VersionID != w.VersionID || !reflect.DeepEqual(c.Proposals, w.Proposals) || !reflect.DeepEqual(c.Participants, w.Participants) ||
-					!reflect.DeepEqual(c.RejectedBy, w.RejectedBy) || c.Withdrawn != w.Withdrawn {
+					!reflect.DeepEqual(c.RejectedBy, w.RejectedBy) || c.Withdrawn != w.Withdrawn ||
+					!reflect.DeepEqual(c.Version, w.Version) || !reflect.DeepEqual(c.AgreementID, w.AgreementID) || c.AmendsOrigin != w.AmendsOrigin {
 					t.Fatalf("%s at %s: candidate %s changed", path, other, c.VersionID)
+				}
+			}
+			if len(got.Conflicts) != len(d.Expected.Conflicts) || (got.Conflicts == nil) != (d.Expected.Conflicts == nil) {
+				t.Fatalf("%s at %s: conflicts changed", path, other)
+			}
+			for i, c := range got.Conflicts {
+				w := d.Expected.Conflicts[i]
+				if !reflect.DeepEqual(c.Versions, w.Versions) || !reflect.DeepEqual(c.Subjects, w.Subjects) ||
+					!reflect.DeepEqual(c.Declarations, w.Declarations) || !reflect.DeepEqual(c.DeclaredBy, w.DeclaredBy) ||
+					!reflect.DeepEqual(c.Affected, w.Affected) || len(c.Resolutions) != len(w.Resolutions) {
+					t.Fatalf("%s at %s: conflict %v changed", path, other, c.Versions)
+				}
+				for j, res := range c.Resolutions {
+					wr := w.Resolutions[j]
+					if res.VersionID != wr.VersionID || res.Outcome != wr.Outcome || !reflect.DeepEqual(res.MissingAffected, wr.MissingAffected) {
+						t.Fatalf("%s at %s: resolution %s changed", path, other, res.VersionID)
+					}
 				}
 			}
 		}
@@ -207,14 +226,14 @@ func TestVerifyNegotiationInvalidTime(t *testing.T) {
 
 // TestEmbeddedDepth31 checks RFC-0005 §7.3: an element of depth 31 makes
 // the negotiation bundle E_DEPTH, while the same element alone (depth 31)
-// halts at RFC-0004 B1; depth 30 embedded parses.
+// halts at RFC-0004 B1 (spec warded/0.6); depth 30 embedded parses.
 func TestEmbeddedDepth31(t *testing.T) {
 	deep := func(arrays int) canonical.Value {
 		x := canonical.Array()
 		for i := 1; i < arrays; i++ {
 			x = canonical.Array(x)
 		}
-		return canonical.Object(canonical.M("spec", canonical.String("warded/0.5")),
+		return canonical.Object(canonical.M("spec", canonical.String("warded/0.6")),
 			canonical.M("agreement", canonical.Object(canonical.M("x", x))))
 	}
 	alone, err := Verify(canonical.Encode(deep(29)), at)
@@ -238,7 +257,8 @@ func TestEmbeddedDepth31(t *testing.T) {
 		}
 		// Depth 30: parses; the candidate's inner run halts at B1.
 		if r.Verdict != Valid || len(r.Candidates) != 1 || r.Candidates[0].Result.Verdict != Indeterminate ||
-			r.Candidates[0].Participants != nil || r.Candidates[0].Status != StatusPending {
+			r.Candidates[0].Participants != nil || r.Candidates[0].Version != nil || r.Candidates[0].AgreementID != nil ||
+			r.Candidates[0].Status != StatusPending {
 			t.Fatalf("%d arrays: %+v", tc.arrays, r)
 		}
 	}
@@ -402,9 +422,10 @@ func TestNegotiationSteps(t *testing.T) {
 		{"not an object", []byte(`[]`), ESchema},
 		{"spec not a string", []byte(`{"spec":4}`), ESchema},
 		{"spec only, unsupported", []byte(`{"spec":"warded/1.0"}`), EUnsupportedSpec},
-		{"negotiation not an object", []byte(`{"type":"warded.negotiation-bundle","spec":"warded/0.4","negotiation":[],"events":[]}`), ESchema},
-		{"events missing", []byte(`{"type":"warded.negotiation-bundle","spec":"warded/0.4","negotiation":{}}`), ESchema},
-		{"empty genesis", []byte(`{"type":"warded.negotiation-bundle","spec":"warded/0.4","negotiation":{},"events":[]}`), ESchema},
+		{"spec warded/0.4", []byte(`{"type":"warded.negotiation-bundle","spec":"warded/0.4","negotiation":{},"events":[]}`), EUnsupportedSpec},
+		{"negotiation not an object", []byte(`{"type":"warded.negotiation-bundle","spec":"warded/0.5","negotiation":[],"events":[]}`), ESchema},
+		{"events missing", []byte(`{"type":"warded.negotiation-bundle","spec":"warded/0.5","negotiation":{}}`), ESchema},
+		{"empty genesis", []byte(`{"type":"warded.negotiation-bundle","spec":"warded/0.5","negotiation":{},"events":[]}`), ESchema},
 		{"valid", f.bytes(base, []canonical.Value{b}), ""},
 		{"agreements absent with a proposal", f.bytes(base, nil), EProposalContentMissing},
 		{"agreement member not an object", f.bytes(base, []canonical.Value{canonical.Object(canonical.M("agreement", canonical.String("x")))}), ESchema},
@@ -430,6 +451,7 @@ func TestNegotiationSteps(t *testing.T) {
 func TestCheckEventSchema(t *testing.T) {
 	f := newNegFixture()
 	h := "sha256:" + strings.Repeat("ab", 32)
+	h2 := "sha256:" + strings.Repeat("cd", 32)
 	ok := negotiation.Event{NegotiationID: f.nid, Actor: didOf(key("p0")), Kind: negotiation.KindReject, SignedAt: "2026-12-08T09:10:00Z", Proposal: h}
 	S := canonical.String
 	for _, tc := range []struct {
@@ -451,6 +473,8 @@ func TestCheckEventSchema(t *testing.T) {
 		{"negotiation_id not a hashref", func(p canonical.Value) canonical.Value { p.Set("negotiation_id", S("x")); return p }, false},
 		{"wrong type", func(p canonical.Value) canonical.Value { p.Set("type", S(negotiation.TypeNegotiation)); return p }, false},
 		{"invite member in a reject", func(p canonical.Value) canonical.Value { p.Set("invite", S(h)); return p }, false},
+		{"versions member in a reject", func(p canonical.Value) canonical.Value { p.Set("versions", canonical.Array(S(h), S(h2))); return p }, false},
+		{"kind resolve (reserved)", func(p canonical.Value) canonical.Value { p.Set("kind", S(negotiation.KindResolve)); return p }, false},
 	} {
 		p := tc.mod(ok.Value())
 		_, got := checkEvent(negotiation.Sign(p, key("p0")))
@@ -458,6 +482,46 @@ func TestCheckEventSchema(t *testing.T) {
 			t.Errorf("%s: checkEvent ok = %v, want %v", tc.name, got, tc.want)
 		}
 	}
+	// declare-conflict: versions is 2–16 hashrefs, strictly ascending; an
+	// optional reason of 1–1024 bytes; no body event reference.
+	dc := negotiation.Event{NegotiationID: f.nid, Actor: didOf(key("p0")), Kind: negotiation.KindDeclareConflict,
+		SignedAt: "2026-12-08T09:10:00Z", Versions: []string{h, h2}}
+	refs := func(n int) canonical.Value {
+		out := make([]canonical.Value, n)
+		for i := range out {
+			out[i] = S(fmt.Sprintf("sha256:%064x", i))
+		}
+		return canonical.Array(out...)
+	}
+	for _, tc := range []struct {
+		name string
+		mod  func(p canonical.Value) canonical.Value
+		want bool
+	}{
+		{"valid declaration", func(p canonical.Value) canonical.Value { return p }, true},
+		{"with reason", func(p canonical.Value) canonical.Value { p.Set("reason", S(h)); return p }, true},
+		{"16 versions", func(p canonical.Value) canonical.Value { p.Set("versions", refs(16)); return p }, true},
+		{"17 versions", func(p canonical.Value) canonical.Value { p.Set("versions", refs(17)); return p }, false},
+		{"one version", func(p canonical.Value) canonical.Value { p.Set("versions", canonical.Array(S(h))); return p }, false},
+		{"unsorted", func(p canonical.Value) canonical.Value { p.Set("versions", canonical.Array(S(h2), S(h))); return p }, false},
+		{"duplicate", func(p canonical.Value) canonical.Value { p.Set("versions", canonical.Array(S(h), S(h))); return p }, false},
+		{"not a hashref", func(p canonical.Value) canonical.Value { p.Set("versions", canonical.Array(S(h), S("x"))); return p }, false},
+		{"not an array", func(p canonical.Value) canonical.Value { p.Set("versions", S(h)); return p }, false},
+		{"missing versions", func(p canonical.Value) canonical.Value { p.Delete("versions"); return p }, false},
+		{"proposal member", func(p canonical.Value) canonical.Value { p.Set("proposal", S(h)); return p }, false},
+		{"reason 1025 bytes", func(p canonical.Value) canonical.Value { p.Set("reason", S(strings.Repeat("r", 1025))); return p }, false},
+		{"reason 1024 bytes", func(p canonical.Value) canonical.Value { p.Set("reason", S(strings.Repeat("r", 1024))); return p }, true},
+	} {
+		p := tc.mod(dc.Value())
+		ev, got := checkEvent(negotiation.Sign(p, key("p0")))
+		if got != tc.want {
+			t.Errorf("declare-conflict %s: checkEvent ok = %v, want %v", tc.name, got, tc.want)
+		}
+		if got && (len(ev.versions) < 2 || ev.proposal != "") {
+			t.Errorf("declare-conflict %s: parsed %+v", tc.name, ev)
+		}
+	}
+
 	// Envelope: signature syntax.
 	env := negotiation.Sign(ok.Value(), key("p0"))
 	for _, tc := range []struct{ path, value string }{{"alg", "Ed 25519"}, {"value", "a=b"}, {"key", "did:key:x"}} {
@@ -526,12 +590,12 @@ func set(v canonical.Value, name string, x canonical.Value) canonical.Value {
 // invariants on a result.
 func checkNegConsistent(t *testing.T, r NegotiationResult) {
 	t.Helper()
-	if r.KeyRevocation != "unsupported" || r.ConflictCheck != "unsupported" || r.Time != "declared" {
+	if r.KeyRevocation != "unsupported" || r.ConflictCheck != "declared" || r.Time != "declared" {
 		t.Fatalf("markers: %+v", r)
 	}
 	computed := r.State != nil
 	if (r.Members != nil) != computed || (r.Heads != nil) != computed || (r.Inert != nil) != computed ||
-		(r.IgnoredAgreements != nil) != computed || (r.Candidates != nil) != computed {
+		(r.IgnoredAgreements != nil) != computed || (r.Candidates != nil) != computed || (r.Conflicts != nil) != computed {
 		t.Fatalf("computed fields must be set together: %+v", r)
 	}
 	switch r.Verdict {
@@ -555,18 +619,25 @@ func checkNegConsistent(t *testing.T, r NegotiationResult) {
 		return
 	}
 	accepted, open := false, false
+	byVID := map[string]Candidate{}
 	for _, c := range r.Candidates {
+		byVID[c.VersionID] = c
 		if len(c.Proposals) == 0 || len(c.Proposers) == 0 {
 			t.Fatalf("candidate without proposals: %+v", c)
 		}
-		if (c.Participants == nil) != (c.Unadmitted == nil) {
-			t.Fatalf("participants and unadmitted must be null together: %+v", c)
+		if (c.Participants == nil) != (c.Unadmitted == nil) || (c.Participants == nil) != (c.Version == nil) {
+			t.Fatalf("participants, unadmitted and version must be null together: %+v", c)
 		}
-		if c.Result != nil && c.Result.Verdict == Valid && c.Participants == nil {
-			t.Fatalf("VALID inner result without participants: %+v", c)
+		if c.Result != nil && c.Result.Verdict == Valid &&
+			(c.Participants == nil || c.AgreementID == nil || *c.AgreementID != *c.Result.AgreementID) {
+			t.Fatalf("VALID inner result, structure differs: %+v", c)
 		}
-		if (c.Result == nil) && c.AgreementID != nil {
-			t.Fatalf("agreement_id without result: %+v", c)
+		if (c.Result == nil && c.AgreementID != nil) || (c.AgreementID != nil && c.Version == nil) ||
+			(c.AmendsOrigin && c.AgreementID == nil) {
+			t.Fatalf("agreement_id inconsistent: %+v", c)
+		}
+		if c.AgreementID != nil && (*c.Version == 1) != (*c.AgreementID == c.VersionID) {
+			t.Fatalf("version and agreement_id inconsistent: %+v", c)
 		}
 		switch c.Status {
 		case StatusAccepted:
@@ -585,14 +656,58 @@ func checkNegConsistent(t *testing.T, r NegotiationResult) {
 	if *r.State != want {
 		t.Fatalf("state %s, want %s", *r.State, want)
 	}
+	for i, c := range r.Conflicts {
+		if i > 0 && !lessKey(r.Conflicts[i-1].Versions, c.Versions) {
+			t.Fatalf("conflicts not sorted element-wise by key: %v, %v", r.Conflicts[i-1].Versions, c.Versions)
+		}
+		if len(c.Versions) < 2 || len(c.Versions) > 16 || !reflect.DeepEqual(negotiation.SortedIDs(c.Versions), c.Versions) ||
+			len(c.Subjects) != len(c.Versions) || len(c.Declarations) == 0 || len(c.DeclaredBy) == 0 ||
+			len(c.DeclaredBy) > len(c.Declarations) || !reflect.DeepEqual(negotiation.SortedIDs(c.Declarations), c.Declarations) ||
+			!reflect.DeepEqual(negotiation.SortedIDs(c.DeclaredBy), c.DeclaredBy) {
+			t.Fatalf("conflict shape: %+v", c)
+		}
+		nullSubject := false
+		for j, s := range c.Subjects {
+			if s.VersionID != c.Versions[j] || s.LaterVersions == nil || !reflect.DeepEqual(negotiation.SortedIDs(s.LaterVersions), s.LaterVersions) {
+				t.Fatalf("subject shape: %+v", s)
+			}
+			if s.AgreementID == nil {
+				nullSubject = true
+			}
+		}
+		if c.Affected == nil && !nullSubject {
+			t.Fatalf("affected null while every subject has an agreement_id: %+v", c)
+		}
+		if c.Affected != nil && !reflect.DeepEqual(negotiation.SortedIDs(c.Affected), c.Affected) {
+			t.Fatalf("affected not sorted: %+v", c)
+		}
+		resolved := false
+		for j, res := range c.Resolutions {
+			cand, isCandidate := byVID[res.VersionID]
+			if !isCandidate || cand.Participants == nil || (j > 0 && c.Resolutions[j-1].VersionID >= res.VersionID) {
+				t.Fatalf("resolution not a candidate in order: %+v", res)
+			}
+			if (res.MissingAffected == nil) != (c.Affected == nil) || res.MissingInstruments == nil {
+				t.Fatalf("resolution shape: %+v", res)
+			}
+			inForce := cand.Result != nil && cand.Result.Verdict == Valid && *cand.Result.Window == WithinValidity
+			if res.Effective != (c.Affected != nil && len(res.MissingAffected) == 0 && len(res.MissingInstruments) == 0 && inForce) {
+				t.Fatalf("effective inconsistent: %+v", res)
+			}
+			resolved = resolved || res.Effective
+		}
+		if (c.Status == ConflictResolved) != resolved || (c.Status != ConflictResolved && c.Status != ConflictUnresolved) {
+			t.Fatalf("conflict status %q", c.Status)
+		}
+	}
 }
 
 // FuzzVerifyNegotiation checks that VerifyNegotiation never panics, is
 // deterministic, satisfies the §11.3 table, and that INVALID does not
 // depend on the verification time.
 func FuzzVerifyNegotiation(f *testing.F) {
-	f.Add([]byte(`{"spec":"warded/0.4"}`))
-	f.Add([]byte(`{"type":"warded.negotiation-bundle","spec":"warded/0.4","negotiation":{},"events":[]}`))
+	f.Add([]byte(`{"spec":"warded/0.6"}`))
+	f.Add([]byte(`{"type":"warded.negotiation-bundle","spec":"warded/0.5","negotiation":{},"events":[]}`))
 	if raw, err := os.ReadFile(filepath.Join(vectorsDir, "index.json")); err == nil {
 		var index struct{ Negotiation []string }
 		if json.Unmarshal(raw, &index) == nil {

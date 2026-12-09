@@ -7,13 +7,17 @@
   "expected": {
     "verdict": "INDETERMINATE",
     "error": "E_UNSUPPORTED_CONSENT_RULE",
-    "agreement_id": "sha256:223c265ed398b9ca23005ef969d547a177ad0a7f812dd4278c47e1f0589321e2",
-    "version_id": "sha256:223c265ed398b9ca23005ef969d547a177ad0a7f812dd4278c47e1f0589321e2",
+    "agreement_id": "sha256:6bb741ab5a4e3ba9243a7a38dff5505037b6bb4be0fb683c3d0ebbd8ee003c5c",
+    "version_id": "sha256:6bb741ab5a4e3ba9243a7a38dff5505037b6bb4be0fb683c3d0ebbd8ee003c5c",
+    "lineage": [],
+    "depends_on": [],
     "state": null,
     "missing_consents": null,
     "window": null,
     "key_revocation": "unsupported",
     "delegation_revocation": "none",
-    "authority": []
+    "authority": [],
+    "dependency_check": "unsupported",
+    "supersession": "unchecked"
   }
 }

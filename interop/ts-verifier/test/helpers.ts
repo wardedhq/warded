@@ -80,17 +80,23 @@ export function makeAgreement(parts: { key: TestKey; role: string }[], extra: { 
   };
 }
 
+/**
+ * A consent to `agreement`. `version_id` is the agreement's own; its
+ * `agreement_id` defaults to the same value, which is right for a version 1
+ * only: a consent to a version n >= 2 must pass `agreementId`, the
+ * `version_id` of version 1 (RFC-0004 §5, §6.1).
+ */
 export function makeConsent(
   agreement: Plain,
   key: TestKey,
   role: string,
-  opts: { alg?: string; signer?: TestKey; tag?: string; authority?: string } = {},
+  opts: { alg?: string; signer?: TestKey; tag?: string; authority?: string; agreementId?: string } = {},
 ): Envelope {
   const id = agreementVersionId(agreement);
   const payload: { [k: string]: Plain } = {
     type: "warded.consent",
     spec: SPEC,
-    agreement_id: id,
+    agreement_id: opts.agreementId ?? id,
     version_id: id,
     participant: key.did,
     role,

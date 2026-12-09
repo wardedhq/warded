@@ -34,8 +34,8 @@ const (
 
 // Markers of every negotiation result (RFC-0005 §11.2).
 const (
-	ConflictCheckUnsupported = "unsupported"
-	TimeDeclared             = "declared"
+	ConflictCheckDeclared = "declared"
+	TimeDeclared          = "declared"
 )
 
 // Negotiation states (RFC-0005 §10.3) and candidate statuses (§10.2).
@@ -53,6 +53,12 @@ const (
 	StatusPending      = "PENDING"
 )
 
+// Conflict statuses (RFC-0005 §10.4.2).
+const (
+	ConflictResolved   = "RESOLVED"
+	ConflictUnresolved = "UNRESOLVED"
+)
+
 // NegotiationResult is the result object of RFC-0005 §11.3. Nil pointers
 // and nil slices encode as JSON null; the JSON member order is the order
 // of §11.3.
@@ -66,6 +72,7 @@ type NegotiationResult struct {
 	Inert             []InertEvent `json:"inert"`
 	IgnoredAgreements []string     `json:"ignored_agreements"`
 	Candidates        []Candidate  `json:"candidates"`
+	Conflicts         []Conflict   `json:"conflicts"`
 	KeyRevocation     string       `json:"key_revocation"`
 	ConflictCheck     string       `json:"conflict_check"`
 	Time              string       `json:"time"`
@@ -77,12 +84,16 @@ type InertEvent struct {
 	Code  string `json:"code"`
 }
 
-// Candidate is the candidate object of RFC-0005 §10.1. Participants and
-// Unadmitted are nil (null) when the agreement content is absent or fails
-// RFC-0004 A1–A5; Result is nil when the content is absent.
+// Candidate is the candidate object of RFC-0005 §10.1. Version,
+// Participants and Unadmitted are nil (null) when the agreement content is
+// absent or fails RFC-0004 A1–A5; AgreementID is nil unless, in addition,
+// RFC-0004 A7 passes on the agreement and its lineage (Structure, §9.8.1);
+// Result is nil when the content is absent.
 type Candidate struct {
 	VersionID    string   `json:"version_id"`
+	Version      *int64   `json:"version"`
 	AgreementID  *string  `json:"agreement_id"`
+	AmendsOrigin bool     `json:"amends_origin"`
 	Proposals    []string `json:"proposals"`
 	Proposers    []string `json:"proposers"`
 	Counters     []string `json:"counters"`
@@ -92,6 +103,36 @@ type Candidate struct {
 	Withdrawn    bool     `json:"withdrawn"`
 	Status       string   `json:"status"`
 	Result       *Result  `json:"result"`
+}
+
+// Conflict is the conflict object of RFC-0005 §10.4.2. Affected is nil
+// (null) when a subject's content is absent or fails RFC-0004 A1–A5.
+type Conflict struct {
+	Versions     []string             `json:"versions"`
+	Subjects     []ConflictSubject    `json:"subjects"`
+	Declarations []string             `json:"declarations"`
+	DeclaredBy   []string             `json:"declared_by"`
+	Affected     []string             `json:"affected"`
+	Resolutions  []ConflictResolution `json:"resolutions"`
+	Status       string               `json:"status"`
+}
+
+// ConflictSubject is one element of a conflict's subjects (RFC-0005
+// §10.4.2). AgreementID is Structure(S).agreement_id.
+type ConflictSubject struct {
+	VersionID     string   `json:"version_id"`
+	AgreementID   *string  `json:"agreement_id"`
+	LaterVersions []string `json:"later_versions"`
+}
+
+// ConflictResolution is the resolution object of RFC-0005 §10.4.3.
+// MissingAffected is nil (null) when the conflict's affected is null.
+type ConflictResolution struct {
+	VersionID          string   `json:"version_id"`
+	Outcome            string   `json:"outcome"`
+	MissingAffected    []string `json:"missing_affected"`
+	MissingInstruments []string `json:"missing_instruments"`
+	Effective          bool     `json:"effective"`
 }
 
 // negRun is the algorithm state of RFC-0005 §9.1 (fail, note, halt as in
@@ -110,6 +151,7 @@ type negRun struct {
 	inert      []InertEvent
 	ignored    []string
 	candidates []Candidate
+	conflicts  []Conflict
 	state      string
 }
 
@@ -139,6 +181,48 @@ type embedded struct {
 	vid   string
 }
 
+// structure is Structure(a) of RFC-0005 §9.8.1, read from the bytes of
+// a.agreement and a.lineage only. Every field is nil (null) when the
+// element is absent; participants and version when a.agreement fails
+// RFC-0004 A1–A5; lineage and agreementID also when a.lineage is not an
+// array of at most 31 elements or A7.1–A7.5 fail or halt. resolves is the
+// agreement's resolves member when participants is not nil.
+type structure struct {
+	participants []string
+	version      *int64
+	lineage      []string
+	agreementID  *string
+	resolves     *parsedResolution
+}
+
+// structureOf computes Structure(a) for an element a that passed O1.
+func structureOf(a canonical.Value) structure {
+	var st structure
+	agr, _ := a.Get("agreement")
+	pa, _, code := agreementSteps(agr)
+	if code != "" {
+		return st
+	}
+	st.participants = pa.actors()
+	version := pa.version
+	st.version = &version
+	st.resolves = pa.resolves
+	var lineage []canonical.Value
+	if l, present := a.Get("lineage"); present {
+		if l.Kind != canonical.KindArray || len(l.Elems) > agreement.MaxLineage {
+			return st
+		}
+		lineage = l.Elems
+	}
+	lin := lineageSteps(pa, agreement.VersionID(agr), lineage)
+	if lin.halted || lin.code != "" {
+		return st
+	}
+	st.lineage = lin.ids
+	st.agreementID = &lin.agreementID
+	return st
+}
+
 func (r *negRun) exec(bundle []byte, at string) {
 	// P1. warded-json-v1 checks (RFC-0006 §2.1).
 	root, err := canonical.Parse(bundle)
@@ -152,7 +236,7 @@ func (r *negRun) exec(bundle []byte, at string) {
 		return
 	}
 
-	// B1. An object with a string spec; spec must be warded/0.4.
+	// B1. An object with a string spec; spec must be warded/0.5.
 	if root.Kind != canonical.KindObject {
 		r.fail(ESchema)
 		return
@@ -284,11 +368,17 @@ func (r *negRun) exec(bundle []byte, at string) {
 		ev.admitted = ev.inert == ""
 	}
 
-	// O1–O3, for each element of agreements in array order (§9.8).
-	proposed := map[string]bool{} // agreement of every well-formed propose
+	// O1–O3, for each element of agreements in array order (§9.8). Every
+	// element of evs is well-formed here (V1–V5 passed for all of them).
+	named := map[string]bool{} // named by a well-formed propose or declare-conflict
 	for _, ev := range evs {
-		if ev.kind == negotiation.KindPropose {
-			proposed[ev.agreement] = true
+		switch ev.kind {
+		case negotiation.KindPropose:
+			named[ev.agreement] = true
+		case negotiation.KindDeclareConflict:
+			for _, v := range ev.versions {
+				named[v] = true
+			}
 		}
 	}
 	content := map[string]embedded{}
@@ -310,8 +400,8 @@ func (r *negRun) exec(bundle []byte, at string) {
 			r.fail(EDuplicateAgreement)
 			return
 		}
-		// O3. Named by at least one well-formed propose.
-		if !proposed[vid] {
+		// O3. Named by at least one well-formed propose or declare-conflict.
+		if !named[vid] {
 			r.fail(EUnreferencedAgreement)
 			return
 		}
@@ -347,6 +437,31 @@ func (r *negRun) exec(bundle []byte, at string) {
 		results[v] = &res
 	}
 
+	// O5. Subjects: the version_ids named by admitted declare-conflicts,
+	// sorted. They are never verified; only their Structure is read. O5
+	// never fails and adds no note.
+	var declarations []*parsedEvent
+	isSubject := map[string]bool{}
+	for _, ev := range order {
+		if ev.admitted && ev.kind == negotiation.KindDeclareConflict {
+			declarations = append(declarations, ev)
+			for _, v := range ev.versions {
+				isSubject[v] = true
+			}
+		}
+	}
+	structures := map[string]structure{}
+	structOf := func(v string) structure {
+		st, done := structures[v]
+		if !done {
+			if el, present := content[v]; present {
+				st = structureOf(el.value)
+			}
+			structures[v] = st
+		}
+		return st
+	}
+
 	// Z1. members, heads, inert, ignored_agreements.
 	var members []string
 	cited := map[string]bool{}
@@ -377,7 +492,7 @@ func (r *negRun) exec(bundle []byte, at string) {
 	sort.Slice(r.inert, func(i, j int) bool { return r.inert[i].Event < r.inert[j].Event })
 	var ignored []string
 	for _, v := range vids {
-		if _, isCandidate := pv[v]; !isCandidate {
+		if _, isCandidate := pv[v]; !isCandidate && !isSubject[v] {
 			ignored = append(ignored, v)
 		}
 	}
@@ -386,7 +501,7 @@ func (r *negRun) exec(bundle []byte, at string) {
 	// Z2–Z3. One candidate per version_id, in ascending order.
 	r.candidates = []Candidate{}
 	for _, v := range cvids {
-		r.candidates = append(r.candidates, buildCandidate(v, pv[v], order, content, results[v], isMember))
+		r.candidates = append(r.candidates, buildCandidate(v, pv[v], order, structOf(v), results[v], isMember, pg.origin))
 	}
 
 	// Z4. Negotiation state (§10.3).
@@ -411,7 +526,148 @@ func (r *negRun) exec(bundle []byte, at string) {
 	default:
 		r.state = StateNoAgreement
 	}
+
+	// Z5. Conflicts (§10.4).
+	var svids []string
+	for v := range isSubject {
+		svids = append(svids, v)
+	}
+	r.conflicts = buildConflicts(declarations, cvids, negotiation.SortedIDs(svids), structOf, results)
 	r.summary = true
+}
+
+// keyString joins a conflict key into a map key. Keys hold hashrefs, which
+// never contain a space.
+func keyString(key []string) string {
+	out := ""
+	for i, v := range key {
+		if i > 0 {
+			out += " "
+		}
+		out += v
+	}
+	return out
+}
+
+// lessKey orders conflict keys element-wise (RFC-0005 §4): by the first
+// differing element in byte order, a proper prefix first.
+func lessKey(a, b []string) bool {
+	for i := 0; i < len(a) && i < len(b); i++ {
+		if a[i] != b[i] {
+			return a[i] < b[i]
+		}
+	}
+	return len(a) < len(b)
+}
+
+// buildConflicts is step Z5: one conflict object per distinct key of the
+// admitted declarations, sorted by key (§10.4.2), with its resolutions
+// among the candidates cvids (sorted) and their effectiveness (§10.4.3).
+// svids are the subjects, sorted.
+func buildConflicts(declarations []*parsedEvent, cvids, svids []string, structOf func(string) structure, results map[string]*Result) []Conflict {
+	isCandidate := map[string]bool{}
+	for _, v := range cvids {
+		isCandidate[v] = true
+	}
+	// InForce(V): a candidate whose result is VALID and WITHIN_VALIDITY at at.
+	inForce := func(v string) bool {
+		res := results[v]
+		return isCandidate[v] && res != nil && res.Verdict == Valid && res.Window != nil && *res.Window == WithinValidity
+	}
+	// later[s] is later_versions of s: the candidates and subjects W,
+	// sorted, whose Structure lineage contains s. Only embedded elements
+	// (at most 16) have a non-nil lineage (at most 31 ids), so the index
+	// is built once in linear time. Scanning every candidate and subject
+	// for each subject of each key instead would be quadratic in the
+	// number of subjects, which can reach about 4000 (255 declarations of
+	// 16 versions that need not be embedded).
+	later := map[string][]string{}
+	for _, w := range negotiation.SortedIDs(append(append([]string{}, cvids...), svids...)) {
+		for _, l := range structOf(w).lineage {
+			later[l] = append(later[l], w)
+		}
+	}
+
+	var keys [][]string
+	byKey := map[string][]*parsedEvent{}
+	for _, ev := range declarations {
+		k := keyString(ev.versions)
+		if _, seen := byKey[k]; !seen {
+			keys = append(keys, ev.versions)
+		}
+		byKey[k] = append(byKey[k], ev)
+	}
+	sort.Slice(keys, func(i, j int) bool { return lessKey(keys[i], keys[j]) })
+
+	conflicts := []Conflict{}
+	for _, key := range keys {
+		c := Conflict{Versions: append([]string{}, key...), Subjects: []ConflictSubject{},
+			Resolutions: []ConflictResolution{}, Status: ConflictUnresolved}
+		inKey := map[string]bool{}
+		var affected []string
+		affectedKnown := true
+		for _, s := range key {
+			inKey[s] = true
+			st := structOf(s)
+			subj := ConflictSubject{VersionID: s, AgreementID: st.agreementID, LaterVersions: append([]string{}, later[s]...)}
+			c.Subjects = append(c.Subjects, subj)
+			if st.participants == nil {
+				affectedKnown = false
+			}
+			affected = append(affected, st.participants...)
+		}
+		if affectedKnown {
+			c.Affected = negotiation.SortedIDs(affected)
+		}
+		var ids, actors []string
+		for _, ev := range byKey[keyString(key)] {
+			ids = append(ids, ev.id)
+			actors = append(actors, ev.actor)
+		}
+		c.Declarations = negotiation.SortedIDs(ids)
+		c.DeclaredBy = negotiation.SortedIDs(actors)
+
+		// Resolutions: candidates whose agreement passes A1–A5 and declares
+		// resolves.versions equal to the key, in version_id order.
+		for _, rv := range cvids {
+			st := structOf(rv)
+			if st.participants == nil || st.resolves == nil || keyString(st.resolves.versions) != keyString(key) {
+				continue
+			}
+			res := ConflictResolution{VersionID: rv, Outcome: st.resolves.outcome, MissingInstruments: []string{}}
+			if c.Affected != nil {
+				res.MissingAffected = []string{}
+				for _, a := range c.Affected {
+					if !has(st.participants, a) {
+						res.MissingAffected = append(res.MissingAffected, a)
+					}
+				}
+			}
+			for _, inst := range st.resolves.instruments {
+				missing := !inForce(inst)
+				if !missing && st.resolves.outcome == agreement.OutcomeAmendment {
+					later := false
+					for _, l := range structOf(inst).lineage {
+						if inKey[l] {
+							later = true
+						}
+					}
+					missing = !later
+				}
+				if missing {
+					res.MissingInstruments = append(res.MissingInstruments, inst)
+				}
+			}
+			res.Effective = c.Affected != nil && len(res.MissingAffected) == 0 &&
+				len(res.MissingInstruments) == 0 && inForce(rv)
+			if res.Effective {
+				c.Status = ConflictResolved
+			}
+			c.Resolutions = append(c.Resolutions, res)
+		}
+		conflicts = append(conflicts, c)
+	}
+	return conflicts
 }
 
 // checkEventSteps runs V1–V8 on one element of events. It returns ok =
@@ -504,7 +760,7 @@ func admissionCheck(e *parsedEvent, anc map[*parsedEvent]bool, byID map[string]*
 		}
 		return ""
 	}
-	// 1. Member(actor, e).
+	// 1. Member(actor, e): the only check of a declare-conflict.
 	member := false
 	for x := range anc {
 		if x.admitted && x.kind == negotiation.KindJoin && x.actor == e.actor {
@@ -515,14 +771,15 @@ func admissionCheck(e *parsedEvent, anc map[*parsedEvent]bool, byID map[string]*
 	if !member {
 		return ENotMember
 	}
-	// 2. Every body reference names an admitted propose in Anc(e).
+	// 2. Every body reference names an admitted propose in Anc(e). A
+	// declare-conflict has none.
 	var refs []string
 	switch e.kind {
 	case negotiation.KindPropose:
 		if e.counters != "" {
 			refs = append(refs, e.counters)
 		}
-	default: // invite, reject, withdraw
+	case negotiation.KindInvite, negotiation.KindReject, negotiation.KindWithdraw:
 		refs = append(refs, e.proposal)
 	}
 	for _, id := range refs {
@@ -551,11 +808,19 @@ func admissionCheck(e *parsedEvent, anc map[*parsedEvent]bool, byID map[string]*
 }
 
 // buildCandidate builds the candidate object of §10.1 and its status
-// (§10.2) for version_id v proposed by the admitted events ps.
-func buildCandidate(v string, ps, order []*parsedEvent, content map[string]embedded, res *Result, isMember map[string]bool) Candidate {
-	c := Candidate{VersionID: v, Result: res, Counters: []string{}, RejectedBy: []string{}}
-	if res != nil {
-		c.AgreementID = res.AgreementID
+// (§10.2) for version_id v proposed by the admitted events ps, from its
+// Structure st (§9.8.1) and its RFC-0004 result res.
+func buildCandidate(v string, ps, order []*parsedEvent, st structure, res *Result, isMember, origin map[string]bool) Candidate {
+	c := Candidate{VersionID: v, Version: st.version, AgreementID: st.agreementID, Result: res,
+		Counters: []string{}, RejectedBy: []string{}}
+	// amends_origin: the agreement_id or a lineage element is in origin.
+	if st.agreementID != nil {
+		c.AmendsOrigin = origin[*st.agreementID]
+		for _, l := range st.lineage {
+			if origin[l] {
+				c.AmendsOrigin = true
+			}
+		}
 	}
 	inP := map[string]bool{}
 	var proposals, proposers, counters []string
@@ -571,16 +836,12 @@ func buildCandidate(v string, ps, order []*parsedEvent, content map[string]embed
 	c.Proposers = negotiation.SortedIDs(proposers)
 	c.Counters = negotiation.SortedIDs(counters)
 	// participants and unadmitted: from the agreement bytes, if they pass
-	// RFC-0004 A1–A5 on their own.
-	if el, present := content[v]; present {
-		agr, _ := el.value.Get("agreement")
-		if pa, _, code := agreementSteps(agr); code == "" {
-			c.Participants, c.Unadmitted = []string{}, []string{}
-			for _, p := range pa.participants {
-				c.Participants = append(c.Participants, p.actor)
-				if !isMember[p.actor] {
-					c.Unadmitted = append(c.Unadmitted, p.actor)
-				}
+	// RFC-0004 A1–A5 on their own (Structure).
+	if st.participants != nil {
+		c.Participants, c.Unadmitted = append([]string{}, st.participants...), []string{}
+		for _, p := range st.participants {
+			if !isMember[p] {
+				c.Unadmitted = append(c.Unadmitted, p)
 			}
 		}
 	}
@@ -630,7 +891,7 @@ func (r *negRun) result() NegotiationResult {
 	ptr := func(s string) *string { return &s }
 	res := NegotiationResult{
 		KeyRevocation: KeyRevocationUnsupported,
-		ConflictCheck: ConflictCheckUnsupported,
+		ConflictCheck: ConflictCheckDeclared,
 		Time:          TimeDeclared,
 	}
 	if r.invalid != "" {
@@ -648,6 +909,7 @@ func (r *negRun) result() NegotiationResult {
 		res.Inert = r.inert
 		res.IgnoredAgreements = nonNil(r.ignored)
 		res.Candidates = r.candidates
+		res.Conflicts = r.conflicts
 	}
 	if len(r.indeterminate) > 0 {
 		res.Verdict = Indeterminate

@@ -37,11 +37,12 @@ const impls = {
   go: (args) => run(goBin, args),
   ts: (args) => run(process.execPath, [tsCli, ...args]),
 };
-// RFC-0004 §9.3 (unchanged in warded/0.4): the result object has exactly
-// these keys, plus an optional free-form `detail` that is never compared.
+// RFC-0004 §9.3 (warded/0.5): the result object has exactly these keys,
+// plus an optional free-form `detail` that is never compared.
 const FIELDS = [
-  'verdict', 'error', 'agreement_id', 'version_id', 'state', 'missing_consents', 'window',
-  'key_revocation', 'delegation_revocation', 'authority',
+  'verdict', 'error', 'agreement_id', 'version_id', 'lineage', 'depends_on', 'state',
+  'missing_consents', 'window', 'key_revocation', 'delegation_revocation', 'authority',
+  'dependency_check', 'supersession',
 ];
 const OPTIONAL = new Set(['detail']);
 // Canonical form for comparison: object members sorted by key, so member
@@ -112,22 +113,46 @@ for (const id of index.agreement) {
   }
 }
 
-// RFC-0005 §11.3 (warded/0.4): the negotiation result object has exactly
+// RFC-0005 §11.3 (warded/0.5): the negotiation result object has exactly
 // these keys (plus an optional top-level `detail`, never compared); each
-// candidate has exactly the keys of §10.1 (no `detail`), and each non-null
-// candidate `result` the RFC-0004 §9.3 keys plus an optional `detail`.
+// candidate has exactly the keys of §10.1, each conflict those of §10.4.2,
+// each conflict subject `version_id`, `agreement_id` and `later_versions`,
+// and each resolution the keys of §10.4.3 (no `detail` in any of them); each
+// non-null candidate `result` has the RFC-0004 §9.3 keys plus an optional
+// `detail`.
 const NEG_FIELDS = [
   'verdict', 'error', 'negotiation_id', 'state', 'members', 'heads', 'inert', 'ignored_agreements',
-  'candidates', 'key_revocation', 'conflict_check', 'time',
+  'candidates', 'conflicts', 'key_revocation', 'conflict_check', 'time',
 ];
 const CANDIDATE_FIELDS = [
-  'version_id', 'agreement_id', 'proposals', 'proposers', 'counters', 'participants', 'unadmitted',
-  'rejected_by', 'withdrawn', 'status', 'result',
+  'version_id', 'version', 'agreement_id', 'amends_origin', 'proposals', 'proposers', 'counters',
+  'participants', 'unadmitted', 'rejected_by', 'withdrawn', 'status', 'result',
 ];
+const CONFLICT_FIELDS = ['versions', 'subjects', 'declarations', 'declared_by', 'affected', 'resolutions', 'status'];
+const SUBJECT_FIELDS = ['version_id', 'agreement_id', 'later_versions'];
+const RESOLUTION_FIELDS = ['version_id', 'outcome', 'missing_affected', 'missing_instruments', 'effective'];
 const isObj = (x) => x !== null && typeof x === 'object' && !Array.isArray(x);
 const sameKeys = (o, want, optional = new Set()) => {
   const ks = Object.keys(o).filter((k) => !optional.has(k));
   return ks.length === want.length && want.every((k) => ks.includes(k));
+};
+// Key sets of the nested objects of a negotiation result (or of a vector's
+// expected result): returns the first mismatch, or null.
+const nestedShapeError = (r) => {
+  for (const c of Array.isArray(r.candidates) ? r.candidates : []) {
+    if (!isObj(c) || !sameKeys(c, CANDIDATE_FIELDS)) return 'candidate key set is not the RFC-0005 §10.1 key set';
+    if (c.result !== null && (!isObj(c.result) || !sameKeys(c.result, FIELDS, OPTIONAL))) return 'candidate result key set is not the RFC-0004 §9.3 key set';
+  }
+  for (const k of Array.isArray(r.conflicts) ? r.conflicts : []) {
+    if (!isObj(k) || !sameKeys(k, CONFLICT_FIELDS)) return 'conflict key set is not the RFC-0005 §10.4.2 key set';
+    for (const s of Array.isArray(k.subjects) ? k.subjects : [null]) {
+      if (!isObj(s) || !sameKeys(s, SUBJECT_FIELDS)) return 'conflict subject key set is not the RFC-0005 §10.4.2 key set';
+    }
+    for (const x of Array.isArray(k.resolutions) ? k.resolutions : [null]) {
+      if (!isObj(x) || !sameKeys(x, RESOLUTION_FIELDS)) return 'resolution key set is not the RFC-0005 §10.4.3 key set';
+    }
+  }
+  return null;
 };
 // Drops the optional `detail` of every candidate result before comparing.
 const negView = (r) => ({
@@ -142,6 +167,8 @@ for (const id of index.negotiation) {
   const dir = join(vecDir, id);
   const v = JSON.parse(readFileSync(join(dir, 'vector.json'), 'utf8'));
   if (!sameKeys(v.expected, NEG_FIELDS)) fail(id, 'descriptor: expected key set is not the RFC-0005 §11.3 key set');
+  const descriptorShape = nestedShapeError(v.expected);
+  if (descriptorShape !== null) fail(id, `descriptor: ${descriptorShape}`);
   const results = {};
   for (const [name, impl] of Object.entries(impls)) {
     const r = impl(['verify-negotiation', '--at', v.verification_time, join(dir, 'negotiation.json')]);
@@ -149,10 +176,8 @@ for (const id of index.negotiation) {
     try { got = JSON.parse(Buffer.from(r.out).toString('utf8')); } catch { fail(id, `${name}: unparsable output (exit ${r.code})`); continue; }
     if (!isObj(got)) { fail(id, `${name}: result is not an object`); continue; }
     if (!sameKeys(got, NEG_FIELDS, OPTIONAL)) fail(id, `${name}: result key set is not the RFC-0005 §11.3 key set: ${Object.keys(got)}`);
-    for (const c of Array.isArray(got.candidates) ? got.candidates : []) {
-      if (!isObj(c) || !sameKeys(c, CANDIDATE_FIELDS)) { fail(id, `${name}: candidate key set is not the RFC-0005 §10.1 key set`); continue; }
-      if (c.result !== null && (!isObj(c.result) || !sameKeys(c.result, FIELDS, OPTIONAL))) fail(id, `${name}: candidate result key set is not the RFC-0004 §9.3 key set`);
-    }
+    const shape = nestedShapeError(got);
+    if (shape !== null) fail(id, `${name}: ${shape}`);
     results[name] = negView(got);
     if (r.code !== EXIT[v.expected.verdict]) fail(id, `${name}: exit ${r.code}, want ${EXIT[v.expected.verdict]}`);
     for (const f of NEG_FIELDS) {

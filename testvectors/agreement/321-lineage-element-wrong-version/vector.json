@@ -1,0 +1,23 @@
+{
+  "id": "321-lineage-element-wrong-version",
+  "description": "RFC-0004 A7.2: a version 2 whose only lineage element is V1 relabelled version 2 (with a base, so it passes A1–A5); L[0].version is not 1 (E_LINEAGE). The version 2's base is vid of that element.",
+  "category": "invalid",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_LINEAGE",
+    "agreement_id": null,
+    "version_id": null,
+    "lineage": null,
+    "depends_on": null,
+    "state": null,
+    "missing_consents": null,
+    "window": null,
+    "key_revocation": "unsupported",
+    "delegation_revocation": null,
+    "authority": null,
+    "dependency_check": "unsupported",
+    "supersession": "unchecked"
+  }
+}

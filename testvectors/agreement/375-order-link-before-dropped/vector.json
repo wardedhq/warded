@@ -1,0 +1,23 @@
+{
+  "id": "375-order-link-before-dropped",
+  "description": "RFC-0004 A7.3 precedes A7.4: a version 2 whose base is the MVP agreement's version_id (not vid(V1)) and whose participants are Alice and Charlie (Bob, a participant of V1, dropped), with lineage [V1]: the base comparison fails (E_LINEAGE) before the dropped participant would (E_PARTICIPANT_DROPPED).",
+  "category": "invalid",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_LINEAGE",
+    "agreement_id": null,
+    "version_id": null,
+    "lineage": null,
+    "depends_on": null,
+    "state": null,
+    "missing_consents": null,
+    "window": null,
+    "key_revocation": "unsupported",
+    "delegation_revocation": null,
+    "authority": null,
+    "dependency_check": "unsupported",
+    "supersession": "unchecked"
+  }
+}

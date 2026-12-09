@@ -103,10 +103,19 @@ func TestVerifyInvalidTime(t *testing.T) {
 }
 
 func TestResultJSON(t *testing.T) {
-	b, _ := json.Marshal(Result{Verdict: Invalid, Error: ptr("E_JSON"), KeyRevocation: "unsupported"})
-	want := `{"verdict":"INVALID","error":"E_JSON","agreement_id":null,"version_id":null,"state":null,"missing_consents":null,"window":null,"key_revocation":"unsupported","delegation_revocation":null,"authority":null}`
+	b, _ := json.Marshal(Result{Verdict: Invalid, Error: ptr("E_JSON"), KeyRevocation: "unsupported",
+		DependencyCheck: "unsupported", Supersession: "unchecked"})
+	want := `{"verdict":"INVALID","error":"E_JSON","agreement_id":null,"version_id":null,"lineage":null,"depends_on":null,"state":null,"missing_consents":null,"window":null,"key_revocation":"unsupported","delegation_revocation":null,"authority":null,"dependency_check":"unsupported","supersession":"unchecked"}`
 	if string(b) != want {
 		t.Fatalf("got %s", b)
+	}
+	b, _ = json.Marshal(Dependency{Agreement: "A"})
+	if string(b) != `{"agreement":"A"}` {
+		t.Fatalf("unpinned dependency %s", b)
+	}
+	b, _ = json.Marshal(Dependency{Agreement: "A", Version: "V"})
+	if string(b) != `{"agreement":"A","version":"V"}` {
+		t.Fatalf("pinned dependency %s", b)
 	}
 	agr, cs := build(2)
 	b, _ = json.Marshal(mustVerify(t, agreement.Bundle(agr, cs...)))
@@ -120,6 +129,14 @@ func TestResultJSON(t *testing.T) {
 	if au, ok := m["authority"].([]any); !ok || len(au) != 0 || m["delegation_revocation"] != "none" {
 		t.Fatalf("VALID without delegation must carry authority [] and delegation_revocation none (got %s)", b)
 	}
+	for _, k := range []string{"lineage", "depends_on"} {
+		if x, ok := m[k].([]any); !ok || len(x) != 0 {
+			t.Fatalf("a VALID version 1 without depends_on must carry %s [] (got %s)", k, b)
+		}
+	}
+	if m["dependency_check"] != "unsupported" || m["supersession"] != "unchecked" {
+		t.Fatalf("constant members (got %s)", b)
+	}
 }
 
 func ptr(s string) *string { return &s }
@@ -127,12 +144,27 @@ func ptr(s string) *string { return &s }
 // checkConsistent enforces the RFC-0004 §9.3 table.
 func checkConsistent(t *testing.T, r Result) {
 	t.Helper()
-	if r.KeyRevocation != "unsupported" {
-		t.Fatalf("key_revocation %q", r.KeyRevocation)
+	if r.KeyRevocation != "unsupported" || r.DependencyCheck != "unsupported" || r.Supersession != "unchecked" {
+		t.Fatalf("constant members: %+v", r)
 	}
-	idsSet := r.AgreementID != nil && r.VersionID != nil
-	if (r.AgreementID == nil) != (r.VersionID == nil) || (idsSet && *r.AgreementID != *r.VersionID) {
+	// agreement_id, lineage and depends_on are set together (A7.5), only
+	// after version_id (A6).
+	idsSet := r.AgreementID != nil
+	if (r.Lineage != nil) != idsSet || (r.DependsOn != nil) != idsSet || (idsSet && r.VersionID == nil) {
 		t.Fatalf("identifiers inconsistent: %+v", r)
+	}
+	if idsSet {
+		if len(r.Lineage) == 0 && *r.AgreementID != *r.VersionID {
+			t.Fatalf("a version 1 has agreement_id = version_id: %+v", r)
+		}
+		if len(r.Lineage) > 0 && (*r.AgreementID != r.Lineage[0] || *r.AgreementID == *r.VersionID || len(r.Lineage) > 31) {
+			t.Fatalf("an amendment has agreement_id = lineage[0]: %+v", r)
+		}
+		for _, d := range r.DependsOn {
+			if d.Agreement == *r.AgreementID || (d.Version != "" && contains(r.Lineage, d.Version)) {
+				t.Fatalf("self-dependency reported: %+v", r)
+			}
+		}
 	}
 	if (r.DelegationRevocation == nil) != (r.Authority == nil) {
 		t.Fatalf("delegation_revocation and authority must be null together: %+v", r)
@@ -160,7 +192,7 @@ func checkConsistent(t *testing.T, r Result) {
 			t.Fatalf("VALID inconsistent: %+v", r)
 		}
 	case Invalid:
-		if r.Error == nil || idsSet || r.State != nil || r.MissingConsents != nil || r.Window != nil ||
+		if r.Error == nil || idsSet || r.VersionID != nil || r.State != nil || r.MissingConsents != nil || r.Window != nil ||
 			r.DelegationRevocation != nil || r.Authority != nil {
 			t.Fatalf("INVALID inconsistent: %+v", r)
 		}
@@ -175,9 +207,22 @@ func checkConsistent(t *testing.T, r Result) {
 		} else if r.MissingConsents != nil {
 			t.Fatalf("missing_consents without state: %+v", r)
 		}
-		if r.Authority == nil && (idsSet || r.State != nil) {
-			// Not halted once A7 is reached: authority must be set.
-			t.Fatalf("authority null after A7: %+v", r)
+		// A halt is the only note of its run: B1 (nothing set) or A7.1
+		// (version_id only). Any other run reached A7.5 and computed the
+		// authority entries.
+		switch *r.Error {
+		case EUnsupportedSpec:
+			if r.VersionID != nil || idsSet || r.State != nil || r.Authority != nil {
+				t.Fatalf("B1 halt inconsistent: %+v", r)
+			}
+		case ELineageMissing:
+			if r.VersionID == nil || idsSet || r.State != nil || r.Authority != nil {
+				t.Fatalf("A7.1 halt inconsistent: %+v", r)
+			}
+		default:
+			if !idsSet || r.Authority == nil {
+				t.Fatalf("not halted, but A7.5 results missing: %+v", r)
+			}
 		}
 	default:
 		t.Fatalf("verdict %q", r.Verdict)
@@ -191,7 +236,8 @@ func FuzzVerify(f *testing.F) {
 	agr, cs := build(2)
 	f.Add(canonical.Encode(agreement.Bundle(agr, cs...)))
 	f.Add(canonical.Encode(agreement.Bundle(agr, cs[0])))
-	f.Add([]byte(`{"spec":"warded/0.5"}`))
+	f.Add([]byte(`{"spec":"warded/0.6"}`))
+	f.Add([]byte(`{"spec":"warded/0.4"}`))
 	f.Add([]byte(`[]`))
 	if raw, err := os.ReadFile(filepath.Join(vectorsDir, "index.json")); err == nil {
 		var index struct{ Agreement []string }

@@ -10,13 +10,17 @@
   "expected": {
     "verdict": "VALID",
     "error": null,
-    "agreement_id": "sha256:35f0d4ffe241f1bf3a56157a27bc5bac8cbea4a6f6b18877e90e5359a2ab4057",
-    "version_id": "sha256:35f0d4ffe241f1bf3a56157a27bc5bac8cbea4a6f6b18877e90e5359a2ab4057",
+    "agreement_id": "sha256:38192d044e489d9ed4cc2c16e94ae56bee627e74e21ed882dd227f75712f20de",
+    "version_id": "sha256:38192d044e489d9ed4cc2c16e94ae56bee627e74e21ed882dd227f75712f20de",
+    "lineage": [],
+    "depends_on": [],
     "state": "ACCEPTED",
     "missing_consents": [],
     "window": "WITHIN_VALIDITY",
     "key_revocation": "unsupported",
     "delegation_revocation": "none",
-    "authority": []
+    "authority": [],
+    "dependency_check": "unsupported",
+    "supersession": "unchecked"
   }
 }

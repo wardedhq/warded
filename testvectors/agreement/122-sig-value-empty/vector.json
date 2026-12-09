@@ -9,11 +9,15 @@
     "error": "E_SCHEMA",
     "agreement_id": null,
     "version_id": null,
+    "lineage": null,
+    "depends_on": null,
     "state": null,
     "missing_consents": null,
     "window": null,
     "key_revocation": "unsupported",
     "delegation_revocation": null,
-    "authority": null
+    "authority": null,
+    "dependency_check": "unsupported",
+    "supersession": "unchecked"
   }
 }

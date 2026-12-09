@@ -1,0 +1,25 @@
+{
+  "id": "376-lineage-element-consent-rule-majority",
+  "description": "RFC-0004 A7, A8: the only lineage element is V1 with consent.rule \"majority\" (an unsupported rule that matches the pattern); the version 2 (V1b's content, base vid of that element) has rule \"unanimous\" and every consent. A8 applies to the agreement being verified only, so nothing is noted. VALID, agreement_id = vid of the element.",
+  "category": "valid",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "VALID",
+    "error": null,
+    "agreement_id": "sha256:6bb741ab5a4e3ba9243a7a38dff5505037b6bb4be0fb683c3d0ebbd8ee003c5c",
+    "version_id": "sha256:513d6a46ccbca352cc109c94b8e94005fb71f0881d79076788b2e37d6011738a",
+    "lineage": [
+      "sha256:6bb741ab5a4e3ba9243a7a38dff5505037b6bb4be0fb683c3d0ebbd8ee003c5c"
+    ],
+    "depends_on": [],
+    "state": "ACCEPTED",
+    "missing_consents": [],
+    "window": "WITHIN_VALIDITY",
+    "key_revocation": "unsupported",
+    "delegation_revocation": "none",
+    "authority": [],
+    "dependency_check": "unsupported",
+    "supersession": "unchecked"
+  }
+}

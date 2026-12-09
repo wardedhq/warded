@@ -40,7 +40,7 @@ func TestGenesisValue(t *testing.T) {
 	if got, want := names(v), []string{"type", "spec", "nonce", "created_at", "title", "founders", "admission"}; !reflect.DeepEqual(got, want) {
 		t.Fatalf("members %v, want %v", got, want)
 	}
-	if s, _ := v.Get("spec"); s.Str != "warded/0.4" {
+	if s, _ := v.Get("spec"); s.Str != "warded/0.5" {
 		t.Fatalf("spec %q", s.Str)
 	}
 	if a, _ := v.Get("admission"); string(canonical.Encode(a)) != `{"policy":"member-invite"}` {
@@ -102,6 +102,8 @@ func TestEventValue(t *testing.T) {
 		{Event{Kind: KindInvite, Invitee: did(key(2)), Proposal: ref('5')}, []string{"invitee", "proposal"}},
 		{Event{Kind: KindReject, Proposal: ref('5'), Reason: "no"}, []string{"proposal", "reason"}},
 		{Event{Kind: KindWithdraw, Proposal: ref('5')}, []string{"proposal"}},
+		{Event{Kind: KindDeclareConflict, Versions: []string{ref('7'), ref('6')}}, []string{"versions"}},
+		{Event{Kind: KindDeclareConflict, Versions: []string{ref('6'), ref('7')}, Reason: "r"}, []string{"versions", "reason"}},
 	} {
 		got := names(c.e.Value())[7:]
 		if !reflect.DeepEqual(got, c.want) {
@@ -177,5 +179,33 @@ func TestBundle(t *testing.T) {
 	}
 	if ty, _ := b.Get("type"); ty.Str != TypeBundle {
 		t.Fatal("type")
+	}
+}
+
+func TestDeclareConflictValue(t *testing.T) {
+	e := Event{NegotiationID: ref('0'), Actor: did(key(1)), Kind: KindDeclareConflict, SignedAt: "2026-12-08T09:11:00Z",
+		Versions: []string{ref('b'), ref('a'), ref('b')}, Reason: "why"}
+	v := e.Value()
+	vs, _ := v.Get("versions")
+	if string(canonical.Encode(vs)) != `["`+ref('a')+`","`+ref('b')+`"]` {
+		t.Fatalf("versions %s", canonical.Encode(vs))
+	}
+	if e.Versions[0] != ref('b') {
+		t.Fatal("Value modified Versions")
+	}
+	if len(Kinds) != 6 || Kinds[5] != KindDeclareConflict {
+		t.Fatalf("kinds %v", Kinds)
+	}
+	for _, k := range Kinds {
+		if k == KindResolve {
+			t.Fatal("resolve is reserved, not a kind")
+		}
+	}
+	// A nil Versions is not written; an empty non-nil one is (negative vectors).
+	if _, ok := (Event{Kind: KindDeclareConflict}).Value().Get("versions"); ok {
+		t.Fatal("nil versions written")
+	}
+	if x, ok := (Event{Kind: KindDeclareConflict, Versions: []string{}}).Value().Get("versions"); !ok || len(x.Elems) != 0 {
+		t.Fatal("empty versions not written")
 	}
 }

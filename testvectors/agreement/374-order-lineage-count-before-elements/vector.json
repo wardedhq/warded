@@ -1,0 +1,23 @@
+{
+  "id": "374-order-lineage-count-before-elements",
+  "description": "RFC-0004 A7.1 precedes A7.2, ADR-0008 (A7 details): V1c (version 3) with lineage [V1 plus an unknown member extensions] only (|L| = 1 < 2) and every consent (agreement_id V1) halts with E_LINEAGE_MISSING before its element is inspected (it would fail A1, E_SCHEMA): version_id set, agreement_id, lineage, depends_on, delegation_revocation and authority null.",
+  "category": "indeterminate",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "INDETERMINATE",
+    "error": "E_LINEAGE_MISSING",
+    "agreement_id": null,
+    "version_id": "sha256:4b28f48103fd69c0dfa0f7689050e116f3a8371e61fccfbbc2ba0949123a9754",
+    "lineage": null,
+    "depends_on": null,
+    "state": null,
+    "missing_consents": null,
+    "window": null,
+    "key_revocation": "unsupported",
+    "delegation_revocation": null,
+    "authority": null,
+    "dependency_check": "unsupported",
+    "supersession": "unchecked"
+  }
+}
