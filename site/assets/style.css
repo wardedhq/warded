@@ -318,7 +318,7 @@ h3 { font-size: 21px; letter-spacing: -.02em; line-height: 1.25; }
 @media (min-width: 1000px) {
   .road { grid-template-columns: repeat(7, 1fr); gap: 0; }
   .road::before { content: ""; position: absolute; left: 0; right: 0; top: 7px; height: 1px; background: var(--line-2); }
-  .road::after { content: ""; position: absolute; left: 0; width: calc(100% * 2.5 / 7); top: 7px; height: 1px; background: var(--grad); box-shadow: 0 0 14px var(--peri); }
+  .road::after { content: ""; position: absolute; left: 0; width: calc(100% * 5.5 / 7); top: 7px; height: 1px; background: var(--grad); box-shadow: 0 0 14px var(--peri); }
 }
 .ms { position: relative; padding: 0 0 0 30px; }
 @media (min-width: 1000px) { .ms { padding: 36px 18px 0 0; } }
