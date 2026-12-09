@@ -1,0 +1,11 @@
+{
+  "id": "027-log-257-key-events",
+  "description": "RFC-0002 §8 L1: the 256 key events of log-256-key-events and the inception of bob-w: 257 elements (E_SCHEMA).",
+  "category": "invalid",
+  "invariants": [],
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_SCHEMA",
+    "identities": null
+  }
+}

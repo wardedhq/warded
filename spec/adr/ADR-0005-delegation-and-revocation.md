@@ -2,7 +2,7 @@
 
 - Status: Accepted (2026-12-08, maintainer decisions below; specified in RFC-0003 and RFC-0004, `warded/0.2`, amended in `warded/0.3`)
 - License of this document: CC-BY-4.0
-- Handoff §18 questions addressed: 5 (capability representation), 12 (offline verification and revocation freshness). Question 11 (key compromise) is explicitly deferred to M2b.
+- Handoff §18 questions addressed: 5 (capability representation), 12 (offline verification and revocation freshness). Question 11 (key compromise) is explicitly deferred to M2b (answered for `did:warded` identities by ADR-0009, `warded/0.6`).
 
 ## Context
 
@@ -73,7 +73,7 @@ principle 3.4, NEG-005, NEG-010). Constraints inherited from M1:
    the `issued_at` used per link.
 9. **Spec bump.** Everything moves to `warded/0.2`; `warded/0.1` bundles
    halt with `E_UNSUPPORTED_SPEC`. The protocol is pre-release. (Superseded
-   by `warded/0.3`, RFC-0004 §14.3.)
+   by `warded/0.3`, RFC-0004 §14.4.)
 10. **Acceptance with notes (R4 and the result table).** The consolidated M2
    decisions kept R1–R4 unchanged from `warded/0.1`. Review found that this
    left the specification non-deterministic: under `warded/0.1` every note
@@ -163,7 +163,7 @@ Conceptual alignment only; **no wire compatibility is claimed**.
   in several `authority` entries. The other options were not adopted: (a) a
   bundle-level rule against dual agency (no key may be an audience in the
   chains of two counted consents of different participants), and (c)
-  documentation only. This change is `warded/0.3` (RFC-0004 §14.3).
+  documentation only. This change is `warded/0.3` (RFC-0004 §14.4).
 - **2026-12-08 — Status: Accepted.**
 - **2026-12-08 — Milestone references updated by ADR-0007 (M3).**
   Amendments, called "M3 amendments" above, are M4 (RFC-0003 §7.3,
@@ -194,7 +194,9 @@ Each needs a later spec value:
 - a standalone authority check and result object for consent authority,
   reusing VerifyChain (resource caveats are no longer planned here:
   ADR-0006 assigns resource capabilities to an existing system);
-- identity key revocation, rotation and recovery (M2b);
+- identity key revocation, rotation and recovery (M2b) (*decided by
+  ADR-0009 for `did:warded` identities, `warded/0.6`; a `did:key` stays
+  non-transferable*);
 - reporting delegated consents that were not counted in the result
   object (rejected for M2: `error` and `missing_consents` already show
   what is missing);

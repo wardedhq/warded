@@ -1,0 +1,20 @@
+{
+  "id": "110-type-32-character-suffix",
+  "description": "RFC-0002 K1, §5.8: beside the inception of alice-w, the element of reserved-type with payload.type \"warded.key-event.\" followed by 32 lowercase characters, the longest reserved suffix. INDETERMINATE E_UNSUPPORTED_KEY_EVENT; alice-w's report unaffected (sequence 0).",
+  "category": "indeterminate",
+  "invariants": [],
+  "expected": {
+    "verdict": "INDETERMINATE",
+    "error": "E_UNSUPPORTED_KEY_EVENT",
+    "identities": [
+      {
+        "identity": "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+        "tip": "sha256:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+        "sequence": 0,
+        "terminal": false,
+        "fork": null,
+        "compromised": []
+      }
+    ]
+  }
+}

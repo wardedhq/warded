@@ -1,0 +1,47 @@
+{
+  "id": "432-kel-status-forged",
+  "description": "RFC-0004 S8, RFC-0003 §8: kel-delegation plus a status naming alice-w as issuer, signed by mallory-op, that lists the link in revoked. mallory-op is not in alice-w's chain: S8 notes E_KEY_UNKNOWN and the status revokes nothing. INDETERMINATE E_KEY_UNKNOWN, the consent counted, state ACCEPTED.",
+  "category": "adversarial",
+  "invariants": [
+    "NEG-003"
+  ],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "INDETERMINATE",
+    "error": "E_KEY_UNKNOWN",
+    "agreement_id": "sha256:688c6edcce15f606b784ae31499cb93f70a907b0ca327ecb35b1b7c1ca9f5108",
+    "version_id": "sha256:688c6edcce15f606b784ae31499cb93f70a907b0ca327ecb35b1b7c1ca9f5108",
+    "lineage": [],
+    "depends_on": [],
+    "state": "ACCEPTED",
+    "missing_consents": [],
+    "window": null,
+    "key_revocation": "unsupported",
+    "identities": [
+      {
+        "identity": "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+        "tip": "sha256:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+        "sequence": 0,
+        "terminal": false,
+        "fork": null,
+        "compromised": []
+      }
+    ],
+    "key_basis": [],
+    "delegation_revocation": "fresh",
+    "authority": [
+      {
+        "participant": "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+        "signer": "did:key:z6MkeiBDeo3KRL84h69esRpTYb5jZ8BGC47Yg8BMRwpoNLho",
+        "chain": [
+          "sha256:ce208cf2820bb8dd6468bda28ae722af6eff49a85502814637442eeb5af9d217"
+        ],
+        "status_times": [
+          "2026-12-08T09:00:00Z"
+        ]
+      }
+    ],
+    "dependency_check": "unsupported",
+    "supersession": "unchecked"
+  }
+}

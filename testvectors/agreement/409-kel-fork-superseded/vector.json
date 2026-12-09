@@ -1,0 +1,40 @@
+{
+  "id": "409-kel-fork-superseded",
+  "description": "RFC-0002 §6.4, §7.1 KS6: a fork at sequence 1 (rotation 1 signed by alice-rot-1 and alice-rot-2 naming alice-op-2; another rotation 1 signed by alice-rot-2 and alice-rot-3 naming alice-op-4); the consent signed by alice-op-1, introduced before the fork. VALID; key_basis [{alice-w, alice-op-1, superseded}] (no current key after a fork); report fork 1, tip the inception.",
+  "category": "valid",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "VALID",
+    "error": null,
+    "agreement_id": "sha256:688c6edcce15f606b784ae31499cb93f70a907b0ca327ecb35b1b7c1ca9f5108",
+    "version_id": "sha256:688c6edcce15f606b784ae31499cb93f70a907b0ca327ecb35b1b7c1ca9f5108",
+    "lineage": [],
+    "depends_on": [],
+    "state": "ACCEPTED",
+    "missing_consents": [],
+    "window": "WITHIN_VALIDITY",
+    "key_revocation": "unsupported",
+    "identities": [
+      {
+        "identity": "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+        "tip": "sha256:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+        "sequence": 0,
+        "terminal": false,
+        "fork": 1,
+        "compromised": []
+      }
+    ],
+    "key_basis": [
+      {
+        "actor": "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+        "key": "did:key:z6MkjSDm18AH9M8X87e2aiAHiP2DgdKq3GzV8v5mpe242duW",
+        "basis": "superseded"
+      }
+    ],
+    "delegation_revocation": "none",
+    "authority": [],
+    "dependency_check": "unsupported",
+    "supersession": "unchecked"
+  }
+}

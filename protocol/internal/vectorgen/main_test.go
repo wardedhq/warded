@@ -41,7 +41,7 @@ func TestRegenerationIsByteIdentical(t *testing.T) {
 }
 
 // listFiles returns index.json, keys.json and everything under
-// canonical/, agreement/ and negotiation/.
+// canonical/, agreement/, negotiation/ and keys/.
 func listFiles(t *testing.T, root string) map[string][]byte {
 	t.Helper()
 	out := map[string][]byte{}
@@ -52,7 +52,7 @@ func listFiles(t *testing.T, root string) map[string][]byte {
 		}
 		out[f] = b
 	}
-	for _, sub := range []string{"canonical", "agreement", "negotiation"} {
+	for _, sub := range []string{"canonical", "agreement", "negotiation", "keys"} {
 		err := filepath.WalkDir(filepath.Join(root, sub), func(p string, d fs.DirEntry, err error) error {
 			if err != nil || d.IsDir() {
 				return err
@@ -75,7 +75,7 @@ func listFiles(t *testing.T, root string) map[string][]byte {
 // TestCoverage checks the parts of the README coverage lists that can be
 // checked mechanically: every RFC-0004 §11 error code, every category,
 // the shape of every expected result, and one named vector per item of
-// the M2 and M4 checklists.
+// the M2, M4 and M2b checklists.
 func TestCoverage(t *testing.T) {
 	g := newGen()
 	codes := map[string]bool{}
@@ -98,7 +98,10 @@ func TestCoverage(t *testing.T) {
 		"E_LINEAGE", "E_PARTICIPANT_DROPPED", "E_DEPENDENCY", "E_LINEAGE_MISSING",
 		// M2 (RFC-0004 §11).
 		"E_DUPLICATE_DELEGATION", "E_DUPLICATE_REVOCATION", "E_AUTHORITY_CHAIN", "E_AMPLIFICATION", "E_SCOPE",
-		"E_REVOKED", "E_AUTHORITY_MISSING", "E_AUTHORITY_NOT_YET_VALID", "E_AUTHORITY_EXPIRED", "E_REVOCATION_STALE"} {
+		"E_REVOKED", "E_AUTHORITY_MISSING", "E_AUTHORITY_NOT_YET_VALID", "E_AUTHORITY_EXPIRED", "E_REVOCATION_STALE",
+		// M2b (RFC-0004 §11, RFC-0002 §6–§7).
+		"E_DUPLICATE_KEY_EVENT", "E_KEL", "E_KEL_AUTHORITY", "E_UNSUPPORTED_KEY_EVENT", "E_KEL_MISSING",
+		"E_KEY_UNKNOWN", "E_KEY_COMPROMISED", "E_KEL_DUPLICITY", "E_PARTY_KEY"} {
 		if !codes[c] {
 			t.Errorf("no agreement vector for %s", c)
 		}
@@ -144,22 +147,43 @@ func TestCoverage(t *testing.T) {
 			t.Errorf("M4 checklist: %s expects %q, checklist says %q", name, got, code)
 		}
 	}
-	for _, v := range g.m4Vectors() {
+	m4, m4v05 := g.m4Vectors()
+	for _, v := range append(m4, m4v05...) {
 		if _, ok := m4Checklist[v.name]; !ok {
 			t.Errorf("M4 vector %s is not in the M4 checklist", v.name)
 		}
 	}
+	// testvectors/README.md "Required coverage for M2b" (agreement/).
+	for name, code := range m2bChecklist {
+		v, ok := byName[name]
+		if !ok {
+			t.Errorf("M2b checklist: no vector %s", name)
+			continue
+		}
+		got := ""
+		if v.exp.Error != nil {
+			got = *v.exp.Error
+		}
+		if got != code {
+			t.Errorf("M2b checklist: %s expects %q, checklist says %q", name, got, code)
+		}
+	}
+	for _, v := range g.kelVectors() {
+		if _, ok := m2bChecklist[v.name]; !ok {
+			t.Errorf("M2b vector %s is not in the M2b checklist", v.name)
+		}
+	}
 	// Spec version: every VALID or INDETERMINATE vector, except the
-	// deliberate unsupported-spec ones, declares warded/0.5 and never an
+	// deliberate unsupported-spec ones, declares warded/0.6 and never an
 	// earlier version.
 	for _, v := range g.agreementVectors() {
 		if v.exp.Verdict == "INVALID" || (v.exp.Error != nil && *v.exp.Error == "E_UNSUPPORTED_SPEC") {
 			continue
 		}
-		if !bytes.Contains(v.bundle, []byte(`"warded/0.5"`)) || bytes.Contains(v.bundle, []byte(`"warded/0.1"`)) ||
+		if !bytes.Contains(v.bundle, []byte(`"warded/0.6"`)) || bytes.Contains(v.bundle, []byte(`"warded/0.1"`)) ||
 			bytes.Contains(v.bundle, []byte(`"warded/0.2"`)) || bytes.Contains(v.bundle, []byte(`"warded/0.3"`)) ||
-			bytes.Contains(v.bundle, []byte(`"warded/0.4"`)) {
-			t.Errorf("%s: bundle is not a warded/0.5 bundle", v.name)
+			bytes.Contains(v.bundle, []byte(`"warded/0.4"`)) || bytes.Contains(v.bundle, []byte(`"warded/0.5"`)) {
+			t.Errorf("%s: bundle is not a warded/0.6 bundle", v.name)
 		}
 	}
 	ccodes := map[string]bool{}
@@ -194,9 +218,19 @@ func TestCoverage(t *testing.T) {
 func checkExpectedShape(t *testing.T, v agrVector) {
 	t.Helper()
 	e := v.exp
-	if e.KeyRevocation != "unsupported" || e.DependencyCheck != "unsupported" || e.Supersession != "unchecked" {
-		t.Errorf("%s: fixed members %q %q %q", v.name, e.KeyRevocation, e.DependencyCheck, e.Supersession)
+	if e.DependencyCheck != "unsupported" || e.Supersession != "unchecked" {
+		t.Errorf("%s: fixed members %q %q", v.name, e.DependencyCheck, e.Supersession)
 	}
+	// key_revocation is computed, "unchecked" only on a run that did not
+	// halt; identities and key_basis are null exactly when agreement_id
+	// is (INVALID or halted, RFC-0004 §9.3), each sorted.
+	if e.KeyRevocation != "unsupported" && (e.KeyRevocation != "unchecked" || e.AgreementID == nil) {
+		t.Errorf("%s: key_revocation %q", v.name, e.KeyRevocation)
+	}
+	if (e.Identities == nil) != (e.AgreementID == nil) || (e.KeyBasis == nil) != (e.AgreementID == nil) {
+		t.Errorf("%s: identities and key_basis must be null exactly when agreement_id is", v.name)
+	}
+	checkKeyReports(t, v.name, e.Identities, e.KeyBasis)
 	if (e.DelegationRevocation == nil) != (e.Authority == nil) {
 		t.Errorf("%s: delegation_revocation and authority must be null together", v.name)
 	}
@@ -407,6 +441,10 @@ var m2Checklist = map[string]string{
 	"dlg-warded-0-4-bundle":      "E_UNSUPPORTED_SPEC",
 	"dlg-schema-spec-0-4":        "E_SCHEMA",
 	"dlg-schema-status-spec-0-4": "E_SCHEMA",
+	// warded/0.6 (RFC-0004 §14.1).
+	"dlg-warded-0-5-bundle":      "E_UNSUPPORTED_SPEC",
+	"dlg-schema-spec-0-5":        "E_SCHEMA",
+	"dlg-schema-status-spec-0-5": "E_SCHEMA",
 	// Root caveat rule (D1, warded/0.3).
 	"dlg-root-no-caveats":          "E_SCHEMA",
 	"dlg-root-no-caveats-unused":   "E_SCHEMA",
@@ -441,6 +479,7 @@ var m4Checklist = map[string]string{
 	"lineage-broken-link":                          "E_LINEAGE",
 	"lineage-element-unknown-member":               "E_SCHEMA",
 	"lineage-element-spec-0-4":                     "E_SCHEMA",
+	"lineage-element-spec-0-5":                     "E_SCHEMA",
 	"lineage-element-key-rejected":                 "E_KEY",
 	"lineage-element-duplicate-participant":        "E_DUPLICATE_PARTICIPANT",
 	"lineage-element-unknown-commitment-author":    "E_UNKNOWN_PARTICIPANT",

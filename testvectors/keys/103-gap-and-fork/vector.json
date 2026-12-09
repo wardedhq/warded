@@ -1,0 +1,20 @@
+{
+  "id": "103-gap-and-fork",
+  "description": "RFC-0002 §8: a fork at sequence 1 (rotation 1 and the rotation 1 signed by alice-rot-2 and alice-rot-3) and a rotation 3 whose parent, rotation 2, is absent. INDETERMINATE E_KEL_MISSING (a gap before a fork); report fork 1, tip the inception.",
+  "category": "indeterminate",
+  "invariants": [],
+  "expected": {
+    "verdict": "INDETERMINATE",
+    "error": "E_KEL_MISSING",
+    "identities": [
+      {
+        "identity": "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+        "tip": "sha256:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+        "sequence": 0,
+        "terminal": false,
+        "fork": 1,
+        "compromised": []
+      }
+    ]
+  }
+}

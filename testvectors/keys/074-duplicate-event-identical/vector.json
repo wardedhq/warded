@@ -1,0 +1,11 @@
+{
+  "id": "074-duplicate-event-identical",
+  "description": "RFC-0002 K3: rotation 1 of alice-w twice, with identical signatures (E_DUPLICATE_KEY_EVENT).",
+  "category": "invalid",
+  "invariants": [],
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_DUPLICATE_KEY_EVENT",
+    "identities": null
+  }
+}

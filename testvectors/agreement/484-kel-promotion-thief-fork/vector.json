@@ -1,0 +1,25 @@
+{
+  "id": "484-kel-promotion-thief-fork",
+  "description": "RFC-0002 §5.7, K9, ADR-0009 confirmation 11: kel-promotion with key_events the four key events of keys/promotion-thief-fork, in its order: the thief's rotation 1 (signed by alice-rot-2 and mallory-op, declaring alice-op-1), authorized on its own, before rotation 2, the promotion. INVALID E_KEL: a chain in which alice-rot-2 is both an op key and a rotation key of an earlier state is rejected, so a thief of that op key cannot repudiate the genuine consent signed by alice-op-1.",
+  "category": "adversarial",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_KEL",
+    "agreement_id": null,
+    "version_id": null,
+    "lineage": null,
+    "depends_on": null,
+    "state": null,
+    "missing_consents": null,
+    "window": null,
+    "key_revocation": "unsupported",
+    "identities": null,
+    "key_basis": null,
+    "delegation_revocation": null,
+    "authority": null,
+    "dependency_check": "unsupported",
+    "supersession": "unchecked"
+  }
+}

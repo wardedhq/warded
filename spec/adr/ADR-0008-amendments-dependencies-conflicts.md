@@ -467,6 +467,13 @@ mechanism must let a version under one `spec` value name a predecessor
 under an earlier one (or otherwise carry an agreement's identity across
 `spec` values) without bringing back a per-version compatibility matrix.
 
+*Note (`warded/0.6`, M2b): ADR-0009 (decision D5) pays a first
+instalment of this debt for identities only: key events carry no `spec`
+member, so a `did:warded` identifier survives every later bump
+(RFC-0002 §5.8). Agreements, and the seals that cover statements, still
+have to be re-minted at each bump; the rest of this debt remains due
+before 1.0 (ADR-0009, "Debt recorded").*
+
 ## Consequences
 
 - RFC-0004 is revised in place to `warded/0.5`: new agreement members
@@ -475,13 +482,13 @@ under an earlier one (or otherwise carry an agreement's identity across
   `version_id`, new result keys (`lineage`, `depends_on`,
   `dependency_check`, `supersession`), new codes `E_LINEAGE`,
   `E_PARTICIPANT_DROPPED`, `E_DEPENDENCY`, `E_LINEAGE_MISSING`, and
-  `E_UNSUPPORTED_VERSION` retired (RFC-0004 §14.1).
+  `E_UNSUPPORTED_VERSION` retired (RFC-0004 §14.2).
 - RFC-0005 is revised in place to `warded/0.5`: the `declare-conflict`
   kind, O3 and the new O5, `Structure()`, the new Z5, candidate members
   `version` and `amends_origin`, the `conflicts` result key,
   `conflict_check: "declared"`, no new verdict code (a missing subject
   adds no note), §12.4 rewritten, the MVP steps 10 and 11 (RFC-0005
-  §21.1).
+  §21.2).
 - RFC-0003 changes the `agreements` scope rule and VerifyChain's context
   (RFC-0003 §15). RFC-0002 and RFC-0006 change only their `spec` value; the
   domain tag registry is unchanged.

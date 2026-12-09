@@ -1,0 +1,25 @@
+{
+  "id": "477-kel-fork-branch-withheld-revokes",
+  "description": "RFC-0002 §7.4, §9.3, RFC-0003 §8 RevokedSet: the bundle of kel-fork-status-own-key (VALID) with the fork branch, the rotation 1 naming alice-op-4, withheld. alice-op-2 is then the current key: the status it signed is judged ok(current), and its revoked list counts for every delegation of alice-w, including the one alice-op-1 signed. Withholding a key event turns VALID into INVALID E_REVOKED.",
+  "category": "adversarial",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_REVOKED",
+    "agreement_id": null,
+    "version_id": null,
+    "lineage": null,
+    "depends_on": null,
+    "state": null,
+    "missing_consents": null,
+    "window": null,
+    "key_revocation": "unsupported",
+    "identities": null,
+    "key_basis": null,
+    "delegation_revocation": null,
+    "authority": null,
+    "dependency_check": "unsupported",
+    "supersession": "unchecked"
+  }
+}

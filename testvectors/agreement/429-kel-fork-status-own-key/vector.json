@@ -1,0 +1,51 @@
+{
+  "id": "429-kel-fork-status-own-key",
+  "description": "RFC-0003 §8 RevokedSet, ADR-0009 confirmation 10: a fork at sequence 1; the delegation and the fresh status signed by alice-op-1 (judged ok(superseded)), plus a status signed by alice-op-2, which only one branch introduces, listing the link in revoked. S8 judges it E_KEL_DUPLICITY; its key is in the issuer's chain, so no note, and its revoked list counts only for delegations signed by alice-op-2. VALID, no revocation and no note.",
+  "category": "valid",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "VALID",
+    "error": null,
+    "agreement_id": "sha256:688c6edcce15f606b784ae31499cb93f70a907b0ca327ecb35b1b7c1ca9f5108",
+    "version_id": "sha256:688c6edcce15f606b784ae31499cb93f70a907b0ca327ecb35b1b7c1ca9f5108",
+    "lineage": [],
+    "depends_on": [],
+    "state": "ACCEPTED",
+    "missing_consents": [],
+    "window": "WITHIN_VALIDITY",
+    "key_revocation": "unsupported",
+    "identities": [
+      {
+        "identity": "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+        "tip": "sha256:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+        "sequence": 0,
+        "terminal": false,
+        "fork": 1,
+        "compromised": []
+      }
+    ],
+    "key_basis": [
+      {
+        "actor": "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+        "key": "did:key:z6MkjSDm18AH9M8X87e2aiAHiP2DgdKq3GzV8v5mpe242duW",
+        "basis": "superseded"
+      }
+    ],
+    "delegation_revocation": "fresh",
+    "authority": [
+      {
+        "participant": "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+        "signer": "did:key:z6MkeiBDeo3KRL84h69esRpTYb5jZ8BGC47Yg8BMRwpoNLho",
+        "chain": [
+          "sha256:ce208cf2820bb8dd6468bda28ae722af6eff49a85502814637442eeb5af9d217"
+        ],
+        "status_times": [
+          "2026-12-08T09:00:00Z"
+        ]
+      }
+    ],
+    "dependency_check": "unsupported",
+    "supersession": "unchecked"
+  }
+}

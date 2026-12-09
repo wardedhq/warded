@@ -1,0 +1,11 @@
+{
+  "id": "019-json-malformed",
+  "description": "RFC-0002 §8 P1: the log is not well-formed JSON (an unterminated array) (E_JSON).",
+  "category": "invalid",
+  "invariants": [],
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_JSON",
+    "identities": null
+  }
+}

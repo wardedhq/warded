@@ -1,0 +1,22 @@
+{
+  "id": "002-fixed-commitment",
+  "description": "RFC-0002 §5.5, §5.7, K9: the inception of alice-w (nonce 11LY9Uefh8RfC_q8b2fRQg) commits to the rotation key alice-rot-1 = did:key:z6MkqhXuvSiiWxUGX84hLgFeN5hWC6a9RY2JufeGYDZAE6zD with the digest nextdigest(alice-rot-1, I) = hashref(\"warded/v1/next-key\", {\"key\": \"did:key:z6MkqhXuvSiiWxUGX84hLgFeN5hWC6a9RY2JufeGYDZAE6zD\", \"nonce\": \"11LY9Uefh8RfC_q8b2fRQg\"}) = sha256:4d86682a964eecdd02d7de1e4eff3525ba4cbff1ce826f59423c8c8846268646. Rotation 1, signed by alice-rot-1, alice-rot-2 and alice-op-2, reveals it; K9 clause 2 accepts it only because the digest matches. VALID, sequence 1.",
+  "category": "valid",
+  "invariants": [
+    "AN-008"
+  ],
+  "expected": {
+    "verdict": "VALID",
+    "error": null,
+    "identities": [
+      {
+        "identity": "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+        "tip": "sha256:4b346012f9c12075e802e8811989b657c549ad128bb29cfa2f8e30a8e48cff3d",
+        "sequence": 1,
+        "terminal": false,
+        "fork": null,
+        "compromised": []
+      }
+    ]
+  }
+}

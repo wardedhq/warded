@@ -1,0 +1,37 @@
+{
+  "id": "109-compromised-16",
+  "description": "RFC-0002 §5.4, K9 clause 3: the inception of alice-w, 15 rotations naming alice-op-2 to alice-op-16 in turn (each committing again to alice-rot-1 to alice-rot-3 with a fresh nonce, signed by alice-rot-1, alice-rot-2 and its new op key), then a terminal rotation 16 (signed by alice-rot-1 and alice-rot-2) declaring the 16 op keys of its ancestors, the maximum. VALID: sequence 16, terminal true, compromised [alice-op-1 to alice-op-16].",
+  "category": "valid",
+  "invariants": [],
+  "expected": {
+    "verdict": "VALID",
+    "error": null,
+    "identities": [
+      {
+        "identity": "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+        "tip": "sha256:3709433a322e60865ef4174f5a492d9166c269d2e453d20140e39c496ccfde99",
+        "sequence": 16,
+        "terminal": true,
+        "fork": null,
+        "compromised": [
+          "did:key:z6MkfbTsnF41WGFaCXohkRvWrAQhnGUBfnFSEKoHsNjDbA7x",
+          "did:key:z6Mkg98eN6TrmYoDrkTGqrSYVAiR9guvfBkzrmx4RJffNdxP",
+          "did:key:z6Mkh48dQrSPCfHUDNGXXYGVCGRJt2ctKuFt7pYRT5QcfAEv",
+          "did:key:z6MkhAQzsiLAZsKThvsqE6Kh2t8YCJ2rJHQjhSf4DPf45K5C",
+          "did:key:z6MkhSKMswB7d13vzGCoQ8g9CJM6KwqNC7zSkZ8idMkKcCaC",
+          "did:key:z6MkjH7gtvoDUhmGku799inNThoEqEjhFwL3CUGgKkdWKf8B",
+          "did:key:z6MkjSDm18AH9M8X87e2aiAHiP2DgdKq3GzV8v5mpe242duW",
+          "did:key:z6Mkjru1JhvKrQEceK9u2U5oKM94zqV8uLtXtWDfoyZt2aMo",
+          "did:key:z6MkkGRvN6yd67cXX3cdGVEUVjdk7P7ohemNDgJtUC42UNba",
+          "did:key:z6MkmrWanNwGND5Ueq2d4zCJjAUEdKiUCudjBC5DfWf3Dv41",
+          "did:key:z6MkngqzeyT2LdMPaw1gUgpXNSrEW4G8DdtJs3EczCqoCLyc",
+          "did:key:z6Mkp1Yt4UPC8ymaCxUA6skfdLA83rp8P53nRMgDVgpxn7ig",
+          "did:key:z6Mkqh94pX91tiAmFBFrw2SLdKREZZfgLPamtkdghREnDoYX",
+          "did:key:z6MkrNLtnBHr2PuShoiSfCUvA4LN3ttbZwaDEkau1WoVTp1y",
+          "did:key:z6MkuTSNK6RN76XcvTzuLc5DCdz9jwyRmhH79FfV6zg7QobU",
+          "did:key:z6MkwaKATE5sZbLCWXuogJQ7J2mukwUpsePHiqoT835FGb6y"
+        ]
+      }
+    ]
+  }
+}

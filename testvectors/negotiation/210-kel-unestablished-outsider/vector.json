@@ -1,0 +1,99 @@
+{
+  "id": "210-kel-unestablished-outsider",
+  "description": "RFC-0005 V9, G2: kel-unestablished-join-resigned (hard rotation 1 of alice-w declaring alice-op-1, her events signed by alice-op-2) plus e6 join(bob-w), a did:warded outsider whose key events are absent, with e5 in prev. INDETERMINATE E_KEL_MISSING: e6 is unestablished, not inert (an established outsider's join would be inert E_NOT_INVITED); RESOLVED, V2 ACCEPTED; heads [e6]; identities alice-w (compromised [alice-op-1]) and bob-w (tip, sequence, terminal and fork null).",
+  "category": "adversarial",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "INDETERMINATE",
+    "error": "E_KEL_MISSING",
+    "negotiation_id": "sha256:f18ce72488c406286ba26594ced19b29e869c65a6e2a5efad3c27088c43b032d",
+    "state": "RESOLVED",
+    "members": [
+      "did:key:z6MkgWu8FzVU3VdKyakFy1ggFHTqeQYKKAJMg1P5YzDBuVWe",
+      "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp",
+      "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0"
+    ],
+    "heads": [
+      "sha256:769b823d3e729f1ce4a51664be01f0af2f28b2c02100b37f227b84c03e71f6c3"
+    ],
+    "inert": [],
+    "ignored_agreements": [],
+    "candidates": [
+      {
+        "version_id": "sha256:a55719b465c01e576c7502ab081a4285a806cc514e6efaa4c92e3b8d8e803325",
+        "version": 1,
+        "agreement_id": "sha256:a55719b465c01e576c7502ab081a4285a806cc514e6efaa4c92e3b8d8e803325",
+        "amends_origin": false,
+        "proposals": [
+          "sha256:4e973cfefe365253e49f816346d584b94a7c13f0c1c9dd9749916d9d5b40e152"
+        ],
+        "proposers": [
+          "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp"
+        ],
+        "counters": [],
+        "participants": [
+          "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+          "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp",
+          "did:key:z6MkgWu8FzVU3VdKyakFy1ggFHTqeQYKKAJMg1P5YzDBuVWe"
+        ],
+        "unadmitted": [],
+        "rejected_by": [],
+        "withdrawn": false,
+        "status": "ACCEPTED",
+        "result": {
+          "verdict": "VALID",
+          "error": null,
+          "agreement_id": "sha256:a55719b465c01e576c7502ab081a4285a806cc514e6efaa4c92e3b8d8e803325",
+          "version_id": "sha256:a55719b465c01e576c7502ab081a4285a806cc514e6efaa4c92e3b8d8e803325",
+          "lineage": [],
+          "depends_on": [],
+          "state": "ACCEPTED",
+          "missing_consents": [],
+          "window": "WITHIN_VALIDITY",
+          "key_revocation": "unsupported",
+          "identities": [
+            {
+              "identity": "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+              "tip": "sha256:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+              "sequence": 0,
+              "terminal": false,
+              "fork": null,
+              "compromised": []
+            }
+          ],
+          "key_basis": [],
+          "delegation_revocation": "none",
+          "authority": [],
+          "dependency_check": "unsupported",
+          "supersession": "unchecked"
+        }
+      }
+    ],
+    "conflicts": [],
+    "key_revocation": "unsupported",
+    "identities": [
+      {
+        "identity": "did:warded:ae5ba34f346856edc509703d0424585453b6645ac8d5e2823319a3fe8d3ca251",
+        "tip": null,
+        "sequence": null,
+        "terminal": null,
+        "fork": null,
+        "compromised": []
+      },
+      {
+        "identity": "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+        "tip": "sha256:ef04c3723089023c2e1f2c4c4cbc739ff1876f938bb81b48609f2eab28973d53",
+        "sequence": 1,
+        "terminal": false,
+        "fork": null,
+        "compromised": [
+          "did:key:z6MkjSDm18AH9M8X87e2aiAHiP2DgdKq3GzV8v5mpe242duW"
+        ]
+      }
+    ],
+    "key_basis": [],
+    "conflict_check": "declared",
+    "time": "declared"
+  }
+}

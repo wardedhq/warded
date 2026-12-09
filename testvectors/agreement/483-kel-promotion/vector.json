@@ -1,0 +1,25 @@
+{
+  "id": "483-kel-promotion",
+  "description": "RFC-0002 §5.7 (no promotion), K9 clause 3, RFC-0004 §8.4, ADR-0009 confirmation 11: participants the identity of keys/promotion (inception op key alice-op-1; its rotation 2 names as op key alice-rot-2, a rotation key that the inception committed) as resource-owner and bob; the identity's consent signed by alice-op-1; key_events the three key events of keys/promotion. K9 rejects the promotion: INVALID E_KEL.",
+  "category": "invalid",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_KEL",
+    "agreement_id": null,
+    "version_id": null,
+    "lineage": null,
+    "depends_on": null,
+    "state": null,
+    "missing_consents": null,
+    "window": null,
+    "key_revocation": "unsupported",
+    "identities": null,
+    "key_basis": null,
+    "delegation_revocation": null,
+    "authority": null,
+    "dependency_check": "unsupported",
+    "supersession": "unchecked"
+  }
+}

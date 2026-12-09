@@ -1,0 +1,105 @@
+{
+  "id": "240-kel-unresolved-judged",
+  "description": "RFC-0005 V9, G1, §11.3: the MVP plus e6 join(bob-w), signed by bob-op-1, whose only prev is the event_id of no event; the outer key_events add bob-w's inception and its soft rotation 1 naming bob-op-2. INDETERMINATE E_EVENT_MISSING: e6 is unresolved, but V9 judged it (ok, superseded), so identities lists bob-w (sequence 1) and key_basis holds [{bob-w, bob-op-1, superseded}]. RESOLVED, V2 ACCEPTED; heads [e5].",
+  "category": "indeterminate",
+  "invariants": [
+    "NEG-010"
+  ],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "INDETERMINATE",
+    "error": "E_EVENT_MISSING",
+    "negotiation_id": "sha256:f18ce72488c406286ba26594ced19b29e869c65a6e2a5efad3c27088c43b032d",
+    "state": "RESOLVED",
+    "members": [
+      "did:key:z6MkgWu8FzVU3VdKyakFy1ggFHTqeQYKKAJMg1P5YzDBuVWe",
+      "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp",
+      "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0"
+    ],
+    "heads": [
+      "sha256:2b72b8eb2a1aec29052f439b05457a4b58cb6db594fc9d7a0a2ce2cfeb3d2c54"
+    ],
+    "inert": [],
+    "ignored_agreements": [],
+    "candidates": [
+      {
+        "version_id": "sha256:a55719b465c01e576c7502ab081a4285a806cc514e6efaa4c92e3b8d8e803325",
+        "version": 1,
+        "agreement_id": "sha256:a55719b465c01e576c7502ab081a4285a806cc514e6efaa4c92e3b8d8e803325",
+        "amends_origin": false,
+        "proposals": [
+          "sha256:4e973cfefe365253e49f816346d584b94a7c13f0c1c9dd9749916d9d5b40e152"
+        ],
+        "proposers": [
+          "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp"
+        ],
+        "counters": [],
+        "participants": [
+          "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+          "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp",
+          "did:key:z6MkgWu8FzVU3VdKyakFy1ggFHTqeQYKKAJMg1P5YzDBuVWe"
+        ],
+        "unadmitted": [],
+        "rejected_by": [],
+        "withdrawn": false,
+        "status": "ACCEPTED",
+        "result": {
+          "verdict": "VALID",
+          "error": null,
+          "agreement_id": "sha256:a55719b465c01e576c7502ab081a4285a806cc514e6efaa4c92e3b8d8e803325",
+          "version_id": "sha256:a55719b465c01e576c7502ab081a4285a806cc514e6efaa4c92e3b8d8e803325",
+          "lineage": [],
+          "depends_on": [],
+          "state": "ACCEPTED",
+          "missing_consents": [],
+          "window": "WITHIN_VALIDITY",
+          "key_revocation": "unsupported",
+          "identities": [
+            {
+              "identity": "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+              "tip": "sha256:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+              "sequence": 0,
+              "terminal": false,
+              "fork": null,
+              "compromised": []
+            }
+          ],
+          "key_basis": [],
+          "delegation_revocation": "none",
+          "authority": [],
+          "dependency_check": "unsupported",
+          "supersession": "unchecked"
+        }
+      }
+    ],
+    "conflicts": [],
+    "key_revocation": "unsupported",
+    "identities": [
+      {
+        "identity": "did:warded:ae5ba34f346856edc509703d0424585453b6645ac8d5e2823319a3fe8d3ca251",
+        "tip": "sha256:727de9c3846077ad3180d58f1cb4af321af9498b3583aff6827b1bb99ebb4052",
+        "sequence": 1,
+        "terminal": false,
+        "fork": null,
+        "compromised": []
+      },
+      {
+        "identity": "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+        "tip": "sha256:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+        "sequence": 0,
+        "terminal": false,
+        "fork": null,
+        "compromised": []
+      }
+    ],
+    "key_basis": [
+      {
+        "actor": "did:warded:ae5ba34f346856edc509703d0424585453b6645ac8d5e2823319a3fe8d3ca251",
+        "key": "did:key:z6MkkyvgW2qz8E2qpcwdqqn4HgTvT6uoU3J3ik2QhDUseDQw",
+        "basis": "superseded"
+      }
+    ],
+    "conflict_check": "declared",
+    "time": "declared"
+  }
+}

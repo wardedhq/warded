@@ -1,0 +1,25 @@
+{
+  "id": "485-kel-added-rotation-revokes",
+  "description": "RFC-0002 §7.4, §9.3, RFC-0003 §8 RevokedSet, ADR-0009 confirmation 12: the bundle of kel-revoking-status-own-key (VALID) with an authentic rotation 2 of alice-w added (signed by alice-rot-4, alice-rot-5 and alice-op-3) that seals the status signed by alice-op-1. That status is now judged ok(sealed), and its revoked list counts for every delegation of alice-w, including the one alice-op-2 signed: adding a key event turns VALID into INVALID E_REVOKED, and withholding it turns the result back.",
+  "category": "adversarial",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_REVOKED",
+    "agreement_id": null,
+    "version_id": null,
+    "lineage": null,
+    "depends_on": null,
+    "state": null,
+    "missing_consents": null,
+    "window": null,
+    "key_revocation": "unsupported",
+    "identities": null,
+    "key_basis": null,
+    "delegation_revocation": null,
+    "authority": null,
+    "dependency_check": "unsupported",
+    "supersession": "unchecked"
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "id": "011-empty-log",
+  "description": "RFC-0002 §8: \"key_events\": []. VALID, identities [].",
+  "category": "valid",
+  "invariants": [],
+  "expected": {
+    "verdict": "VALID",
+    "error": null,
+    "identities": []
+  }
+}

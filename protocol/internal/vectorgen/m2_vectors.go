@@ -28,7 +28,7 @@ const (
 // fixedRootID is the delegation_id of the baseline root delegation, written
 // here literally so that any change to the warded/v1/delegation-id hashing
 // or to canonicalization breaks the generator (and the fixed-id vector).
-const fixedRootID = "sha256:69403eca165782b43179a1ead7edb39cdffe5f0e8ceb3c7ee08bdb033a1f089a"
+const fixedRootID = "sha256:3067aca30cec1be8e7e193d25d3136f2c6f41dd7237c1832abc6c9ff57deacfa"
 
 // link is one signed delegation and its identifier.
 type link struct {
@@ -157,7 +157,12 @@ func reordered(env canonical.Value) canonical.Value {
 // m2Vectors returns the M2 verification vectors (testvectors/README.md,
 // "Required coverage for M2"). Every expected result is written by hand
 // from RFC-0003 §8–§10 and RFC-0004 §8–§9; only identifiers are computed.
-func (g *gen) m2Vectors() []agrVector {
+//
+// It returns the vectors in two parts: those numbered before the M4
+// vectors, and those added by warded/0.6 (the warded/0.5 variants of the
+// version-shift rules), which agreementVectors appends after every
+// earlier vector.
+func (g *gen) m2Vectors() ([]agrVector, []agrVector) {
 	var vs []agrVector
 	addAt := func(name, category, at, desc string, inv []string, bundle []byte, exp expected) {
 		vs = append(vs, agrVector{name: name, desc: desc, category: category, invariants: inv, at: at, bundle: bundle, exp: exp})
@@ -195,7 +200,8 @@ func (g *gen) m2Vectors() []agrVector {
 	acceptedIndet := func(code, dr string, entries ...authEntry) expected {
 		e := expected{Verdict: "INDETERMINATE", Error: ptr(code), AgreementID: ptr(tpID), VersionID: ptr(tpID),
 			Lineage: []string{}, DependsOn: []depEntry{}, State: ptr("ACCEPTED"), MissingConsents: []string{},
-			KeyRevocation: keyRevocation, DependencyCheck: dependencyCheck, Supersession: supersession}
+			KeyRevocation: keyRevocation, Identities: []idReport{}, KeyBasis: []basisEntry{},
+			DependencyCheck: dependencyCheck, Supersession: supersession}
 		return withAuth(e, dr, entries...)
 	}
 
@@ -879,8 +885,8 @@ func (g *gen) m2Vectors() []agrVector {
 		set(rootP, "revocation", canonical.Object(canonical.M("check", S("status")))))
 	schemaP("dlg-schema-check-crl", `revocation check "crl"`, set(rootP, "revocation.check", S("crl")))
 	schemaP("dlg-schema-commitments-all", `commitments "all" (only "none" exists)`, set(rootP, "commitments", S("all")))
-	schemaP("dlg-schema-spec-0-1", `delegation spec "warded/0.1" inside a warded/0.5 bundle`, set(rootP, "spec", S("warded/0.1")))
-	schemaP("dlg-schema-spec-0-2", `delegation spec "warded/0.2" (an earlier protocol version) inside a warded/0.5 bundle`, set(rootP, "spec", S("warded/0.2")))
+	schemaP("dlg-schema-spec-0-1", `delegation spec "warded/0.1" inside a warded/0.6 bundle`, set(rootP, "spec", S("warded/0.1")))
+	schemaP("dlg-schema-spec-0-2", `delegation spec "warded/0.2" (an earlier protocol version) inside a warded/0.6 bundle`, set(rootP, "spec", S("warded/0.2")))
 
 	schemaS := func(name, desc string, p canonical.Value) {
 		add(name, "invalid", "RFC-0003 §5.1, RFC-0004 S1: "+desc+" (E_SCHEMA).", inv(),
@@ -889,8 +895,8 @@ func (g *gen) m2Vectors() []agrVector {
 	schemaS("dlg-schema-status-unknown-member", "the status has an unknown member sequence", set(stP, "sequence", canonical.Int(1)))
 	schemaS("dlg-schema-status-non-hashref", "an active id with uppercase hex is not a hashref",
 		set(stP, "active", canonical.Array(S("sha256:"+strings.ToUpper(root.id[7:])))))
-	schemaS("dlg-schema-status-spec-0-1", `status spec "warded/0.1" inside a warded/0.5 bundle`, set(stP, "spec", S("warded/0.1")))
-	schemaS("dlg-schema-status-spec-0-2", `status spec "warded/0.2" (an earlier protocol version) inside a warded/0.5 bundle`, set(stP, "spec", S("warded/0.2")))
+	schemaS("dlg-schema-status-spec-0-1", `status spec "warded/0.1" inside a warded/0.6 bundle`, set(stP, "spec", S("warded/0.1")))
+	schemaS("dlg-schema-status-spec-0-2", `status spec "warded/0.2" (an earlier protocol version) inside a warded/0.6 bundle`, set(stP, "spec", S("warded/0.2")))
 
 	baseB := agreement.BundleWith(tp, vals(aliceD, bobC), vals(root.env), vals(aliceSt))
 	b2 := func(name, desc string, bundle canonical.Value) {
@@ -966,8 +972,8 @@ func (g *gen) m2Vectors() []agrVector {
 	add("dlg-warded-0-3-bundle", "indeterminate",
 		`RFC-0004 B1, §14.1: a well-formed warded/0.3 bundle (the baseline with a restricted root), with a warded/0.3 agreement, consents, delegation and status, and a delegated consent, halts with E_UNSUPPORTED_SPEC; delegation_revocation and authority are null.`,
 		inv(), pretty(b03), expIndet("E_UNSUPPORTED_SPEC", "", nil))
-	schemaP("dlg-schema-spec-0-3", `delegation spec "warded/0.3" (an earlier protocol version) inside a warded/0.5 bundle`, set(rootP, "spec", S(v03)))
-	schemaS("dlg-schema-status-spec-0-3", `status spec "warded/0.3" (an earlier protocol version) inside a warded/0.5 bundle`, set(stP, "spec", S(v03)))
+	schemaP("dlg-schema-spec-0-3", `delegation spec "warded/0.3" (an earlier protocol version) inside a warded/0.6 bundle`, set(rootP, "spec", S(v03)))
+	schemaS("dlg-schema-status-spec-0-3", `status spec "warded/0.3" (an earlier protocol version) inside a warded/0.6 bundle`, set(stP, "spec", S(v03)))
 
 	// AGR-001 of the MVP walkthrough (RFC-0005 §19 step 1, §12.4 item 5):
 	// the very agreement whose agreement_id the negotiation vectors list in
@@ -994,8 +1000,28 @@ func (g *gen) m2Vectors() []agrVector {
 	add("dlg-warded-0-4-bundle", "indeterminate",
 		`RFC-0004 B1, §14.1: a well-formed warded/0.4 (M3) bundle (the baseline with a restricted root), with a warded/0.4 agreement, consents, delegation and status, and a delegated consent, halts with E_UNSUPPORTED_SPEC; delegation_revocation, authority, lineage and depends_on are null.`,
 		inv(), pretty(b04), expIndet("E_UNSUPPORTED_SPEC", "", nil))
-	schemaP("dlg-schema-spec-0-4", `delegation spec "warded/0.4" (the previous protocol version) inside a warded/0.5 bundle`, set(rootP, "spec", S(v04)))
-	schemaS("dlg-schema-status-spec-0-4", `status spec "warded/0.4" (the previous protocol version) inside a warded/0.5 bundle`, set(stP, "spec", S(v04)))
+	schemaP("dlg-schema-spec-0-4", `delegation spec "warded/0.4" (an earlier protocol version) inside a warded/0.6 bundle`, set(rootP, "spec", S(v04)))
+	schemaS("dlg-schema-status-spec-0-4", `status spec "warded/0.4" (an earlier protocol version) inside a warded/0.6 bundle`, set(stP, "spec", S(v04)))
 
-	return vs
+	// ------------------------------------------------------------------
+	// Added by warded/0.6 (RFC-0004 §14.1): the same rules for warded/0.5,
+	// the previous version. Returned apart, so that agreementVectors
+	// appends them after every earlier vector.
+	// ------------------------------------------------------------------
+	n := len(vs)
+	const v05 = "warded/0.5"
+	tp05 := set(tp, "spec", S(v05))
+	root05P := set(rootD.Value(), "spec", S(v05))
+	root05ID := authority.DelegationID(root05P)
+	alice05 := agreement.Sign(set(g.dpayload(tp05, "alice", "resource-owner", "agent-a", root05ID), "spec", S(v05)), g.actors["agent-a"].sk)
+	bob05 := g.signAs(set(g.payload(tp05, "bob", "counterparty"), "spec", S(v05)), "bob")
+	st05 := authority.SignStatus(set(authority.Status{Issuer: alice, IssuedAt: stAt, Active: []string{root05ID}}.Value(), "spec", S(v05)), g.actors["alice"].sk)
+	b05 := set(agreement.BundleWith(tp05, vals(alice05, bob05), vals(authority.SignDelegation(root05P, g.actors["alice"].sk)), vals(st05)), "spec", S(v05))
+	add("dlg-warded-0-5-bundle", "indeterminate",
+		`RFC-0004 B1, §14.1: a well-formed warded/0.5 (M4) bundle (the baseline with a restricted root), with a warded/0.5 agreement, consents, delegation and status, and a delegated consent, halts with E_UNSUPPORTED_SPEC; delegation_revocation, authority, lineage, depends_on, identities and key_basis are null.`,
+		inv(), pretty(b05), expIndet("E_UNSUPPORTED_SPEC", "", nil))
+	schemaP("dlg-schema-spec-0-5", `delegation spec "warded/0.5" (the previous protocol version) inside a warded/0.6 bundle`, set(rootP, "spec", S(v05)))
+	schemaS("dlg-schema-status-spec-0-5", `status spec "warded/0.5" (the previous protocol version) inside a warded/0.6 bundle`, set(stP, "spec", S(v05)))
+
+	return vs[:n:n], vs[n:]
 }

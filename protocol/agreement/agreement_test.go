@@ -145,7 +145,7 @@ func TestConsentAuthorityAndBundleWith(t *testing.T) {
 	if a, ok := v.Get("authority"); !ok || a.Str != c.Authority || v.Members[len(v.Members)-1].Name != "authority" {
 		t.Fatalf("authority member: %s", canonical.Encode(v))
 	}
-	if s, _ := v.Get("spec"); s.Str != "warded/0.5" {
+	if s, _ := v.Get("spec"); s.Str != "warded/0.6" {
 		t.Fatalf("spec %q", s.Str)
 	}
 	b := BundleWith(agr, nil, nil, nil)

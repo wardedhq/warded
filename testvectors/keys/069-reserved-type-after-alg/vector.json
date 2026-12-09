@@ -1,0 +1,20 @@
+{
+  "id": "069-reserved-type-after-alg",
+  "description": "RFC-0002 §6.1 pending notes: as reserved-type-before-alg with the alg \"X\" rotation listed before the reserved element. Still E_UNSUPPORTED_KEY_EVENT: the first note does not depend on the order of the key events.",
+  "category": "indeterminate",
+  "invariants": [],
+  "expected": {
+    "verdict": "INDETERMINATE",
+    "error": "E_UNSUPPORTED_KEY_EVENT",
+    "identities": [
+      {
+        "identity": "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+        "tip": "sha256:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+        "sequence": 0,
+        "terminal": false,
+        "fork": null,
+        "compromised": []
+      }
+    ]
+  }
+}

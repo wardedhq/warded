@@ -1,0 +1,11 @@
+{
+  "id": "075-duplicate-event-other-signers",
+  "description": "RFC-0002 K3, §5.9: rotation 1 of alice-w, then the same payload signed by alice-rot-1, alice-rot-3 and alice-op-2: same event_id (E_DUPLICATE_KEY_EVENT).",
+  "category": "invalid",
+  "invariants": [],
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_DUPLICATE_KEY_EVENT",
+    "identities": null
+  }
+}

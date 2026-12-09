@@ -10,6 +10,7 @@ import (
 	"github.com/wardedhq/warded/protocol/agreement"
 	"github.com/wardedhq/warded/protocol/canonical"
 	"github.com/wardedhq/warded/protocol/identity"
+	"github.com/wardedhq/warded/protocol/keylog"
 	"github.com/wardedhq/warded/protocol/negotiation"
 )
 
@@ -63,19 +64,21 @@ const (
 // and nil slices encode as JSON null; the JSON member order is the order
 // of §11.3.
 type NegotiationResult struct {
-	Verdict           string       `json:"verdict"`
-	Error             *string      `json:"error"`
-	NegotiationID     *string      `json:"negotiation_id"`
-	State             *string      `json:"state"`
-	Members           []string     `json:"members"`
-	Heads             []string     `json:"heads"`
-	Inert             []InertEvent `json:"inert"`
-	IgnoredAgreements []string     `json:"ignored_agreements"`
-	Candidates        []Candidate  `json:"candidates"`
-	Conflicts         []Conflict   `json:"conflicts"`
-	KeyRevocation     string       `json:"key_revocation"`
-	ConflictCheck     string       `json:"conflict_check"`
-	Time              string       `json:"time"`
+	Verdict           string                  `json:"verdict"`
+	Error             *string                 `json:"error"`
+	NegotiationID     *string                 `json:"negotiation_id"`
+	State             *string                 `json:"state"`
+	Members           []string                `json:"members"`
+	Heads             []string                `json:"heads"`
+	Inert             []InertEvent            `json:"inert"`
+	IgnoredAgreements []string                `json:"ignored_agreements"`
+	Candidates        []Candidate             `json:"candidates"`
+	Conflicts         []Conflict              `json:"conflicts"`
+	KeyRevocation     string                  `json:"key_revocation"`
+	Identities        []keylog.IdentityReport `json:"identities"`
+	KeyBasis          []keylog.KeyBasis       `json:"key_basis"`
+	ConflictCheck     string                  `json:"conflict_check"`
+	Time              string                  `json:"time"`
 }
 
 // InertEvent is one element of inert (RFC-0005 §9.9 Z1).
@@ -144,7 +147,9 @@ type negRun struct {
 
 	nidComputed   bool // N4 reached
 	negotiationID string
-	summary       bool // Z1–Z4 ran
+	summary       bool      // Z1–Z4 ran
+	judge         *keyJudge // the key state of K1–K9; nil before K9 passed
+	keyRevocation string    // over the actors of the established events
 
 	members    []string
 	heads      []string
@@ -236,7 +241,7 @@ func (r *negRun) exec(bundle []byte, at string) {
 		return
 	}
 
-	// B1. An object with a string spec; spec must be warded/0.5.
+	// B1. An object with a string spec; spec must be warded/0.6.
 	if root.Kind != canonical.KindObject {
 		r.fail(ESchema)
 		return
@@ -251,8 +256,8 @@ func (r *negRun) exec(bundle []byte, at string) {
 		return
 	}
 
-	// B2. Bundle members (§7.1). Absent agreements is [].
-	if !hasExactly(root, []string{"type", "spec", "negotiation", "events"}, []string{"agreements"}) ||
+	// B2. Bundle members (§7.1). Absent agreements and key_events are [].
+	if !hasExactly(root, []string{"type", "spec", "negotiation", "events"}, []string{"agreements", "key_events"}) ||
 		!isExactly(root, "type", negotiation.TypeBundle) {
 		r.fail(ESchema)
 		return
@@ -271,8 +276,17 @@ func (r *negRun) exec(bundle []byte, at string) {
 		}
 		agreementElems = a.Elems
 	}
+	var keyElems []canonical.Value
+	if k, present := root.Get("key_events"); present {
+		if k.Kind != canonical.KindArray || len(k.Elems) > keylog.MaxEvents {
+			r.fail(ESchema)
+			return
+		}
+		keyElems = k.Elems
+	}
 
-	// N1. Genesis schema (§5.1), identifier rules 1–4 for founders.
+	// N1. Genesis schema (§5.1), syntax rules of RFC-0002 §3.3 for
+	// founders (either form).
 	pg, ok := checkGenesis(gen)
 	if !ok {
 		r.fail(ESchema)
@@ -287,8 +301,12 @@ func (r *negRun) exec(bundle []byte, at string) {
 		}
 		isFounder[f] = true
 	}
-	// N3. Founder keys satisfy RFC-0002 §3 rules 5–6, in array order.
+	// N3. The keys of did:key founders satisfy RFC-0002 §3.1 rules 5–6,
+	// in array order.
 	for _, f := range pg.founders {
+		if identity.IsWarded(f) {
+			continue
+		}
 		if _, ok := validKey(f); !ok {
 			r.fail(EKey)
 			return
@@ -303,6 +321,18 @@ func (r *negRun) exec(bundle []byte, at string) {
 		return
 	}
 
+	// K1–K9. The bundle's own key events (RFC-0002 §6), used by V9 only;
+	// embedded bundles carry and validate their own.
+	judge, keyNotes, code := keySteps(keyElems)
+	if code != "" {
+		r.fail(code)
+		return
+	}
+	for _, n := range keyNotes {
+		r.note(n)
+	}
+	r.judge = judge
+
 	// V1–V8, for each element of events in array order (§9.5).
 	evs := make([]*parsedEvent, 0, len(events.Elems))
 	byID := map[string]*parsedEvent{}
@@ -314,6 +344,33 @@ func (r *negRun) exec(bundle []byte, at string) {
 		evs = append(evs, ev)
 		byID[ev.id] = ev
 	}
+
+	// V9. Key state of every usable event of a did:warded actor, in
+	// ascending event_id order (the first note then does not depend on
+	// the order of events). A noted event is unestablished: it stays
+	// usable and takes part in G1, but G2 never admits it.
+	var wardedEvents []*parsedEvent
+	for _, ev := range evs {
+		if ev.usable && identity.IsWarded(ev.actor) {
+			wardedEvents = append(wardedEvents, ev)
+		}
+	}
+	sort.Slice(wardedEvents, func(i, j int) bool { return wardedEvents[i].id < wardedEvents[j].id })
+	for _, ev := range wardedEvents {
+		if code := judge.keyState(ev.actor, ev.sig.key, negotiation.TagEvent, ev.payload); code != "" {
+			r.note(code)
+			ev.unestablished = true
+		}
+	}
+	// key_revocation (§11.3) relies on the actors of the established
+	// events: usable and not noted at V9.
+	var relied []string
+	for _, ev := range evs {
+		if ev.usable && !ev.unestablished {
+			relied = append(relied, ev.actor)
+		}
+	}
+	r.keyRevocation = keyRevocation(relied)
 
 	// G1. Resolution: the smallest set R closed under "usable and every
 	// prev entry in R". order records events in the order they joined R,
@@ -352,7 +409,8 @@ func (r *negRun) exec(bundle []byte, at string) {
 	}
 
 	// G2. Admission (§9.7), parents before children. anc[e] is Anc(e),
-	// computed over prev regardless of admission.
+	// computed over prev regardless of admission. An unestablished event
+	// is neither admitted nor inert, and no check runs.
 	anc := map[*parsedEvent]map[*parsedEvent]bool{}
 	for _, ev := range order {
 		a := map[*parsedEvent]bool{}
@@ -364,12 +422,16 @@ func (r *negRun) exec(bundle []byte, at string) {
 			}
 		}
 		anc[ev] = a
+		if ev.unestablished {
+			continue
+		}
 		ev.inert = admissionCheck(ev, a, byID, isFounder, pg.origin)
 		ev.admitted = ev.inert == ""
 	}
 
 	// O1–O3, for each element of agreements in array order (§9.8). Every
-	// element of evs is well-formed here (V1–V5 passed for all of them).
+	// element of evs is well-formed here (V1–V5 passed for all of them):
+	// admitted, inert, unestablished, unresolved or unusable.
 	named := map[string]bool{} // named by a well-formed propose or declare-conflict
 	for _, ev := range evs {
 		switch ev.kind {
@@ -484,7 +546,7 @@ func (r *negRun) exec(bundle []byte, at string) {
 		if !cited[ev.id] {
 			heads = append(heads, ev.id)
 		}
-		if !ev.admitted {
+		if ev.inert != "" {
 			r.inert = append(r.inert, InertEvent{Event: ev.id, Code: ev.inert})
 		}
 	}
@@ -670,7 +732,8 @@ func buildConflicts(declarations []*parsedEvent, cvids, svids []string, structOf
 	return conflicts
 }
 
-// checkEventSteps runs V1–V8 on one element of events. It returns ok =
+// checkEventSteps runs V1–V8 on one element of events (V9 runs once all
+// elements passed V1–V8). It returns ok =
 // false when the run failed (r.invalid is set). An element noted at V6 is
 // returned with usable = false.
 func (r *negRun) checkEventSteps(e canonical.Value, byID map[string]*parsedEvent) (*parsedEvent, bool) {
@@ -685,13 +748,16 @@ func (r *negRun) checkEventSteps(e canonical.Value, byID map[string]*parsedEvent
 		r.fail(EWrongNegotiation)
 		return nil, false
 	}
-	// V3. Actor key, then invitee key, satisfy rules 5–6.
-	actorKey, ok := validKey(ev.actor)
-	if !ok {
-		r.fail(EKey)
-		return nil, false
+	// V3. Actor key, then invitee key, each if it is a did:key, satisfy
+	// rules 5–6.
+	warded := identity.IsWarded(ev.actor)
+	if !warded {
+		if _, ok := validKey(ev.actor); !ok {
+			r.fail(EKey)
+			return nil, false
+		}
 	}
-	if ev.invitee != "" {
+	if ev.invitee != "" && !identity.IsWarded(ev.invitee) {
 		if _, ok := validKey(ev.invitee); !ok {
 			r.fail(EKey)
 			return nil, false
@@ -703,9 +769,15 @@ func (r *negRun) checkEventSteps(e canonical.Value, byID map[string]*parsedEvent
 		r.fail(EDuplicateEvent)
 		return nil, false
 	}
-	// V5. Signed by the actor; e is now well-formed.
-	if ev.sig.key != ev.actor {
+	// V5. Signer: the actor itself (did:key), or a key satisfying rules
+	// 5–6 (did:warded), judged at V9. e is now well-formed.
+	if !warded && ev.sig.key != ev.actor {
 		r.fail(ESignerMismatch)
+		return nil, false
+	}
+	signerKey, ok := validKey(ev.sig.key)
+	if !ok {
+		r.fail(EKey)
 		return nil, false
 	}
 	// V6. Unsupported algorithm: note, unusable, next element.
@@ -720,7 +792,7 @@ func (r *negRun) checkEventSteps(e canonical.Value, byID map[string]*parsedEvent
 	}
 	// V8. Signature over M("warded/v1/negotiation-event", payload).
 	msg := agreement.SigningInput(negotiation.TagEvent, ev.payload)
-	if err := identity.VerifySignature(actorKey, msg, ev.sig.value); err != nil {
+	if err := identity.VerifySignature(signerKey, msg, ev.sig.value); err != nil {
 		r.fail(ESignature)
 		return nil, false
 	}
@@ -910,6 +982,9 @@ func (r *negRun) result() NegotiationResult {
 		res.IgnoredAgreements = nonNil(r.ignored)
 		res.Candidates = r.candidates
 		res.Conflicts = r.conflicts
+		res.KeyRevocation = r.keyRevocation
+		res.Identities = r.judge.identities()
+		res.KeyBasis = r.judge.keyBasis()
 	}
 	if len(r.indeterminate) > 0 {
 		res.Verdict = Indeterminate

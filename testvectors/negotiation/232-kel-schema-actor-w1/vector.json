@@ -1,0 +1,24 @@
+{
+  "id": "232-kel-schema-actor-w1",
+  "description": "RFC-0005 V1, W1: the MVP plus an event whose actor is alice-w's identifier with uppercase hex digits, signed by alice-op-1 (E_SCHEMA).",
+  "category": "invalid",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_SCHEMA",
+    "negotiation_id": null,
+    "state": null,
+    "members": null,
+    "heads": null,
+    "inert": null,
+    "ignored_agreements": null,
+    "candidates": null,
+    "conflicts": null,
+    "key_revocation": "unsupported",
+    "identities": null,
+    "key_basis": null,
+    "conflict_check": "declared",
+    "time": "declared"
+  }
+}

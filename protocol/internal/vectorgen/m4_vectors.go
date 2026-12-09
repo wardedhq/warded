@@ -27,8 +27,10 @@ func (g *gen) dvconsent(agr canonical.Value, lineage []canonical.Value, particip
 // delegated consent). Every expected result is written by hand from
 // RFC-0004 §4–§10 and RFC-0003 §7.3; only identifiers are computed.
 // They are appended after every earlier vector, so that the numbering of
-// the M1–M3 vectors is unchanged.
-func (g *gen) m4Vectors() []agrVector {
+// the M1–M3 vectors is unchanged. Like m2Vectors, it returns apart the
+// vectors added by warded/0.6 (the warded/0.5 variants), appended after
+// every earlier vector.
+func (g *gen) m4Vectors() ([]agrVector, []agrVector) {
 	var vs []agrVector
 	add := func(name, category, desc string, inv []string, bundle []byte, exp expected) {
 		vs = append(vs, agrVector{name: name, desc: desc, category: category, invariants: inv, at: verifyAt, bundle: bundle, exp: exp})
@@ -492,7 +494,15 @@ func (g *gen) m4Vectors() []agrVector {
 	a1("schema-resolves-instruments-duplicate", "RFC-0004 A1, §4: resolves.instruments with the same version_id twice (not strictly ascending)",
 		full(resAgr("instruments duplicate", res(key, agreement.OutcomeAmendment, []string{instrument, instrument})), nil))
 
-	return vs
+	// ------------------------------------------------------------------
+	// Added by warded/0.6 (RFC-0004 §14.1): the lineage element rule for
+	// warded/0.5, the previous version. Returned apart (see m2Vectors).
+	// ------------------------------------------------------------------
+	n := len(vs)
+	elem("lineage-element-spec-0-5", `RFC-0004 A7.2, A1, §14.1: the only lineage element is V1 with spec "warded/0.5" (a warded/0.5 agreement cannot be named in a lineage, ADR-0008 D4) (E_SCHEMA).`,
+		set(v1, "spec", S("warded/0.5")), "E_SCHEMA")
+
+	return vs[:n:n], vs[n:]
 }
 
 // strVals returns list as a JSON array of strings, in the given order.

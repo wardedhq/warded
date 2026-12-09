@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 The Warded Authors
 
-// Bundle validation algorithm (RFC-0004 §8, `warded/0.5`), steps in their
-// exact order (P1, B1–B2, A1–A8 with A7.1–A7.5, D1–D8, S1–S7, RevokedSet,
-// C1–C15, R1–R4), and the verification result object (RFC-0004 §9.3).
-// Delegation and revocation status semantics and VerifyChain (C10–C15) are
-// in authority.ts (RFC-0003).
+// Bundle validation algorithm (RFC-0004 §8, `warded/0.6`), steps in their
+// exact order (P1, B1–B2, A1–A8 with A7.1–A7.5, K1–K9, D1–D9, S1–S8,
+// RevokedSet, C1–C15 with C9a and C14a, R1–R4), and the verification result
+// object (RFC-0004 §9.3). Delegation and revocation status semantics and
+// VerifyChain (C10–C15) are in authority.ts (RFC-0003); key events, KeyState
+// and InChain are in keylog.ts (RFC-0002).
 
 import { hashref, parse, taggedInput } from "./canonical.ts";
 import type { JsonObject, JsonValue } from "./canonical.ts";
@@ -15,6 +16,7 @@ import {
   fullMatch,
   isTimestamp,
   isValidKey,
+  isWardedActor,
   parseDidKey,
 } from "./identity.ts";
 import {
@@ -22,9 +24,9 @@ import {
   byteCompare,
   envelopeOk,
   hasExactMembers,
+  isActor,
   isAscendingHashrefArray,
   isHashrefValue,
-  isIdentifier,
   isIntegerIn,
   isNonce,
   isObject,
@@ -46,9 +48,12 @@ import {
   verifyChain,
 } from "./authority.ts";
 import type { AuthorityEntry, Delegation, RevocationStatus } from "./authority.ts";
+import { KeyLog, MAX_KEY_EVENTS, basisToPlain, reportToPlain, runKeyEvents, seal } from "./keylog.ts";
+import type { IdentityReport, KeyBasisEntry } from "./keylog.ts";
 
 export { SPEC } from "./schema.ts";
 export type { AuthorityEntry } from "./authority.ts";
+export type { IdentityReport, KeyBasisEntry } from "./keylog.ts";
 
 export type Verdict = "VALID" | "INVALID" | "INDETERMINATE";
 
@@ -75,7 +80,9 @@ export interface Result {
   state: "ACCEPTED" | "PROPOSED" | null;
   missing_consents: string[] | null;
   window: "BEFORE_VALIDITY" | "WITHIN_VALIDITY" | "AFTER_VALIDITY" | null;
-  key_revocation: "unsupported";
+  key_revocation: "unsupported" | "unchecked";
+  identities: IdentityReport[] | null;
+  key_basis: KeyBasisEntry[] | null;
   delegation_revocation: "none" | "fresh" | "unchecked" | null;
   authority: AuthorityEntry[] | null;
   dependency_check: "unsupported";
@@ -133,7 +140,8 @@ function agreementSchemaOk(a: JsonValue): a is JsonObject {
   if (!Array.isArray(participants) || participants.length < 2 || participants.length > 32) return false;
   for (const p of participants) {
     if (!isObject(p) || !hasExactMembers(p, ["actor", "role"])) return false;
-    if (!isIdentifier(p.get("actor"))) return false;
+    // Syntax rules of RFC-0002 §3.3, either form.
+    if (!isActor(p.get("actor"))) return false;
     if (!isRole(p.get("role"))) return false;
   }
 
@@ -146,7 +154,7 @@ function agreementSchemaOk(a: JsonValue): a is JsonObject {
     if (!isString(id) || !fullMatch(COMMITMENT_ID_RE, id)) return false;
     if (ids.has(id)) return false;
     ids.add(id);
-    if (!isIdentifier(c.get("by"))) return false;
+    if (!isActor(c.get("by"))) return false;
     if (!isStringBytes(c.get("text"), 1, 4096)) return false;
   }
 
@@ -217,7 +225,7 @@ function consentSchemaOk(e: JsonValue): e is JsonObject {
   if (p.get("spec") !== SPEC) return false;
   if (!isHashrefValue(p.get("agreement_id"))) return false;
   if (!isHashrefValue(p.get("version_id"))) return false;
-  if (!isIdentifier(p.get("participant"))) return false;
+  if (!isActor(p.get("participant"))) return false;
   if (!isRole(p.get("role"))) return false;
   if (p.get("decision") !== "accept") return false;
   if (!isTimestampValue(p.get("signed_at"))) return false;
@@ -241,7 +249,6 @@ export interface CheckedAgreement {
   /** `base`, present if and only if `version` ≥ 2. */
   base: string | null;
   participants: { actor: string; role: string }[];
-  keys: Map<string, Uint8Array>;
   commitmentAuthors: string[];
   notBefore: string | undefined;
   notAfter: string | undefined;
@@ -275,17 +282,17 @@ export function checkAgreement(agreement: JsonValue): CheckedAgreement | { ok: f
     }
   }
 
-  // A3
-  const keys = new Map<string, Uint8Array>();
+  // A3: rules 5–6 for each `did:key` participant; a `did:warded` has no
+  // key to check here.
   for (const p of participants) {
-    const a = parseDidKey(p.actor)!;
-    if (!isValidKey(a)) return { ok: false, code: "E_KEY" };
-    keys.set(p.actor, a);
+    if (isWardedActor(p.actor)) continue;
+    if (!isValidKey(parseDidKey(p.actor)!)) return { ok: false, code: "E_KEY" };
   }
 
   // A4
+  const actors = new Set(participants.map((p) => p.actor));
   for (const by of commitmentAuthors) {
-    if (!keys.has(by)) return { ok: false, code: "E_UNKNOWN_PARTICIPANT" };
+    if (!actors.has(by)) return { ok: false, code: "E_UNKNOWN_PARTICIPANT" };
   }
 
   // A5
@@ -315,7 +322,6 @@ export function checkAgreement(agreement: JsonValue): CheckedAgreement | { ok: f
     version: agreement.get("version") as number,
     base: agreement.has("base") ? (agreement.get("base") as string) : null,
     participants,
-    keys,
     commitmentAuthors,
     notBefore,
     notAfter,
@@ -393,6 +399,8 @@ function invalid(error: string): Result {
     missing_consents: null,
     window: null,
     key_revocation: "unsupported",
+    identities: null,
+    key_basis: null,
     delegation_revocation: null,
     authority: null,
     dependency_check: "unsupported",
@@ -426,10 +434,17 @@ export function verifyBundle(input: Uint8Array, at: string): Result {
   let window: Result["window"] = null;
   // Authority entries with the participant's position in `participants`.
   const authorityEntries: { position: number; entry: AuthorityEntry }[] = [];
+  // `valid_consents` (RFC-0004 §8.1).
+  const validConsents = new Set<string>();
+  // The key state of K1–K9, with the `judged` actors and `basis_entries`.
+  let keyLog = KeyLog.empty();
 
   const finish = (): Result => {
     let authority: AuthorityEntry[] | null = null;
     let delegationRevocation: Result["delegation_revocation"] = null;
+    let keyRevocation: Result["key_revocation"] = "unsupported";
+    let identities: IdentityReport[] | null = null;
+    let keyBasis: KeyBasisEntry[] | null = null;
     if (!halted) {
       authority = authorityEntries
         .slice()
@@ -438,6 +453,11 @@ export function verifyBundle(input: Uint8Array, at: string): Result {
       if (authority.length === 0) delegationRevocation = "none";
       else if (authority.some((e) => e.status_times.some((t) => t === null))) delegationRevocation = "unchecked";
       else delegationRevocation = "fresh";
+      // `key_revocation` over the relied-on actors, `valid_consents`
+      // (RFC-0002 §9.4): "unchecked" if there is one and all are `did:warded`.
+      if (validConsents.size > 0 && [...validConsents].every(isWardedActor)) keyRevocation = "unchecked";
+      identities = keyLog.judgedReports();
+      keyBasis = keyLog.keyBasis();
     }
     // `agreement_id`, `lineage` and `depends_on` are set from A7.5 on, so
     // they stay null on a run halted at B1 or A7.1 (§9.3).
@@ -448,7 +468,9 @@ export function verifyBundle(input: Uint8Array, at: string): Result {
       depends_on: dependsOn,
       state,
       missing_consents: missing,
-      key_revocation: "unsupported" as const,
+      key_revocation: keyRevocation,
+      identities,
+      key_basis: keyBasis,
       delegation_revocation: delegationRevocation,
       authority,
       dependency_check: "unsupported" as const,
@@ -476,7 +498,11 @@ export function verifyBundle(input: Uint8Array, at: string): Result {
 
   // B2
   if (
-    !hasExactMembers(bundle, ["type", "spec", "agreement", "consents"], ["lineage", "delegations", "revocations"])
+    !hasExactMembers(
+      bundle,
+      ["type", "spec", "agreement", "consents"],
+      ["lineage", "delegations", "revocations", "key_events"],
+    )
   )
     return invalid("E_SCHEMA");
   if (bundle.get("type") !== "warded.bundle") return invalid("E_SCHEMA");
@@ -486,14 +512,16 @@ export function verifyBundle(input: Uint8Array, at: string): Result {
   if (!isOptionalArray(bundle, "lineage", MAX_LINEAGE)) return invalid("E_SCHEMA");
   if (!Array.isArray(consents) || consents.length > MAX_ELEMENTS) return invalid("E_SCHEMA");
   if (!isOptionalArray(bundle, "delegations") || !isOptionalArray(bundle, "revocations")) return invalid("E_SCHEMA");
+  if (!isOptionalArray(bundle, "key_events", MAX_KEY_EVENTS)) return invalid("E_SCHEMA");
   const lineageElements = (bundle.get("lineage") as JsonValue[] | undefined) ?? [];
   const delegationElements = (bundle.get("delegations") as JsonValue[] | undefined) ?? [];
   const statusElements = (bundle.get("revocations") as JsonValue[] | undefined) ?? [];
+  const keyEventElements = (bundle.get("key_events") as JsonValue[] | undefined) ?? [];
 
   // A1–A5
   const checked = checkAgreement(agreement);
   if (!checked.ok) return invalid(checked.code);
-  const { participants, keys, commitmentAuthors, notBefore, notAfter } = checked;
+  const { participants, commitmentAuthors, notBefore, notAfter } = checked;
 
   // A6
   versionId = hashref(TAG_AGREEMENT_VERSION, agreement);
@@ -511,39 +539,60 @@ export function verifyBundle(input: Uint8Array, at: string): Result {
   const ruleUnsupported = rule !== "unanimous";
   if (ruleUnsupported) indeterminate.push("E_UNSUPPORTED_CONSENT_RULE");
 
-  // D1–D8, each delegation in array order.
+  // K1–K9 (RFC-0002 §6): pending notes once K1–K7 have run for every
+  // element; the derived state is then fixed for D9, S8, C9a and C14a.
+  const kel = runKeyEvents(keyEventElements);
+  if (!kel.ok) return invalid(kel.code);
+  indeterminate.push(...kel.notes);
+  keyLog = kel.log;
+
+  // D1–D9, each delegation in array order.
   const delegations = new Map<string, Delegation>();
   for (const e of delegationElements) {
     // D1
     if (!delegationSchemaOk(e)) return invalid("E_SCHEMA");
     const payload = e.get("payload") as JsonObject;
     const sig = e.get("signature") as JsonObject;
+    const signer = sig.get("key") as string;
     const d = readDelegationPayload(payload);
-    // D2
-    const issuerKey = parseDidKey(d.issuer)!;
-    if (!isValidKey(issuerKey)) return invalid("E_KEY");
+    const issuerWarded = isWardedActor(d.issuer);
+    // D2: the issuer if it is a `did:key`, then the audience.
+    if (!issuerWarded && !isValidKey(parseDidKey(d.issuer)!)) return invalid("E_KEY");
     if (!isValidKey(parseDidKey(d.audience)!)) return invalid("E_KEY");
     // D3
     if (!delegationValidityOk(d)) return invalid("E_VALIDITY");
     // D4
     const id = hashref(TAG_DELEGATION_ID, payload);
     if (delegations.has(id)) return invalid("E_DUPLICATE_DELEGATION");
-    const entry: Delegation = { ...d, id, usable: false };
+    const entry: Delegation = { ...d, id, usable: false, signatureKey: signer, keyStateCode: null };
     delegations.set(id, entry);
     // D5
-    if (sig.get("key") !== d.issuer) return invalid("E_SIGNER_MISMATCH");
+    const signerKey = parseDidKey(signer)!;
+    if (!issuerWarded) {
+      if (signer !== d.issuer) return invalid("E_SIGNER_MISMATCH");
+    } else if (!isValidKey(signerKey)) {
+      return invalid("E_KEY");
+    }
     // D6
     if (sig.get("alg") !== "Ed25519") {
       indeterminate.push("E_UNSUPPORTED_ALG");
       continue;
     }
     // D7, D8
-    const sigError = checkSignature(sig.get("value") as string, issuerKey, taggedInput(TAG_DELEGATION, payload));
+    const sigError = checkSignature(sig.get("value") as string, signerKey, taggedInput(TAG_DELEGATION, payload));
     if (sigError !== null) return invalid(sigError);
     entry.usable = true;
+    // D9: a note is recorded with the delegation, not noted here.
+    if (issuerWarded) {
+      const ks = keyLog.keyState(d.issuer, signer, () => seal(TAG_DELEGATION, payload));
+      if (!ks.ok) {
+        entry.usable = false;
+        entry.keyStateCode = ks.code;
+      }
+    }
   }
 
-  // S1–S7, each revocation status in array order.
+  // S1–S8, each revocation status in array order.
   const statuses: RevocationStatus[] = [];
   const statusIds = new Set<string>();
   for (const e of statusElements) {
@@ -551,10 +600,11 @@ export function verifyBundle(input: Uint8Array, at: string): Result {
     if (!statusSchemaOk(e)) return invalid("E_SCHEMA");
     const payload = e.get("payload") as JsonObject;
     const sig = e.get("signature") as JsonObject;
+    const signer = sig.get("key") as string;
     const issuer = payload.get("issuer") as string;
+    const issuerWarded = isWardedActor(issuer);
     // S2
-    const issuerKey = parseDidKey(issuer)!;
-    if (!isValidKey(issuerKey)) return invalid("E_KEY");
+    if (!issuerWarded && !isValidKey(parseDidKey(issuer)!)) return invalid("E_KEY");
     // S3
     const id = hashref(TAG_REVOCATION_STATUS_ID, payload);
     if (statusIds.has(id)) return invalid("E_DUPLICATE_REVOCATION");
@@ -566,25 +616,46 @@ export function verifyBundle(input: Uint8Array, at: string): Result {
       issuedAt: payload.get("issued_at") as string,
       active: new Set(payload.get("active") as string[]),
       revoked: new Set(payload.get("revoked") as string[]),
+      signatureKey: signer,
+      ownKeyOnly: false,
     };
     statuses.push(status);
     // S4
-    if (sig.get("key") !== issuer) return invalid("E_SIGNER_MISMATCH");
+    const signerKey = parseDidKey(signer)!;
+    if (!issuerWarded) {
+      if (signer !== issuer) return invalid("E_SIGNER_MISMATCH");
+    } else if (!isValidKey(signerKey)) {
+      return invalid("E_KEY");
+    }
     // S5
     if (sig.get("alg") !== "Ed25519") {
       indeterminate.push("E_UNSUPPORTED_ALG");
       continue;
     }
     // S6, S7
-    const sigError = checkSignature(sig.get("value") as string, issuerKey, taggedInput(TAG_REVOCATION_STATUS, payload));
+    const sigError = checkSignature(sig.get("value") as string, signerKey, taggedInput(TAG_REVOCATION_STATUS, payload));
     if (sigError !== null) return invalid(sigError);
     status.usable = true;
+    // S8: polarity (RFC-0002 §7.4).
+    if (issuerWarded) {
+      const ks = keyLog.keyState(issuer, signer, () => seal(TAG_REVOCATION_STATUS, payload));
+      if (!ks.ok) {
+        status.usable = false;
+        if (keyLog.inChain(issuer, signer)) status.ownKeyOnly = true;
+        else indeterminate.push(ks.code);
+      }
+    }
   }
 
-  const revokedSet = new RevokedSet(statuses);
+  const revokedSet = new RevokedSet(statuses, delegations);
 
-  // C1–C15, each consent in array order.
-  const validConsents = new Set<string>();
+  // The op keys of the `did:warded` participants (C14a).
+  const partyOpKeys = new Set<string>();
+  for (const p of participants) {
+    if (isWardedActor(p.actor)) for (const k of keyLog.opKeys(p.actor)) partyOpKeys.add(k);
+  }
+
+  // C1–C15, each consent in array order (C9a, C14a).
   const seenParticipants = new Set<string>();
   const participantActors = participants.map((p) => p.actor);
   for (const e of consents) {
@@ -595,6 +666,7 @@ export function verifyBundle(input: Uint8Array, at: string): Result {
     const participant = payload.get("participant") as string;
     const authority = payload.has("authority") ? (payload.get("authority") as string) : null;
     const signer = sig.get("key") as string;
+    const participantWarded = isWardedActor(participant);
 
     // C2
     if (payload.get("agreement_id") !== agreementId || payload.get("version_id") !== versionId) {
@@ -609,13 +681,14 @@ export function verifyBundle(input: Uint8Array, at: string): Result {
     if (seenParticipants.has(participant)) return invalid("E_DUPLICATE_CONSENT");
     seenParticipants.add(participant);
     // C6
-    let signerKey: Uint8Array;
-    if (authority === null) {
+    const signerKey = parseDidKey(signer)!;
+    if (authority === null && !participantWarded) {
+      // The key was validated at A3 (C3 and C6 make it a participant key).
       if (signer !== participant) return invalid("E_SIGNER_MISMATCH");
-      signerKey = keys.get(participant)!;
+    } else if (authority === null) {
+      if (!isValidKey(signerKey)) return invalid("E_KEY");
     } else {
       if (signer === participant) return invalid("E_SIGNER_MISMATCH");
-      signerKey = parseDidKey(signer)!;
       if (!isValidKey(signerKey)) return invalid("E_KEY");
     }
     // C7
@@ -626,11 +699,18 @@ export function verifyBundle(input: Uint8Array, at: string): Result {
     // C8, C9
     const sigError = checkSignature(sig.get("value") as string, signerKey, taggedInput(TAG_CONSENT, payload));
     if (sigError !== null) return invalid(sigError);
-    if (authority === null) {
+    if (authority === null && !participantWarded) {
       validConsents.add(participant);
       continue;
     }
-    // C10–C15
+    if (authority === null) {
+      // C9a
+      const ks = keyLog.keyState(participant, signer, () => seal(TAG_CONSENT, payload));
+      if (!ks.ok) indeterminate.push(ks.code);
+      else validConsents.add(participant);
+      continue;
+    }
+    // C10–C15 (with C14a)
     const outcome = verifyChain(
       participant,
       signer,
@@ -641,6 +721,7 @@ export function verifyBundle(input: Uint8Array, at: string): Result {
         hasBaseOrResolves: checked.base !== null || checked.resolves !== null,
         participantActors,
         commitmentAuthors,
+        partyOpKeys,
       },
       delegations,
       statuses,
@@ -700,6 +781,8 @@ export function resultToPlain(r: Result): Record<string, unknown> {
     missing_consents: r.missing_consents,
     window: r.window,
     key_revocation: r.key_revocation,
+    identities: r.identities === null ? null : r.identities.map(reportToPlain),
+    key_basis: r.key_basis === null ? null : r.key_basis.map(basisToPlain),
     delegation_revocation: r.delegation_revocation,
     authority:
       r.authority === null

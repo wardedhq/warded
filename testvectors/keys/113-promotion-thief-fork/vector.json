@@ -1,0 +1,11 @@
+{
+  "id": "113-promotion-thief-fork",
+  "description": "RFC-0002 §5.7, K9, §10 (Op key theft), ADR-0009 confirmation 11: the log of promotion with, listed before rotation 2, a rotation 1 signed by alice-rot-2, a rotation key of the inception that meets its threshold of 1, and by mallory-op, naming mallory-op and declaring alice-op-1 compromised. K9 examines that rotation first and accepts it: rule 4 looks only at the op keys of its ancestors, and alice-rot-2 is the op key of none. Rotation 2, which would make alice-rot-2 an op key that is still a rotation key of the inception, then fails clause 3: INVALID E_KEL. A thief of an op key alone can therefore never sign a rotation of its chain as a rotation key (rule 4 covers the states after the key), so it can neither fork the identity, declare a compromise nor terminate it.",
+  "category": "adversarial",
+  "invariants": [],
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_KEL",
+    "identities": null
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "id": "438-kel-nonroot-link-issued-by-warded",
+  "description": "RFC-0004 C11, RFC-0003 §7.2: a chain alice-w -> alice-op-1 (delegate 1), then a link issued by alice-w (signed by alice-op-1) to agent-a, who signs alice-w's consent. A did:warded can only issue a root: the second link's issuer, alice-w, is not the first link's audience, alice-op-1. INVALID E_AUTHORITY_CHAIN.",
+  "category": "adversarial",
+  "invariants": [
+    "NEG-005"
+  ],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_AUTHORITY_CHAIN",
+    "agreement_id": null,
+    "version_id": null,
+    "lineage": null,
+    "depends_on": null,
+    "state": null,
+    "missing_consents": null,
+    "window": null,
+    "key_revocation": "unsupported",
+    "identities": null,
+    "key_basis": null,
+    "delegation_revocation": null,
+    "authority": null,
+    "dependency_check": "unsupported",
+    "supersession": "unchecked"
+  }
+}

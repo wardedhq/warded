@@ -1,0 +1,26 @@
+{
+  "id": "230-kel-outer-unauthorized-rotation",
+  "description": "RFC-0005 K1–K9, RFC-0002 K9: the MVP with a rotation 1 chained to alice-w's inception in the outer key_events, naming mallory-op and signed by mallory-op and mallory-rot-1 (keys the inception never committed to). INVALID E_KEL_AUTHORITY.",
+  "category": "adversarial",
+  "invariants": [
+    "NEG-012"
+  ],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_KEL_AUTHORITY",
+    "negotiation_id": null,
+    "state": null,
+    "members": null,
+    "heads": null,
+    "inert": null,
+    "ignored_agreements": null,
+    "candidates": null,
+    "conflicts": null,
+    "key_revocation": "unsupported",
+    "identities": null,
+    "key_basis": null,
+    "conflict_check": "declared",
+    "time": "declared"
+  }
+}

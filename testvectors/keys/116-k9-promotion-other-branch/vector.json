@@ -1,0 +1,20 @@
+{
+  "id": "116-k9-promotion-other-branch",
+  "description": "RFC-0002 K9, §5.7, §10 (Op key theft): K9 clause 3, no promotion, checks the commitments of Anc(R) only. A fork at sequence 1 of alice-w: rotation 1 (alice-op-2, committing to alice-rot-4 to alice-rot-6) and the rotation 1 of another branch (signed by alice-rot-2 and alice-rot-3, naming alice-op-4, committing to alice-rot-10 to alice-rot-12), then a rotation 2 of the first branch signed by alice-rot-4 and alice-rot-5 and by its new op key alice-rot-10. Only the other branch committed alice-rot-10, and no event of that branch is in Anc(rotation 2): K9 accepts every rotation. A verifier that also checked the commitments of other branches would report INVALID E_KEL. INDETERMINATE E_KEL_DUPLICITY, fork 1, tip the inception (sequence 0), compromised [].",
+  "category": "indeterminate",
+  "invariants": [],
+  "expected": {
+    "verdict": "INDETERMINATE",
+    "error": "E_KEL_DUPLICITY",
+    "identities": [
+      {
+        "identity": "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+        "tip": "sha256:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+        "sequence": 0,
+        "terminal": false,
+        "fork": 1,
+        "compromised": []
+      }
+    ]
+  }
+}

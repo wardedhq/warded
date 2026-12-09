@@ -1,0 +1,20 @@
+{
+  "id": "052-seals-256",
+  "description": "RFC-0002 §5.4: rotation 1 of alice-w with 256 seals (sorted), the maximum. VALID, sequence 1.",
+  "category": "valid",
+  "invariants": [],
+  "expected": {
+    "verdict": "VALID",
+    "error": null,
+    "identities": [
+      {
+        "identity": "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+        "tip": "sha256:32876e6faac2f8bba4148809b4ed823665f2518017d8de0335bb8af6444b152e",
+        "sequence": 1,
+        "terminal": false,
+        "fork": null,
+        "compromised": []
+      }
+    ]
+  }
+}

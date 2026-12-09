@@ -1,0 +1,69 @@
+{
+  "id": "481-kel-key-basis-order",
+  "description": "RFC-0002 §7.5, RFC-0004 §9.3: participants alice-w and bob-w; alice-w has soft rotations 1 and 2 (op key alice-op-3), bob-w soft rotation 1 (bob-op-2). alice-w's consent is given by agent-a under the root of kel-all-warded-delegated re-signed by alice-op-2, with its fresh status signed by alice-op-1; bob-w's consent is signed by bob-op-1. Three ok(superseded) judgements, made in the order (alice-w, alice-op-2) at D9, (alice-w, alice-op-1) at S8 and (bob-w, bob-op-1) at C9a; key_basis lists them sorted by actor, then key: bob-w's entry first (its identifier sorts first), then alice-w's alice-op-1 and alice-op-2. VALID; key_revocation unchecked; two reports sorted by identifier.",
+  "category": "valid",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "VALID",
+    "error": null,
+    "agreement_id": "sha256:c451a562b4d0f3abdbfc4197184e3e6f72e9a7808da8de8d02a504726faf834f",
+    "version_id": "sha256:c451a562b4d0f3abdbfc4197184e3e6f72e9a7808da8de8d02a504726faf834f",
+    "lineage": [],
+    "depends_on": [],
+    "state": "ACCEPTED",
+    "missing_consents": [],
+    "window": "WITHIN_VALIDITY",
+    "key_revocation": "unchecked",
+    "identities": [
+      {
+        "identity": "did:warded:ae5ba34f346856edc509703d0424585453b6645ac8d5e2823319a3fe8d3ca251",
+        "tip": "sha256:727de9c3846077ad3180d58f1cb4af321af9498b3583aff6827b1bb99ebb4052",
+        "sequence": 1,
+        "terminal": false,
+        "fork": null,
+        "compromised": []
+      },
+      {
+        "identity": "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+        "tip": "sha256:4597d7edb92a46ecdb1ebf25f379f315e954f6615d101194fdf41faf1c86033f",
+        "sequence": 2,
+        "terminal": false,
+        "fork": null,
+        "compromised": []
+      }
+    ],
+    "key_basis": [
+      {
+        "actor": "did:warded:ae5ba34f346856edc509703d0424585453b6645ac8d5e2823319a3fe8d3ca251",
+        "key": "did:key:z6MkkyvgW2qz8E2qpcwdqqn4HgTvT6uoU3J3ik2QhDUseDQw",
+        "basis": "superseded"
+      },
+      {
+        "actor": "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+        "key": "did:key:z6MkjSDm18AH9M8X87e2aiAHiP2DgdKq3GzV8v5mpe242duW",
+        "basis": "superseded"
+      },
+      {
+        "actor": "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+        "key": "did:key:z6MkngqzeyT2LdMPaw1gUgpXNSrEW4G8DdtJs3EczCqoCLyc",
+        "basis": "superseded"
+      }
+    ],
+    "delegation_revocation": "fresh",
+    "authority": [
+      {
+        "participant": "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+        "signer": "did:key:z6MkeiBDeo3KRL84h69esRpTYb5jZ8BGC47Yg8BMRwpoNLho",
+        "chain": [
+          "sha256:0ee185dcab36bd026b50a873b190d303befc86e04414862d22a3d1e180f9b78b"
+        ],
+        "status_times": [
+          "2026-12-08T09:00:00Z"
+        ]
+      }
+    ],
+    "dependency_check": "unsupported",
+    "supersession": "unchecked"
+  }
+}

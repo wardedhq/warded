@@ -1,0 +1,27 @@
+{
+  "id": "437-kel-scope-counterparty-op-key",
+  "description": "RFC-0004 C13, RFC-0003 §7.3: participants alice-w and bob-w; alice-w's consent given by agent-a under a root whose counterparties caveat lists bob-op-1, bob-w's op key, instead of bob-w. An op key is not the identity: INVALID E_SCOPE.",
+  "category": "adversarial",
+  "invariants": [
+    "NEG-005"
+  ],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_SCOPE",
+    "agreement_id": null,
+    "version_id": null,
+    "lineage": null,
+    "depends_on": null,
+    "state": null,
+    "missing_consents": null,
+    "window": null,
+    "key_revocation": "unsupported",
+    "identities": null,
+    "key_basis": null,
+    "delegation_revocation": null,
+    "authority": null,
+    "dependency_check": "unsupported",
+    "supersession": "unchecked"
+  }
+}

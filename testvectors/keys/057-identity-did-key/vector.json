@@ -1,0 +1,11 @@
+{
+  "id": "057-identity-did-key",
+  "description": "RFC-0002 K1, §5.4, §5.6: rotation 1 of alice-w whose identity is \"did:warded:\" followed by the did:key of alice-op-1 (W1) (E_SCHEMA).",
+  "category": "invalid",
+  "invariants": [],
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_SCHEMA",
+    "identities": null
+  }
+}

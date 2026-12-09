@@ -1,0 +1,25 @@
+{
+  "type": "warded.key-event-log",
+  "key_events": [
+    {
+      "payload": {
+        "type": "warded.key-event",
+        "kind": "inception",
+        "sequence": 0,
+        "nonce": "11LY9Uefh8RfC_q8b2fRQg",
+        "key": "did:key:z6MkjSDm18AH9M8X87e2aiAHiP2DgdKq3GzV8v5mpe242duW",
+        "next": {
+          "threshold": 1,
+          "digests": []
+        }
+      },
+      "signatures": [
+        {
+          "alg": "Ed25519",
+          "key": "did:key:z6MkjSDm18AH9M8X87e2aiAHiP2DgdKq3GzV8v5mpe242duW",
+          "value": "Rc5S4xPwHzKlYivMfCWYaRKtS89qLLvCN0wh4PKqdC5G6bje7MHmqQluOBlIDg88KskaX69nSgSOzjmgpmUrBg"
+        }
+      ]
+    }
+  ]
+}

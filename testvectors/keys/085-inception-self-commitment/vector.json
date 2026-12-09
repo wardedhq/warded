@@ -1,0 +1,11 @@
+{
+  "id": "085-inception-self-commitment",
+  "description": "RFC-0002 K7, §5.7 no self-commitment: an inception whose op key alice-op-1 is also one of the three rotation keys it commits to (E_KEL).",
+  "category": "invalid",
+  "invariants": [],
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_KEL",
+    "identities": null
+  }
+}

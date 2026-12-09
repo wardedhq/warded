@@ -1,6 +1,6 @@
 {
   "id": "016-unreferenced-agreement-version-2",
-  "description": "RFC-0005 O3, §17 consent smuggling: a warded/0.5 bundle of a version 2 agreement (with base and both consents, without its lineage) is embedded with no propose or declare-conflict naming its vid (E_UNREFERENCED_AGREEMENT), although its own run would halt at RFC-0004 A7.1 (E_LINEAGE_MISSING).",
+  "description": "RFC-0005 O3, §17 consent smuggling: a warded/0.6 bundle of a version 2 agreement (with base and both consents, without its lineage) is embedded with no propose or declare-conflict naming its vid (E_UNREFERENCED_AGREEMENT), although its own run would halt at RFC-0004 A7.1 (E_LINEAGE_MISSING).",
   "category": "adversarial",
   "invariants": [],
   "verification_time": "2026-12-08T12:00:00Z",
@@ -16,6 +16,8 @@
     "candidates": null,
     "conflicts": null,
     "key_revocation": "unsupported",
+    "identities": null,
+    "key_basis": null,
     "conflict_check": "declared",
     "time": "declared"
   }

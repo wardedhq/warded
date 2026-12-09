@@ -1,0 +1,25 @@
+{
+  "id": "460-kel-defect-order-k1-before-k9",
+  "description": "RFC-0004 K1–K9, RFC-0002 §6: the baseline with key_events holding alice-w's inception and rotation 1 of alice-w signed by alice-rot-1 and alice-op-2 only (it would fail K9 clause 2), listed before the inception of bob-w with a spec member, which fails K1; K9 starts only after K1–K7 have run for every element (E_SCHEMA).",
+  "category": "invalid",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_SCHEMA",
+    "agreement_id": null,
+    "version_id": null,
+    "lineage": null,
+    "depends_on": null,
+    "state": null,
+    "missing_consents": null,
+    "window": null,
+    "key_revocation": "unsupported",
+    "identities": null,
+    "key_basis": null,
+    "delegation_revocation": null,
+    "authority": null,
+    "dependency_check": "unsupported",
+    "supersession": "unchecked"
+  }
+}

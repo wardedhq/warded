@@ -2,8 +2,10 @@
 // Copyright 2026 The Warded Authors
 
 // Delegations, revocation statuses and the VerifyChain sub-procedure
-// (RFC-0003): object schemas (RFC-0004 steps D1, S1), revocation and
-// freshness semantics (RFC-0003 §8–§9), and steps C10–C15 (RFC-0003 §10).
+// (RFC-0003, `warded/0.6`): object schemas (RFC-0004 steps D1, S1),
+// revocation and freshness semantics (RFC-0003 §8–§9, with the polarity of
+// RFC-0002 §7.4 for statuses unusable at S8), and steps C10–C15 with C14a
+// (RFC-0003 §10).
 
 import type { JsonObject, JsonValue } from "./canonical.ts";
 import { fullMatch, secs } from "./identity.ts";
@@ -11,6 +13,7 @@ import {
   SPEC,
   envelopeOk,
   hasExactMembers,
+  isActor,
   isHashrefValue,
   isIdentifier,
   isIntegerIn,
@@ -51,13 +54,23 @@ export interface DelegationPayload {
   maxAge: number | null;
 }
 
-/** A delegation after D1–D8: its id and usable flag (RFC-0004 §8.5). */
+/**
+ * A delegation after D1–D9 (RFC-0004 §8.5): its id, its usable flag, its
+ * `signature.key`, and, for a delegation unusable at D9, the key-state code
+ * recorded there (noted by C10 when a chain reaches it).
+ */
 export interface Delegation extends DelegationPayload {
   id: string;
   usable: boolean;
+  signatureKey: string;
+  keyStateCode: string | null;
 }
 
-/** A revocation status after S1–S7 (RFC-0004 §8.6). */
+/**
+ * A revocation status after S1–S8 (RFC-0004 §8.6). `ownKeyOnly` is set for
+ * a status unusable at S8 whose key is in its issuer's presented chain: its
+ * `revoked` list then counts for the delegations its own key signed only.
+ */
 export interface RevocationStatus {
   id: string;
   usable: boolean;
@@ -65,6 +78,8 @@ export interface RevocationStatus {
   issuedAt: string;
   active: Set<string>;
   revoked: Set<string>;
+  signatureKey: string;
+  ownKeyOnly: boolean;
 }
 
 // ---------------------------------------------------------------------------
@@ -83,15 +98,17 @@ export function delegationSchemaOk(e: JsonValue): e is JsonObject {
     return false;
   if (p.get("type") !== "warded.delegation") return false;
   if (p.get("spec") !== SPEC) return false;
+  // `issuer`: either form; `audience`: a `did:key` only (RFC-0002 §3.3).
   const issuer = p.get("issuer");
   const audience = p.get("audience");
-  if (!isIdentifier(issuer) || !isIdentifier(audience)) return false;
+  if (!isActor(issuer) || !isIdentifier(audience)) return false;
   if (issuer === audience) return false;
   if (!isNonce(p.get("nonce"), 16, 64)) return false;
   if (!isUniqueStringArray(p.get("actions"), 1, 16, (s) => typeof s === "string" && fullMatch(ACTION_RE, s))) return false;
   if (!isUniqueStringArray(p.get("roles"), 1, 16, isRole)) return false;
   if (p.has("agreements") && !isUniqueStringArray(p.get("agreements"), 1, 16, isHashrefValue)) return false;
-  if (p.has("counterparties") && !isUniqueStringArray(p.get("counterparties"), 1, 16, isIdentifier)) return false;
+  // `counterparties`: syntax rules only, either form.
+  if (p.has("counterparties") && !isUniqueStringArray(p.get("counterparties"), 1, 16, isActor)) return false;
   if (p.has("commitments") && p.get("commitments") !== "none") return false;
   if (!isIntegerIn(p.get("delegate"), 0, 7)) return false;
   if (p.has("parent") && !isHashrefValue(p.get("parent"))) return false;
@@ -155,7 +172,7 @@ export function statusSchemaOk(e: JsonValue): e is JsonObject {
   if (!hasExactMembers(p, ["type", "spec", "issuer", "issued_at", "active", "revoked"])) return false;
   if (p.get("type") !== "warded.revocation-status") return false;
   if (p.get("spec") !== SPEC) return false;
-  if (!isIdentifier(p.get("issuer"))) return false;
+  if (!isActor(p.get("issuer"))) return false;
   if (!isTimestampValue(p.get("issued_at"))) return false;
   const active = p.get("active");
   const revoked = p.get("revoked");
@@ -173,13 +190,26 @@ function pairKey(issuer: string, id: string): string {
   return issuer + " " + id; // neither contains a space
 }
 
-/** RevokedSet = {(S.issuer, id) | S usable, id ∈ S.revoked}. */
+/**
+ * RevokedSet (RFC-0003 §8, RFC-0004 §8.6): `(S.issuer, id)` for every
+ * `id ∈ S.revoked` of a usable status S, and, for a status S unusable at S8
+ * whose `revoked` list counts for its own key, only for the ids of
+ * delegations of the bundle whose `signature.key` equals `S.signature.key`.
+ * Statuses unusable at S5, or at S8 with a key outside the issuer's chain,
+ * count for nothing. Independent of the order of statuses and delegations.
+ */
 export class RevokedSet {
   private readonly pairs = new Set<string>();
-  constructor(statuses: readonly RevocationStatus[]) {
+  constructor(statuses: readonly RevocationStatus[], delegations: ReadonlyMap<string, Delegation>) {
     for (const s of statuses) {
-      if (!s.usable) continue;
-      for (const id of s.revoked) this.pairs.add(pairKey(s.issuer, id));
+      if (s.usable) {
+        for (const id of s.revoked) this.pairs.add(pairKey(s.issuer, id));
+      } else if (s.ownKeyOnly) {
+        for (const id of s.revoked) {
+          const d = delegations.get(id);
+          if (d !== undefined && d.signatureKey === s.signatureKey) this.pairs.add(pairKey(s.issuer, id));
+        }
+      }
     }
   }
   has(issuer: string, id: string): boolean {
@@ -224,10 +254,11 @@ export type ChainOutcome =
   | { kind: "fail"; code: string };
 
 /**
- * VerifyChain's `context` (RFC-0003 §10.1, `warded/0.5`): the consent's
+ * VerifyChain's `context` (RFC-0003 §10.1, `warded/0.6`): the consent's
  * `authority` and `role`, and the agreement's `version_id`, whether it has a
- * `base` or a `resolves` member, its participant actors and its commitment
- * authors.
+ * `base` or a `resolves` member, its participant actors, its commitment
+ * authors, and the op keys of its `did:warded` participants (the union of
+ * `OpKeys(p)`, RFC-0002 §6.4, used at C14a).
  */
 export interface ChainContext {
   authority: string;
@@ -236,6 +267,7 @@ export interface ChainContext {
   hasBaseOrResolves: boolean;
   participantActors: readonly string[];
   commitmentAuthors: readonly string[];
+  partyOpKeys: ReadonlySet<string>;
 }
 
 function subset(c: readonly string[], p: readonly string[]): boolean {
@@ -264,7 +296,8 @@ export function verifyChain(
   for (let k = 1; k <= MAX_CHAIN; k++) {
     const d = delegations.get(id);
     if (d === undefined) return { kind: "note", code: "E_AUTHORITY_MISSING" };
-    if (!d.usable) return { kind: "uncounted" };
+    // Unusable at D9: note its recorded key-state code; at D6: uncounted.
+    if (!d.usable) return d.keyStateCode !== null ? { kind: "note", code: d.keyStateCode } : { kind: "uncounted" };
     collected.push(d);
     if (d.parent === null) break;
     if (k === MAX_CHAIN) return { kind: "fail", code: "E_AUTHORITY_CHAIN" };
@@ -324,6 +357,12 @@ export function verifyChain(
   // C14. Revocation.
   for (const l of chain) {
     if (revokedSet.has(l.issuer, l.id)) return { kind: "fail", code: "E_REVOKED" };
+  }
+
+  // C14a. Party keys: no link audience is an op key of a `did:warded`
+  // participant.
+  for (const l of chain) {
+    if (context.partyOpKeys.has(l.audience)) return { kind: "note", code: "E_PARTY_KEY" };
   }
 
   // C15. Time-dependent checks (the only steps that read `at`).

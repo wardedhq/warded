@@ -1,0 +1,27 @@
+{
+  "id": "462-kel-poison-unauthorized-rotation",
+  "description": "RFC-0002 K9, §9.5: a rotation 1 chained to alice-w's inception (correct identity, sequence and prev) naming mallory-op, signed by mallory-op and mallory-rot-1, keys the inception never committed to. INVALID E_KEL_AUTHORITY.",
+  "category": "adversarial",
+  "invariants": [
+    "NEG-003"
+  ],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_KEL_AUTHORITY",
+    "agreement_id": null,
+    "version_id": null,
+    "lineage": null,
+    "depends_on": null,
+    "state": null,
+    "missing_consents": null,
+    "window": null,
+    "key_revocation": "unsupported",
+    "identities": null,
+    "key_basis": null,
+    "delegation_revocation": null,
+    "authority": null,
+    "dependency_check": "unsupported",
+    "supersession": "unchecked"
+  }
+}

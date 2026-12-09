@@ -1,0 +1,22 @@
+{
+  "id": "005-life-cycle",
+  "description": "RFC-0002 §5.3, §9.6: inception, soft rotation 1 (alice-op-2), hard rotation 2 (alice-op-3) declaring alice-op-1, terminal rotation 3 (no key, no next, signed by alice-rot-7 and alice-rot-8). VALID: sequence 3, terminal true, compromised [alice-op-1].",
+  "category": "valid",
+  "invariants": [],
+  "expected": {
+    "verdict": "VALID",
+    "error": null,
+    "identities": [
+      {
+        "identity": "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+        "tip": "sha256:a02ea97865aee80152cbfa9456051e776416771dec003bdab091d69f1d754877",
+        "sequence": 3,
+        "terminal": true,
+        "fork": null,
+        "compromised": [
+          "did:key:z6MkjSDm18AH9M8X87e2aiAHiP2DgdKq3GzV8v5mpe242duW"
+        ]
+      }
+    ]
+  }
+}

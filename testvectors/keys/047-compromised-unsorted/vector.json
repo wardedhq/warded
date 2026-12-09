@@ -1,0 +1,11 @@
+{
+  "id": "047-compromised-unsorted",
+  "description": "RFC-0002 K1, §5.4, §5.6: hard rotation 2 of alice-w declaring alice-op-1 and alice-op-2 in descending order (E_SCHEMA).",
+  "category": "invalid",
+  "invariants": [],
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_SCHEMA",
+    "identities": null
+  }
+}

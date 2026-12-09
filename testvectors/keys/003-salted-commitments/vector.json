@@ -1,0 +1,30 @@
+{
+  "id": "003-salted-commitments",
+  "description": "RFC-0002 §5.5, AN-008: alice-rot-1 committed by two inceptions with different nonces gives unrelated digests: with nonce 11LY9Uefh8RfC_q8b2fRQg, sha256:4d86682a964eecdd02d7de1e4eff3525ba4cbff1ce826f59423c8c8846268646; with nonce dIiv9aY_qKOLzc40mF1MaA, sha256:5c8e70a9e29558bdfb471b7272ee20ca4db0a568633c4b1f3f9029fecc7139d2. The two inceptions (same op key and rotation keys) are two identities. VALID, two reports sorted by identifier.",
+  "category": "valid",
+  "invariants": [
+    "AN-008"
+  ],
+  "expected": {
+    "verdict": "VALID",
+    "error": null,
+    "identities": [
+      {
+        "identity": "did:warded:6b57986778189807fed7dd934e1d0f0e0327740de76006f8f9dfc9d739c2b027",
+        "tip": "sha256:6b57986778189807fed7dd934e1d0f0e0327740de76006f8f9dfc9d739c2b027",
+        "sequence": 0,
+        "terminal": false,
+        "fork": null,
+        "compromised": []
+      },
+      {
+        "identity": "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+        "tip": "sha256:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+        "sequence": 0,
+        "terminal": false,
+        "fork": null,
+        "compromised": []
+      }
+    ]
+  }
+}

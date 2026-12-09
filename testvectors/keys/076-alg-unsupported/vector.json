@@ -1,0 +1,20 @@
+{
+  "id": "076-alg-unsupported",
+  "description": "RFC-0002 K4: rotation 1 of alice-w whose first signature has alg \"X\". INDETERMINATE E_UNSUPPORTED_ALG; the rotation is unusable and alice-w is reported as if it were absent (sequence 0).",
+  "category": "indeterminate",
+  "invariants": [],
+  "expected": {
+    "verdict": "INDETERMINATE",
+    "error": "E_UNSUPPORTED_ALG",
+    "identities": [
+      {
+        "identity": "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+        "tip": "sha256:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+        "sequence": 0,
+        "terminal": false,
+        "fork": null,
+        "compromised": []
+      }
+    ]
+  }
+}

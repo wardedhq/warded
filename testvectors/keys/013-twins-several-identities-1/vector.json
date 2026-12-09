@@ -1,0 +1,28 @@
+{
+  "id": "013-twins-several-identities-1",
+  "description": "RFC-0002 K8, §6.1, §8: permutation twins (three vectors) of a log holding alice-w (inception, rotations 1 and 2) and bob-w (inception, rotation 1 naming bob-op-2). Identical results: VALID, alice-w at sequence 2, bob-w at sequence 1.",
+  "category": "valid",
+  "invariants": [],
+  "expected": {
+    "verdict": "VALID",
+    "error": null,
+    "identities": [
+      {
+        "identity": "did:warded:ae5ba34f346856edc509703d0424585453b6645ac8d5e2823319a3fe8d3ca251",
+        "tip": "sha256:727de9c3846077ad3180d58f1cb4af321af9498b3583aff6827b1bb99ebb4052",
+        "sequence": 1,
+        "terminal": false,
+        "fork": null,
+        "compromised": []
+      },
+      {
+        "identity": "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+        "tip": "sha256:4597d7edb92a46ecdb1ebf25f379f315e954f6615d101194fdf41faf1c86033f",
+        "sequence": 2,
+        "terminal": false,
+        "fork": null,
+        "compromised": []
+      }
+    ]
+  }
+}

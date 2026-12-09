@@ -16,6 +16,7 @@ import {
   TAG_REVOCATION_STATUS,
   TAG_REVOCATION_STATUS_ID,
 } from "../src/authority.ts";
+import { TAG_KEY_EVENT, identityOf, keyEventId, nextDigest } from "../src/keylog.ts";
 
 export interface TestKey {
   name: string;
@@ -269,4 +270,208 @@ export function hex(s: string): Uint8Array {
 
 export function ascii(s: string): Uint8Array {
   return utf8Encode(s);
+}
+
+// ---------------------------------------------------------------------------
+// `did:warded` identities (RFC-0002 §5): key events built and signed here.
+
+export type KeyEventEnvelope = {
+  payload: { [k: string]: Plain };
+  signatures: { alg: string; key: string; value: string }[];
+};
+
+/** A key event with its (non-serialized) `event_id`, identity and payload facts. */
+export type KeyEvent = KeyEventEnvelope & {
+  readonly id: string;
+  readonly identity: string;
+  readonly nonce: string;
+  readonly sequence: number;
+};
+
+/**
+ * Signs a key event payload with every key of `signers` over
+ * `M("warded/v1/key-event", payload)`; signatures sorted by `key`.
+ */
+export function signKeyEvent(
+  payload: { [k: string]: Plain },
+  signers: TestKey[],
+  opts: { alg?: string; tag?: string } = {},
+): KeyEventEnvelope {
+  const signatures = signers.map((k) => ({
+    alg: opts.alg ?? "Ed25519",
+    key: k.did,
+    value: b64urlEncode(sign(null, taggedInput(opts.tag ?? TAG_KEY_EVENT, toJson(payload)), k.privateKey)),
+  }));
+  signatures.sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
+  return { payload, signatures };
+}
+
+function asKeyEvent(env: KeyEventEnvelope, identity: string | null): KeyEvent {
+  const id = keyEventId(toJson(env.payload) as Map<string, JsonValue>);
+  const ev = env as KeyEvent;
+  Object.defineProperty(ev, "id", { value: id, enumerable: false });
+  Object.defineProperty(ev, "identity", { value: identity ?? identityOf(id), enumerable: false });
+  Object.defineProperty(ev, "nonce", { value: env.payload.nonce, enumerable: false });
+  Object.defineProperty(ev, "sequence", { value: env.payload.sequence, enumerable: false });
+  return ev;
+}
+
+/** The commitments of `E` (nonce `nonce`) to `keys`: sorted `nextdigest` values. */
+export function digestsFor(keys: TestKey[], nonce: string): string[] {
+  return keys.map((k) => nextDigest(k.did, nonce)).sort();
+}
+
+/** An inception: op key `op`, commitments to `rot` with `threshold`. */
+export function makeInception(
+  op: TestKey,
+  rot: TestKey[],
+  threshold: number,
+  nonce: string,
+  opts: { signers?: TestKey[]; over?: { [k: string]: Plain | undefined } } = {},
+): KeyEvent {
+  const base: { [k: string]: Plain | undefined } = {
+    type: "warded.key-event",
+    kind: "inception",
+    sequence: 0,
+    nonce,
+    key: op.did,
+    next: { threshold, digests: digestsFor(rot, nonce) },
+    ...(opts.over ?? {}),
+  };
+  const payload: { [k: string]: Plain } = {};
+  for (const [k, v] of Object.entries(base)) if (v !== undefined) payload[k] = v;
+  return asKeyEvent(signKeyEvent(payload, opts.signers ?? [op]), null);
+}
+
+/**
+ * A rotation of `parent`: `key` (absent for a terminal rotation), fresh
+ * commitments to `rot` with `threshold`, optional `compromised` keys and
+ * `seals`, signed by `signers` (the revealed rotation keys and the new op
+ * key, unless given otherwise).
+ */
+export function makeRotation(
+  parent: KeyEvent,
+  opts: {
+    nonce: string;
+    key?: TestKey;
+    rot?: TestKey[];
+    threshold?: number;
+    compromised?: string[];
+    seals?: string[];
+    signers: TestKey[];
+    over?: { [k: string]: Plain | undefined };
+  },
+): KeyEvent {
+  const base: { [k: string]: Plain | undefined } = {
+    type: "warded.key-event",
+    kind: "rotation",
+    identity: parent.identity,
+    sequence: parent.sequence + 1,
+    prev: parent.id,
+    nonce: opts.nonce,
+  };
+  if (opts.key !== undefined) {
+    base.key = opts.key.did;
+    base.next = { threshold: opts.threshold ?? 2, digests: digestsFor(opts.rot ?? [], opts.nonce) };
+  }
+  if (opts.compromised !== undefined) base.compromised = [...opts.compromised].sort();
+  if (opts.seals !== undefined) base.seals = [...opts.seals].sort();
+  Object.assign(base, opts.over ?? {});
+  const payload: { [k: string]: Plain } = {};
+  for (const [k, v] of Object.entries(base)) if (v !== undefined) payload[k] = v;
+  return asKeyEvent(signKeyEvent(payload, opts.signers), parent.identity);
+}
+
+/** A key event log object (RFC-0002 §8). */
+export function keyEventLog(events: Plain[]): { [k: string]: Plain } {
+  return { type: "warded.key-event-log", key_events: events };
+}
+
+/** An agreement whose participants are given as actor identifiers (either form). */
+export function makeAgreementOf(parts: { actor: string; role: string }[], extra: { [k: string]: Plain } = {}): {
+  [k: string]: Plain;
+} {
+  return {
+    type: "warded.agreement",
+    spec: SPEC,
+    version: 1,
+    nonce: "3q2-7wAAAAAAAAAAAAAAAA",
+    created_at: "2026-12-08T10:00:00Z",
+    title: "Calendar coordination",
+    participants: parts.map((p) => ({ actor: p.actor, role: p.role })),
+    commitments: [],
+    consent: { rule: "unanimous" },
+    ...extra,
+  };
+}
+
+/** A consent to a version 1 `agreement` for `participant` (either form), signed by `signer`. */
+export function makeConsentOf(
+  agreement: Plain,
+  participant: string,
+  role: string,
+  signer: TestKey,
+  opts: { alg?: string; authority?: string } = {},
+): Envelope {
+  const id = agreementVersionId(agreement);
+  const payload: { [k: string]: Plain } = {
+    type: "warded.consent",
+    spec: SPEC,
+    agreement_id: id,
+    version_id: id,
+    participant,
+    role,
+    decision: "accept",
+    signed_at: "2026-12-08T10:05:00Z",
+  };
+  if (opts.authority !== undefined) payload.authority = opts.authority;
+  return envelope(signer, payload, TAG_CONSENT, { alg: opts.alg });
+}
+
+/** A delegation from `issuer` (either form), signed by `signer`, to `audience`. */
+export function makeDelegationOf(
+  issuer: string,
+  signer: TestKey,
+  audience: TestKey,
+  over: { [k: string]: Plain | undefined } = {},
+  opts: { alg?: string } = {},
+): Link {
+  const base: { [k: string]: Plain | undefined } = {
+    type: "warded.delegation",
+    spec: SPEC,
+    issuer,
+    audience: audience.did,
+    nonce: DEFAULT_NONCE,
+    actions: ["agreement.consent"],
+    roles: ["resource-owner"],
+    delegate: 0,
+    validity: { not_before: "2026-12-01T00:00:00Z", not_after: "2027-01-01T00:00:00Z" },
+    revocation: { check: "status", max_age: 86400 },
+    ...over,
+  };
+  const payload: { [k: string]: Plain } = {};
+  for (const [k, v] of Object.entries(base)) if (v !== undefined) payload[k] = v;
+  const link = envelope(signer, payload, TAG_DELEGATION, { alg: opts.alg }) as Link;
+  Object.defineProperty(link, "id", { value: delegationId(payload), enumerable: false });
+  return link;
+}
+
+/** A revocation status from `issuer` (either form), signed by `signer`. */
+export function makeStatusOf(
+  issuer: string,
+  signer: TestKey,
+  issuedAt: string,
+  active: string[],
+  revoked: string[] = [],
+  opts: { alg?: string } = {},
+): Envelope {
+  const payload: { [k: string]: Plain } = {
+    type: "warded.revocation-status",
+    spec: SPEC,
+    issuer,
+    issued_at: issuedAt,
+    active,
+    revoked,
+  };
+  return envelope(signer, payload, TAG_REVOCATION_STATUS, { alg: opts.alg });
 }

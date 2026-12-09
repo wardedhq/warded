@@ -1,0 +1,29 @@
+{
+  "type": "warded.key-event-log",
+  "key_events": [
+    {
+      "payload": {
+        "type": "warded.key-event",
+        "kind": "inception",
+        "sequence": 0,
+        "nonce": "qIPfhyq6adB6Ak5dh4_ttQ",
+        "key": "did:key:z6MkjSDm18AH9M8X87e2aiAHiP2DgdKq3GzV8v5mpe242duW",
+        "next": {
+          "threshold": 2,
+          "digests": [
+            "sha256:0ab1c451df82eecc220b6f526ec3a1f9a80ddec88bbabe06e5657ff183d143af",
+            "sha256:19f08cba1de995147d0a42deeee45549121e14273ae18aed595c396d4f5ae62f",
+            "sha256:35be67542237b3458167aac4d2d89b853003b3d4ccb2e9c339bdafe3002fcc70"
+          ]
+        }
+      },
+      "signatures": [
+        {
+          "alg": "Ed25519",
+          "key": "did:key:z6MkjSDm18AH9M8X87e2aiAHiP2DgdKq3GzV8v5mpe242duW",
+          "value": "MCLNuAV0hJSBDdIPej68jybLqoK2-W5eAj1-OOtqsBmyhr3RAOquTU3fD-_3R8RKgo0IKhS_nHSlV3_YDD_nCg"
+        }
+      ]
+    }
+  ]
+}

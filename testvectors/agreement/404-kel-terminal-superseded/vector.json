@@ -1,0 +1,40 @@
+{
+  "id": "404-kel-terminal-superseded",
+  "description": "RFC-0002 §5.3, §7.1 KS6, §9.6: rotation 1, then a terminal rotation 2 (no key, no next, signed by alice-rot-4 and alice-rot-5); alice-w's consent signed by alice-op-2. VALID; key_basis [{alice-w, alice-op-2, superseded}] (a terminal tip has no current key); report sequence 2, terminal true.",
+  "category": "valid",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "VALID",
+    "error": null,
+    "agreement_id": "sha256:688c6edcce15f606b784ae31499cb93f70a907b0ca327ecb35b1b7c1ca9f5108",
+    "version_id": "sha256:688c6edcce15f606b784ae31499cb93f70a907b0ca327ecb35b1b7c1ca9f5108",
+    "lineage": [],
+    "depends_on": [],
+    "state": "ACCEPTED",
+    "missing_consents": [],
+    "window": "WITHIN_VALIDITY",
+    "key_revocation": "unsupported",
+    "identities": [
+      {
+        "identity": "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+        "tip": "sha256:43e4f1faf3430cd3e724e76f697562aaa9283b9846714a959cd2e87ec991f0d5",
+        "sequence": 2,
+        "terminal": true,
+        "fork": null,
+        "compromised": []
+      }
+    ],
+    "key_basis": [
+      {
+        "actor": "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+        "key": "did:key:z6MkngqzeyT2LdMPaw1gUgpXNSrEW4G8DdtJs3EczCqoCLyc",
+        "basis": "superseded"
+      }
+    ],
+    "delegation_revocation": "none",
+    "authority": [],
+    "dependency_check": "unsupported",
+    "supersession": "unchecked"
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "id": "107-k9-op-key-declared-by-grandparent",
+  "description": "RFC-0002 K9, §5.7: clause 3: hard rotation 1 of alice-w declares alice-op-1; rotation 2 (alice-op-3) declares nothing; rotation 3 names alice-op-1 again as its op key. The declaring event is an ancestor other than the parent (E_KEL).",
+  "category": "invalid",
+  "invariants": [],
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_KEL",
+    "identities": null
+  }
+}

@@ -105,7 +105,7 @@ func TestVerifyInvalidTime(t *testing.T) {
 func TestResultJSON(t *testing.T) {
 	b, _ := json.Marshal(Result{Verdict: Invalid, Error: ptr("E_JSON"), KeyRevocation: "unsupported",
 		DependencyCheck: "unsupported", Supersession: "unchecked"})
-	want := `{"verdict":"INVALID","error":"E_JSON","agreement_id":null,"version_id":null,"lineage":null,"depends_on":null,"state":null,"missing_consents":null,"window":null,"key_revocation":"unsupported","delegation_revocation":null,"authority":null,"dependency_check":"unsupported","supersession":"unchecked"}`
+	want := `{"verdict":"INVALID","error":"E_JSON","agreement_id":null,"version_id":null,"lineage":null,"depends_on":null,"state":null,"missing_consents":null,"window":null,"key_revocation":"unsupported","identities":null,"key_basis":null,"delegation_revocation":null,"authority":null,"dependency_check":"unsupported","supersession":"unchecked"}`
 	if string(b) != want {
 		t.Fatalf("got %s", b)
 	}
@@ -137,6 +137,16 @@ func TestResultJSON(t *testing.T) {
 	if m["dependency_check"] != "unsupported" || m["supersession"] != "unchecked" {
 		t.Fatalf("constant members (got %s)", b)
 	}
+	// A bundle of did:key actors only: key_revocation "unsupported",
+	// identities and key_basis [] (RFC-0004 §9.3).
+	for _, k := range []string{"identities", "key_basis"} {
+		if x, ok := m[k].([]any); !ok || len(x) != 0 {
+			t.Fatalf("a did:key-only VALID result must carry %s [] (got %s)", k, b)
+		}
+	}
+	if m["key_revocation"] != "unsupported" {
+		t.Fatalf("key_revocation (got %s)", b)
+	}
 }
 
 func ptr(s string) *string { return &s }
@@ -144,8 +154,38 @@ func ptr(s string) *string { return &s }
 // checkConsistent enforces the RFC-0004 §9.3 table.
 func checkConsistent(t *testing.T, r Result) {
 	t.Helper()
-	if r.KeyRevocation != "unsupported" || r.DependencyCheck != "unsupported" || r.Supersession != "unchecked" {
+	if r.DependencyCheck != "unsupported" || r.Supersession != "unchecked" {
 		t.Fatalf("constant members: %+v", r)
+	}
+	// key_revocation: "unchecked" only when computed (neither INVALID nor
+	// halted, hence with identities set); never "fresh".
+	if r.KeyRevocation != KeyRevocationUnsupported &&
+		(r.KeyRevocation != KeyRevocationUnchecked || r.Identities == nil) {
+		t.Fatalf("key_revocation: %+v", r)
+	}
+	// identities and key_basis are null together, exactly when the
+	// authority entries are (INVALID or halted).
+	if (r.Identities == nil) != (r.KeyBasis == nil) || (r.Identities == nil) != (r.Authority == nil) {
+		t.Fatalf("identities, key_basis and authority must be null together: %+v", r)
+	}
+	for i, rep := range r.Identities {
+		if !identity.IsDIDWarded(rep.Identity) || rep.Compromised == nil ||
+			(i > 0 && r.Identities[i-1].Identity >= rep.Identity) ||
+			((rep.Tip == nil) != (rep.Sequence == nil) || (rep.Tip == nil) != (rep.Terminal == nil)) ||
+			(rep.Tip == nil && (rep.Fork != nil || len(rep.Compromised) != 0)) {
+			t.Fatalf("identity report inconsistent: %+v", r.Identities)
+		}
+	}
+	for i, kb := range r.KeyBasis {
+		if (kb.Basis != "superseded" && kb.Basis != "sealed") || !identity.IsDIDWarded(kb.Actor) {
+			t.Fatalf("key_basis inconsistent: %+v", r.KeyBasis)
+		}
+		if i > 0 {
+			p := r.KeyBasis[i-1]
+			if p.Actor > kb.Actor || (p.Actor == kb.Actor && (p.Key > kb.Key || (p.Key == kb.Key && p.Basis >= kb.Basis))) {
+				t.Fatalf("key_basis not sorted: %+v", r.KeyBasis)
+			}
+		}
 	}
 	// agreement_id, lineage and depends_on are set together (A7.5), only
 	// after version_id (A6).
@@ -236,8 +276,8 @@ func FuzzVerify(f *testing.F) {
 	agr, cs := build(2)
 	f.Add(canonical.Encode(agreement.Bundle(agr, cs...)))
 	f.Add(canonical.Encode(agreement.Bundle(agr, cs[0])))
-	f.Add([]byte(`{"spec":"warded/0.6"}`))
-	f.Add([]byte(`{"spec":"warded/0.4"}`))
+	f.Add([]byte(`{"spec":"warded/0.7"}`))
+	f.Add([]byte(`{"spec":"warded/0.5"}`))
 	f.Add([]byte(`[]`))
 	if raw, err := os.ReadFile(filepath.Join(vectorsDir, "index.json")); err == nil {
 		var index struct{ Agreement []string }

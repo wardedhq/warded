@@ -1,0 +1,11 @@
+{
+  "id": "081-signature-consent-tag",
+  "description": "RFC-0002 K6, §5.6: the inception of alice-w signed by alice-op-1 over M(\"warded/v1/consent\", payload) instead of M(\"warded/v1/key-event\", payload) (E_SIGNATURE).",
+  "category": "invalid",
+  "invariants": [],
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_SIGNATURE",
+    "identities": null
+  }
+}

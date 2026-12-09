@@ -1,0 +1,11 @@
+{
+  "id": "093-k9-revealed-ancestor-op-key",
+  "description": "RFC-0002 K9, §5.7: clause 2, rule 4: rotation 1 of alice-w commits again to alice-op-1, the op key of the inception, as a rotation key (with alice-rot-4 and alice-rot-5); rotation 2 is signed by alice-op-1 and alice-rot-4 as revealed rotation keys and by alice-op-3 (E_KEL_AUTHORITY).",
+  "category": "invalid",
+  "invariants": [],
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_KEL_AUTHORITY",
+    "identities": null
+  }
+}

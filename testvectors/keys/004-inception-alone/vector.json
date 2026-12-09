@@ -1,0 +1,20 @@
+{
+  "id": "004-inception-alone",
+  "description": "RFC-0002 §5.2, §7.5, §8: the inception of bob-w alone. VALID, one report: sequence 0, tip its event_id, terminal false, fork null, compromised [].",
+  "category": "valid",
+  "invariants": [],
+  "expected": {
+    "verdict": "VALID",
+    "error": null,
+    "identities": [
+      {
+        "identity": "did:warded:ae5ba34f346856edc509703d0424585453b6645ac8d5e2823319a3fe8d3ca251",
+        "tip": "sha256:ae5ba34f346856edc509703d0424585453b6645ac8d5e2823319a3fe8d3ca251",
+        "sequence": 0,
+        "terminal": false,
+        "fork": null,
+        "compromised": []
+      }
+    ]
+  }
+}

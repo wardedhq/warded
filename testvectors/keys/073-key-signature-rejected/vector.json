@@ -1,0 +1,11 @@
+{
+  "id": "073-key-signature-rejected",
+  "description": "RFC-0002 K2: rotation 1 of alice-w with a fourth signature object whose key is 0100000000000000000000000000000000000000000000000000000000000000 (RFC-0006 §6.5 entry 1), in ascending key order (E_KEY).",
+  "category": "invalid",
+  "invariants": [],
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_KEY",
+    "identities": null
+  }
+}

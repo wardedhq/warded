@@ -1,0 +1,28 @@
+{
+  "id": "450-kel-amend-warded-replaces-key",
+  "description": "RFC-0004 A7.4: a version 2 of the two-party agreement that replaces alice (a did:key) by alice-w: a did:warded is another actor, so alice is dropped (E_PARTICIPANT_DROPPED).",
+  "category": "invalid",
+  "invariants": [
+    "AN-004",
+    "NEG-006"
+  ],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_PARTICIPANT_DROPPED",
+    "agreement_id": null,
+    "version_id": null,
+    "lineage": null,
+    "depends_on": null,
+    "state": null,
+    "missing_consents": null,
+    "window": null,
+    "key_revocation": "unsupported",
+    "identities": null,
+    "key_basis": null,
+    "delegation_revocation": null,
+    "authority": null,
+    "dependency_check": "unsupported",
+    "supersession": "unchecked"
+  }
+}

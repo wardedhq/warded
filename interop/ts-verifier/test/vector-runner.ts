@@ -10,6 +10,7 @@ import { join } from "node:path";
 import { canonicalize, firstInvalidUtf8, hashref, parse, serialize } from "../src/canonical.ts";
 import type { JsonObject } from "../src/canonical.ts";
 import { isTimestamp } from "../src/identity.ts";
+import { keyEventsResultToJson, verifyKeyEvents } from "../src/keylog.ts";
 import { negotiationResultToJson, verifyNegotiation } from "../src/negotiation.ts";
 import { resultToJson, TAG_AGREEMENT_VERSION, verifyBundle } from "../src/verify.ts";
 
@@ -53,7 +54,7 @@ function show(b: Uint8Array): string {
   return s + (b.length > max ? `... (${b.length} bytes)` : "");
 }
 
-// RFC-0004 §9.3 result keys (`warded/0.5`).
+// RFC-0004 §9.3 result keys (`warded/0.6`).
 export const FIELDS = [
   "verdict",
   "error",
@@ -65,6 +66,8 @@ export const FIELDS = [
   "missing_consents",
   "window",
   "key_revocation",
+  "identities",
+  "key_basis",
   "delegation_revocation",
   "authority",
   "dependency_check",
@@ -92,7 +95,7 @@ export function sameJson(a: unknown, b: unknown): boolean {
 }
 
 // RFC-0005 §11.3 result keys, §10.1 candidate keys and §10.4.2 / §10.4.3
-// conflict, subject and resolution keys (`warded/0.5`).
+// conflict, subject and resolution keys (`warded/0.6`).
 export const NEG_FIELDS = [
   "verdict",
   "error",
@@ -105,6 +108,8 @@ export const NEG_FIELDS = [
   "candidates",
   "conflicts",
   "key_revocation",
+  "identities",
+  "key_basis",
   "conflict_check",
   "time",
 ] as const;
@@ -126,12 +131,33 @@ export const CANDIDATE_FIELDS = [
 export const CONFLICT_FIELDS = ["versions", "subjects", "declarations", "declared_by", "affected", "resolutions", "status"];
 export const SUBJECT_FIELDS = ["version_id", "agreement_id", "later_versions"];
 export const RESOLUTION_FIELDS = ["version_id", "outcome", "missing_affected", "missing_instruments", "effective"];
+// RFC-0002 §8 VerifyKeyEvents result keys, §7.5 identity report and
+// `key_basis` entry keys.
+export const KEYS_FIELDS = ["verdict", "error", "identities"] as const;
+export const IDENTITY_FIELDS = ["identity", "tip", "sequence", "terminal", "fork", "compromised"];
+export const BASIS_FIELDS = ["actor", "key", "basis"];
 
 /** True if `o` is an object with exactly the keys `want`. */
 function hasKeys(o: unknown, want: readonly string[]): boolean {
   if (o === null || typeof o !== "object" || Array.isArray(o)) return false;
   const ks = Object.keys(o);
   return ks.length === want.length && want.every((k) => ks.includes(k));
+}
+
+/**
+ * Key sets of the `identities` and `key_basis` elements of a result (RFC-0002
+ * §7.5): returns the mismatches.
+ */
+function keyReportShapeErrors(side: string, r: any): string[] {
+  const diffs: string[] = [];
+  if (r === null || typeof r !== "object") return diffs;
+  for (const x of (Array.isArray(r.identities) ? r.identities : []) as unknown[]) {
+    if (!hasKeys(x, IDENTITY_FIELDS)) diffs.push(`${side}: identity report key set is not the RFC-0002 §7.5 key set`);
+  }
+  for (const x of (Array.isArray(r.key_basis) ? r.key_basis : []) as unknown[]) {
+    if (!hasKeys(x, BASIS_FIELDS)) diffs.push(`${side}: key_basis entry key set is not the RFC-0002 §7.5 key set`);
+  }
+  return diffs;
 }
 
 /** Removes `detail` from a result object (RFC-0005 §11.3 lets runners ignore it). */
@@ -141,8 +167,8 @@ function withoutDetail(r: unknown): unknown {
   return rest;
 }
 
-export type Category = "canonical" | "agreement" | "negotiation";
-export const CATEGORIES: Category[] = ["canonical", "agreement", "negotiation"];
+export type Category = "canonical" | "agreement" | "negotiation" | "keys";
+export const CATEGORIES: Category[] = ["canonical", "agreement", "negotiation", "keys"];
 
 /** The vector ids of each category listed in `<root>/index.json`. */
 export function loadIndex(root: string): Record<Category, string[]> {
@@ -152,6 +178,7 @@ export function loadIndex(root: string): Record<Category, string[]> {
     canonical: (index.canonical ?? []) as string[],
     agreement: (index.agreement ?? []) as string[],
     negotiation: (index.negotiation ?? []) as string[],
+    keys: (index.keys ?? []) as string[],
   };
 }
 
@@ -166,6 +193,7 @@ export function checkVector(root: string, category: Category, id: string): Outco
   try {
     if (category === "canonical") return { failure: checkCanonical(root, id), embeddedChecks: 0 };
     if (category === "agreement") return { failure: checkAgreementVector(root, id), embeddedChecks: 0 };
+    if (category === "keys") return { failure: checkKeysVector(root, id), embeddedChecks: 0 };
     return checkNegotiationVector(root, id);
   } catch (e) {
     return { failure: `${id}: malformed vector or runner error: ${String(e)}`, embeddedChecks: 0 };
@@ -224,6 +252,24 @@ function checkAgreementVector(root: string, id: string): string | null {
   const diffs = diffFields(desc.expected, got, FIELDS);
   if (!hasKeys(desc.expected, FIELDS)) diffs.push("descriptor: expected key set is not the RFC-0004 §9.3 key set");
   if (!hasKeys(withoutDetail(got), FIELDS)) diffs.push(`result key set is not the RFC-0004 §9.3 key set: ${Object.keys(got)}`);
+  diffs.push(...keyReportShapeErrors("descriptor", desc.expected), ...keyReportShapeErrors("result", got));
+  return diffs.length > 0 ? `${id}:\n    ` + diffs.join("\n    ") : null;
+}
+
+/**
+ * A key event log vector (RFC-0002 §8): VerifyKeyEvents takes no `at`, and
+ * the descriptor has none (testvectors/README.md).
+ */
+function checkKeysVector(root: string, id: string): string | null {
+  const dir = join(root, id);
+  const desc = readJson(join(dir, "vector.json"));
+  if ("verification_time" in desc) throw new Error("a keys descriptor has no verification_time");
+  const input = readFileSync(join(dir, "key-event-log.json"));
+  const got = JSON.parse(keyEventsResultToJson(verifyKeyEvents(input)));
+  const diffs = diffFields(desc.expected, got, KEYS_FIELDS);
+  if (!hasKeys(desc.expected, KEYS_FIELDS)) diffs.push("descriptor: expected key set is not the RFC-0002 §8 key set");
+  if (!hasKeys(withoutDetail(got), KEYS_FIELDS)) diffs.push(`result key set is not the RFC-0002 §8 key set: ${Object.keys(got)}`);
+  diffs.push(...keyReportShapeErrors("descriptor", desc.expected), ...keyReportShapeErrors("result", got));
   return diffs.length > 0 ? `${id}:\n    ` + diffs.join("\n    ") : null;
 }
 
@@ -243,11 +289,13 @@ function checkNegotiationVector(root: string, id: string): Outcome {
     ["result", got],
   ] as const) {
     if (!hasKeys(withoutDetail(r), NEG_FIELDS)) diffs.push(`${side}: key set is not the RFC-0005 §11.3 key set`);
+    diffs.push(...keyReportShapeErrors(side, r));
     for (const c of (Array.isArray(r.candidates) ? r.candidates : []) as Record<string, unknown>[]) {
       if (!hasKeys(c, CANDIDATE_FIELDS)) diffs.push(`${side}: candidate ${String(c.version_id)}: key set is not the RFC-0005 §10.1 key set`);
       if (c.result !== null && !hasKeys(withoutDetail(c.result), FIELDS)) {
         diffs.push(`${side}: candidate ${String(c.version_id)}: result key set is not the RFC-0004 §9.3 key set`);
       }
+      diffs.push(...keyReportShapeErrors(`${side}: candidate ${String(c.version_id)}: result`, c.result));
     }
     for (const k of (Array.isArray(r.conflicts) ? r.conflicts : []) as Record<string, unknown>[]) {
       const name = JSON.stringify(k.versions);

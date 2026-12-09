@@ -2,10 +2,10 @@
 
 | | |
 |---|---|
-| Status | Draft (normative for milestones M1, M2, M3 and M4) |
-| Protocol version | `warded/0.5` |
+| Status | Draft (normative for milestones M1 to M4 and M2b) |
+| Protocol version | `warded/0.6` |
 | License | CC-BY-4.0 (see `spec/LICENSE`) |
-| Related | ADR-0003 (canonicalization), ADR-0004 (signature profile), RFC-0002, RFC-0003, RFC-0004, RFC-0005 |
+| Related | ADR-0003 (canonicalization), ADR-0004 (signature profile), ADR-0009 (identity rotation and recovery), RFC-0002, RFC-0003, RFC-0004, RFC-0005 |
 
 The key words MUST, MUST NOT, REQUIRED, SHALL, SHOULD, SHOULD NOT, MAY are to
 be interpreted as described in RFC 2119 and RFC 8174 when, and only when, they
@@ -140,7 +140,7 @@ Examples (input → first error):
 - `[1.]`, `[1.0e]`, `[1e+]`, `[-]`, `[.5]`, `[+1]`, `[-a]` → `E_JSON`
 - `[9007199254740991]`, `[-9007199254740991]`, `[0]` → valid
 
-Rationale: protocol objects (M1 to M4) contain no non-integer numbers. Rejecting fractions and
+Rationale: protocol objects (M1 to M4 and M2b) contain no non-integer numbers. Rejecting fractions and
 exponents, even integral ones such as `1.0`, removes the ECMAScript
 number-formatting step of RFC 8785 §3.2.2.3 from the interoperability surface.
 
@@ -209,7 +209,8 @@ can match before a trailing newline (Python `re`, PCRE, Perl, Ruby, Java
 | `b64url` | `^[A-Za-z0-9_-]*$` | RFC 4648 §5, **no padding**. The length modulo 4 MUST NOT be 1. Unused trailing bits MUST be zero: decoding then re-encoding MUST give back the input string exactly. |
 | `hashref` | `^sha256:[0-9a-f]{64}$` | Lowercase hex of a 32-byte SHA-256 digest. Uppercase hex is invalid. |
 | `timestamp` | `^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$` | UTC only, no fractional seconds, no offset other than `Z`. Year 0001–9999; month 01–12; day valid for the month in the proleptic Gregorian calendar (leap years: divisible by 4 and not by 100, or divisible by 400); hour 00–23; minute 00–59; second 00–59 (no leap second). Because the format is fixed-width, timestamps compare correctly as strings (byte order). |
-| `did:key` | see RFC-0002 | Ed25519 actor identifier. |
+| `did:key` | see RFC-0002 §2.1, §3.1 | Ed25519 key identifier, 56 characters. Every signature names its key in this form; it is also an actor identifier. |
+| `did:warded` | `^did:warded:[0-9a-f]{64}$` | Rotatable identity identifier (RFC-0002 §2.2, §3.2): `did:warded:` followed by the lowercase hex of `H("warded/v1/key-event-id", inception payload)` (§5), 75 characters. An actor identifier; it never names a key directly. |
 
 ### 4.2 Integer time arithmetic
 
@@ -266,7 +267,7 @@ H(tag, v) = SHA-256( UTF8(tag) || 0x00 || C(v) )
 hashref(tag, v) = "sha256:" || lowercase-hex( H(tag, v) )
 ```
 
-Hash tags defined for `warded/0.5`:
+Hash tags defined for `warded/0.6`:
 
 | Tag | Used for |
 |---|---|
@@ -275,6 +276,9 @@ Hash tags defined for `warded/0.5`:
 | `warded/v1/revocation-status-id` | Revocation status identifier `status_id` (RFC-0003 §6) |
 | `warded/v1/negotiation-id` | Negotiation identifier `negotiation_id`, over the genesis object (RFC-0005 §5.2) |
 | `warded/v1/negotiation-event-id` | Negotiation event identifier `event_id`, over the event payload (RFC-0005 §6.4) |
+| `warded/v1/key-event-id` | Key event identifier `event_id`, over the key event payload; for an inception, also the hex part of the `did:warded` identifier (RFC-0002 §2.2, §5.5) |
+| `warded/v1/next-key` | Rotation-key commitment, over `{"key": k, "nonce": n}` with `n` the nonce of the committing key event (RFC-0002 §5.5) |
+| `warded/v1/statement-seal` | Statement seal, over `{"tag": T, "payload": P}` with `T` the signature tag (§6.2) of the sealed statement and `P` its payload (RFC-0002 §5.5) |
 
 A tag never contains 0x00, so the input encoding is unambiguous.
 
@@ -282,7 +286,19 @@ Hash tags (this section) and signature tags (§6.2) are **disjoint
 namespaces**: no string is registered as both, and a new tag MUST NOT reuse a
 string registered in the other table. The `v1` in a tag names the
 construction, not the protocol version; tags do not change when the bundle
-`spec` value changes.
+`spec` value changes. A signature tag may appear as data inside a hashed
+object (the `tag` member of a statement seal); that is not a registration
+of the string as a hash tag.
+
+Key events (RFC-0002 §5) carry **no `spec` member**: their format is fixed
+by their `type` together with the tags `warded/v1/key-event-id`,
+`warded/v1/next-key`, `warded/v1/statement-seal` (this section) and
+`warded/v1/key-event` (§6.2), and does not change with the bundle `spec`
+value. Every verifier of `warded/0.6` or of a later version accepts them
+unchanged; a different key event format needs a new `type`, taken from
+the reserved family `warded.key-event.*` that a `warded/0.6` verifier
+notes (`E_UNSUPPORTED_KEY_EVENT`) rather than rejects, and new tags
+(RFC-0002 §5.8, §6.1).
 
 ## 6. Signature profile `Ed25519-warded-v1`
 
@@ -305,7 +321,7 @@ The signature is `Ed25519-Sign(sk, M(tag, payload))`. The signed bytes are the
 that a Warded signature can never be reinterpreted as a signature over another
 kind of object or another protocol's message (ADR-0004).
 
-Signature tags defined for `warded/0.5`:
+Signature tags defined for `warded/0.6`:
 
 | Tag | Used for |
 |---|---|
@@ -313,11 +329,15 @@ Signature tags defined for `warded/0.5`:
 | `warded/v1/delegation` | Delegations (RFC-0003 §4) |
 | `warded/v1/revocation-status` | Revocation statuses (RFC-0003 §5) |
 | `warded/v1/negotiation-event` | Negotiation events (RFC-0005 §6.3) |
+| `warded/v1/key-event` | Key events: inceptions and rotations (RFC-0002 §5.6) |
 
 ### 6.3 Encoding
 
 - A public key is 32 bytes (RFC 8032 encoding), carried inside a `did:key`
-  identifier (RFC-0002).
+  identifier (RFC-0002). A `did:warded` identifier carries no key: a
+  signature made for a `did:warded` actor names, in its `key` member, the
+  `did:key` that signed, and RFC-0002 §7 decides whether that key counts
+  for the actor.
 - A signature is 64 bytes `R || S`, carried as `b64url` (86 characters).
 
 ### 6.4 Strict verification
@@ -349,7 +369,7 @@ curve points: a value that passes them but is not a point fails step 5
 (`E_SIGNATURE`). Verifiers MUST NOT perform their own point decompression to
 report it differently, and any exception raised by the library while
 importing the key or verifying MUST be reported as `E_SIGNATURE`. The public key `A` itself is validated when the
-`did:key` identifier is validated (RFC-0002 §3): canonical encoding and not in
+`did:key` identifier is validated (RFC-0002 §3.1): canonical encoding and not in
 the rejected encodings list.
 
 ### 6.5 Rejected point encodings
@@ -381,8 +401,10 @@ check, so their small-order aliases need no separate entries.
 A valid signature proves only that the holder of the private key for `A`
 produced it over these exact bytes. It does **not** prove that the key holder
 had the authority to commit anyone, that a declared timestamp is true, or that
-the key was not compromised (RFC-0004 §9). Authority to consent for another
-actor is established only by a delegation chain (RFC-0003).
+the key was not compromised (RFC-0002 §9, RFC-0004 §9). Authority to consent
+for another actor is established only by a delegation chain (RFC-0003), and
+the standing of a key for a `did:warded` identity only by that identity's key
+events (RFC-0002 §7).
 
 ## 7. Security considerations
 

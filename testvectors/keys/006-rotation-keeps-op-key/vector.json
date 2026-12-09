@@ -1,0 +1,20 @@
+{
+  "id": "006-rotation-keeps-op-key",
+  "description": "RFC-0002 §5.3: rotation 1 keeps alice-op-1 as its op key (signed by alice-rot-1, alice-rot-2 and alice-op-1) and replaces only the rotation keys. VALID, sequence 1.",
+  "category": "valid",
+  "invariants": [],
+  "expected": {
+    "verdict": "VALID",
+    "error": null,
+    "identities": [
+      {
+        "identity": "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+        "tip": "sha256:8081b4b7f75a25748189d2df9c54a7bb3d28238e6269559f000e483137b4b106",
+        "sequence": 1,
+        "terminal": false,
+        "fork": null,
+        "compromised": []
+      }
+    ]
+  }
+}

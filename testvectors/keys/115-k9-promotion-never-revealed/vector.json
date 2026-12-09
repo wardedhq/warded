@@ -1,0 +1,11 @@
+{
+  "id": "115-k9-promotion-never-revealed",
+  "description": "RFC-0002 K9, §5.7: clause 3, no promotion: the inception and rotations 1 and 2 of alice-w, then a rotation 3 signed by alice-rot-7 and alice-rot-8 and by its new op key alice-rot-3. The inception, three events up, committed alice-rot-3 and no rotation revealed it (rotation 1 is signed by alice-rot-1 and alice-rot-2): the commitment alone decides (E_KEL).",
+  "category": "invalid",
+  "invariants": [],
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_KEL",
+    "identities": null
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "id": "106-k9-terminal-extra-signer",
+  "description": "RFC-0002 K9, §5.7: clause 2, rule 3: the terminal rotation 1 of k9-after-terminal (no key, no next) signed by alice-rot-1 and alice-rot-2 and also by alice-op-1, the op key of its parent; a terminal rotation is signed by revealed rotation keys only (E_KEL_AUTHORITY).",
+  "category": "invalid",
+  "invariants": [],
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_KEL_AUTHORITY",
+    "identities": null
+  }
+}

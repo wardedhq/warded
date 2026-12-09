@@ -1,0 +1,105 @@
+{
+  "id": "239-kel-unresolved-relied-on",
+  "description": "RFC-0005 §8, G1, §11.3, RFC-0002 §9.4: kel-all-warded plus e4 join(charlie), whose only prev is the event_id of no event. INDETERMINATE E_EVENT_MISSING: e4 is unresolved, but it is usable and its actor is a did:key, so it is established and its actor is relied on: key_revocation unsupported (unchecked in kel-all-warded). RESOLVED, V3 ACCEPTED with its result unchanged (unchecked); heads [e3]; identities alice-w and bob-w.",
+  "category": "indeterminate",
+  "invariants": [
+    "NEG-010"
+  ],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "INDETERMINATE",
+    "error": "E_EVENT_MISSING",
+    "negotiation_id": "sha256:7a190fe422da887f0d616b33bc48f556a2bddb570e489fc34caad6a8e821bf89",
+    "state": "RESOLVED",
+    "members": [
+      "did:warded:ae5ba34f346856edc509703d0424585453b6645ac8d5e2823319a3fe8d3ca251",
+      "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0"
+    ],
+    "heads": [
+      "sha256:31430ec8d81e717206cb46f599dd24aa03b9dcaca53ff3a0c072a694a6b6eb5b"
+    ],
+    "inert": [],
+    "ignored_agreements": [],
+    "candidates": [
+      {
+        "version_id": "sha256:21ddd57e99ba9ed77f1994c12a3ddda50cd93f9675121b9b157ddafd115dfcf6",
+        "version": 1,
+        "agreement_id": "sha256:21ddd57e99ba9ed77f1994c12a3ddda50cd93f9675121b9b157ddafd115dfcf6",
+        "amends_origin": false,
+        "proposals": [
+          "sha256:31430ec8d81e717206cb46f599dd24aa03b9dcaca53ff3a0c072a694a6b6eb5b"
+        ],
+        "proposers": [
+          "did:warded:ae5ba34f346856edc509703d0424585453b6645ac8d5e2823319a3fe8d3ca251"
+        ],
+        "counters": [],
+        "participants": [
+          "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+          "did:warded:ae5ba34f346856edc509703d0424585453b6645ac8d5e2823319a3fe8d3ca251"
+        ],
+        "unadmitted": [],
+        "rejected_by": [],
+        "withdrawn": false,
+        "status": "ACCEPTED",
+        "result": {
+          "verdict": "VALID",
+          "error": null,
+          "agreement_id": "sha256:21ddd57e99ba9ed77f1994c12a3ddda50cd93f9675121b9b157ddafd115dfcf6",
+          "version_id": "sha256:21ddd57e99ba9ed77f1994c12a3ddda50cd93f9675121b9b157ddafd115dfcf6",
+          "lineage": [],
+          "depends_on": [],
+          "state": "ACCEPTED",
+          "missing_consents": [],
+          "window": "WITHIN_VALIDITY",
+          "key_revocation": "unchecked",
+          "identities": [
+            {
+              "identity": "did:warded:ae5ba34f346856edc509703d0424585453b6645ac8d5e2823319a3fe8d3ca251",
+              "tip": "sha256:ae5ba34f346856edc509703d0424585453b6645ac8d5e2823319a3fe8d3ca251",
+              "sequence": 0,
+              "terminal": false,
+              "fork": null,
+              "compromised": []
+            },
+            {
+              "identity": "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+              "tip": "sha256:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+              "sequence": 0,
+              "terminal": false,
+              "fork": null,
+              "compromised": []
+            }
+          ],
+          "key_basis": [],
+          "delegation_revocation": "none",
+          "authority": [],
+          "dependency_check": "unsupported",
+          "supersession": "unchecked"
+        }
+      }
+    ],
+    "conflicts": [],
+    "key_revocation": "unsupported",
+    "identities": [
+      {
+        "identity": "did:warded:ae5ba34f346856edc509703d0424585453b6645ac8d5e2823319a3fe8d3ca251",
+        "tip": "sha256:ae5ba34f346856edc509703d0424585453b6645ac8d5e2823319a3fe8d3ca251",
+        "sequence": 0,
+        "terminal": false,
+        "fork": null,
+        "compromised": []
+      },
+      {
+        "identity": "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+        "tip": "sha256:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+        "sequence": 0,
+        "terminal": false,
+        "fork": null,
+        "compromised": []
+      }
+    ],
+    "key_basis": [],
+    "conflict_check": "declared",
+    "time": "declared"
+  }
+}

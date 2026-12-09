@@ -1,0 +1,11 @@
+{
+  "id": "083-inception-two-signers",
+  "description": "RFC-0002 K7, §5.7: the inception of alice-w signed by alice-op-1 and by mallory-op (E_KEL_AUTHORITY).",
+  "category": "invalid",
+  "invariants": [],
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_KEL_AUTHORITY",
+    "identities": null
+  }
+}

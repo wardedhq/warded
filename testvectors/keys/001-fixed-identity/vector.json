@@ -1,0 +1,22 @@
+{
+  "id": "001-fixed-identity",
+  "description": "RFC-0002 §2.2, §5.2, §5.5: the inception of alice-w alone. Its payload is {\"key\":\"did:key:z6MkjSDm18AH9M8X87e2aiAHiP2DgdKq3GzV8v5mpe242duW\",\"kind\":\"inception\",\"next\":{\"digests\":[\"sha256:4d86682a964eecdd02d7de1e4eff3525ba4cbff1ce826f59423c8c8846268646\",\"sha256:aecae7e7d0f56a005e771cf53520e97d5d919a21164f2814c8ec27199b29ab43\",\"sha256:ce2c2599b6fbbb712cff652456d668496323bace5eec3626cdda82359d42d591\"],\"threshold\":2},\"nonce\":\"11LY9Uefh8RfC_q8b2fRQg\",\"sequence\":0,\"type\":\"warded.key-event\"}; its event_id, hashref(\"warded/v1/key-event-id\", payload), is sha256:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0; the identifier of alice-w is did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0. VALID, one report: sequence 0, tip that event_id, terminal false, fork null, compromised [].",
+  "category": "valid",
+  "invariants": [
+    "AN-008"
+  ],
+  "expected": {
+    "verdict": "VALID",
+    "error": null,
+    "identities": [
+      {
+        "identity": "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+        "tip": "sha256:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+        "sequence": 0,
+        "terminal": false,
+        "fork": null,
+        "compromised": []
+      }
+    ]
+  }
+}

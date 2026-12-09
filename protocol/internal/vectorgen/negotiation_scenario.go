@@ -38,6 +38,8 @@ type negExpected struct {
 	Candidates        []candExp     `json:"candidates"`
 	Conflicts         []conflictExp `json:"conflicts"`
 	KeyRevocation     string        `json:"key_revocation"`
+	Identities        []idReport    `json:"identities"`
+	KeyBasis          []basisEntry  `json:"key_basis"`
 	ConflictCheck     string        `json:"conflict_check"`
 	Time              string        `json:"time"`
 }
@@ -309,7 +311,8 @@ type outcome struct {
 // INDETERMINATE with the first note code.
 func (s *negScenario) expect(code string, o outcome) negExpected {
 	e := negExpected{Verdict: "VALID", NegotiationID: ptr(s.nid), State: ptr(o.state),
-		KeyRevocation: keyRevocation, ConflictCheck: conflictCheck, Time: timeDeclared}
+		KeyRevocation: keyRevocation, Identities: []idReport{}, KeyBasis: []basisEntry{},
+		ConflictCheck: conflictCheck, Time: timeDeclared}
 	if code != "" {
 		e.Verdict, e.Error = "INDETERMINATE", ptr(code)
 	}

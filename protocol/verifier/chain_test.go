@@ -195,7 +195,7 @@ func TestVerifyChainResolution(t *testing.T) {
 	}
 }
 
-// TestInScopeExactVersionAndRoot checks C13 under warded/0.5 (RFC-0003
+// TestInScopeExactVersionAndRoot checks C13 under warded/0.6 (RFC-0003
 // §7.3): a leaf agreements caveat is matched against version_id, and an
 // agreement with base or resolves needs an agreements caveat on the root,
 // whatever the leaf says.

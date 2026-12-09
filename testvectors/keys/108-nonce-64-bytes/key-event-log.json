@@ -1,0 +1,29 @@
+{
+  "type": "warded.key-event-log",
+  "key_events": [
+    {
+      "payload": {
+        "type": "warded.key-event",
+        "kind": "inception",
+        "sequence": 0,
+        "nonce": "KG-frb3B64g94r_K8mVFVShvn629weuIPeK_yvJlRVUob5-tvcHriD3iv8ryZUVVKG-frb3B64g94r_K8mVFVQ",
+        "key": "did:key:z6MkjSDm18AH9M8X87e2aiAHiP2DgdKq3GzV8v5mpe242duW",
+        "next": {
+          "threshold": 2,
+          "digests": [
+            "sha256:6a6befebdcd8fe912e0027c891d13ee8df1cc9f89c6a790a581ce91a7b894468",
+            "sha256:7fe976509a31d2dc981bbd52c141d117ce35b4217e987345f3088ef6786fd9ec",
+            "sha256:d915dbf86b9f8a8cd959ec20c59ada13e2c18615f9af636b2501cdaa2f4be3f7"
+          ]
+        }
+      },
+      "signatures": [
+        {
+          "alg": "Ed25519",
+          "key": "did:key:z6MkjSDm18AH9M8X87e2aiAHiP2DgdKq3GzV8v5mpe242duW",
+          "value": "ZMY2Ajb-4o2H0ghLxJLKqgamszguAaBHCLyxN9jrMmwSWdQIq6Mf5NQljuyXU4_Wv3mDPr3BJU-rvlBJ5kfKAQ"
+        }
+      ]
+    }
+  ]
+}

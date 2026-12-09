@@ -1,24 +1,26 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 The Warded Authors
 
-// Command vectorgen regenerates the Warded conformance vectors (M1, M2, M3
-// and M4, protocol version warded/0.5) deterministically:
+// Command vectorgen regenerates the Warded conformance vectors (M1, M2, M3,
+// M4 and M2b, protocol version warded/0.6) deterministically:
 //
 //	go run ./internal/vectorgen -out ../testvectors
 //
-// It writes canonical/, agreement/, negotiation/, index.json and keys.json
-// under the output directory, and removes stale NNN-* vector directories
-// under canonical/, agreement/ and negotiation/ only.
+// It writes canonical/, agreement/, negotiation/, keys/, index.json and
+// keys.json under the output directory, and removes stale NNN-* vector
+// directories under canonical/, agreement/, negotiation/ and keys/ only.
 //
 // Expected results are written by hand in this generator from the
 // specification. They are never obtained by running the verifier or the
 // canonicalizer, so that the vectors test those implementations instead of
 // mirroring them. Identifiers (agreement_id, version_id, delegation_id) in
 // expected results are computed with the agreement and authority package
-// hash functions; negotiation_id and event_id with the negotiation package.
-// Before writing anything, the generator runs the reference verifier over
-// every agreement and negotiation vector and fails if any result differs
-// from the hand-written expectation.
+// hash functions; negotiation_id and event_id with the negotiation package;
+// key event identifiers, did:warded identifiers, commitments and seals
+// with the keylog package. Before writing anything, the generator runs the
+// reference verifier over every agreement, negotiation and key event log
+// vector and fails if any result differs from the hand-written
+// expectation.
 package main
 
 import (
@@ -69,22 +71,62 @@ type agrVector struct {
 	exp        expected
 }
 
+// keyVector is one key event log vector (RFC-0002 §8): no verification
+// time.
+type keyVector struct {
+	name       string
+	desc       string
+	category   string
+	invariants []string
+	log        []byte
+	exp        keyExpected
+}
+
+// keyExpected is the VerifyKeyEvents result (RFC-0002 §8), without
+// detail. Identities is nil (null) when the verdict is INVALID.
+type keyExpected struct {
+	Verdict    string     `json:"verdict"`
+	Error      *string    `json:"error"`
+	Identities []idReport `json:"identities"`
+}
+
 // expected is the RFC-0004 §9.3 result, without detail.
 type expected struct {
-	Verdict              string      `json:"verdict"`
-	Error                *string     `json:"error"`
-	AgreementID          *string     `json:"agreement_id"`
-	VersionID            *string     `json:"version_id"`
-	Lineage              []string    `json:"lineage"`
-	DependsOn            []depEntry  `json:"depends_on"`
-	State                *string     `json:"state"`
-	MissingConsents      []string    `json:"missing_consents"`
-	Window               *string     `json:"window"`
-	KeyRevocation        string      `json:"key_revocation"`
-	DelegationRevocation *string     `json:"delegation_revocation"`
-	Authority            []authEntry `json:"authority"`
-	DependencyCheck      string      `json:"dependency_check"`
-	Supersession         string      `json:"supersession"`
+	Verdict              string       `json:"verdict"`
+	Error                *string      `json:"error"`
+	AgreementID          *string      `json:"agreement_id"`
+	VersionID            *string      `json:"version_id"`
+	Lineage              []string     `json:"lineage"`
+	DependsOn            []depEntry   `json:"depends_on"`
+	State                *string      `json:"state"`
+	MissingConsents      []string     `json:"missing_consents"`
+	Window               *string      `json:"window"`
+	KeyRevocation        string       `json:"key_revocation"`
+	Identities           []idReport   `json:"identities"`
+	KeyBasis             []basisEntry `json:"key_basis"`
+	DelegationRevocation *string      `json:"delegation_revocation"`
+	Authority            []authEntry  `json:"authority"`
+	DependencyCheck      string       `json:"dependency_check"`
+	Supersession         string       `json:"supersession"`
+}
+
+// idReport is an identity report (RFC-0002 §7.5). Tip, Sequence, Terminal
+// and Fork are nil (null) when the identity has no resolved inception;
+// Fork also when it has no fork.
+type idReport struct {
+	Identity    string   `json:"identity"`
+	Tip         *string  `json:"tip"`
+	Sequence    *int64   `json:"sequence"`
+	Terminal    *bool    `json:"terminal"`
+	Fork        *int64   `json:"fork"`
+	Compromised []string `json:"compromised"`
+}
+
+// basisEntry is one key_basis entry (RFC-0002 §7.5).
+type basisEntry struct {
+	Actor string `json:"actor"`
+	Key   string `json:"key"`
+	Basis string `json:"basis"`
 }
 
 // depEntry is one element of the depends_on echo (RFC-0004 §9.3): the
@@ -94,7 +136,9 @@ type depEntry struct {
 	Version   string `json:"version,omitempty"`
 }
 
-// The constant members of every RFC-0004 result (RFC-0004 §9.3).
+// The constant members of every RFC-0004 result (RFC-0004 §9.3), and the
+// key_revocation of every result that relies on a did:key actor, or on no
+// actor, or is INVALID or halted (RFC-0002 §9.4).
 const (
 	keyRevocation   = "unsupported"
 	dependencyCheck = "unsupported"
@@ -112,7 +156,8 @@ type authEntry struct {
 
 func ptr(s string) *string { return &s }
 
-// expInvalid: INVALID results carry only the error code (§9.3 table).
+// expInvalid: INVALID results carry only the error code (§9.3 table);
+// identities and key_basis are null.
 func expInvalid(code string) expected {
 	return expected{Verdict: "INVALID", Error: ptr(code), KeyRevocation: keyRevocation,
 		DependencyCheck: dependencyCheck, Supersession: supersession}
@@ -120,27 +165,31 @@ func expInvalid(code string) expected {
 
 // expValid: a version 1 (agreement_id = version_id, lineage [], no
 // depends_on), ACCEPTED, no missing consents, the given window, no
-// counted delegated consent. lineageOf and withDeps adapt it to a version
-// n >= 2 and to a depends_on member.
+// counted delegated consent, no did:warded judged (identities and
+// key_basis []). lineageOf and withDeps adapt it to a version n >= 2 and
+// to a depends_on member; withKeys to did:warded actors.
 func expValid(id, window string) expected {
 	return expected{Verdict: "VALID", AgreementID: ptr(id), VersionID: ptr(id), Lineage: []string{}, DependsOn: []depEntry{},
 		State: ptr("ACCEPTED"), MissingConsents: []string{}, Window: ptr(window), KeyRevocation: keyRevocation,
+		Identities: []idReport{}, KeyBasis: []basisEntry{},
 		DelegationRevocation: ptr("none"), Authority: []authEntry{}, DependencyCheck: dependencyCheck, Supersession: supersession}
 }
 
 // expIndet: INDETERMINATE with the first noted reason. id is "" when the
-// run halted at B1 (identifiers, lineage, depends_on,
-// delegation_revocation and authority are null); otherwise it is the
-// version_id and agreement_id of a version 1 (use lineageOf for a version
-// n >= 2). missing is nil when R2 did not run (then state is null),
-// otherwise the state is PROPOSED. A run that did not halt and counted no
-// delegated consent has delegation_revocation "none" and authority [].
+// run halted at B1 (identifiers, lineage, depends_on, identities,
+// key_basis, delegation_revocation and authority are null); otherwise it
+// is the version_id and agreement_id of a version 1 (use lineageOf for a
+// version n >= 2). missing is nil when R2 did not run (then state is
+// null), otherwise the state is PROPOSED. A run that did not halt and
+// counted no delegated consent has delegation_revocation "none" and
+// authority [], and, judging no did:warded, identities and key_basis [].
 func expIndet(code, id string, missing []string) expected {
 	e := expected{Verdict: "INDETERMINATE", Error: ptr(code), KeyRevocation: keyRevocation,
 		DependencyCheck: dependencyCheck, Supersession: supersession}
 	if id != "" {
 		e.AgreementID, e.VersionID = ptr(id), ptr(id)
 		e.Lineage, e.DependsOn = []string{}, []depEntry{}
+		e.Identities, e.KeyBasis = []idReport{}, []basisEntry{}
 		e.DelegationRevocation, e.Authority = ptr("none"), []authEntry{}
 	}
 	if missing != nil {
@@ -189,7 +238,8 @@ func generate(out string) error {
 	cvs := canonicalVectors()
 	avs := g.agreementVectors()
 	nvs := g.negotiationVectors()
-	if err := checkAgainstVerifier(avs, nvs); err != nil {
+	kvs := g.keyVectors()
+	if err := checkAgainstVerifier(avs, nvs, kvs); err != nil {
 		return err
 	}
 
@@ -198,9 +248,10 @@ func generate(out string) error {
 		Canonical   []string `json:"canonical"`
 		Agreement   []string `json:"agreement"`
 		Negotiation []string `json:"negotiation"`
-	}{Spec: "warded/0.5", Canonical: []string{}, Agreement: []string{}, Negotiation: []string{}}
+		Keys        []string `json:"keys"`
+	}{Spec: "warded/0.6", Canonical: []string{}, Agreement: []string{}, Negotiation: []string{}, Keys: []string{}}
 
-	for _, sub := range []string{"canonical", "agreement", "negotiation"} {
+	for _, sub := range []string{"canonical", "agreement", "negotiation", "keys"} {
 		if err := clean(filepath.Join(out, sub)); err != nil {
 			return err
 		}
@@ -276,15 +327,40 @@ func generate(out string) error {
 		}
 		index.Negotiation = append(index.Negotiation, "negotiation/"+id)
 	}
+	for i, v := range kvs {
+		id := fmt.Sprintf("%03d-%s", i+1, v.name)
+		dir := filepath.Join(out, "keys", id)
+		inv := v.invariants
+		if inv == nil {
+			inv = []string{}
+		}
+		desc := struct {
+			ID          string      `json:"id"`
+			Description string      `json:"description"`
+			Category    string      `json:"category"`
+			Invariants  []string    `json:"invariants"`
+			Expected    keyExpected `json:"expected"`
+		}{id, v.desc, v.category, inv, v.exp}
+		if err := writeFile(filepath.Join(dir, "key-event-log.json"), v.log); err != nil {
+			return err
+		}
+		if err := writeJSON(filepath.Join(dir, "vector.json"), desc); err != nil {
+			return err
+		}
+		index.Keys = append(index.Keys, "keys/"+id)
+	}
 	if err := writeJSON(filepath.Join(out, "index.json"), index); err != nil {
 		return err
 	}
-	// keys.json, in the order of testvectors/README.md.
+	// keys.json, in the order of testvectors/README.md: the M1–M4 names,
+	// then the did:key names of M2b (did:warded identifiers are not
+	// listed: they depend on an inception, not on a name).
+	names := append(append([]string{}, keyNames...), wardedKeyNames...)
 	var kb bytes.Buffer
 	kb.WriteString("{\n")
-	for i, name := range keyNames {
+	for i, name := range names {
 		kb.WriteString("  " + strconv.Quote(name) + ": " + strconv.Quote(g.actors[name].did))
-		if i < len(keyNames)-1 {
+		if i < len(names)-1 {
 			kb.WriteString(",")
 		}
 		kb.WriteString("\n")

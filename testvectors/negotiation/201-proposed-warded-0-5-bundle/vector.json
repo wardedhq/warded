@@ -1,0 +1,67 @@
+{
+  "id": "201-proposed-warded-0-5-bundle",
+  "description": "RFC-0005 §10.1, §9.8, §21.1: e3 proposes the vid of a warded/0.5 bundle whose agreement is warded/0.5 (AGR-002's content under warded/0.5, all consents). Outer VALID; the candidate is PENDING with inner INDETERMINATE E_UNSUPPORTED_SPEC; participants, unadmitted, version and agreement_id null (the agreement fails RFC-0004 A1), amends_origin false.",
+  "category": "adversarial",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "VALID",
+    "error": null,
+    "negotiation_id": "sha256:ab665e2cf48a8cff709d3d98ee8a1efcb6356e3a2907ccd4c68ba2ae2978276b",
+    "state": "UNDER_DISCUSSION",
+    "members": [
+      "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7",
+      "did:key:z6MkgWu8FzVU3VdKyakFy1ggFHTqeQYKKAJMg1P5YzDBuVWe",
+      "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp"
+    ],
+    "heads": [
+      "sha256:2d9a53ddf7bc7dc550c3fa325c574104b7420d5c294078901766add313203620"
+    ],
+    "inert": [],
+    "ignored_agreements": [],
+    "candidates": [
+      {
+        "version_id": "sha256:920d58c0872397a2f417e511e1b61245d1eeabd791efe192c613364474ee4f5c",
+        "version": null,
+        "agreement_id": null,
+        "amends_origin": false,
+        "proposals": [
+          "sha256:6023cd322832a278d01f883963c839dfeec11e779201dbfd0a6c37507b5dd50f"
+        ],
+        "proposers": [
+          "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp"
+        ],
+        "counters": [],
+        "participants": null,
+        "unadmitted": null,
+        "rejected_by": [],
+        "withdrawn": false,
+        "status": "PENDING",
+        "result": {
+          "verdict": "INDETERMINATE",
+          "error": "E_UNSUPPORTED_SPEC",
+          "agreement_id": null,
+          "version_id": null,
+          "lineage": null,
+          "depends_on": null,
+          "state": null,
+          "missing_consents": null,
+          "window": null,
+          "key_revocation": "unsupported",
+          "identities": null,
+          "key_basis": null,
+          "delegation_revocation": null,
+          "authority": null,
+          "dependency_check": "unsupported",
+          "supersession": "unchecked"
+        }
+      }
+    ],
+    "conflicts": [],
+    "key_revocation": "unsupported",
+    "identities": [],
+    "key_basis": [],
+    "conflict_check": "declared",
+    "time": "declared"
+  }
+}

@@ -2,9 +2,9 @@
 // Copyright 2026 The Warded Authors
 
 // Runs every shared conformance vector of testvectors/index.json (canonical,
-// agreement, negotiation) as one node:test test each, so that `npm test`
-// covers them. Negotiation vectors also check standalone versus embedded
-// equivalence (RFC-0005 §9.8).
+// agreement, negotiation, keys) as one node:test test each, so that
+// `npm test` covers them. Negotiation vectors also check standalone versus
+// embedded equivalence (RFC-0005 §9.8).
 
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";

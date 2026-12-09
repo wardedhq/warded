@@ -1,0 +1,11 @@
+{
+  "id": "080-signature-forged",
+  "description": "RFC-0002 K6: rotation 1 of alice-w whose first signature is a signature by the same key of another message (E_SIGNATURE).",
+  "category": "invalid",
+  "invariants": [],
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_SIGNATURE",
+    "identities": null
+  }
+}

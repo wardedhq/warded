@@ -52,13 +52,14 @@ func checkGenesis(g canonical.Value) (parsedGenesis, bool) {
 			return pg, false
 		}
 	}
-	// founders: 1–32 actor identifiers (rules 1–4); uniqueness is N2.
+	// founders: 1–32 actor identifiers (syntax rules of RFC-0002 §3.3,
+	// either form); uniqueness is N2.
 	fs, _ := g.Get("founders")
 	if fs.Kind != canonical.KindArray || len(fs.Elems) < 1 || len(fs.Elems) > negotiation.MaxFounders {
 		return pg, false
 	}
 	for _, f := range fs.Elems {
-		if f.Kind != canonical.KindString || !isDIDSyntax(f.Str) {
+		if f.Kind != canonical.KindString || !isActorSyntax(f.Str) {
 			return pg, false
 		}
 		pg.founders = append(pg.founders, f.Str)
@@ -103,11 +104,12 @@ type parsedEvent struct {
 	proposal  string   // invite, reject, withdraw
 	versions  []string // declare-conflict: the conflict key, sorted
 
-	id       string // event_id (V4)
-	usable   bool   // passed V8
-	resolved bool   // G1
-	admitted bool   // G2
-	inert    string // G2 code when resolved and not admitted
+	id            string // event_id (V4)
+	usable        bool   // passed V8
+	unestablished bool   // noted at V9 (RFC-0005 §8)
+	resolved      bool   // G1
+	admitted      bool   // G2
+	inert         string // G2 code when resolved, established and not admitted
 }
 
 // kindMembers lists, per kind, the members it adds to the common payload
@@ -153,7 +155,7 @@ func checkEvent(e canonical.Value) (*parsedEvent, bool) {
 	if ev.negotiationID, ok = getString(p, "negotiation_id"); !ok || !canonical.IsHashRef(ev.negotiationID) {
 		return nil, false
 	}
-	if ev.actor, ok = getString(p, "actor"); !ok || !isDIDSyntax(ev.actor) {
+	if ev.actor, ok = getString(p, "actor"); !ok || !isActorSyntax(ev.actor) {
 		return nil, false
 	}
 	// prev: 0–16 hashrefs in strictly ascending byte order.
@@ -192,7 +194,7 @@ func checkEvent(e canonical.Value) (*parsedEvent, bool) {
 		return nil, false
 	}
 	if _, present := p.Get("invitee"); present {
-		if ev.invitee, ok = getString(p, "invitee"); !ok || !isDIDSyntax(ev.invitee) {
+		if ev.invitee, ok = getString(p, "invitee"); !ok || !isActorSyntax(ev.invitee) {
 			return nil, false
 		}
 	}
