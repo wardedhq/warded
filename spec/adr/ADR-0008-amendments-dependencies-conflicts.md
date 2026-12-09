@@ -482,13 +482,13 @@ before 1.0 (ADR-0009, "Debt recorded").*
   `version_id`, new result keys (`lineage`, `depends_on`,
   `dependency_check`, `supersession`), new codes `E_LINEAGE`,
   `E_PARTICIPANT_DROPPED`, `E_DEPENDENCY`, `E_LINEAGE_MISSING`, and
-  `E_UNSUPPORTED_VERSION` retired (RFC-0004 §14.2).
+  `E_UNSUPPORTED_VERSION` retired (RFC-0004 §14.3).
 - RFC-0005 is revised in place to `warded/0.5`: the `declare-conflict`
   kind, O3 and the new O5, `Structure()`, the new Z5, candidate members
   `version` and `amends_origin`, the `conflicts` result key,
   `conflict_check: "declared"`, no new verdict code (a missing subject
   adds no note), §12.4 rewritten, the MVP steps 10 and 11 (RFC-0005
-  §21.2).
+  §21.3).
 - RFC-0003 changes the `agreements` scope rule and VerifyChain's context
   (RFC-0003 §15). RFC-0002 and RFC-0006 change only their `spec` value; the
   domain tag registry is unchanged.

@@ -13,21 +13,25 @@ and revoke, and anyone can check the result. No common Warded server is
 needed, and no provider owns the protocol.
 
 > **Status: early, pre-release.** The specification is a draft
-> (`warded/0.6`, which supersedes `warded/0.5`, `warded/0.4`, `warded/0.3`,
-> `warded/0.2` and `warded/0.1`; an older bundle is reported as
-> `E_UNSUPPORTED_SPEC`, see [RFC-0004 §14](spec/RFC-0004-agreements.md)).
+> (`warded/0.7`, which supersedes `warded/0.6`, `warded/0.5`, `warded/0.4`,
+> `warded/0.3`, `warded/0.2` and `warded/0.1`; an older bundle is reported
+> as `E_UNSUPPORTED_SPEC`, see [RFC-0004 §14](spec/RFC-0004-agreements.md)).
 > Milestones M1 (signed multi-party agreements), M2 (delegated consent and
 > verifiable revocation), M3 (autonomous negotiation,
 > [RFC-0005](spec/RFC-0005-negotiation.md)), M4 (dependencies,
 > conflicts and amendments) and M2b (identity rotation and recovery,
 > [RFC-0002](spec/RFC-0002-identity.md), added by `warded/0.6`) are
 > implemented, under `warded/0.6`, by two independent verifiers that
-> agree on every shared `warded/0.6` test vector. The M2,
-> M3, M4 and M2b designs
+> agree on every shared `warded/0.6` test vector. `warded/0.7` adds M5
+> (resource delegations and requests,
+> [RFC-0007](spec/RFC-0007-resource-requests.md)): it is specified, and
+> the verifiers and vectors move to it with the M5 implementation. The M2,
+> M3, M4, M2b and M5 designs
 > ([ADR-0005](spec/adr/ADR-0005-delegation-and-revocation.md),
 > [ADR-0007](spec/adr/ADR-0007-negotiation-event-graph.md),
 > [ADR-0008](spec/adr/ADR-0008-amendments-dependencies-conflicts.md),
-> [ADR-0009](spec/adr/ADR-0009-identity-rotation-and-recovery.md)) are
+> [ADR-0009](spec/adr/ADR-0009-identity-rotation-and-recovery.md),
+> [ADR-0010](spec/adr/ADR-0010-m5-resource-requests.md)) are
 > *Accepted*. Nothing here is ready for production signatures yet; see
 > [Roadmap](#roadmap) and [Open decisions](#open-decisions).
 
@@ -241,7 +245,7 @@ The order is deliberate: verify locally first, network last.
 | **M4** | Explicit dependencies and conflicts; resolution only with the consent of affected actors; amendments (agreement versions 2 and later) | Done: specified (`warded/0.5`) and implemented in both verifiers; design ([ADR-0008](spec/adr/ADR-0008-amendments-dependencies-conflicts.md)) Accepted |
 | M3.1 | Agents in negotiations: a negotiation-scoped delegation caveat, so an agent can sign negotiation events for its principal | Planned |
 | M2b.1 | Witness checkpoints for identity key state: a maximum age for the key events a result relies on, bounding withheld rotations and compromise declarations (`key_revocation: "fresh"`, [ADR-0009](spec/adr/ADR-0009-identity-rotation-and-recovery.md) decision D4) | Planned |
-| **M5** | warded-mcp ([wardedhq/warded-mcp](https://github.com/wardedhq/warded-mcp)) as reference resource server: before acting, it checks the Warded consent behind each agent action (an owner-to-agent delegation, optionally an agreement with the recipient) and its revocation, on top of its local policy and human confirmation | In design: Warded-native, no external capability format; [ADR-0006](spec/adr/ADR-0006-warded-ucan-boundary.md) to be amended by the M5 ADR |
+| **M5** | warded-mcp ([wardedhq/warded-mcp](https://github.com/wardedhq/warded-mcp)) as reference resource server: before acting, it checks the request signed by the agent for each operation against the owner's resource delegation (which agent, which chats, which actions, until when; optionally bound to an agreement with the recipient) and its revocation, on top of its local policy and human confirmation ([RFC-0007](spec/RFC-0007-resource-requests.md)) | In progress: specified (`warded/0.7`); design ([ADR-0010](spec/adr/ADR-0010-m5-resource-requests.md)) Accepted, Warded-native with no external capability format, amending [ADR-0006](spec/adr/ADR-0006-warded-ucan-boundary.md); implementation in both verifiers and in warded-mcp next |
 | Later | Evidence and lifecycle events, HTTP and MCP adapters, full SDKs, then an optional shared registry | Not started |
 
 The end goal of the first MVP: two independent implementations verify a
@@ -280,10 +284,14 @@ Warded:
 - storage is encrypted;
 - an audit log records sends and policy changes.
 
-Milestone M5 will make warded-mcp check Warded consent and its revocation
-before acting: which agent may do what, for whom, and until when, signed by
-the owner and revocable with one command. M5 uses Warded's own objects
-rather than an external capability format; the M5 ADR amends
+Milestone M5 (specified in `warded/0.7`, implementation next) will make
+warded-mcp check, before acting, the request signed by the agent for each
+operation against the owner's Warded resource delegation and its
+revocation ([RFC-0007](spec/RFC-0007-resource-requests.md)): which agent
+may do what, on which chats, and until when, signed by the owner and
+revocable with one command. M5 uses Warded's own objects rather than an
+external capability format;
+[ADR-0010](spec/adr/ADR-0010-m5-resource-requests.md) amends
 [ADR-0006](spec/adr/ADR-0006-warded-ucan-boundary.md) accordingly.
 
 > The gateway uses an unofficial WhatsApp protocol implementation and may put
@@ -313,11 +321,17 @@ rather than silently. Among the open ones (full list in
   consent; signing negotiation events for a principal needs a
   negotiation-scoped delegation caveat (M3.1)
   ([ADR-0007](spec/adr/ADR-0007-negotiation-event-graph.md), decision D5).
-- **Resource authority for M5**: the maintainer chose a Warded-native
-  design (no UCAN or Biscuit in M5); the M5 ADR settles which objects
-  authorise a tool call, whether `warded/0.7` needs a small extension, and
-  amends [ADR-0006](spec/adr/ADR-0006-warded-ucan-boundary.md), which
-  recommended an external capability system.
+- **Resource authority for M5**: decided by
+  [ADR-0010](spec/adr/ADR-0010-m5-resource-requests.md) (*Accepted*),
+  which amends [ADR-0006](spec/adr/ADR-0006-warded-ucan-boundary.md): no
+  UCAN or Biscuit; `warded/0.7` adds Warded-native resource delegations
+  (RFC-0003 delegations naming servers and resources) and a request
+  signed by the agent for each operation
+  ([RFC-0007](spec/RFC-0007-resource-requests.md)), checked by both
+  verifiers; single use is the server's duty; one revocation status stops
+  an agent's consent and resource authority together. Maintainer confirmations
+  1–5 of ADR-0010 are recorded. Still open: durable
+  evidence of past operations, since revocation is retroactive.
 - **Identity rotation, recovery and key compromise** (M2b): decided by
   [ADR-0009](spec/adr/ADR-0009-identity-rotation-and-recovery.md)
   (*Accepted*, with maintainer confirmations 1–12): rotatable

@@ -1,11 +1,11 @@
-# RFC-0003 — Delegated Consent and Verifiable Revocation (M2)
+# RFC-0003 — Delegation and Verifiable Revocation (M2, M5)
 
 | | |
 |---|---|
-| Status | Draft (normative for milestones M2 to M4 and M2b; called by RFC-0004 inside RFC-0005) |
-| Protocol version | `warded/0.6` |
+| Status | Draft (normative for milestones M2 to M5 and M2b; called by RFC-0004, inside RFC-0005, and by RFC-0007) |
+| Protocol version | `warded/0.7` (see §15 for the changes of each version) |
 | License | CC-BY-4.0 (see `spec/LICENSE`) |
-| Related | RFC-0002 (identity, key events), RFC-0004 (agreements, validation algorithm), RFC-0005 (negotiation), RFC-0006 (canonical JSON, time arithmetic, signatures), ADR-0005, ADR-0008 (decision D2: exact-version scope), ADR-0009 (identity rotation and recovery) |
+| Related | RFC-0002 (identity, key events), RFC-0004 (agreements, validation algorithm), RFC-0005 (negotiation), RFC-0006 (canonical JSON, time arithmetic, signatures), RFC-0007 (resource requests), ADR-0005, ADR-0008 (decision D2: exact-version scope), ADR-0009 (identity rotation and recovery), ADR-0010 (resource delegations and requests) |
 
 Key words as in RFC 2119 / RFC 8174.
 
@@ -14,35 +14,49 @@ Key words as in RFC 2119 / RFC 8174.
 M2 lets an actor (the **principal**) authorize another actor (a
 **delegate**, typically a software agent) to consent to an agreement on the
 principal's behalf, and lets the principal revoke that authority in a way any
-verifier can check offline.
+verifier can check offline. M5 uses the same objects to let the owner of a
+resource authorize an agent to ask a resource server for operations on it:
+a **resource delegation** is a delegation with the members `servers` and
+`resources` (§4.1, §7.8), and RFC-0007 defines the signed request that uses
+it. A delegation of either kind is issued, attenuated, revoked and kept
+fresh in the same way, and one revocation status can revoke delegations of
+both kinds (§8); the kind of a chain is fixed by its root, so a consent
+delegation never authorizes a request and a resource delegation never
+authorizes a consent (§7.8).
 
 This document defines:
 
-- the **delegation** object: one signed, attenuating link of authority (§4);
+- the **delegation** object: one signed, attenuating link of authority (§4),
+  of one of two kinds, consent or resource (§4.1);
 - the **revocation status** object: a signed statement by an issuer of which
   of its delegations are active and which are revoked (§5);
 - their identifiers and domain tags (§6);
 - caveats and their attenuation (§7);
 - revocation semantics (§8) and freshness semantics (§9);
 - **VerifyChain**, the normative sub-procedure that decides whether a
-  delegated consent counts (§10). RFC-0004 §8.7 calls it as steps C10–C15;
+  delegated consent counts (§10). RFC-0004 §8.7 calls it as steps C10–C15,
+  and RFC-0007 §8 reuses steps C10, C12, C14 and C15 for requests;
 - what a VALID result means, and does not mean, for a delegated consent
   (§11).
 
 Where these objects sit in a bundle, the order in which they are validated
-(steps D1–D9, S1–S8) and the result object are defined by RFC-0004. This
-document and RFC-0004 together form one algorithm; neither is complete alone.
+(steps D1–D9, S1–S8) and the result object are defined by RFC-0004, and by
+RFC-0007 for request bundles. This document and RFC-0004 together form one
+algorithm; neither is complete alone.
 
-Out of scope for M2:
+Out of scope:
 
 - revocation, rotation and recovery of **identity keys**, which RFC-0002
   defines for `did:warded` identities (M2b). The revocation of this
   document applies to delegations only (§11.4);
-- delegation of anything other than consent to an agreement. Actions other
-  than `agreement.consent` may be written and are attenuated, but grant
-  nothing in `warded/0.6` (§7.1). Resource capabilities are M5 and use an
-  existing capability system, not this document (ADR-0006); a standalone
-  authority result is deferred;
+- delegation of anything other than consent to an agreement and, through
+  resource delegations, requests to a resource server (RFC-0007). In a
+  consent delegation, actions other than `agreement.consent` may be written
+  and are attenuated, but grant nothing (§7.1). What a resource action
+  allows is defined by the profile of the server that executes it, not by
+  this document (RFC-0007 §7). External capability formats (UCAN, Biscuit
+  and others) are not accepted (ADR-0010). A standalone result for consent
+  authority is deferred (ADR-0005);
 - revocation of a link by anyone other than its own issuer (ancestor
   revocation), and a `subject` member naming the original principal;
 - evidence of time (trusted timestamps, receipts). Until it exists, delegated
@@ -57,11 +71,19 @@ Out of scope for M2:
   **root** (`chain[0]`) to **leaf** (`chain[n-1]`), where each non-root link
   names its predecessor in `parent`. The root has no `parent`.
 - **Principal**: the root's issuer. For a delegated consent it MUST be the
-  consenting participant (C11). It may be a `did:key` or a `did:warded`
-  identity (RFC-0002); every other issuer in a chain is the audience of
-  the previous link, hence a `did:key`.
+  consenting participant (C11); for a request it is the **owner** that
+  RFC-0007 reports, which the resource server checks (RFC-0007 §11.2). It
+  may be a `did:key` or a `did:warded` identity (RFC-0002); every other
+  issuer in a chain is the audience of the previous link, hence a
+  `did:key`.
 - **Delegate**: the leaf's audience. For a delegated consent it MUST be the
-  key that signed the consent (C11).
+  key that signed the consent (C11); for a request, the key that signed the
+  request (RFC-0007 step C11).
+- **Kind**: a delegation with the member `servers` is a **resource
+  delegation**; a delegation without it is a **consent delegation**
+  (§4.1). Every link of a chain has the kind of its root (§7.8, C12). Only
+  a consent chain can make a consent count (C13), and only a resource chain
+  can authorize a request (RFC-0007 step QS).
 - **Delegated consent**: a consent envelope (RFC-0004 §6) whose payload
   carries `authority`, the `delegation_id` of the leaf.
 - **Revocation status** (or **status**): a statement signed by its `issuer`
@@ -104,10 +126,12 @@ function `secs()` of RFC-0006 §4.2 and nothing else.
 
 ### 4.1 Payload
 
+A consent delegation:
+
 ```json
 {
   "type": "warded.delegation",
-  "spec": "warded/0.6",
+  "spec": "warded/0.7",
   "issuer": "did:key:z6Mk...alice",
   "audience": "did:key:z6Mk...agent",
   "nonce": "q83vEjRWeJCrze8SNFZ4kA",
@@ -122,24 +146,49 @@ function `secs()` of RFC-0006 §4.2 and nothing else.
 }
 ```
 
-A non-root link additionally carries `"parent": "sha256:…"`.
+A resource delegation (M5, §7.8; the actions and resource identifiers are
+those of the warded-mcp profile, ADR-0010, and mean nothing to a
+verifier):
+
+```json
+{
+  "type": "warded.delegation",
+  "spec": "warded/0.7",
+  "issuer": "did:key:z6Mk...alice",
+  "audience": "did:key:z6Mk...assistant",
+  "nonce": "Xb4m0Qk2Ld9sV7tWc1Ry5g",
+  "actions": ["msg.read", "msg.send"],
+  "servers": ["did:key:z6Mk...gateway"],
+  "resources": ["wa:12025550123@s.whatsapp.net", "wa:184467440737095@lid"],
+  "delegate": 0,
+  "validity": { "not_before": "2026-12-10T09:00:00Z", "not_after": "2026-12-10T10:00:00Z" },
+  "revocation": { "check": "status", "max_age": 3600 }
+}
+```
+
+A non-root link of either kind additionally carries `"parent": "sha256:…"`.
 
 | Member | Req. | Rule |
 |---|---|---|
 | `type` | yes | exactly `"warded.delegation"` |
-| `spec` | yes | exactly `"warded/0.6"` |
+| `spec` | yes | exactly `"warded/0.7"` |
 | `issuer` | yes | actor identifier (RFC-0002 §3.3): a `did:key` or a `did:warded`. The actor granting authority. |
-| `audience` | yes | a `did:key` (RFC-0002 §2.1), different from `issuer` (string comparison). The key receiving authority. A `did:warded` audience is `E_SCHEMA` in `warded/0.6` (RFC-0002 §3.3). |
+| `audience` | yes | a `did:key` (RFC-0002 §2.1), different from `issuer` (string comparison). The key receiving authority. A `did:warded` audience is `E_SCHEMA` in `warded/0.7` (RFC-0002 §3.3). |
 | `nonce` | yes | `b64url` decoding to 16–64 bytes. Chosen at random (≥ 128 bits of entropy) by the issuer, so that two otherwise identical grants get distinct identifiers and can be revoked separately. |
 | `actions` | yes | array of 1–16 unique strings, each matching `^[a-z][a-z0-9-]{0,62}(\.[a-z][a-z0-9-]{0,62}){0,3}$` (§7.1) |
-| `roles` | yes | array of 1–16 unique strings, each matching the role pattern `^[a-z][a-z0-9-]{0,62}$` (RFC-0004 §4) (§7.2) |
+| `roles` | kind | array of 1–16 unique strings, each matching the role pattern `^[a-z][a-z0-9-]{0,62}$` (RFC-0004 §4) (§7.2). Required on a consent delegation, absent on a resource delegation. |
+| `servers` | kind | array of 1–8 unique strings, each satisfying the syntax rules (§3), either form: the resource servers that may act on requests made under this link (§7.8). Present on a resource delegation only; its presence is what makes a delegation a resource delegation. |
+| `resources` | kind | array of 1–64 unique resource identifiers, each matching `^[a-z][a-z0-9-]{0,15}:[!-~]{1,256}$` (RFC-0007 §4.1) (§7.8). Present if and only if `servers` is. |
 | `agreements` | no | array of 1–16 unique `hashref`: agreement `version_id`s (§7.3) |
-| `counterparties` | no | array of 1–16 unique strings, each satisfying the syntax rules (§3), either form (§7.4) |
-| `commitments` | no | exactly the string `"none"` (§7.5) |
+| `counterparties` | no | array of 1–16 unique strings, each satisfying the syntax rules (§3), either form (§7.4). On a resource delegation, exactly one string, present if and only if `agreements` is. |
+| `commitments` | no | exactly the string `"none"` (§7.5). Absent on a resource delegation. |
 | `delegate` | yes | integer, 0 ≤ `delegate` ≤ 7. The number of further links that may follow this one (§7.6). |
 | `parent` | no | `hashref`. The `delegation_id` of the preceding link. Absent on a root. |
 | `validity` | yes | object with exactly the members `not_before` and `not_after`, both required, each a `timestamp`. `not_before` is inclusive, `not_after` exclusive. |
 | `revocation` | yes | object, exactly one of the two forms below |
+
+"kind" in the second column: required or forbidden according to the kind
+of the delegation (kind rule, below).
 
 `revocation` forms:
 
@@ -150,9 +199,20 @@ A non-root link additionally carries `"parent": "sha256:…"`.
 
 Schema notes (all checked at RFC-0004 step D1, all `E_SCHEMA`):
 
-- An empty `actions`, `roles`, `agreements` or `counterparties` array is
-  `E_SCHEMA`. An absent optional caveat means "no restriction of this kind";
-  an empty one is not a way to express anything.
+- An empty `actions`, `roles`, `servers`, `resources`, `agreements` or
+  `counterparties` array is `E_SCHEMA`. An absent optional caveat means "no
+  restriction of this kind"; an empty one is not a way to express anything.
+- **Kind rule.** `servers` and `resources` are both present or both absent.
+  A delegation with them is a **resource delegation**: it has no `roles`
+  and no `commitments`; none of its `actions` is in the `agreement`
+  namespace (an action whose first segment, the part before the first `.`
+  or the whole string if it has none, is `agreement`: the action
+  `agreement` itself, `agreement.consent` and any other action beginning
+  with `agreement.`); and it has
+  `counterparties` if and only if it has `agreements`, in which case
+  `counterparties` has exactly one element. A delegation without them is a
+  **consent delegation** and has `roles`. Any other combination is
+  `E_SCHEMA`.
 - `issuer == audience` is `E_SCHEMA`, and so is a `did:warded` `audience`.
 - A `revocation` object with `check` other than `"status"` or `"none"`, with
   `max_age` on a `"none"` link, or without `max_age` on a `"status"` link is
@@ -163,13 +223,20 @@ Schema notes (all checked at RFC-0004 step D1, all `E_SCHEMA`):
   step A3). A `did:warded` entry matches only the same `did:warded`
   participant, never one of its op keys, and a `did:key` entry never
   matches a `did:warded` participant (RFC-0002 §4).
+- `servers` entries are likewise checked for syntax only, and only
+  compared, as strings, with the `server` of a request (RFC-0007 step QS):
+  a server never signs anything in `warded/0.7`.
+- Resource identifiers are opaque and compared as strings: no case
+  folding, normalization, prefix, wildcard or hierarchy exists (§7.8).
 - `issued_at` does not exist on a delegation. A delegation carrying it is
   `E_SCHEMA`.
-- A root link (no `parent`) MUST have `agreements` or `counterparties`, or
-  both; a root with neither is `E_SCHEMA`. No delegation is open-ended: by
-  attenuation (§7.3, §7.4), every link below a root keeps the root's
-  `agreements` or `counterparties` restriction (ADR-0005, decision of
-  2026-12-08).
+- A root link (no `parent`) of a consent delegation MUST have `agreements`
+  or `counterparties`, or both; a root with neither is `E_SCHEMA`. The root
+  of a resource delegation always has `servers` and `resources`, which
+  bound it. No delegation is open-ended: by attenuation (§7.3, §7.4, §7.8),
+  every link below a root keeps the root's `agreements`, `counterparties`,
+  `servers` and `resources` restrictions (ADR-0005, decision of
+  2026-12-08; ADR-0010).
 
 Not checked at D1: issuer (if a `did:key`) and audience key validity (D2),
 `not_before < not_after` and the `check=none` window cap (D3), and whether
@@ -203,7 +270,7 @@ judged ok against the bundle's key events (D5, D9, RFC-0002 §7).
 ```json
 {
   "type": "warded.revocation-status",
-  "spec": "warded/0.6",
+  "spec": "warded/0.7",
   "issuer": "did:key:z6Mk...alice",
   "issued_at": "2026-12-08T09:00:00Z",
   "active": ["sha256:…"],
@@ -214,7 +281,7 @@ judged ok against the bundle's key events (D5, D9, RFC-0002 §7).
 | Member | Req. | Rule |
 |---|---|---|
 | `type` | yes | exactly `"warded.revocation-status"` |
-| `spec` | yes | exactly `"warded/0.6"` |
+| `spec` | yes | exactly `"warded/0.7"` |
 | `issuer` | yes | actor identifier (RFC-0002 §3.3): a `did:key` or a `did:warded` |
 | `issued_at` | yes | `timestamp`. A **declaration** by the issuer (AN-007); used only for freshness (§9). |
 | `active` | yes | array of 0–256 unique `hashref` |
@@ -222,7 +289,9 @@ judged ok against the bundle's key events (D5, D9, RFC-0002 §7).
 
 `active` and `revoked` MUST be disjoint: a `hashref` present in both is
 `E_SCHEMA` (S1). Both may be empty. Ids in either list need not identify any
-delegation in the bundle.
+delegation in the bundle. A status does not distinguish the kinds of
+delegation: one status can list consent and resource delegations of its
+issuer together, and revokes each one it lists in `revoked` (§8).
 
 ### 5.2 Signed envelope
 
@@ -264,6 +333,11 @@ a counted one.
   delegations that the same key signed (§8). After a hard rotation, the
   issuer seals or re-signs, with a key that counts, the genuine statuses
   of the declared key that revoke delegations signed by other keys.
+- An issuer that stops an agent SHOULD revoke, in one status, every
+  delegation it issued to that agent's key, of both kinds, and send that
+  status to every relying party that holds one of them, resource servers
+  included (RFC-0007 §11.1). Revoking only the resource delegations leaves
+  the agent's consent authority in place, and the reverse.
 
 ## 6. Identifiers and tags
 
@@ -286,7 +360,7 @@ steps.
 | `warded/v1/revocation-status` | signature (RFC-0006 §6.2) | status signatures |
 
 The `v1` in these tags names the hashing and signing construction, not the
-protocol version: it stays `v1` under `warded/0.6`.
+protocol version: it stays `v1` under `warded/0.7`.
 
 `parent` (§4.1), `authority` (RFC-0004 §6.1), and the entries of `active`
 and `revoked` (§5.1) are `delegation_id` values. Because an id commits to the
@@ -311,6 +385,12 @@ on `chain[0]` (§7.3, C13). A check of the leaf alone cannot establish it,
 because a root without `agreements` lets its audience add that caveat to a
 child.
 
+The attenuation rules of this section apply to chains of both kinds. The
+scope rules of §7.1 to §7.7 are those of a delegated consent (C13), and
+apply to delegated consents only (RFC-0007 does not run them; a resource
+leaf reached from a consent fails C13); the scope of a resource chain
+against a request is RFC-0007 step QS, summarized in §7.8.
+
 ### 7.1 `actions`
 
 - Attenuation: `C.actions ⊆ P.actions`.
@@ -319,12 +399,18 @@ child.
 Actions are opaque strings. No prefix, wildcard, hierarchy or implication
 semantics exist in any `warded/0.x` verifier: `"agreement"` does not imply
 `"agreement.consent"`, and `"agreement.*"` is not a valid action (it fails
-the pattern). `agreement.consent` is the only action with a meaning in
-`warded/0.6`.
+the pattern). In a consent delegation, `agreement.consent` is the only
+action with a meaning in `warded/0.7`; other actions are attenuated but
+grant nothing, in particular no access to any resource (§7.8). In a
+resource delegation, an action names an operation of the servers listed
+in `servers`, defined by their profile (RFC-0007 §7); the `agreement`
+namespace (`agreement`, and every action beginning with `agreement.`) is
+reserved for consent authority and is `E_SCHEMA` there (§4.1).
 
 ### 7.2 `roles`
 
-- Required on every link.
+- Required on every link of a consent chain; absent from every link of a
+  resource chain (§4.1).
 - Attenuation: `C.roles ⊆ P.roles`.
 - Scope: the consent's `payload.role ∈ leaf.roles`. (RFC-0004 step C4 has
   already checked that `payload.role` is the participant's role in the
@@ -334,9 +420,15 @@ the pattern). `agreement.consent` is the only action with a meaning in
 
 - Attenuation: if P has `agreements`, C MUST have `agreements` and
   `C.agreements ⊆ P.agreements`. If P has none, C may have any or none.
-- Root: a root has `agreements` or `counterparties`, or both (§4.1).
+- Root: a consent root has `agreements` or `counterparties`, or both
+  (§4.1).
 - Scope: if the leaf has `agreements`, the agreement's `version_id`
   (RFC-0004 §5) is in it.
+- On a resource delegation, `agreements` **binds** the authority to one of
+  the listed agreement versions instead (§7.8): a request made under the
+  chain names one of them, and counts only while that version is VALID and
+  within its validity period, with the owner and the counterparty among
+  its participants (RFC-0007 step QA).
 - Scope, amendments and resolutions: if the agreement has a `base` member
   (a version ≥ 2, RFC-0004 §10.2) or a `resolves` member (RFC-0004 §10.4),
   the **root** (the link issued by the participant itself) MUST have
@@ -368,7 +460,7 @@ child would count. Requiring the root, which only the principal signs,
 makes the principal itself name the exact version.
 
 A caveat covering "every future version of this agreement" cannot be
-expressed in `warded/0.6`; a lineage-wide caveat is deferred (ADR-0008).
+expressed in `warded/0.7`; a lineage-wide caveat is deferred (ADR-0008).
 The entries of `agreements` are `hashref` values and are not checked to be
 the identifiers of any particular kind of object; a value that is not the
 `version_id` of the agreement being consented to simply does not match.
@@ -376,12 +468,19 @@ the identifiers of any particular kind of object; a value that is not the
 ### 7.4 `counterparties`
 
 - Attenuation: as `agreements` (if P has it, C has it and is a subset).
-- Root: a root has `agreements` or `counterparties`, or both (§4.1).
+- Root: a consent root has `agreements` or `counterparties`, or both
+  (§4.1).
 - Scope: if the leaf has `counterparties`, every actor in
   `agreement.participants` other than the consent's `payload.participant`
   is in `leaf.counterparties`.
+- On a resource delegation, `counterparties` is present exactly when
+  `agreements` is, and names the one actor whose participation in the
+  bound agreement the binding requires (RFC-0007 step QA). By attenuation,
+  every link below a bound link names the same actor.
 
 ### 7.5 `commitments`
+
+Consent delegations only (§4.1).
 
 - Attenuation: if `P.commitments == "none"`, then `C.commitments == "none"`.
 - Scope: if `leaf.commitments == "none"`, no element of
@@ -407,16 +506,18 @@ enforces the same bound earlier, without reading `delegate`.
 - Validity attenuation: `C.validity.not_before >= P.validity.not_before`
   and `C.validity.not_after <= P.validity.not_after` (C12,
   `E_AMPLIFICATION`).
-- No link audience is a participant (C13, `E_SCOPE`): for every link L of
-  the chain, `L.audience` is not an actor of `agreement.participants`. This
+- No link audience is a participant (C13, `E_SCOPE`, delegated consents
+  only; RFC-0007 does not run it): for every link L of the chain,
+  `L.audience` is not an actor of `agreement.participants`. This
   forbids an agent from consenting for a principal in an agreement in which
   the agent itself, or any intermediate delegate, is also a party, which would
   let it negotiate with itself on the principal's behalf. The maintainer
   confirmed this rule against the MVP actor layout on 2026-12-08 (ADR-0005);
   relaxing it requires a new `spec` value.
 - No link audience is an op key of a participant (C14a, `E_PARTY_KEY`,
-  since `warded/0.6`): for every link L, `L.audience` is not in `OpKeys(p)`
-  (RFC-0002 §6.4) for any `did:warded` participant `p`. An op key of a
+  since `warded/0.6`, delegated consents only; RFC-0007 does not run it):
+  for every link L, `L.audience` is not in `OpKeys(p)` (RFC-0002 §6.4)
+  for any `did:warded` participant `p`. An op key of a
   `did:warded` participant signs for that participant without delegation
   (RFC-0004 C9a), and cannot also act as a delegate in the same agreement.
   `OpKeys` holds only what the presented key events show: a withheld
@@ -440,6 +541,49 @@ enforces the same bound earlier, without reading `delegate`.
   `check=status` parent is allowed. It is still bounded: it lasts at most
   24 hours (step D3) and stops counting when the parent is revoked (C14) or stale
   (C15).
+
+### 7.8 Kinds, `servers` and `resources` (`warded/0.7`)
+
+A resource delegation (§4.1) authorizes requests to resource servers
+(RFC-0007); a consent delegation authorizes consents. The two never mix:
+
+- Kind: the kind of a chain is the kind of its root. Attenuation: P has
+  `servers` if and only if C has `servers` (C12, `E_AMPLIFICATION`). A
+  consent root can therefore never lead to a resource leaf, nor the
+  reverse; by the kind rule of §4.1 the same holds for `resources` and
+  `roles`.
+- `servers`. Attenuation: if P has `servers`, `C.servers ⊆ P.servers`
+  (C12). Scope: the request's `server` is in `leaf.servers` (RFC-0007 QS).
+- `resources`. Attenuation: if P has `resources`, `C.resources ⊆
+  P.resources` (C12). Scope: if the request names a `resource`, it is in
+  `leaf.resources`; a request that names none concerns exactly the set
+  `leaf.resources`, which the result reports (RFC-0007 QS, §9.2).
+- `actions` (§7.1), `agreements` and `counterparties` (§7.3, §7.4),
+  `delegate` (§7.6) and the validity window (§7.7) attenuate as on a
+  consent chain. Scope: the request's `action` is in `leaf.actions`; the
+  leaf has `agreements` exactly when the request names an `agreement`,
+  which is then in `leaf.agreements` (RFC-0007 QS).
+- A consent leaf fails request scope (RFC-0007 QS, `E_SCOPE`), and a
+  resource leaf fails consent scope (C13, `E_SCOPE`).
+
+A resource delegation authorizes each of its actions on each of its
+resources, at each of its servers: request scope checks the action, the
+resource and the server separately (RFC-0007 QS). To grant different
+actions on different resources (for example reading one chat and sending
+to another), an issuer issues separate delegations.
+
+Resource identifiers are opaque (RFC-0007 §4.1, §7): a verifier compares
+them as strings and gives them no other meaning. No prefix, wildcard,
+hierarchy, alias or implication semantics exist: a resource with two
+identifiers (for example a contact reachable under two addresses) is
+granted only under the identifiers listed, and a server profile says which
+to list. A resource delegation lists at most 64 resources, and a chain can
+only narrow that list.
+
+A resource delegation binds nothing about the resource's content or about
+the arguments of an operation: per-call arguments are bound by the request
+(RFC-0007 §4.3). Limits such as counts, rates or amounts are not caveats in
+`warded/0.7`; a server applies its own (RFC-0007 §11.2).
 
 ## 8. Revocation semantics
 
@@ -497,13 +641,19 @@ RevokedSet`. Consequences:
   Only the issuer of a link can revoke that link. A principal revokes the
   whole authority it granted by revoking its root link; every link below it
   then fails C14.
-- Ids in `revoked` that are not links of a chain reached from a consent have
-  no effect.
+- Ids in `revoked` that are not links of a chain reached from a consent, or
+  from a request (RFC-0007), have no effect.
 - A revoked link in a chain reached from a consent is `E_REVOKED` (C14),
-  which is **INVALID**. Because `RevokedSet` depends only on the bundle,
-  its key events included, so does this verdict (RFC-0004 §9.1).
+  which is **INVALID**, and so is a revoked link in a chain reached from a
+  request (RFC-0007 step C14). Because `RevokedSet` depends only on the
+  bundle, its key events included, so does this verdict (RFC-0004 §9.1).
 - Revocation is retroactive: it un-establishes every consent ever made
-  through the link, including consents signed before the revocation (§11.2).
+  through the link, including consents signed before the revocation
+  (§11.2), and every request made through it, including requests already
+  executed (RFC-0007 §12.4).
+- A status revokes delegations of both kinds alike (§5.1): revoking the
+  root of an agent's authority stops both its consents and its requests
+  only if every root issued to that agent is listed.
 
 Statuses unusable at S5 (unsupported `alg`) contribute nothing to
 `RevokedSet`. Their presence already makes the result INDETERMINATE (S5), so
@@ -610,6 +760,11 @@ Outcomes:
 The caller (RFC-0004 step C9) invokes VerifyChain only for a consent whose
 payload carries `authority` and whose envelope checks (C1–C9) all passed.
 
+RFC-0007 does not call VerifyChain as a whole. For a request it runs C10,
+C12 and C14 of §10.2 unchanged, its own steps in place of C11 (without the
+participant clause) and C13 (request scope, QS), no C14a, and C15 as part
+of its step QT (RFC-0007 §8.6, §8.8).
+
 Steps C10 to C15 run in this order, with C14a after C14. Each of C10–C14a
 is a **group** with a single error code (C10 has one INVALID code and
 several INDETERMINATE codes, decided by the rule text): the order of checks
@@ -645,8 +800,13 @@ this order, before C15. VerifyChain produces at most one note per consent.
 - **C12. Attenuation.** For every i in 1 … n-1, with `P = chain[i-1]` and
   `C = chain[i]`, if any of the following is false, return **fail
   `E_AMPLIFICATION`**:
+  - P has `servers` if and only if C has `servers` (the kind of a chain is
+    fixed by its root, §7.8);
   - `C.actions ⊆ P.actions`;
-  - `C.roles ⊆ P.roles`;
+  - if P has `roles`: C has `roles` and `C.roles ⊆ P.roles`;
+  - if P has `servers`: C has `servers` and `C.servers ⊆ P.servers`;
+  - if P has `resources`: C has `resources` and `C.resources ⊆
+    P.resources`;
   - if P has `agreements`: C has `agreements` and `C.agreements ⊆
     P.agreements`;
   - if P has `counterparties`: C has `counterparties` and
@@ -660,6 +820,8 @@ this order, before C15. VerifyChain produces at most one note per consent.
 
 - **C13. Leaf scope.** With `leaf = chain[n-1]`, if any of the following is
   false, return **fail `E_SCOPE`**:
+  - `leaf` has no `servers`: a resource delegation never makes a consent
+    count (§7.8);
   - `"agreement.consent" ∈ leaf.actions`;
   - `payload.role ∈ leaf.roles`;
   - if `leaf` has `agreements`: `version_id ∈ leaf.agreements`;
@@ -725,6 +887,10 @@ apply.
 
 ## 11. Meaning of a VALID result for delegated consent
 
+For a request made under a resource delegation, RFC-0007 §12 states what a
+VALID result establishes and what it does not; the revocation, freshness
+and identity-key rules of this section apply to it in the same way.
+
 ### 11.1 What VALID establishes
 
 For each participant whose consent is delegated, a VALID result (RFC-0004
@@ -776,19 +942,19 @@ chain, with which status times, and whether any link was unchecked
 
 ### 11.3 Revocation, withdrawal, expiration and termination (principle 3.4)
 
-`warded/0.6` distinguishes:
+`warded/0.7` distinguishes:
 
 | Event | What it acts on | Effect on a verification |
 |---|---|---|
-| **Revocation** | one delegation, by its issuer, through a status (§8) | INVALID `E_REVOKED` for every bundle that contains the revoking status and a consent made through the link; retroactive |
+| **Revocation** | one delegation, by its issuer, through a status (§8) | INVALID `E_REVOKED` for every bundle that contains the revoking status and a consent made through the link, and for every request bundle that contains it and a request made through the link (RFC-0007); retroactive |
 | **Staleness** | one `check=status` delegation with no recent positive status (§9) | INDETERMINATE `E_REVOCATION_STALE` |
 | **Expiration** | one delegation whose window has ended at `at` | INDETERMINATE `E_AUTHORITY_EXPIRED` |
-| **Declared key compromise** | one op key of a `did:warded` identity, by the identity's rotation keys, through a hard rotation (RFC-0002 §5.3) | INDETERMINATE `E_KEY_COMPROMISED` for every consent that key signed for the identity, and every consent whose chain reaches a delegation that key signed, unless that statement is sealed or re-signed, in every bundle that contains the declaration (RFC-0004 C9a; D9 and C10); its statuses no longer give freshness (S8, then `E_REVOCATION_STALE` at C15 where a chain needs them), and their `revoked` lists still apply, but only to the delegations that key signed unless the status is sealed or re-signed (§8); retroactive |
-| **Withdrawal** of consent from an agreement | not defined in `warded/0.6` (an RFC-0005 `withdraw` event withdraws a proposal, never a consent; lifecycle, EPIC 5) | none |
-| **Termination** of an agreement | not defined in `warded/0.6` | none |
+| **Declared key compromise** | one op key of a `did:warded` identity, by the identity's rotation keys, through a hard rotation (RFC-0002 §5.3) | INDETERMINATE `E_KEY_COMPROMISED` for every consent that key signed for the identity, every consent whose chain reaches a delegation that key signed, and every request whose chain reaches a delegation that key signed (RFC-0007 C10), unless that statement is sealed or re-signed, in every bundle or request bundle that contains the declaration (RFC-0004 C9a; D9 and C10); its statuses no longer give freshness (S8, then `E_REVOCATION_STALE` at C15 where a chain needs them), and their `revoked` lists still apply, but only to the delegations that key signed unless the status is sealed or re-signed (§8); retroactive |
+| **Withdrawal** of consent from an agreement | not defined in `warded/0.7` (an RFC-0005 `withdraw` event withdraws a proposal, never a consent; lifecycle, EPIC 5) | none |
+| **Termination** of an agreement | not defined in `warded/0.7` | none |
 
 Revoking a delegation is not withdrawing a consent. A self-signed consent
-cannot be revoked by any `warded/0.6` mechanism. It can, however, stop
+cannot be revoked by any `warded/0.7` mechanism. It can, however, stop
 counting if it was made for a `did:warded` participant and the
 participant's rotation keys declare the signing key compromised without
 sealing it (repudiation, possible and visible in the result's
@@ -841,8 +1007,20 @@ keys. Identity keys are handled by RFC-0002:
 
 - **Amplification (NEG-005).** Every caveat, the delegation depth and the
   validity window are checked between every parent and child (C12), and the
-  leaf is checked against the consent (C13). A delegate cannot widen what it
-  received; any attempt makes the bundle INVALID.
+  leaf is checked against the consent (C13) or the request (RFC-0007 QS). A
+  delegate cannot widen what it received; any attempt makes the bundle
+  INVALID.
+- **Cross-kind amplification.** Authority to consent must never become
+  authority over resources, nor the reverse. A delegate holding a consent
+  delegation with `delegate` ≥ 1 might try to issue a child with `servers`
+  and `resources`, and a delegate holding a resource delegation a child
+  with `roles` and `agreement.consent`. Both fail C12 (`E_AMPLIFICATION`):
+  the kind of a chain is fixed by its root (§7.8). A resource leaf fails
+  C13 and a consent leaf fails request scope (both `E_SCOPE`), and a
+  resource delegation cannot list an action in the `agreement` namespace
+  (D1, `E_SCHEMA`), so even a root signed by mistake with both intents
+  cannot be used for both. An owner that wants an agent to do both issues
+  two roots, one of each kind.
 - **Self-dealing.** Without §7.7, an agent that is also a party to an
   agreement could consent both for itself and for its principal, and the
   structural checks would find nothing wrong (NEG-003 in substance). The
@@ -971,7 +1149,9 @@ keys. Identity keys are handled by RFC-0002:
   The result's `identities` reports the key state used (RFC-0002 §9.3).
 - **Denial of service.** At most 32 delegations, 32 statuses of at most 512
   ids each, chains of at most 8 links, 32 consents and 256 key events
-  (RFC-0002 §10) bound verifier work.
+  (RFC-0002 §10) bound verifier work; a delegation lists at most 8 servers
+  and 64 resources, compared as strings. RFC-0007 §5.3 gives the bounds of
+  a request bundle.
 
 ## 13. Privacy considerations (AN-008)
 
@@ -984,6 +1164,9 @@ keys. Identity keys are handled by RFC-0002:
   (listing in `active` only the delegations relevant to the relying party)
   instead of complete lists; §9 is designed so that narrow statuses are
   sufficient.
+- A resource delegation reveals every server and every resource it lists;
+  resource identifiers may be contact identifiers such as phone numbers
+  (RFC-0007 §14). Owners SHOULD list only the resources an agent needs.
 - Selective disclosure of delegations and statuses is future work.
 
 ## 14. Invariants covered
@@ -991,16 +1174,32 @@ keys. Identity keys are handled by RFC-0002:
 | Invariant | How M2 enforces it | Steps |
 |---|---|---|
 | NEG-003 no commitment without valid authority | A consent signed by another key counts only through a verified chain rooted in the participant (its own key, or for a `did:warded`, a key judged ok against the bundle's key events), scoped to this agreement and role; a participant cannot also be a delegate in the same agreement (`E_SCOPE`), and a delegate that is an op key of a `did:warded` participant leaves the consent not established (`E_PARTY_KEY`). Self-dealing through keys that are not parties is limited by the principal's caveats, and every root carries `agreements` or `counterparties` (§4.1, §7.7, §12) | D1, D9, C6, C10–C14, C14a |
-| NEG-005 delegation cannot amplify | Subset attenuation of every caveat, strictly decreasing depth, nested windows | C12 |
+| NEG-005 delegation cannot amplify | Subset attenuation of every caveat, strictly decreasing depth, nested windows; the kind of a chain is fixed by its root, so consent authority never becomes resource authority or the reverse | C12, C13, RFC-0007 QS |
 | NEG-010 revocation freshness explicit | Positive freshness with a per-link `max_age`; `status_times` and `delegation_revocation` in the result; `key_revocation` (`"unsupported"` or `"unchecked"`, RFC-0002 §9.4) | C15, RFC-0004 §9.3 |
 | Principle 3.4 revocability | Only the legitimate issuer can revoke a link; revocation is verifiable offline; revocation, staleness, expiration, withdrawal and termination are distinct | C14, C15, §11.3 |
-| Principle 3.3 least authority | Caveats `agreements` (exact versions), `counterparties` (at least one on every root), `commitments`; 24-hour cap on links that need no freshness evidence | D1, D3, C12, C13 |
+| Principle 3.3 least authority | Caveats `agreements` (exact versions), `counterparties` (at least one on every consent root), `commitments`; `servers` and an explicit list of at most 64 `resources` on every resource delegation; 24-hour cap on links that need no freshness evidence | D1, D3, C12, C13 |
 | NEG-006 no silent modification | Delegated consent to an amendment or a resolution agreement counts only under a chain whose root, signed by the principal, has an `agreements` caveat listing its exact `version_id` (hence every link lists it); a delegation for one version never covers another | C12, C13 |
 | AN-007 declarations vs facts | `issued_at` and `signed_at` are declarations; `status_times` reports them as such | §9, §11.2 |
 | AN-008 privacy (guidance) | Narrow delegations and statuses | §13 |
 
 ## 15. Version history
 
+- `warded/0.7` (M5, ADR-0010): a delegation is a **resource delegation**
+  if it has the new members `servers` (1–8 actor identifiers, syntax only)
+  and `resources` (1–64 opaque resource identifiers), which go together,
+  and a **consent delegation** otherwise (§4.1). A resource delegation has
+  no `roles`, no `commitments` and no action in the `agreement` namespace,
+  and has `counterparties` (exactly one) if and only if it has
+  `agreements`; `roles` stays required on consent delegations, and the root
+  rule applies to consent roots only (§4.1). New §7.8; C12 gains a kind
+  clause (P has `servers` if and only if C has) and subset clauses for
+  `servers` and `resources`, and its `roles` clause applies when P has
+  `roles`; C13 gains the clause "the leaf has no `servers`". RFC-0007
+  reuses C10, C12, C14 and C15 for requests (§10.1). A status may revoke
+  delegations of both kinds (§5.1, §8). For a bundle without resource
+  delegations, every outcome is unchanged apart from `spec`; a resource
+  delegation in an RFC-0004 bundle passes D1–D9 like any delegation and
+  never makes a consent count (C13).
 - `warded/0.6` (M2b, ADR-0009): a delegation `issuer`, a status `issuer`
   and `counterparties` entries may be `did:warded` identities (RFC-0002);
   `audience` and `signature.key` remain `did:key`. The signing key of a
