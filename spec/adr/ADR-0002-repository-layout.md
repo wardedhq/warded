@@ -38,6 +38,14 @@ evolve independently (a nested `go.mod` already isolates `protocol/`). The
 move remains possible later as a separate, purely mechanical change; it is
 listed as an open decision.
 
+> Update (2026-12-08): the maintainer decided to move the gateway out of this
+> repository instead, into [wardedhq/warded-mcp](https://github.com/wardedhq/warded-mcp)
+> (module `github.com/wardedhq/warded-mcp`, history preserved, binary and data
+> paths unchanged). This repository now holds only the protocol, its
+> specification, test vectors, documents and website; the root `go.mod`,
+> `cmd/` and `internal/` are gone, and `protocol/` stays an independent
+> module.
+
 ## Consequences
 
 - `go test ./...` at the root does not test `protocol/` (nested module); CI

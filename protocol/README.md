@@ -31,8 +31,8 @@ Normative documents: `spec/RFC-0006-canonical-json-and-signatures.md`,
 `spec/RFC-0004-agreements.md`, `spec/RFC-0005-negotiation.md` and
 `testvectors/README.md`. The module uses
 the Go standard library only
-(ADR-0001) and does not depend on the WhatsApp gateway at the repository
-root.
+(ADR-0001). The WhatsApp gateway, Warded's first resource server, lives in
+its own repository, [wardedhq/warded-mcp](https://github.com/wardedhq/warded-mcp).
 
 ## Packages
 

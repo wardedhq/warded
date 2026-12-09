@@ -2,7 +2,6 @@ name: Protocol
 
 # Warded Protocol (Apache-2.0): Go reference implementation, independent
 # TypeScript verifier and their cross-implementation conformance check.
-# The gateway has its own workflow (ci.yml).
 
 on:
   push:

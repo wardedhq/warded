@@ -121,9 +121,9 @@ From handoff §18, not decided by M1 to M4: identity rotation, recovery
 and key compromise (M2b, Q1, Q11); dependency invalidation semantics (Q8,
 declared only in M4, evaluation in EPIC 5); conflict detection beyond
 declarations (Q9); evidence retention and privacy (Q10); legal
-interpretation (Q14); whether the gateway moves under `gateway/`
-(ADR-0002); a cross-spec continuity mechanism for agreement identities,
-required before 1.0 (ADR-0008, D4).
+interpretation (Q14); a cross-spec continuity mechanism for agreement
+identities, required before 1.0 (ADR-0008, D4). The gateway moved to its
+own repository, wardedhq/warded-mcp (ADR-0002, update of 2026-12-08).
 
 Decided for M4 (ADR-0008, Accepted, decisions D1–D6 and maintainer
 confirmations 1–7):
