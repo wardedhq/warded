@@ -8,12 +8,11 @@ The protocol vision, principles and backlog are in
 Current protocol version: **`warded/0.6`** (pre-release; it supersedes
 `warded/0.5`, `warded/0.4`, `warded/0.3`, `warded/0.2` and `warded/0.1`,
 see RFC-0004 §14). The `warded/0.6` bump comes with M2b (identity rotation
-and recovery; ADR-0009) and is specified but not yet implemented: both
-verifiers, the Go reference verifier (`protocol/`) and the clean-room
-TypeScript verifier (`interop/ts-verifier/`), implement `warded/0.5` (M4:
-amendments, dependencies, conflicts; ADR-0008) and agree on every shared
-vector. The vectors are re-minted under `warded/0.6` together with the
-implementation.
+and recovery; ADR-0009). Both verifiers, the Go reference verifier
+(`protocol/`) and the clean-room TypeScript verifier
+(`interop/ts-verifier/`), implement `warded/0.6`, M1 to M4 and M2b, and
+agree on every shared vector, re-minted under `warded/0.6`, the `keys/`
+category of key event logs included.
 
 ## Milestone M1 — signed agreements, verified independently
 
@@ -36,7 +35,7 @@ independent verifier sees it, with explicit freshness.
 State: specified (RFC-0003, RFC-0004; `warded/0.3`, carried unchanged into
 `warded/0.4`) and implemented by both verifiers (`protocol/`,
 `interop/ts-verifier/`), which agree on every vector, re-minted under
-`warded/0.5`; the design (ADR-0005) is *Accepted* (maintainer decisions of
+`warded/0.6`; the design (ADR-0005) is *Accepted* (maintainer decisions of
 2026-12-08). `warded/0.5` (M4) matches the `agreements` caveat on exact
 versions (RFC-0003 §7.3).
 
@@ -60,7 +59,7 @@ State: specified (RFC-0005, `warded/0.4`); design and maintainer decisions
 D1–D6 recorded in ADR-0007 (*Accepted*, 2026-12-08). The Go reference
 verifier, the clean-room TypeScript verifier and the `negotiation/` vectors
 implement it; both verifiers reproduce every vector, re-minted under
-`warded/0.5`.
+`warded/0.6`.
 
 | Document | Content | Status |
 |---|---|---|
@@ -84,7 +83,7 @@ State: specified (`warded/0.5`); design and maintainer decisions D1–D6
 recorded in ADR-0008 (*Accepted*, 2026-12-08). The Go reference verifier
 and the clean-room TypeScript verifier implement it; both reproduce every
 `agreement/` and `negotiation/` vector, re-minted under `warded/0.5` with
-the M4 coverage added.
+the M4 coverage added, and again under `warded/0.6`.
 
 | Document | Content | Status |
 |---|---|---|
@@ -104,21 +103,26 @@ the evidence, with identical results in both implementations; existing
 `did:key` identities keep working unchanged (handoff §18 questions 1, 11
 and 12).
 
-State: specified (`warded/0.6`); design and maintainer decisions D1–D6
-recorded in ADR-0009 (*Accepted*, 2026-12-09), with ten points awaiting
-maintainer confirmation (point 10 is not applied until the maintainer
-decides). Not yet implemented: both verifiers implement
-`warded/0.5`; the implementation, the re-mint of every vector under
-`warded/0.6` and the new `keys/` vectors are the next step.
+State: specified (`warded/0.6`) and implemented in both verifiers; design
+and maintainer decisions D1–D6 recorded in ADR-0009 (*Accepted*,
+2026-12-09), with maintainer confirmations 1–12 of the same day
+(confirmation 10: a status signed by a key that is not judged ok revokes
+only the delegations that key signed; confirmation 11: K9 rejects a
+rotation whose new op key an earlier state of its chain committed as a
+rotation key; confirmation 12: withholding or adding authentic key events
+can flip a result to or from `E_REVOKED`). The Go reference verifier and
+the clean-room TypeScript verifier implement it; both reproduce every
+vector, re-minted under `warded/0.6`, and the new `keys/` vectors (key
+event logs verified alone, RFC-0002 §8).
 
 | Document | Content | Status |
 |---|---|---|
 | [RFC-0002](RFC-0002-identity.md) | Rewritten: `did:key` (unchanged, non-transferable) and `did:warded` (self-certifying); key events (inception, rotation, terminal rotation), salted rotation-key commitments, statement seals, signer rules separating the hot op key from cold m-of-n rotation keys; reserved key event types; K1–K9 and derived key state; KeyState, InChain and polarity; `identities` and `key_basis`; VerifyKeyEvents and its codes; meaning and limits; operations (informative, §11) | Draft, normative for M1 to M4 and M2b |
 | [RFC-0006](RFC-0006-canonical-json-and-signatures.md) | `did:warded` format; hash tags `warded/v1/key-event-id`, `warded/v1/next-key`, `warded/v1/statement-seal`; signature tag `warded/v1/key-event`; key events carry no `spec` | Draft, normative for M1 to M4 and M2b |
 | [RFC-0004](RFC-0004-agreements.md) | Bundle `key_events`; steps K1–K9, D9 (noted at C10 when a chain reaches the delegation), S8 (noted only for a key outside the issuer's chain), C9a and C14a; D5, S4 and C6 by actor form; `RevokedSet` polarity; computed `key_revocation`, `identities`, `key_basis`; codes `E_DUPLICATE_KEY_EVENT`, `E_KEL`, `E_KEL_AUTHORITY`, `E_UNSUPPORTED_KEY_EVENT`, `E_KEL_MISSING`, `E_KEY_UNKNOWN`, `E_KEY_COMPROMISED`, `E_KEL_DUPLICITY`, `E_PARTY_KEY`; §14.1 | Draft, normative for M1 to M4 and M2b; embedded unchanged by RFC-0005 |
-| [RFC-0003](RFC-0003-delegation-and-revocation.md) | `did:warded` issuers, `did:key` audiences; revocations by a compromised key still apply, freshness does not; step C14a (`E_PARTY_KEY`, a delegate that is a participant's op key); declared key compromise (§11.3); identity keys (§11.4); §15 | Draft, normative for M2 to M4 and M2b |
+| [RFC-0003](RFC-0003-delegation-and-revocation.md) | `did:warded` issuers, `did:key` audiences; revocations by a compromised key still apply to the delegations it signed, freshness does not; step C14a (`E_PARTY_KEY`, a delegate that is a participant's op key); declared key compromise (§11.3); identity keys (§11.4); §15 | Draft, normative for M2 to M4 and M2b |
 | [RFC-0005](RFC-0005-negotiation.md) | Negotiation `key_events`; step V9 (unestablished events: they take part in resolution, are never admitted and are not inert; `event_id` order); outer key events never apply to embedded bundles; outer `key_revocation`, `identities`, `key_basis`; depth 8; §21.1 | Draft, normative for M3, M4 and M2b |
-| [ADR-0009](adr/ADR-0009-identity-rotation-and-recovery.md) | Prior art, four designs and their scores, decisions D1–D6, designer choices, explicit statements, clarifications, points for confirmation, deferred items, debt | Accepted |
+| [ADR-0009](adr/ADR-0009-identity-rotation-and-recovery.md) | Prior art, four designs and their scores, decisions D1–D6, designer choices, explicit statements, clarifications, maintainer confirmations 1–12, deferred items, debt | Accepted |
 | [testvectors/README.md](../testvectors/README.md) | Re-mint under `warded/0.6`, `keys/` category, M2b required coverage | Draft |
 
 ## Decisions
@@ -160,9 +164,8 @@ identities, required before 1.0 (ADR-0008, D4); compaction of key event
 logs, required before 1.0 (ADR-0009). The gateway moved to its own
 repository, wardedhq/warded-mcp (ADR-0002, update of 2026-12-08).
 
-Decided for M2b (ADR-0009, Accepted, decisions D1–D6; ten points await
-confirmation, and point 10, which would change a consequence of D2, is
-not applied until the maintainer decides):
+Decided for M2b (ADR-0009, Accepted, decisions D1–D6 and maintainer
+confirmations 1–12):
 
 - identity model (Q1, D1): rotatable `did:warded` identities,
   self-certifying from their inception, whose key event logs travel in
@@ -170,15 +173,23 @@ not applied until the maintainer decides):
 - historical signatures (Q11, D2): after a routine rotation, earlier keys
   keep counting (superseded); a hard rotation declares a key compromised,
   retroactively, and its statements count only if sealed or re-signed;
-  repudiation is possible and visible; a forged signature for a
-  `did:warded` is INDETERMINATE, not INVALID;
+  a status signed by a key that is not judged ok but is in its issuer's
+  chain still revokes the delegations that key signed, and only those
+  (confirmation 10); repudiation is possible and visible; a forged
+  signature for a `did:warded` is INDETERMINATE, not INVALID;
 - recovery (D3): cold m-of-n rotation keys, separate from the hot op key;
   guardians who sign a rotation never become signers of statements
-  through it;
+  through it, and no rotation key ever becomes an op key of its chain
+  (confirmation 11), so a thief of an op key alone can neither fork the
+  identity, declare a compromise nor terminate it from the chain that
+  introduced that key (the one exception needs a fork made by the
+  rotation keys themselves: RFC-0002 §10, Op key theft);
 - freshness (Q12, in part, D4): results report each judged identity's tip,
   fork and compromised keys; `key_revocation` is `"unchecked"` when every
   relied-on actor is a `did:warded`; witness checkpoints are planned as
-  M2b.1 and `"fresh"` is reserved;
+  M2b.1 and `"fresh"` is reserved; withholding or adding authentic key
+  events can flip a result to or from `E_REVOKED`, accepted by design
+  (confirmation 12);
 - versioning (D5): key events carry no `spec`, so identities survive
   version bumps (seals, which cover a statement's `spec`, do not);
 - `did:key` (D6): unchanged, static forever, no link; M2b does not protect

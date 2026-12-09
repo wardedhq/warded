@@ -43,10 +43,13 @@ that are themselves defective are INVALID, which depends only on the bytes.
 A signature whose identity has missing key state, whose key is unknown or
 declared compromised, or whose key was introduced after a fork does not
 count, and the outcome is INDETERMINATE, never INVALID. There is one
-exception, by design: the `revoked` list of a revocation status keeps
-counting when its key is in the issuer's presented chain, even if that key
-was declared compromised, so it can still make a delegation chain
-`E_REVOKED` (§7.4).
+exception, by design: the `revoked` list of a revocation status whose key
+is in the issuer's presented chain keeps counting for the delegations that
+the same key signed, even if that key was declared compromised, so it can
+still make a delegation chain `E_REVOKED` (§7.4). Because which statuses
+count follows the key events presented, withholding or adding authentic
+key events can turn a result into INVALID `E_REVOKED`, or back (§9.3;
+ADR-0009, confirmation 12).
 
 Out of scope (ADR-0009 lists each deferred item and its milestone): witness
 checkpoints and key-state freshness (M2b.1; the value `"fresh"` of
@@ -389,16 +392,37 @@ envelope itself is never hashed.
 - **No self-commitment**: an event never commits to its own op key:
   `nextdigest(E.key, E) ∉ E.next.digests` for every event `E` that has a
   `key`.
+- **No promotion**: a rotation never names as its op key a rotation key
+  that an earlier state of its chain committed, revealed or not:
+  `nextdigest(R.key, A) ∉ A.next.digests` for every rotation `R` that has
+  a `key` and every event `A` of `Anc(R)` (§6.3) that has a `next`, the
+  inception included.
+  For `A = P`, rule 2 already excludes it, since `R.key` signs `R`.
 
-These rules **separate the roles**. A rotation key revealed by a rotation
-never becomes the op key of that rotation, an op key is never a rotation
-key of its own state, and a key that was an op key of a state never signs
-a later rotation of that chain as a rotation key. Holders of rotation keys
+These rules **separate the roles**. A rotation key never becomes an op
+key of its chain, whether the parent or an earlier state committed it and
+whether or not a rotation revealed it; an op key is never a rotation key
+of its own state; and a key that was an op key of a state never signs a
+later rotation of that chain as a rotation key. Holders of rotation keys
 (for example guardians) therefore never become signers of the identity's
 statements through a rotation they sign, and a thief of an op key, current
-or former, can neither rotate, declare a compromise, seal, terminate nor
-fork the identity, even if the holder committed that key again as a
-rotation key. Verifiers check these rules at K7 and K9 (§6).
+or former, signs no rotation from any state of the chain that introduced
+that key, so it can neither rotate, declare a compromise, seal, terminate
+nor fork the identity from that chain: no state up to that key committed
+it as a rotation key, and no later rotation of that chain accepts it as
+one, even if the holder committed it again. Verifiers check these rules
+at K7 and K9 (§6).
+
+Without the no-promotion rule, rule 2 would look only at the parent's
+commitments and rule 4 only at the op keys of `Anc(R)`, so a rotation
+could name as its op key a rotation key that an ancestor of its parent
+committed. That key would stay a rotation key of the earlier state: with
+the rest of that state's threshold (none if the threshold is 1), a thief
+of the op key could sign a rotation from that state, forking the
+identity (§6.4), declaring compromised any op key up to the fork, or
+ending it with a terminal rotation (ADR-0009, confirmation 11). The rule
+covers the commitments of `Anc(R)` only; a commitment made on another
+branch of a fork is outside it (§10, Op key theft).
 
 ### 5.8 Versioning: no `spec` member
 
@@ -554,8 +578,12 @@ checked further and never cause a failure; they matter only through
      `Anc(R)`); otherwise fail `E_KEL_AUTHORITY`;
   3. every entry of `R.compromised` is the `key` of an event in `Anc(R)`;
      if `R` has a `key`, that key is in no `compromised` list of `R` or of
-     an event in `Anc(R)`; and if `R` has a `next`, `nextdigest(R.key, R) ∉
-     R.next.digests`. Otherwise fail `E_KEL`.
+     an event in `Anc(R)`; if `R` has a `next`, `nextdigest(R.key, R) ∉
+     R.next.digests` (no self-commitment); and if `R` has a `key`,
+     `nextdigest(R.key, A) ∉ A.next.digests` for every event `A` of
+     `Anc(R)` that has a `next` (no promotion, §5.7: no earlier state of
+     the chain committed the new op key as a rotation key, revealed or
+     not). Otherwise fail `E_KEL`.
 
 The three clauses are checked for one rotation before the next rotation
 is examined, so the first failing rotation in array order decides the
@@ -589,11 +617,14 @@ empty for a `did:key`. Then:
 | `Seals(X)` | the union of the `seals` lists of the rotations of `Prefix(X)` only; seals after a fork are ignored |
 | `Gap(X)` | true if and only if some dangling rotation has `identity` equal to `X` |
 
-Bounds: at most 256 key events of at most 9 signatures each per run, hence
-at most 2304 Ed25519 verifications, and at most 2560 `nextdigest`
-computations (at most 10 per rotation: one per signature at K9 clause 2
-and one at K9 clause 3; one per inception at K7), within the 1 MiB input
-limit.
+Bounds: within the 1 MiB input limit, at most 256 key events of at most 9
+signatures each per run, hence at most 2304 Ed25519 verifications and at
+most 35 191 `nextdigest` computations: one per inception at K7, and for
+each rotation `R` at most one per signature at K9 clause 2 and, at K9
+clause 3, one for self-commitment and one per event of `Anc(R)` for no
+promotion. A single chain of 256 events reaches the bound (1 + 255 × 10 +
+(1 + 2 + … + 255) = 1 + 2550 + 32 640): the cost is quadratic in the
+length of a chain, and each computation hashes a few hundred bytes.
 
 ## 7. Judging signatures
 
@@ -666,15 +697,27 @@ some point, on some branch.
 - A **positive statement** counts for a `did:warded` actor only if
   KeyState returns ok. Positive statements are consents, delegations, the
   `active` list of a revocation status (freshness), and negotiation events.
-- A **restriction** counts whenever `InChain(issuer, k)` holds, even when
-  KeyState returned a note. The only restriction is the `revoked` list of a
-  revocation status (RFC-0003 §8). A revocation signed with a key that the
-  issuer's rotation authority later declared compromised therefore still
-  applies, but a key that the issuer's presented chain does not contain (a
-  stranger's key) never revokes anything. Conversely, a thief of an op
-  key, or anyone holding an op key that survives, can revoke any
-  delegation of the issuer, even after the key is declared compromised
-  (§10, Op key theft; ADR-0009, point for maintainer confirmation 10).
+- A **restriction** counts in full if KeyState returns ok. If KeyState
+  returned a note and `InChain(issuer, k)` holds, it still counts, but
+  only for the statements that `k` itself signed: a key can always
+  withdraw what it granted, never what other keys granted. If
+  `InChain(issuer, k)` fails, it counts for nothing. The only restriction
+  is the `revoked` list of a revocation status (RFC-0003 §8): the
+  `revoked` list of a status that is not judged ok, signed by a key in the
+  issuer's presented chain, revokes only the delegations whose
+  `signature.key` is `k`. Consequently:
+  - a delegation signed by a key that the issuer's rotation authority
+    later declared compromised can always be revoked, by that key or by a
+    key that counts;
+  - a key that the issuer's presented chain does not contain (a
+    stranger's key) never revokes anything;
+  - a thief of an op key, or anyone holding an op key that survives, can
+    revoke after the declaration only the delegations that key signed;
+  - a genuine revocation that a declared key made of a delegation signed
+    by another key stops counting, unless the status is sealed or
+    re-signed with a key that counts (§9.1). After a hard rotation the
+    owner seals or re-signs those statuses (§10, Op key theft; §11;
+    ADR-0009, confirmation 10).
 
 ### 7.5 Reporting
 
@@ -826,14 +869,29 @@ counts.
 
 ### 9.3 Withholding
 
-Withholding key events is a completeness limit, never a defect:
+Withholding key events is a completeness limit: the absence of a key
+event never makes a key event defective, and KeyState only notes. The
+result still follows the key events presented, and not only towards
+INDETERMINATE:
 
 - a withheld later rotation or declaration: statements by a stolen key
   count;
 - a withheld event in the middle of a chain: `E_KEL_MISSING` (KS2);
 - a withheld state that introduces `k`: `E_KEY_UNKNOWN` (KS3);
 - a withheld fork branch: the duplicity is not seen;
-- the absence of a key event never makes a result INVALID.
+- withholding or adding authentic key events can flip a result between
+  VALID (or INDETERMINATE) and INVALID `E_REVOKED`, in both directions,
+  because they change which delegations a revocation status revokes
+  (§7.4). A status whose key is in the issuer's presented chain but not
+  judged ok, because of a presented declaration, fork branch or dangling
+  rotation, revokes only the delegations its key signed, and every
+  delegation of its issuer once that event is withheld; adding a rotation
+  that seals the status, or that introduces its key, widens it in the
+  same way, and withholding that rotation narrows it again (a status
+  whose key the presented chain does not contain revokes nothing). This
+  follows from ADR-0009, confirmation 10, and is accepted by design
+  (confirmation 12): no rule that lets a `did:warded` status revoke
+  anything can judge its key without the key events presented.
 
 Mitigations in `warded/0.6`: results report, in `identities`, the tip,
 fork and compromised keys of each judged identity; VerifyKeyEvents (§8)
@@ -927,17 +985,35 @@ keys; §11).
   add, change or outrun a commitment, unlike successor keys committed after
   the fact (ADR-0009, prior art).
 - **Op key theft.** The thief can sign statements that count until a
-  compromise declaration is presented. It can also sign revocation
-  statuses, which keep counting after the declaration (§7.4): a thief, or
-  anyone holding an op key that survives, can revoke every delegation of
-  the identity whose `delegation_id` it learns, past or future, for good.
-  This only denies service and never makes a forged statement count, but
-  `warded/0.6` offers no remedy other than issuing new delegations
-  (ADR-0009, point for maintainer confirmation 10). The thief cannot
-  rotate, declare a compromise, seal, terminate or fork the identity. The
-  owner recovers with a hard rotation declaring the key compromised, plus
-  seals of the genuine statements or re-signing (§9.1; Signing log,
-  below).
+  compromise declaration is presented. Until then, the revocation
+  statuses it signs can revoke every delegation of the identity whose
+  `delegation_id` it learns. After the declaration, their `revoked` lists
+  count only for the delegations that the stolen key itself signed
+  (§7.4): a thief, or anyone holding an op key that survives, can still
+  revoke those, for good, but no delegation signed by another key. This
+  only denies service and never makes a forged statement count. A
+  delegation of the stolen key that the owner re-signs with a key that
+  counts, instead of sealing it, is out of the thief's reach: its old
+  copy no longer counts (RFC-0004 D9), and its new copy was not signed by
+  the stolen key. The thief cannot rotate, declare a compromise, seal,
+  terminate or fork the identity: K9 rejects a chain in which the stolen
+  key is also a rotation key of an earlier state (no promotion) or signs
+  a later rotation as one (rule 4), so the stolen key never signs a
+  rotation of the chain that introduced it (§5.7; ADR-0009, confirmation
+  11). The only exception needs a fork that the rotation keys made
+  themselves: a key named as op key on one branch and committed as a
+  rotation key on another can, with the rest of that commitment's
+  threshold, sign a rotation of the other branch, which may declare
+  compromised the op keys up to the fork; every key introduced after the
+  fork is already `E_KEL_DUPLICITY` (KS4), and holders SHOULD generate
+  every op key fresh (Choosing m and n, below). The owner recovers with a
+  hard rotation declaring the key compromised, plus seals of the genuine
+  statements or re-signing (§9.1; Signing log, below). The genuine
+  statuses of the
+  declared key that revoke delegations signed by other keys stop counting
+  for those delegations unless they are sealed or re-signed with a key
+  that counts: the owner seals or re-signs them in the same recovery
+  (ADR-0009, confirmation 10).
 - **Rotation key theft.** With n rotation keys committed and a threshold
   m, a thief holding fewer than m of them cannot rotate. The owner, holding
   at least m others, rotates to a fresh set and destroys every remaining
@@ -987,7 +1063,12 @@ keys; §11).
   for anything else. A rotation signed by a rotation key that was an op key
   of an earlier state of its chain is rejected (K9 clause 2,
   `E_KEL_AUTHORITY`), so committing a former op key only wastes a
-  commitment; a rotation key SHOULD NOT become an op key later either.
+  commitment. Conversely, a rotation that names as its op key a rotation
+  key that an earlier state of its chain committed, revealed or not, is
+  rejected (K9 clause 3, `E_KEL`; K9 clause 2, `E_KEL_AUTHORITY`, for a
+  key of the parent state): a rotation key never becomes an op key.
+  Holders SHOULD generate every new op key fresh, and never take it from
+  a set of rotation keys, whichever state or branch committed it (§5.7).
 - **Hard rotation for keys that may survive.** A soft rotation leaves the
   replaced key able to produce statements that count (§9.2). A holder that
   retires a key that may survive anywhere (a device backup, a synchronized
@@ -1046,14 +1127,29 @@ keys; §11).
   of an event the bundle already holds (K3). None of these ever yields a
   false VALID. Assemblers drop such events, and whoever adds key events
   merges them by `event_id` (§5.9).
+- **Withholding and adding authentic key events.** Whoever assembles a
+  bundle chooses which authentic key events it holds. Besides hiding a
+  declaration or a fork (§9.3), that choice can flip a result between
+  VALID (or INDETERMINATE) and INVALID `E_REVOKED`: withholding the
+  declaration, fork branch or dangling rotation that keeps a revocation
+  status's key from being judged ok, or adding a rotation that seals that
+  status or introduces its key, makes the status revoke every delegation
+  of its issuer instead of only those its key signed, or instead of none;
+  the reverse makes it revoke less. A presenter can therefore obtain
+  VALID for a delegation that the complete key events revoke, or
+  `E_REVOKED` for one they do not. This is accepted (ADR-0009,
+  confirmation 12): a relying party making a current decision obtains the
+  issuer's latest key events itself and verifies again (§9.3), and
+  `identities` reports the tip that each judgement used.
 - **Denial of service.** At most 256 key events per bundle or log, 9
   signatures per event, 8 commitments, 16 declarations and 256 seals per
-  event: at most 2304 signature verifications, and resolution is linear in
-  the number of events. A key event envelope of type `"warded.key-event"`
-  has depth at most 4 (envelope → `payload` → `next` → `digests`), so a
-  bundle or a key event log reaches depth 6 through such events; an
-  element of a reserved type (K1) is bounded only by the depth limit of P1
-  (RFC-0006 §2.1).
+  event: at most 2304 signature verifications and 35 191 `nextdigest`
+  computations (§6.4, quadratic in the length of a chain), and resolution
+  is linear in the number of events. A key event envelope of type
+  `"warded.key-event"` has depth at most 4 (envelope → `payload` → `next`
+  → `digests`), so a bundle or a key event log reaches depth 6 through
+  such events; an element of a reserved type (K1) is bounded only by the
+  depth limit of P1 (RFC-0006 §2.1).
 - **Lifetime.** The limit of 256 key events per bundle is shared by every
   identity the bundle judges. An identity with a long history can only be
   judged in a bundle holding its whole chain from the inception;
@@ -1111,7 +1207,8 @@ every key it retires is known to be destroyed):
 
 1. From a copy of the signing log kept off the signing host, list the
    statements of each key to declare that must keep counting (§10, Signing
-   log, Seal capacity).
+   log, Seal capacity), including every genuine revocation status of that
+   key that revokes a delegation signed by another key (§7.4).
 2. Declare the keys compromised and seal those statements in the same
    rotation, or seal them in earlier rotations; otherwise proceed as for a
    soft rotation.
@@ -1135,6 +1232,11 @@ send it to counterparties; destroy the remaining rotation keys.
 - A rotation that names a new op key without its signature fails
   `E_KEL_AUTHORITY`: the device that will hold the new op key takes part
   in the ceremony.
+- A rotation that names as its op key a rotation key that the parent
+  committed fails `E_KEL_AUTHORITY`, and one that an earlier state
+  committed, revealed or not, fails `E_KEL` (no promotion, §5.7): every
+  new op key is generated fresh, never taken from a set of rotation keys,
+  whichever branch committed it.
 - A negotiation `join` signed by a key later declared compromised is no
   longer established: unless it is sealed or re-signed, its actor is no
   longer a member, and the actor's later events are inert `E_NOT_MEMBER`,
@@ -1148,10 +1250,14 @@ send it to counterparties; destroy the remaining rotation keys.
 - `warded/0.6` (milestone M2b, ADR-0009, maintainer decisions D1–D6 of
   2026-12-09): new identifier form `did:warded` (§2.2, rule W1 in §3.2);
   the positions that accept it (§3.3); key events, commitments, seals and
-  their envelope (§5); steps K1–K9, the reserved key event types and the
-  derived state (§6); KeyState, InChain, polarity and the `identities` and
+  their envelope (§5); steps K1–K9, with the no-promotion check of K9
+  clause 3 (ADR-0009, confirmation 11), the reserved key event types and
+  the derived state (§6); KeyState, InChain, polarity and the `identities` and
   `key_basis` reports (§7); VerifyKeyEvents (§8); meaning and limits (§9);
   operations (§11, informative). Key events carry no `spec` member (§5.8).
+  Maintainer confirmations 1–12 of 2026-12-09 refine these decisions
+  (ADR-0009); confirmation 12 records that withholding or adding key
+  events can flip a result to or from `E_REVOKED` (§9.3).
   The `did:key` rules are unchanged, and the promise of `warded/0.1` is
   kept: every `did:key` remains valid as a single-key, non-transferable
   identity. The former §5 (security considerations) is now §10.

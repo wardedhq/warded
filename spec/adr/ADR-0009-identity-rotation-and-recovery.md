@@ -1,9 +1,8 @@
 # ADR-0009 — Identity rotation and recovery (M2b)
 
-- Status: Accepted (2026-12-09, maintainer decisions D1–D6 below;
-  specified in RFC-0002, RFC-0006, RFC-0004, RFC-0003 and RFC-0005,
-  `warded/0.6`). The points listed under "Points for maintainer
-  confirmation" are provisional until confirmed.
+- Status: Accepted (2026-12-09, maintainer decisions D1–D6 and
+  confirmations 1–12 below; specified in RFC-0002, RFC-0006, RFC-0004,
+  RFC-0003 and RFC-0005, `warded/0.6`).
 - License of this document: CC-BY-4.0
 - Handoff §18 questions addressed: 1 (exact identity model and recovery
   mechanism) and 11 (key compromise and historical signature handling)
@@ -85,13 +84,15 @@ Three facts shape every option:
    statements; a **terminal** rotation ends rotation, not signing
    (RFC-0002 §5.3, §9.6). Roles are separate and verified: a revealed
    rotation key never becomes the op key of the same event, no event
-   commits to its own op key, and a former op key of the chain never signs
-   a rotation as a rotation key (D3; point for confirmation 7).
+   commits to its own op key, a former op key of the chain never signs
+   a rotation as a rotation key (D3; confirmation 7), and no rotation
+   names as its op key a rotation key that an earlier state of its chain
+   committed (no promotion; confirmation 11).
 3. **Validation.** Steps K1–K9 (RFC-0002 §6) check each key event,
    resolve the chains order-independently, and check every resolved
    rotation against its parent. A defective key event is INVALID, except
    an element of a reserved type `warded.key-event.*`, which is noted
-   `E_UNSUPPORTED_KEY_EVENT` (point for confirmation 8); a dangling one
+   `E_UNSUPPORTED_KEY_EVENT` (confirmation 8); a dangling one
    matters only when an identity it names is judged, or when a key event
    log is verified on its own (RFC-0002 §8).
 4. **Judgement.** KeyState (RFC-0002 §7.1) judges a signature for a
@@ -101,9 +102,10 @@ Three facts shape every option:
    them compromised, and seals or re-signing keep their genuine statements
    counting); missing state, an unknown key, an unsealed compromised key or
    a key introduced after a fork is INDETERMINATE (designer choice 3).
-   Restrictions (the `revoked` list of a status) apply whenever the key is
-   in the issuer's presented chain; grants need an ok judgement (point for
-   confirmation 10).
+   Grants need an ok judgement. A restriction (the `revoked` list of a
+   status) applies in full under an ok judgement; otherwise, if the key is
+   in the issuer's presented chain, it applies only to the delegations
+   that the same key signed (confirmation 10).
 5. **Placement.** RFC-0004 runs K1–K9 after A8 and judges delegations
    (D9, noted at C10 only when a chain reaches them), statuses (S8, noted
    only when the key is outside the issuer's presented chain) and
@@ -163,19 +165,19 @@ from the others (next section).
 | Challenge | Resolution |
 |---|---|
 | A key absent from a terminated chain was INVALID (minimal) | INDETERMINATE `E_KEY_UNKNOWN` in every case (KS3): no INVALID depends on an event being absent |
-| A key-reuse rule made authentic bytes added by a third party INVALID, and contradicted the migration advice (minimal) | Dropped across identities. Self-dealing is covered by step C14a (`E_PARTY_KEY`); compromise is declared per key, so an op key may persist across rotations. Within one chain, K9 clause 2 rejects a former op key that signs as a rotation key (point 7) |
+| A key-reuse rule made authentic bytes added by a third party INVALID, and contradicted the migration advice (minimal) | Dropped across identities. Self-dealing is covered by step C14a (`E_PARTY_KEY`); compromise is declared per key, so an op key may persist across rotations. Within one chain, K9 clause 2 rejects a former op key that signs as a rotation key (confirmation 7) |
 | Re-signing was the only ratification and spread poorly (minimal) | Seals in any later rotation travel with the log; re-signing stays a second path, with a rule that the re-signed copy replaces the old one (C5, D4, S3, V4) |
 | A dangling rotation poisoned every bundle (minimal, keri) | A gap is reported only through KeyState, hence only for judged identities (as RFC-0005 G1) |
-| Statuses noted for other reasons were unspecified (minimal); revocations were forgeable through noted statuses (keri, fatal) | A status whose key is not judged ok never counts for freshness; its `revoked` list counts only if `InChain(issuer, key)`: a stranger's key never qualifies. S8 notes such a status only when `InChain` fails (point 5) |
+| Statuses noted for other reasons were unspecified (minimal); revocations were forgeable through noted statuses (keri, fatal) | A status whose key is not judged ok never counts for freshness; its `revoked` list counts only if `InChain(issuer, key)`, and then only for the delegations that key signed (confirmation 10): a stranger's key never qualifies. S8 notes such a status only when `InChain` fails (confirmation 5) |
 | Unified roles made guardians hot signers (keri, fatal) | Separate roles, verified at K7 and K9 (`E_KEL_AUTHORITY`, `E_KEL`) |
 | Interaction events let a hot-key thief launder forgeries or fork the identity (keri) | No interaction events: only cold rotation keys write to the log |
 | `spec` inside key events changed every identifier at each bump (anchored, fatal); a version member checked after the schema (keri) | No version member at all; format fixed by `type` and tags (D5) |
 | An unwitnessed recovery event rolled history back (anchored, fatal) | No sticky recovery tier (D3); no priority or witness ever resolves a fork; duplicity is reported |
 | A `did:key` tombstone could erase M1 history (anchored) | Not adopted (D6) |
 | Duplicity as INVALID gave anyone holding m rotation keys a kill switch (security) | INDETERMINATE, and only for keys introduced after the fork, following ADR-0007's rejection of equivocation-as-INVALID |
-| Negotiation events by compromised keys were made inert (security) | Unestablished with a note: they take part in resolution but are never admitted, and inert stays reserved for authentic rule-breaking (point 4). V9 runs in `event_id` order so that RFC-0005 §13 still holds |
-| Self-dealing through a participant's op key used as a delegation audience | Step C14a, `E_PARTY_KEY` (INDETERMINATE): a key comparison relative to the presented key events, hence a note rather than `E_SCOPE` (point 6) |
-| Delegation issuers judged lazily through a new note channel (security) | D9 judges every delegation in array order, mirroring D6, but records its code without a note; C10 notes that code when a chain reaches the delegation, and keeps "uncounted, no note" for a delegation unusable at D6 (point 5) |
+| Negotiation events by compromised keys were made inert (security) | Unestablished with a note: they take part in resolution but are never admitted, and inert stays reserved for authentic rule-breaking (confirmation 4). V9 runs in `event_id` order so that RFC-0005 §13 still holds |
+| Self-dealing through a participant's op key used as a delegation audience | Step C14a, `E_PARTY_KEY` (INDETERMINATE): a key comparison relative to the presented key events, hence a note rather than `E_SCOPE` (confirmation 6) |
+| Delegation issuers judged lazily through a new note channel (security) | D9 judges every delegation in array order, mirroring D6, but records its code without a note; C10 notes that code when a chain reaches the delegation, and keeps "uncounted, no note" for a delegation unusable at D6 (confirmation 5) |
 | No way to end an identity (security) | A terminal rotation |
 | Withholding is the default attack (all) | D4: tips, forks and compromised keys in `identities`, VerifyKeyEvents, `key_revocation: "unchecked"`, a SHOULD to fetch the latest key events; witness checkpoints planned (M2b.1) |
 | Repudiation through retroactive declarations (all) | Stated in D2, RFC-0002 §9.2, RFC-0003 §11.3 and RFC-0005 §17; time evidence deferred |
@@ -343,6 +345,11 @@ its reason and the section of RFC-0002 that states it.
 9. **Notes tied to judged identities** (§7.1): a gap or a fork matters
    only for the identities a result judges; only the notes of K1 and K4
    concern any element.
+10. *Withdrawn.* The designer had accepted a promoted rotation key (a
+    rotation naming as its op key a rotation key that an ancestor of its
+    parent committed), with a holder-side SHOULD NOT, and left a check to
+    the maintainer. The maintainer rejected promotion instead: K9 clause 3
+    fails `E_KEL` (confirmation 11).
 
 ## Explicit statements
 
@@ -357,10 +364,14 @@ its reason and the section of RFC-0002 that states it.
    key events remain INVALID. RFC-0005's reading of an inner INVALID
    (other than `E_REVOKED`) as a defective bundle stays true. Key state
    alone never makes a bundle INVALID, with one exception by design: the
-   `revoked` list of a revocation status counts whenever its key is in the
-   issuer's presented chain, even after that key is declared compromised,
-   so it can still make a chain `E_REVOKED` (RFC-0002 §1, §7.4; point for
-   confirmation 10). A key outside that chain revokes nothing.
+   `revoked` list of a revocation status whose key is in the issuer's
+   presented chain counts for the delegations that the same key signed,
+   even after that key is declared compromised, so it can still make a
+   chain `E_REVOKED` (RFC-0002 §1, §7.4; confirmation 10). A key outside
+   that chain revokes nothing. Which statuses revoke what therefore
+   follows the key events presented: withholding or adding authentic key
+   events can turn a result into INVALID `E_REVOKED`, or back
+   (confirmation 12).
 2. **Repudiation is possible and visible.** The rotation authority of a
    `did:warded` identity can declare its genuine op key compromised, and
    so can whoever gathers m rotation keys of any of its past states
@@ -397,19 +408,19 @@ Each resolves an ambiguity of the design conservatively; none changes D1–D6.
    note (C10 notes it when a chain reaches the delegation), and S8 notes
    only when the status key is outside its issuer's presented chain. An
    unused delegation of a `did:warded` issuer whose key events are absent
-   therefore leaves the result VALID (point for confirmation 5).
+   therefore leaves the result VALID (confirmation 5).
 3. **`key_revocation` on INVALID and halted runs** is `"unsupported"`, as
-   in `warded/0.5` (point for confirmation 1).
+   in `warded/0.5` (confirmation 1).
 4. **VerifyKeyEvents.** A dangling rotation makes the result
    INDETERMINATE (`E_KEL_MISSING`) even when its identity has no resolved
-   inception (point for confirmation 2); `identities` is `null` on
-   INVALID; the log object is closed, has no `spec` and holds 0–256 key
-   events; error precedence is the K1 notes (`E_UNSUPPORTED_KEY_EVENT`),
-   then the K4 notes (`E_UNSUPPORTED_ALG`), then `E_KEL_MISSING`, then
+   inception (confirmation 2); `identities` is `null` on INVALID; the log
+   object is closed, has no `spec` and holds 0–256 key events; error
+   precedence is the K1 notes (`E_UNSUPPORTED_KEY_EVENT`), then the K4
+   notes (`E_UNSUPPORTED_ALG`), then `E_KEL_MISSING`, then
    `E_KEL_DUPLICITY`. RFC-0002 §8 tabulates its codes.
 5. **`key_basis`** lists every distinct ok(superseded) and ok(sealed)
-   judgement of the run, sorted by actor, then key, then basis (point for
-   confirmation 3). ok(current) judgements and `did:key` signatures are
+   judgement of the run, sorted by actor, then key, then basis
+   (confirmation 3). ok(current) judgements and `did:key` signatures are
    not listed.
 6. **`identities`** lists every `did:warded` on which KeyState was
    called, including issuers of delegations and statuses that are not
@@ -431,11 +442,11 @@ Each resolves an ambiguity of the design conservatively; none changes D1–D6.
    order, appended once every key event was checked), V6 (`events`
    order), V9 (`event_id` order), G1, O4. G1 adds no note for an event
    whose ancestor is unusable at V6; an event noted at V9 is unestablished
-   and takes part in resolution (point for confirmation 4).
+   and takes part in resolution (confirmation 4).
 10. **Depths.** An RFC-0004 bundle reaches depth 6 through `key_events`
     (8 when embedded); a negotiation bundle's own key events reach depth
     6; a key event log reaches depth 6. All stay far below 32, except a
-    key event of a reserved type, which only P1 bounds (point 8).
+    key event of a reserved type, which only P1 bounds (confirmation 8).
 11. **The VerifyChain context** gains the op keys of the `did:warded`
     participants, for step C14a. Since every non-root issuer is a
     previous audience, hence a `did:key`, a `did:warded` issuer below the
@@ -467,7 +478,9 @@ Each resolves an ambiguity of the design conservatively; none changes D1–D6.
     seals about 19 KB, and about 13 000 seals fit in a 1 MiB bundle
     (RFC-0002 §10, Seal capacity). The 256-event limit is shared by every
     identity a bundle judges. A run computes at most 2304 signature
-    verifications and 2560 `nextdigest` values (RFC-0002 §6.4).
+    verifications and 35 191 `nextdigest` values (RFC-0002 §6.4), most of
+    them for the no-promotion check, quadratic in the length of a chain
+    (confirmation 11).
 16. **Status of this ADR.** Accepted, because D1–D6 are final, although
     the design plan proposed "Proposed".
 17. **Order inside K1–K9.** K8 and K9 start only after K1–K7 have run for
@@ -491,126 +504,188 @@ Each resolves an ambiguity of the design conservatively; none changes D1–D6.
     implied by the rules: inception, soft and hard rotation, recovery,
     decommissioning, retiring rotation keys, and the pitfalls.
 
-## Points for maintainer confirmation
+## Maintainer confirmations (2026-12-09)
 
 Points 1 to 3 were raised while specifying, and points 4 to 10 by the
-review of the specification (2026-12-09). None of points 1 to 9 changes
-D1–D6: the specification implements the recommended option of each, and
-vectors pin it. Point 10 would change a consequence of D2 as it was
-presented to the maintainer, so the specification keeps option A until
-the maintainer decides.
+review of the specification (2026-12-09). The maintainer confirmed each
+on 2026-12-09: points 1 to 9 with the recommended option (A), which the
+specification already implemented, and point 10 with option (B), which
+changes a consequence of D2 as it was first presented (polarity, RFC-0002
+§7.4) and is now applied. Points 11 and 12 were decided by the maintainer
+later on 2026-12-09, once both verifiers implemented the specification:
+point 11, which designer choice 10 had left open, with option (B), which
+adds a check to K9 clause 3, and point 12, a consequence of point 10,
+with option (A), which documents it. None of them changes D1–D6
+otherwise. The alternatives are kept for the record.
 
-1. **`key_revocation` on INVALID or halted runs.**
-   (A) Always `"unsupported"`, like the other fields that are not
-   computed on such runs; (B) computed from the consents or events
-   counted before the failure. Recommendation: A. A failed run relies on
-   nothing, and B would make a partial computation part of conformance.
+1. **`key_revocation` on INVALID or halted runs: (A).** Always
+   `"unsupported"`, like the other fields that are not computed on such
+   runs: a failed run relies on nothing. Rejected: (B) computing it from
+   the consents or events counted before the failure, which would make a
+   partial computation part of conformance.
 2. **A gap for an identity without a resolved inception in
-   VerifyKeyEvents.** (A) INDETERMINATE `E_KEL_MISSING`, since a key event
-   log that holds a rotation of an identity without its inception is
-   incomplete; (B) ignored, since no identity of the log is affected.
-   Recommendation: A. It fails safe and matches KS1 and KS2; B would
-   report VALID for a log made only of dangling rotations.
-3. **Scope of `key_basis`.** (A) Every ok(superseded) and ok(sealed)
-   judgement of the run; (B) only judgements on objects that contribute to
-   counted consents (RFC-0004) or established events (RFC-0005).
-   Recommendation: A. It is simpler to implement identically twice and
-   shows everything the run accepted by a non-current key; B needs a
-   dependency analysis of chains and statuses.
-4. **Negotiation events whose key is not judged ok (V9).** (A)
+   VerifyKeyEvents: (A).** INDETERMINATE `E_KEL_MISSING`, since a key
+   event log that holds a rotation of an identity without its inception
+   is incomplete; this fails safe and matches KS1 and KS2. Rejected: (B)
+   ignoring it because no identity of the log is affected, which reports
+   VALID for a log made only of dangling rotations.
+3. **Scope of `key_basis`: (A).** Every ok(superseded) and ok(sealed)
+   judgement of the run: simpler to implement identically twice, and it
+   shows everything the run accepted by a non-current key. Rejected: (B)
+   only judgements on objects that contribute to counted consents
+   (RFC-0004) or established events (RFC-0005), which needs a dependency
+   analysis of chains and statuses.
+4. **Negotiation events whose key is not judged ok (V9): (A).**
    Unestablished: noted, never admitted and not inert, but they take part
    in resolution, so their descendants are resolved and judged on their
    own; a descendant is affected only when its admission needs such an
    event (a body reference, or the actor's `join` for `Member`), as for an
-   inert event. (B) Unusable, as first specified: they take no part in
-   resolution, and every descendant is unresolved without a note.
-   Recommendation: A. Under B, one declaration, or one missing key event
-   of one actor, removes every later event of every other member from the
-   record, turning a key-state problem of one actor into a denial of
-   service against all; A confines it to the actor's own events and to the
-   events that need them (ADR-0007, decision D1).
-5. **When D9 and S8 note.** (A) D9 judges every delegation and records
+   inert event. This confines a key-state problem to the actor's own
+   events and to the events that need them (ADR-0007, decision D1).
+   Rejected: (B) unusable events that take no part in resolution, as first
+   specified, under which one declaration, or one missing key event of one
+   actor, removes every later event of every other member from the
+   record.
+5. **When D9 and S8 note: (A).** D9 judges every delegation and records
    its code without a note, and C10 notes that code only when a chain
    reaches the delegation; S8 notes only when the status key is outside
    its issuer's presented chain, and otherwise the status silently stops
-   giving freshness while its `revoked` list counts (C15 reports
-   `E_REVOCATION_STALE` where a chain needs that freshness). (B) As first
-   specified: D9 and S8 note every element, used or not, as D6 and S5 do.
-   Recommendation: A. Under B, an unused delegation of a `did:warded`
-   issuer, which anyone can add, makes a result INDETERMINATE, and an old
-   status signed by a key declared since then blocks a bundle whose fresh
-   status counts; A reports a key-state problem where it changes a
-   consent, as C10 does for a missing link. Its cost: C10 has several
-   INDETERMINATE codes.
-6. **A delegate that is an op key of a `did:warded` participant.** (A) A
+   giving freshness while its `revoked` list counts for the delegations
+   its key signed (confirmation 10; C15 reports `E_REVOCATION_STALE` where
+   a chain needs that freshness). A key-state problem is reported where it
+   changes a consent, as C10 does for a missing link; the cost is that C10
+   has several INDETERMINATE codes. Rejected: (B) D9 and S8 noting every
+   element, used or not, as D6 and S5 do, under which an unused delegation
+   of a `did:warded` issuer, which anyone can add, makes a result
+   INDETERMINATE, and an old status signed by a key declared since then
+   blocks a bundle whose fresh status counts.
+6. **A delegate that is an op key of a `did:warded` participant: (A).** A
    new step C14a, after C14, notes `E_PARTY_KEY` (INDETERMINATE); C13
    compares audiences with participant actors only, as in `warded/0.5`.
-   (B) Keep the op-key clause in C13 (`E_SCOPE`, INVALID), as first
-   specified, and document that this INVALID depends on which key events
-   are presented. (C) Drop the op-key clause. Recommendation: A. Under B,
-   an INVALID verdict rests on a key-state judgement, which this ADR
-   otherwise always reports as INDETERMINATE (designer choice 3): adding
-   an authentic rotation of a participant, which anyone can do, turns a
-   VALID bundle into an INVALID one. C leaves the self-dealing case of
-   RFC-0003 §7.7 open for `did:warded` participants.
-7. **A former op key revealed as a rotation key.** (A) K9 clause 2 fails
-   `E_KEL_AUTHORITY` when a revealed rotation key is the `key` of an
-   event in `Anc(R)` (RFC-0002 §5.7 rule 4). (B) A SHOULD only, as first
-   specified (RFC-0002 §10). Recommendation: A. Under B, a holder that
-   commits a former op key as a rotation key makes the claim of RFC-0002
-   §5.7 false: a thief of that hot key holds a rotation key and needs
-   fewer cold keys to rotate, declare a compromise or fork. A costs one
-   comparison per signature and rejects only logs that break the guidance.
-8. **Key events of a later format.** (A) Reserve the type family
-   `warded.key-event.*`: a `warded/0.6` verifier notes such an element
-   `E_UNSUPPORTED_KEY_EVENT` at K1 and never uses it, and the notes of K1
-   and K4 are appended once every element was checked, those of K1 first,
-   so that the first note does not depend on the order of the key events.
-   (B) Keep `E_SCHEMA` for every other `type`, and amend D4 so that
-   witness configuration (M2b.1) lives outside the key event log. (C) Keep
-   `E_SCHEMA`, and let `warded/0.6` assemblers drop key events of later
-   formats. Recommendation: A. D4 puts witness configuration in
-   establishment events: under B or C, the first identity that adopts it
-   makes every bundle holding its log INVALID for every `warded/0.6`
-   verifier, unless assemblers know to drop those events, against the
-   rule that unsupported features fail safe. A costs one code and one
-   pattern.
-9. **Key events presented only in the outer negotiation bundle.** (A)
+   Rejected: (B) an op-key clause in C13 (`E_SCOPE`, INVALID), as first
+   specified, under which an INVALID verdict rests on a key-state
+   judgement and adding an authentic rotation of a participant, which
+   anyone can do, turns a VALID bundle into an INVALID one; (C) dropping
+   the clause, which leaves the self-dealing case of RFC-0003 §7.7 open
+   for `did:warded` participants.
+7. **A former op key revealed as a rotation key: (A).** K9 clause 2 fails
+   `E_KEL_AUTHORITY` when a revealed rotation key is the `key` of an event
+   in `Anc(R)` (RFC-0002 §5.7 rule 4), at the cost of one comparison per
+   signature. Rejected: (B) a SHOULD only, as first specified, under which
+   a thief of a former op key committed as a rotation key needs fewer
+   cold keys to rotate, declare a compromise or fork.
+8. **Key events of a later format: (A).** The type family
+   `warded.key-event.*` is reserved: a `warded/0.6` verifier notes such
+   an element `E_UNSUPPORTED_KEY_EVENT` at K1 and never uses it, and the
+   notes of K1 and K4 are appended once every element was checked, those
+   of K1 first, so that the first note does not depend on the order of the
+   key events. Rejected: (B) `E_SCHEMA` for every other `type`, with D4
+   amended so that witness configuration (M2b.1) lives outside the key
+   event log; (C) `E_SCHEMA`, with `warded/0.6` assemblers dropping key
+   events of later formats. Under B or C, the first identity that adopts
+   witness configuration makes every bundle holding its log INVALID for
+   every `warded/0.6` verifier.
+9. **Key events presented only in the outer negotiation bundle: (A).**
    Documentation only: outer key events never apply to embedded bundles
    (ADR-0007 P-d: an embedded result equals the standalone one);
    assemblers add a declaration to every embedded bundle that judges the
    identity, and a consumer that holds newer key events than a candidate's
    `identities` adds them to its embedded bundle and verifies again before
-   relying on ACCEPTED (RFC-0002 §5.9, RFC-0005 §7.2, §11.2). (B) An outer
-   cross-check note `E_KEL_STALE` when the outer key events declare a
-   compromise, or show a fork, for an identity that a candidate judges and
-   whose embedded key events lack it. (C) Demote the candidate's status in
-   that case, without changing its inner result. Recommendation: A. B and
-   C make a candidate's outcome depend on material outside its bundle,
-   which ADR-0007 P-d excludes, and B makes the whole record INDETERMINATE
-   for a fact about one candidate. A vector pins A: the candidate stays
-   ACCEPTED while the outer `identities` shows the compromise.
-10. **Revocations signed by a key that is not judged ok.** (A) As
-    specified: the `revoked` list of a status counts whenever its key is
-    in the issuer's presented chain (`InChain`), even after that key is
-    declared compromised. A thief of an op key, or anyone holding an op
-    key that survives, can then revoke every delegation of the issuer
-    whose `delegation_id` it learns, past or future, for good; the only
-    remedy is issuing new delegations, which stay exposed. (B) Such a
-    `revoked` list counts only for delegations whose `signature.key` is
-    the key of the status: a key can always withdraw what it granted, not
-    what other keys granted, and after a hard rotation the owner re-signs,
-    with a key that counts, the genuine revocations its old key made of
-    other keys' delegations. A status judged ok keeps revoking every
-    delegation of its issuer. Recommendation: B. It keeps what motivated
-    polarity (a delegation signed by a stolen key can always be revoked,
-    by that key or by a key that counts, and a stranger's key revokes
-    nothing) and removes the permanent denial of service; its cost is one
-    key comparison when building `RevokedSet` and some re-signing after a
-    hard rotation. **Needs the maintainer:** B changes a consequence of D2
-    as it was presented (polarity, RFC-0002 §7.4), so the specification
-    keeps A, documents its limit (RFC-0002 §10, RFC-0003 §8 and §12), and
-    no vector pins B.
+   relying on ACCEPTED (RFC-0002 §5.9, RFC-0005 §7.2, §11.2). A vector
+   pins it: the candidate stays ACCEPTED while the outer `identities`
+   shows the compromise. Rejected: (B) an outer cross-check note
+   `E_KEL_STALE`; (C) demoting the candidate's status. Both make a
+   candidate's outcome depend on material outside its bundle, which
+   ADR-0007 P-d excludes, and B makes the whole record INDETERMINATE for a
+   fact about one candidate.
+10. **Revocations signed by a key that is not judged ok: (B).** The
+    `revoked` list of a status whose signing key is not judged ok for its
+    issuer (declared compromised, unknown, after a gap, introduced after a
+    fork) but is in the issuer's presented chain counts only for the
+    delegations whose `signature.key` equals the key of that status: a key
+    can always withdraw what it granted, not what other keys granted. A
+    status judged ok keeps revoking every delegation of its issuer, and a
+    key outside the issuer's presented chain revokes nothing. After a hard
+    rotation, the owner seals or re-signs, with a key that counts, the
+    genuine revocations its declared key made of other keys' delegations
+    (RFC-0002 §7.4, §10, §11; RFC-0003 §8, §12; RFC-0004 S8). This keeps
+    what motivated polarity (a delegation signed by a stolen key can always
+    be revoked, by that key or by a key that counts, and a stranger's key
+    revokes nothing) and removes the permanent denial of service; its cost
+    is one key comparison when building `RevokedSet` and some sealing or
+    re-signing after a hard rotation. Vectors pin both sides: a status of
+    a declared key revokes a delegation that key signed, and does not
+    revoke a delegation signed by another key. Rejected: (A) the
+    `revoked` list counting whenever its key is in the issuer's presented
+    chain (`InChain`), even after that key is declared compromised, as
+    first specified, under which a thief of an op key, or anyone holding
+    an op key that survives, can revoke every delegation of the issuer
+    whose `delegation_id` it learns, past or future, for good, with no
+    remedy other than issuing new delegations, which stay exposed.
+11. **A rotation key named as a later op key (promotion): (B).** K9
+    clause 3 fails `E_KEL` when a rotation names as its op key a key that
+    an event of `Anc(R)`, the inception included, committed as a rotation
+    key, revealed or not: `nextdigest(R.key, A) ∈ A.next.digests`
+    (RFC-0002 §5.7, no promotion; §6.3). A key that the parent committed
+    already fails rule 2 of clause 2 (`E_KEL_AUTHORITY`), since the new
+    op key signs the rotation. A thief of an op key alone therefore signs
+    no rotation from any state of the chain that introduced that key: no
+    earlier state committed it (no promotion) and no later rotation
+    accepts it as a rotation key (rule 4, point 7), so the thief can
+    neither fork the identity, declare a compromise, seal nor terminate
+    it from that chain (RFC-0002 §10, Op key theft). Commitments made on
+    another branch are not checked: a key named as op key on one branch
+    and committed as a rotation key on another can sign a rotation of
+    that other branch, but only once the rotation keys have forked the
+    identity themselves, and every key introduced after the fork is then
+    already `E_KEL_DUPLICITY`. The cost is one `nextdigest` per ancestor
+    of each rotation: at most 35 191 per run instead of 2560, a quadratic
+    bound reached by a single chain of 256 events (RFC-0002 §6.4). Vectors
+    pin it: `keys/promotion` and `agreement/kel-promotion` (a rotation
+    naming a rotation key that the inception committed and no rotation
+    revealed: INVALID `E_KEL`); `keys/promotion-thief-fork` and
+    `agreement/kel-promotion-thief-fork` (the thief's rotation, listed
+    first, is accepted on its own, and the promotion then fails
+    `E_KEL`); `keys/k9-promotion-non-parent-ancestor` (a key that the
+    grandparent committed and the parent revealed) and
+    `keys/k9-promotion-never-revealed` (a key that the inception
+    committed, three events up, and no rotation revealed), both `E_KEL`;
+    `keys/k9-promotion-other-branch` (a key that only another branch of
+    a fork committed: INDETERMINATE `E_KEL_DUPLICITY`, not `E_KEL`) and
+    `keys/k9-promotion-terminal-ancestor` (a key that an ancestor
+    committed above a terminal rotation of `Anc(R)`, which commits to
+    nothing: `E_KEL`). Rejected: (A) accepting a promotion, with holders
+    told that they SHOULD NOT promote, as first specified (designer
+    choice 10), under
+    which the promoted op key stays a rotation key of an earlier state,
+    so that a thief of that hot key can, with the rest of that state's
+    threshold (alone if it is 1), fork the identity from that state,
+    declare compromised any op key up to the fork or terminate it, and a
+    verifier shown only that branch sees it as the chain.
+12. **Withholding or adding key events can flip `E_REVOKED`: (A).**
+    Accepted and documented. Under point 10, a status whose key is in its
+    issuer's presented chain but not judged ok revokes only the
+    delegations its key signed, a status judged ok revokes every
+    delegation of its issuer, and a key outside the presented chain
+    revokes nothing. Withholding or adding authentic key events can
+    therefore flip a result between VALID (or INDETERMINATE) and INVALID
+    `E_REVOKED`, in both directions: withholding the declaration, fork
+    branch or dangling rotation that keeps the status's key from being
+    judged ok, or adding a rotation that seals the status or introduces
+    its key, makes the status revoke every delegation of its issuer, and
+    the reverse makes it revoke less. `E_REVOKED` thus follows the key
+    events presented, like every key judgement (RFC-0002 §1, §9.3, §10;
+    RFC-0003 §12; RFC-0004 §9.1, §13; RFC-0005 §17); a relying party
+    making a current decision obtains the issuer's latest key events
+    itself. A vector pins it: `agreement/kel-added-rotation-revokes` is
+    `agreement/kel-revoking-status-own-key` (VALID) with an authentic
+    rotation added that seals the status, and is INVALID `E_REVOKED`.
+    Rejected: (B) changing polarity again to avoid it. Whether a status's
+    key belongs to its issuer can only be judged from the key events
+    presented, so any rule under which a `did:warded` status revokes
+    anything depends on them; option (A) of point 10 removes only the
+    flips that declarations, forks and seals cause, at the cost of its
+    permanent denial of service.
 
 ## Editorial choices recorded
 
@@ -664,7 +739,8 @@ the maintainer decides.
   expire. Compaction or checkpoints, and logs shared by reference, are
   **required before 1.0**.
 - **Withholding of key events** is unbounded until witness checkpoints
-  exist (M2b.1, D4).
+  exist (M2b.1, D4); it can also flip a result to or from `E_REVOKED`
+  (confirmation 12).
 - **Continuity across versions.** Spec-free key events (D5) are the first
   instalment of the ADR-0008 D4 debt, for identities only: a
   `did:warded` identifier survives every later bump. Agreements still
@@ -714,10 +790,18 @@ a safe), R2 (a hardware token) and R3 (held by her sister). Bob is a
   Any verifier given that rotation judges Mallory's consent
   `E_KEY_COMPROMISED` and Alice's sealed ones VALID; a forgotten genuine
   consent is re-signed with K3 on request, after Alice checks it. Mallory
-  can neither rotate, declare, seal, terminate nor fork. Limits: Mallory
-  keeps K1 and can revoke every delegation of Alice whose identifier she
-  learns, even after the declaration (point for confirmation 10); and
-  Alice could disown a genuine consent the same way, visibly.
+  can neither rotate, declare, seal, terminate nor fork, since K1 was never
+  one of Alice's rotation keys, and K9 rejects any chain in which an op
+  key is also a rotation key of an earlier state or signs a later
+  rotation as one (RFC-0002 §5.7; confirmations 7 and 11). Mallory keeps
+  K1: before the declaration, a status she signs with it revokes every
+  delegation of Alice whose identifier she learns; after it, only the
+  delegations that K1 signed (confirmation 10), so Alice re-signs with K3,
+  instead of sealing, the genuine K1 delegations she wants out of
+  Mallory's reach. The genuine K1 statuses that revoke delegations signed
+  by other keys keep doing so because her rotation seals them; one she
+  forgot stops revoking those delegations until she re-signs it with K3.
+  Limit: Alice could disown a genuine consent the same way, visibly.
 - **S4, withheld rotation.** Mallory gives Carol a bundle holding her
   consent and Alice's key events without the declaring rotation: VALID,
   with Alice's older tip in `identities`. Carol obtains Alice's log
@@ -765,31 +849,36 @@ a safe), R2 (a hardware token) and R3 (held by her sister). Bob is a
   package (builders, `event_id`, `nextdigest`, `seal`, K1–K9, derived
   state, KeyState, InChain, VerifyKeyEvents); wiring in the RFC-0004 and
   RFC-0005 verifiers; the command `warded-verify keys`, with a merge
-  helper (`warded-verify keys merge`) that merges key events by
-  `event_id` and keeps a copy that passes K1–K7 and K9 clause 2 (RFC-0002
-  §5.9); optionally a non-normative `detail` naming the failing step and
+  helper (`warded-verify keys merge`, assembler tooling of the Go command
+  only, not a verification entry point) that merges key events by
+  `event_id`, keeps a copy that passes K1–K7 and K9 clause 2, and, for a
+  negotiation bundle, merges the resulting outer key events, those of the
+  first input included, into each embedded bundle that judges their
+  identity, so that a merged declaration reaches every candidate
+  (RFC-0002 §5.9); optionally a non-normative `detail` naming the failing step and
   element; the vector generator; and a clean-room TypeScript module
   written from the specification and the vectors only, whose README and
   unit tests are brought to `warded/0.6` at the same time. No new
   cryptographic primitive is needed.
-- Gateway guidance (warded-mcp threat model): keep a durable,
-  append-only signing log per key, recording at signing time each
-  statement's tag, seal and key, mirrored off the signing host, and after
-  a theft seal only what a copy kept off the host confirms; retire any key
-  that may survive in a backup (for example a synchronized or backed-up
-  keychain) by a hard rotation with seals, declaring and sealing in the
-  same rotation; seal in that rotation, or re-sign, the negotiation `join`
-  events of a key it declares; seal only what must keep counting, rotate
-  op keys often so that a compromise disowns few statements and a
-  recovery needs few seals (RFC-0002 §10, Seal capacity), and sign
-  through short-lived RFC-0003 delegations where possible; destroy every
-  rotation key of a state once a rotation from it is published; keep
-  rotation keys offline and never use them as op keys; run day-to-day
-  devices through RFC-0003 delegations rather than extra op keys, and,
-  until delegated negotiation events (M3.1), retire an op key copied to
-  several devices for negotiation only by a hard rotation with seals;
-  publish key event logs and push rotations to counterparties (RFC-0002
-  §10, §11).
+- Gateway guidance (warded-mcp threat model): keep a durable, append-only
+  signing log per key, recording at signing time each statement's tag,
+  seal and key, mirrored off the signing host, and after a theft seal only
+  what a copy kept off the host confirms; retire any key that may survive
+  in a backup (for example a synchronized or backed-up keychain) by a hard
+  rotation with seals, declaring and sealing in the same rotation; seal in
+  that rotation, or re-sign, the negotiation `join` events of a key it
+  declares, and its genuine revocation statuses that revoke delegations
+  signed by other keys (confirmation 10); seal only what must keep
+  counting, rotate op keys often so that a compromise disowns few
+  statements and a recovery needs few seals (RFC-0002 §10, Seal capacity),
+  and sign through short-lived RFC-0003 delegations where possible;
+  destroy every rotation key of a state once a rotation from it is
+  published; keep rotation keys offline and never use them as op keys; run
+  day-to-day devices through RFC-0003 delegations rather than extra op
+  keys, and, until delegated negotiation events (M3.1), retire an op key
+  copied to several devices for negotiation only by a hard rotation with
+  seals; publish key event logs and push rotations to counterparties
+  (RFC-0002 §10, §11).
 - Repudiation and withholding are explicit limits of `warded/0.6`
   (explicit statements above); both are addressed by later work (time
   evidence, M2b.1).

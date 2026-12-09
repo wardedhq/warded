@@ -360,7 +360,8 @@ The algorithm maintains:
   delegation unusable at D9, the key-state code that C10 notes if a chain
   reaches it;
 - for each revocation status: its `status_id`, a usable flag, and whether
-  its `revoked` list counts although it is unusable (S8);
+  its `revoked` list counts, for the delegations signed by its own key,
+  although it is unusable (S8);
 - `RevokedSet` (RFC-0003 §8).
 
 The steps below run in order: P1, B1–B2, A1–A8 (A7 in sub-steps A7.1 to
@@ -562,19 +563,23 @@ or not it concerns any chain. For each element `r`:
   seal("warded/v1/revocation-status", payload))` (RFC-0002 §7.1). On ok,
   `r` stays usable. On a note X:
   - if `InChain(payload.issuer, signature.key)` holds (RFC-0002 §7.3):
-    mark `r` unusable and its `revoked` list as counting (RFC-0002 §7.4,
-    polarity), without a note. The status does not count for freshness,
-    and a `check=status` link that needs it is noted at C15
+    mark `r` unusable and its `revoked` list as counting for its own key
+    (RFC-0002 §7.4, polarity), without a note: it revokes only the
+    delegations whose `signature.key` equals the status's
+    `signature.key`. The status does not count for freshness, and a
+    `check=status` link that needs it is noted at C15
     (`E_REVOCATION_STALE`);
   - otherwise: note X and mark `r` unusable. X is then `E_KEL_MISSING` or
     `E_KEY_UNKNOWN`: the status cannot be attributed to its issuer, and a
     revocation it might carry is not applied.
 
-Then build `RevokedSet = { (S.issuer, id) | S usable, or S unusable at S8
-with its revoked list counting; id ∈ S.revoked }` (RFC-0003 §8). Unusable
-statuses never count for freshness; a status unusable at S5, or at S8 with
-a key outside its issuer's presented chain, takes no part in revocation
-either.
+Then build `RevokedSet` (RFC-0003 §8): for every status S and every
+`id ∈ S.revoked`, add `(S.issuer, id)` if S is usable, or if S is unusable
+at S8 with its `revoked` list counting for its own key and `delegations`
+holds an element whose `delegation_id` is `id` and whose `signature.key`
+equals `S.signature.key`. Unusable statuses never count for freshness; a
+status unusable at S5, or at S8 with a key outside its issuer's presented
+chain, takes no part in revocation either.
 
 ### 8.7 Consents
 
@@ -751,15 +756,21 @@ bundle. A signer key that is merely not established for its `did:warded`
 actor (missing, unknown, declared compromised or introduced after a fork)
 never makes a bundle INVALID (RFC-0002 §9.5), with one exception by
 design: the `revoked` list of a status signed by a key in its issuer's
-presented chain counts even when that key is declared compromised or
-otherwise not established, so it can still make a chain `E_REVOKED` (C14,
-RFC-0002 §7.4). Adding key events to a bundle without merging them by
-`event_id` can also turn an INDETERMINATE bundle into an INVALID one (K3,
-RFC-0002 §5.9). Because objects are closed (§3), an object written for a
-later specification is INVALID here unless its bundle `spec` differs (B1)
-or it is a key event of a reserved type (RFC-0002 §6.1). An INVALID result
-is a judgement on the bundle, not on the agreement version: a bundle
-rebuilt from correctly verified elements may be VALID (§13).
+presented chain counts for the delegations that the same key signed even
+when that key is declared compromised or otherwise not established, so it
+can still make a chain `E_REVOKED` (C14, RFC-0002 §7.4). Because which
+delegations such a status revokes follows the key events presented,
+withholding or adding authentic key events, even merged by `event_id`,
+can turn a VALID or INDETERMINATE bundle into one that is INVALID
+`E_REVOKED`, or back (RFC-0002 §9.3; ADR-0009, confirmation 12): the
+result is a judgement on those bytes. Adding key events to a bundle
+without merging them by `event_id` can also turn an INDETERMINATE bundle
+into an INVALID one (K3, RFC-0002 §5.9). Because
+objects are closed (§3), an object written for a later specification is
+INVALID here unless its bundle `spec` differs (B1) or it is a key event of
+a reserved type (RFC-0002 §6.1). An INVALID result is a judgement on the
+bundle, not on the agreement version: a bundle rebuilt from correctly
+verified elements may be VALID (§13).
 
 **INDETERMINATE** — no defect was found in what could be checked, but the
 verifier cannot conclude that the agreement is accepted: required consents
@@ -1163,20 +1174,35 @@ halts first. The code name MUST NOT be reused with another meaning.
   then stop counting unless sealed or re-signed (C9a; D9 and C10), and its
   statuses stop giving freshness (S8), but only in bundles that carry the
   declaration (`key_revocation: "unchecked"`). The `revoked` lists of its
-  statuses keep counting (RFC-0002 §7.4), so a thief of the key can still
-  revoke the identity's delegations after the declaration (RFC-0002 §10).
+  statuses keep counting for the delegations that key signed (RFC-0002
+  §7.4), so a thief of the key can still revoke those after the
+  declaration, but no delegation signed by another key; genuine statuses
+  of that key that revoke other keys' delegations must be sealed or
+  re-signed to keep revoking them (RFC-0002 §10).
   Until a declaration is presented, a stolen op key signs statements that
   count. Do not use agreements to gate high-value
   resources without the resource server's own controls; a relying party
   making a current decision SHOULD obtain the actors' latest key events
   itself and add them to the bundle (RFC-0002 §9.3).
-- **Key event withholding.** An assembler can omit an identity's later
-  rotations, compromise declarations or fork branches. This never yields
-  INVALID: an omitted event in the middle of a chain is `E_KEL_MISSING`,
-  an omitted state that introduces a key is `E_KEY_UNKNOWN`, and an omitted
-  declaration lets statements by a stolen key count. `identities` reports
-  the tip each judgement used, so that a holder of newer key events can
-  see that the result is out of date (RFC-0002 §9.3).
+- **Key event withholding and addition.** An assembler can omit an
+  identity's later rotations, compromise declarations or fork branches.
+  No omission makes a key event or a signature defective: an omitted event
+  in the middle of a chain is `E_KEL_MISSING`, an omitted state that
+  introduces a key is `E_KEY_UNKNOWN`, and an omitted declaration lets
+  statements by a stolen key count. An omission, or the addition of an
+  authentic key event, can still change what a revocation status revokes,
+  and so flip a result between VALID (or INDETERMINATE) and INVALID
+  `E_REVOKED`, in both directions: once the declaration, fork branch or
+  dangling rotation that kept the status's key from being judged ok is
+  omitted, or once a rotation that seals the status or introduces its key
+  is added, its `revoked` list counts for every delegation of its issuer;
+  the reverse narrows it again (RFC-0002 §7.4, §9.3, §10). A presenter can
+  thus obtain VALID for a delegation that the complete key events revoke,
+  or `E_REVOKED` for one they do not. This is accepted by design (ADR-0009,
+  confirmation 12). `identities` reports the tip each judgement used, so
+  that a holder of newer key events can see that the result is out of date
+  (RFC-0002 §9.3); a relying party making a current decision verifies
+  again with the latest key events it obtains itself.
 - **Repudiation.** The rotation keys of a `did:warded` participant can
   declare its genuine op key compromised, so that its unsealed consents
   stop counting. The declaration is visible in `identities[].compromised`
@@ -1198,7 +1224,8 @@ halts first. The code name MUST NOT be reused with another meaning.
   (at most 32 consents, 32 delegations, 32 statuses, 256 key events of at
   most 9 signatures each, chains of 8 links, 31 lineage elements, each
   checked once and hashed once, all within the 1 MiB input; at most 2304
-  signature verifications for key events, RFC-0002 §10). A lineage does not
+  signature verifications and 35 191 `nextdigest` computations for key
+  events, RFC-0002 §6.4, §10). A lineage does not
   change the nesting depth, but `key_events` does: a schema-conforming
   bundle has depth at most 6 (bundle → `key_events` → envelope → `payload`
   → `next` → `digests`), and at most 5 without key events (bundle →
@@ -1304,7 +1331,8 @@ rotation and recovery).
   D9 records a key-state code with the delegation, which C10 notes when a
   chain reaches it, and S8 notes only for a status whose key is outside
   its issuer's presented chain; `RevokedSet` also takes the `revoked` list
-  of a status unusable at S8 whose key is in that chain (RFC-0002 §7.4);
+  of a status unusable at S8 whose key is in that chain, for the
+  delegations signed by that key only (RFC-0002 §7.4);
   new step C14a notes `E_PARTY_KEY` when a link audience is an op key of a
   `did:warded` participant, and C13 is unchanged; K1 notes a key event of
   a reserved type (`E_UNSUPPORTED_KEY_EVENT`) instead of failing it. The

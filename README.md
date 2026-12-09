@@ -18,12 +18,11 @@ needed, and no provider owns the protocol.
 > `E_UNSUPPORTED_SPEC`, see [RFC-0004 §14](spec/RFC-0004-agreements.md)).
 > Milestones M1 (signed multi-party agreements), M2 (delegated consent and
 > verifiable revocation), M3 (autonomous negotiation,
-> [RFC-0005](spec/RFC-0005-negotiation.md)) and M4 (dependencies,
-> conflicts and amendments) are implemented, under `warded/0.5`, by two
-> independent verifiers that agree on every shared `warded/0.5` test
-> vector. `warded/0.6` adds M2b (identity rotation and recovery,
-> [RFC-0002](spec/RFC-0002-identity.md)): it is specified, and the
-> verifiers and vectors move to it with the M2b implementation. The M2,
+> [RFC-0005](spec/RFC-0005-negotiation.md)), M4 (dependencies,
+> conflicts and amendments) and M2b (identity rotation and recovery,
+> [RFC-0002](spec/RFC-0002-identity.md), added by `warded/0.6`) are
+> implemented, under `warded/0.6`, by two independent verifiers that
+> agree on every shared `warded/0.6` test vector. The M2,
 > M3, M4 and M2b designs
 > ([ADR-0005](spec/adr/ADR-0005-delegation-and-revocation.md),
 > [ADR-0007](spec/adr/ADR-0007-negotiation-event-graph.md),
@@ -110,7 +109,7 @@ full in [docs/PROJECT_HANDOFF.md](docs/PROJECT_HANDOFF.md) §3:
 - Constitutional integrity
 - Negotiated cooperation
 
-## What works today (M1 to M3)
+## What works today (M1 to M4 and M2b)
 
 - **Strict canonical JSON** ([RFC-0006](spec/RFC-0006-canonical-json-and-signatures.md)).
   RFC 8785 (JCS) with a strict input profile: UTF-8 only, duplicate keys
@@ -120,7 +119,14 @@ full in [docs/PROJECT_HANDOFF.md](docs/PROJECT_HANDOFF.md) §3:
   small-order encodings are rejected, and the edge cases where libraries
   disagree are pinned by test vectors.
 - **Self-certifying identities** ([RFC-0002](spec/RFC-0002-identity.md)):
-  `did:key` Ed25519, resolved without any network.
+  - `did:key` Ed25519, resolved without any network;
+  - rotatable `did:warded` identities (M2b): a hash of an inception whose
+    key event log travels with the evidence; a hot op key signs
+    statements, and a threshold of cold rotation keys, committed in
+    advance, signs each rotation; a hard rotation declares a stolen key
+    compromised while seals keep its genuine statements counting; every
+    judgement is made offline, relative to the key events presented, and
+    a key event log can be verified on its own.
 - **Agreements and consents** ([RFC-0004](spec/RFC-0004-agreements.md)):
   - content-derived identifiers;
   - consents bound to one exact version and one exact role;
@@ -151,14 +157,22 @@ full in [docs/PROJECT_HANDOFF.md](docs/PROJECT_HANDOFF.md) §3:
     UNATTRIBUTED, WITHDRAWN, REJECTED, PENDING): a VALID negotiation does
     not mean an accepted agreement, a complete record or the absence of
     conflicts.
+- **Amendments, dependencies and declared conflicts** (M4,
+  [RFC-0004](spec/RFC-0004-agreements.md),
+  [RFC-0005](spec/RFC-0005-negotiation.md)): agreement versions 2 and
+  later carry a hash-linked lineage and keep every earlier actor;
+  dependencies are declared and reported; a conflict declared by a member
+  is reported resolved only through an agreement that every affected actor
+  consented to.
 - **Two independent verifiers.**
   - Go: [`protocol/`](protocol/), standard library only.
   - TypeScript: [`interop/ts-verifier/`](interop/ts-verifier/), written from
     the specification alone, without reading the Go code.
-- **Shared test vectors** ([`testvectors/`](testvectors/)): 701
-  positive, negative and adversarial cases under `warded/0.5` (117
-  canonicalization; 386 agreement, amendment, delegation and revocation;
-  198 negotiation and declared conflicts). CI runs both implementations on
+- **Shared test vectors** ([`testvectors/`](testvectors/)): 959
+  positive, negative and adversarial cases under `warded/0.6` (117
+  canonicalization; 485 agreement, amendment, delegation, revocation and
+  key rotation; 240 negotiation and declared conflicts; 117 key event
+  logs). CI runs both implementations on
   every vector on every protocol change and fails unless they agree with
   each other and with the expected results; both pass all of them.
 
@@ -180,7 +194,7 @@ Both print the same result and exit with 0 (VALID), 1 (INVALID) or 2
 (INDETERMINATE):
 
 ```json
-{"verdict":"VALID","error":null,"agreement_id":"sha256:feac08aa…","version_id":"sha256:feac08aa…","lineage":[],"depends_on":[],"state":"ACCEPTED","missing_consents":[],"window":"WITHIN_VALIDITY","key_revocation":"unsupported","delegation_revocation":"none","authority":[],"dependency_check":"unsupported","supersession":"unchecked"}
+{"verdict":"VALID","error":null,"agreement_id":"sha256:38727aa0…","version_id":"sha256:38727aa0…","lineage":[],"depends_on":[],"state":"ACCEPTED","missing_consents":[],"window":"WITHIN_VALIDITY","key_revocation":"unsupported","identities":[],"key_basis":[],"delegation_revocation":"none","authority":[],"dependency_check":"unsupported","supersession":"unchecked"}
 ```
 
 A negotiation bundle (RFC-0005) is verified with `verify-negotiation`, which
@@ -190,6 +204,22 @@ takes the same arguments and exit codes:
 node src/cli.ts verify-negotiation --at 2026-12-08T12:00:00Z \
   ../../testvectors/negotiation/001-mvp-resolved-self-signed/negotiation.json
 ```
+
+A key event log of a `did:warded` identity (RFC-0002 §8) is verified on its
+own with `keys`, which takes no verification time and exits with the same
+codes:
+
+```sh
+node src/cli.ts keys ../../testvectors/keys/005-life-cycle/key-event-log.json
+```
+
+```json
+{"verdict":"VALID","error":null,"identities":[{"identity":"did:warded:b29cede5…","tip":"sha256:a02ea978…","sequence":3,"terminal":true,"fork":null,"compromised":["did:key:z6MkjSDm…"]}]}
+```
+
+The Go command also has `keys merge`, assembler tooling (not a
+verification step) that adds an actor's latest key events to a bundle,
+merged by `event_id` (see [`protocol/README.md`](protocol/README.md)).
 
 To run the whole cross-implementation check:
 
@@ -206,10 +236,11 @@ The order is deliberate: verify locally first, network last.
 |---|---|---|
 | **M1** | Canonical JSON, signature profile, identities, signed multi-party agreements, two independent verifiers, shared vectors | Done |
 | **M2** | Delegated authority: an agent consents for someone only through a verifiable, attenuating delegation chain; verifiable revocation with explicit freshness ([RFC-0003](spec/RFC-0003-delegation-and-revocation.md)) | Done: specified and implemented in both verifiers; design ([ADR-0005](spec/adr/ADR-0005-delegation-and-revocation.md)) Accepted |
-| M2b | Identity key rotation and recovery: rotatable `did:warded` identities whose self-certifying key event logs travel with the evidence, cold m-of-n rotation keys, declared compromise with sealed survivors; `did:key` unchanged ([RFC-0002](spec/RFC-0002-identity.md)) | In progress: specified (`warded/0.6`); design ([ADR-0009](spec/adr/ADR-0009-identity-rotation-and-recovery.md)) Accepted; implementation in both verifiers next; witness checkpoints for key state planned as M2b.1 |
+| M2b | Identity key rotation and recovery: rotatable `did:warded` identities whose self-certifying key event logs travel with the evidence, cold m-of-n rotation keys, declared compromise with sealed survivors; `did:key` unchanged ([RFC-0002](spec/RFC-0002-identity.md)) | Done: specified (`warded/0.6`) and implemented in both verifiers; design ([ADR-0009](spec/adr/ADR-0009-identity-rotation-and-recovery.md)) Accepted |
 | **M3** | Negotiation as an append-only signed event graph with deterministic state; open but consent-based admission; independent new agreements ([RFC-0005](spec/RFC-0005-negotiation.md)) | Done: specified (`warded/0.4`) and implemented in both verifiers; design ([ADR-0007](spec/adr/ADR-0007-negotiation-event-graph.md)) Accepted |
 | **M4** | Explicit dependencies and conflicts; resolution only with the consent of affected actors; amendments (agreement versions 2 and later) | Done: specified (`warded/0.5`) and implemented in both verifiers; design ([ADR-0008](spec/adr/ADR-0008-amendments-dependencies-conflicts.md)) Accepted |
 | M3.1 | Agents in negotiations: a negotiation-scoped delegation caveat, so an agent can sign negotiation events for its principal | Planned |
+| M2b.1 | Witness checkpoints for identity key state: a maximum age for the key events a result relies on, bounding withheld rotations and compromise declarations (`key_revocation: "fresh"`, [ADR-0009](spec/adr/ADR-0009-identity-rotation-and-recovery.md) decision D4) | Planned |
 | **M5** | warded-mcp ([wardedhq/warded-mcp](https://github.com/wardedhq/warded-mcp)) as reference resource server: it checks resource capabilities (an existing system, UCAN as reference candidate, [ADR-0006](spec/adr/ADR-0006-warded-ucan-boundary.md)) and their revocation before acting, on top of its local policy and human confirmation | Planned |
 | Later | Evidence and lifecycle events, HTTP and MCP adapters, full SDKs, then an optional shared registry | Not started |
 
@@ -286,7 +317,7 @@ rather than silently. Among the open ones (full list in
   keeps consent authority native).
 - **Identity rotation, recovery and key compromise** (M2b): decided by
   [ADR-0009](spec/adr/ADR-0009-identity-rotation-and-recovery.md)
-  (*Accepted*; ten points await maintainer confirmation): rotatable
+  (*Accepted*, with maintainer confirmations 1–12): rotatable
   `did:warded` identities whose self-certifying key event logs travel
   with the evidence, cold m-of-n rotation keys, and declared compromise
   with sealed survivors; a `did:key` stays static, so existing agreements

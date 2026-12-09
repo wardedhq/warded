@@ -76,7 +76,7 @@ Out of scope for M2:
   there: it carries its key-state code, which C10 notes when a chain
   reaches it. A status unusable at S8 is noted only if its key is outside
   its issuer's presented chain; otherwise its `revoked` list still counts
-  (§8).
+  for the delegations that the same key signed (§8).
 
 ## 3. General rules
 
@@ -260,7 +260,10 @@ a counted one.
 - A `did:warded` issuer that rotates SHOULD sign its later statuses with
   its current op key. A status signed by a key that the issuer later
   declares compromised no longer establishes freshness unless it is sealed
-  (RFC-0002 §9.1), although its `revoked` list still applies (§8).
+  (RFC-0002 §9.1), and its `revoked` list then applies only to the
+  delegations that the same key signed (§8). After a hard rotation, the
+  issuer seals or re-signs, with a key that counts, the genuine statuses
+  of the declared key that revoke delegations signed by other keys.
 
 ## 6. Identifiers and tags
 
@@ -443,26 +446,44 @@ enforces the same bound earlier, without reading `delegate`.
 Let `RevokedSet` be the set of pairs
 
 ```
-RevokedSet = { (S.issuer, id) | the revoked list of S counts, id ∈ S.revoked }
+RevokedSet = { (S.issuer, id) | id ∈ S.revoked, and the revoked list of S
+               counts for id }
 ```
 
 built after every status has been validated (RFC-0004 §8.6). The `revoked`
-list of a status S **counts** if S is usable, or if S was made unusable at
-S8 (its issuer is a `did:warded` and the key that signed it was not judged
-ok) while `InChain(S.issuer, S.signature.key)` holds: the issuer's
-presented key events show that key as one of its op keys (RFC-0002 §7.3).
-`RevokedSet` does not depend on the order of statuses, nor on any
-`issued_at`, nor on `at`.
+list of a status S counts:
+
+- **in full**, for every id it lists, if S is usable;
+- **for its own key only** if S was made unusable at S8 (its issuer is a
+  `did:warded` and the key that signed it was not judged ok) while
+  `InChain(S.issuer, S.signature.key)` holds, that is, the issuer's
+  presented key events show that key as one of its op keys (RFC-0002
+  §7.3). It then counts for an id only if the bundle holds a delegation
+  whose `delegation_id` is that id and whose `signature.key` equals
+  `S.signature.key` (by RFC-0004 step D4, the bundle holds at most one
+  delegation with that id);
+- for nothing otherwise.
+
+`RevokedSet` does not depend on the order of statuses or delegations, nor
+on any `issued_at`, nor on `at`. It does depend on the key events the
+bundle holds, through S8 and `InChain`: withholding or adding authentic
+key events can widen or narrow it, and so turn a result into INVALID
+`E_REVOKED` or back (§12; RFC-0002 §9.3; ADR-0009, confirmation 12).
 
 This asymmetry is deliberate (polarity, RFC-0002 §7.4). A revocation only
-takes authority away, so a status signed by a key that the issuer's
-rotation authority later declared compromised, or that was introduced on a
-forked branch, still revokes: the worst a thief of that key can do with it
-is deny service, although it can do so for every delegation of the issuer
-whose `delegation_id` it learns, for good (§12, ADR-0009 point for
-maintainer confirmation 10). A status signed by a key that the issuer's
-presented key events do not contain (or with no inception presented)
-revokes nothing: otherwise anyone could revoke a `did:warded` issuer's
+takes authority away, and a key can always withdraw what it granted, never
+what other keys granted. A status signed by a key that the issuer's
+rotation authority later declared compromised, or that was introduced on
+a forked branch, therefore still revokes the delegations that this key
+signed: a delegation signed by a stolen key can always be revoked, by that
+key or by a key that counts, and the worst a thief of that key can do with
+it is deny service for the delegations that key signed (§12). Such a
+status no longer revokes delegations signed by other keys of the issuer:
+the issuer seals or re-signs, with a key that counts, the genuine statuses
+of a declared key that revoke such delegations (RFC-0002 §10; ADR-0009,
+confirmation 10). A status signed by a key that the issuer's presented
+key events do not contain (or with no inception presented) revokes
+nothing: otherwise anyone could revoke a `did:warded` issuer's
 delegations with a fresh key. Freshness, a positive statement, never comes
 from an unusable status (§9).
 
@@ -470,7 +491,7 @@ A link L is **revoked** if and only if `(L.issuer, delegation_id(L)) ∈
 RevokedSet`. Consequences:
 
 - Revocation is a **union**: one status from the link's issuer whose
-  `revoked` list counts and lists its id is enough, whatever other statuses
+  `revoked` list counts for its id is enough, whatever other statuses
   say, whatever their `issued_at`, and whatever `at`.
 - A status from any other issuer has no effect on L, even if it lists L's id.
   Only the issuer of a link can revoke that link. A principal revokes the
@@ -479,8 +500,8 @@ RevokedSet`. Consequences:
 - Ids in `revoked` that are not links of a chain reached from a consent have
   no effect.
 - A revoked link in a chain reached from a consent is `E_REVOKED` (C14),
-  which is **INVALID**. Because `RevokedSet` depends only on the bundle, so
-  does this verdict (RFC-0004 §9.1).
+  which is **INVALID**. Because `RevokedSet` depends only on the bundle,
+  its key events included, so does this verdict (RFC-0004 §9.1).
 - Revocation is retroactive: it un-establishes every consent ever made
   through the link, including consents signed before the revocation (§11.2).
 
@@ -489,8 +510,9 @@ Statuses unusable at S5 (unsupported `alg`) contribute nothing to
 ignoring them cannot produce VALID. The same holds for a status unusable at
 S8 whose key is not in its issuer's presented chain: its note makes the
 result INDETERMINATE. A status unusable at S8 whose key is in that chain is
-not noted: its `revoked` list counts, and the freshness it no longer gives
-is reported where a chain needs it (C15, `E_REVOCATION_STALE`).
+not noted: its `revoked` list counts for the delegations its key signed,
+and the freshness it no longer gives is reported where a chain needs it
+(C15, `E_REVOCATION_STALE`).
 
 ## 9. Freshness semantics
 
@@ -566,8 +588,9 @@ Inputs:
   the key-state code recorded there (RFC-0004 §8.5);
 - `statuses`: every revocation status of the bundle, each with its usable
   flag and, for a status unusable at S8, whether its `revoked` list counts
-  (RFC-0004 §8.6), and `RevokedSet` (§8) derived from them. An
-  implementation MAY compute `RevokedSet` once per bundle;
+  for its own key (RFC-0004 §8.6), and `RevokedSet` (§8) derived from them
+  and from the `signature.key` of each delegation. An implementation MAY
+  compute `RevokedSet` once per bundle;
 - `at`: the verification time.
 
 Outcomes:
@@ -760,7 +783,7 @@ chain, with which status times, and whether any link was unchecked
 | **Revocation** | one delegation, by its issuer, through a status (§8) | INVALID `E_REVOKED` for every bundle that contains the revoking status and a consent made through the link; retroactive |
 | **Staleness** | one `check=status` delegation with no recent positive status (§9) | INDETERMINATE `E_REVOCATION_STALE` |
 | **Expiration** | one delegation whose window has ended at `at` | INDETERMINATE `E_AUTHORITY_EXPIRED` |
-| **Declared key compromise** | one op key of a `did:warded` identity, by the identity's rotation keys, through a hard rotation (RFC-0002 §5.3) | INDETERMINATE `E_KEY_COMPROMISED` for every consent that key signed for the identity, and every consent whose chain reaches a delegation that key signed, unless that statement is sealed or re-signed, in every bundle that contains the declaration (RFC-0004 C9a; D9 and C10); its statuses no longer give freshness (S8, then `E_REVOCATION_STALE` at C15 where a chain needs them), and their `revoked` lists still apply (§8); retroactive |
+| **Declared key compromise** | one op key of a `did:warded` identity, by the identity's rotation keys, through a hard rotation (RFC-0002 §5.3) | INDETERMINATE `E_KEY_COMPROMISED` for every consent that key signed for the identity, and every consent whose chain reaches a delegation that key signed, unless that statement is sealed or re-signed, in every bundle that contains the declaration (RFC-0004 C9a; D9 and C10); its statuses no longer give freshness (S8, then `E_REVOCATION_STALE` at C15 where a chain needs them), and their `revoked` lists still apply, but only to the delegations that key signed unless the status is sealed or re-signed (§8); retroactive |
 | **Withdrawal** of consent from an agreement | not defined in `warded/0.6` (an RFC-0005 `withdraw` event withdraws a proposal, never a consent; lifecycle, EPIC 5) | none |
 | **Termination** of an agreement | not defined in `warded/0.6` | none |
 
@@ -801,8 +824,9 @@ keys. Identity keys are handled by RFC-0002:
   are unchanged (RFC-0002 §9.1). A delegation that stops counting is
   reported only when a consent's chain reaches it (C10); a status that
   stops counting is not reported itself, only the freshness it no longer
-  gives (C15). The `revoked` lists of statuses signed by any key of the
-  issuer's presented chain keep counting (§8).
+  gives (C15). The `revoked` list of a status signed by any key of the
+  issuer's presented chain keeps counting, in full if the status is judged
+  ok, and otherwise for the delegations signed by that same key only (§8).
 - Only the declarations present in the bundle are applied. A result whose
   counted participants are all `did:warded` carries `"key_revocation":
   "unchecked"`; unlike a withheld status, a withheld declaration is not
@@ -919,19 +943,32 @@ keys. Identity keys are handled by RFC-0002:
   `E_PARTY_KEY` at C14a.
 - **Compromised issuer keys.** A thief of a `did:warded` issuer's op key
   can sign delegations and statuses that count until a compromise
-  declaration is in the bundle. The statuses it signs can revoke the
-  issuer's delegations, and keep doing so after the declaration (§8): a
-  thief, or anyone holding an op key of the issuer that survives, can
-  revoke every delegation of the issuer whose `delegation_id` it learns,
-  past or future, for good. This denies service only, and `warded/0.6`
-  has no remedy for it other than issuing new delegations (ADR-0009, point
-  for maintainer confirmation 10). The thief cannot rotate, declare a
-  compromise or seal (RFC-0002 §10). A revocation signed with a key that
-  the issuer's presented key events do not contain revokes nothing (§8).
+  declaration is in the bundle; until then, the statuses it signs can
+  revoke every delegation of the issuer. After the declaration they
+  revoke only the delegations that the stolen key signed (§8): a thief, or
+  anyone holding an op key of the issuer that survives, can revoke those,
+  for good, but no delegation signed by another key. This denies service
+  only. A delegation of the stolen key that the issuer re-signs with a key
+  that counts, instead of sealing it, is out of the thief's reach
+  (RFC-0002 §10, Op key theft). The issuer seals or re-signs the genuine
+  statuses of the declared key that revoke delegations signed by other
+  keys, which otherwise stop revoking them (ADR-0009, confirmation 10).
+  The thief cannot rotate, declare a compromise or seal from the chain
+  that introduced the stolen key: K9 rejects a chain in which an op key
+  is also a rotation key of an earlier state, or signs a later rotation
+  as one (RFC-0002 §5.7, §10, which states the one exception, after a
+  fork made by the issuer's rotation keys themselves; ADR-0009,
+  confirmations 7 and 11). A revocation signed with a key that the issuer's
+  presented key events do not contain revokes nothing (§8).
 - **Withheld key events.** An assembler can omit the key events that
   declare an issuer's key compromised; the delegations that key signed
-  then count. The result's `identities` reports the key state used
-  (RFC-0002 §9.3).
+  then count. Withholding or adding authentic key events also changes
+  which delegations a status revokes, so it can flip a result between
+  VALID and INVALID `E_REVOKED`, in both directions: withholding the
+  declaration of a status's key, or adding a rotation that seals that
+  status, makes it revoke every delegation of its issuer instead of only
+  those its key signed (§8; RFC-0002 §9.3; ADR-0009, confirmation 12).
+  The result's `identities` reports the key state used (RFC-0002 §9.3).
 - **Denial of service.** At most 32 delegations, 32 statuses of at most 512
   ids each, chains of at most 8 links, 32 consents and 256 key events
   (RFC-0002 §10) bound verifier work.
@@ -971,7 +1008,8 @@ keys. Identity keys are handled by RFC-0002:
   against the bundle's key events at D9 and S8; a delegation unusable at
   D9 is noted at C10 only when a chain reaches it, and a status unusable
   at S8 is noted only when its key is outside its issuer's presented
-  chain, whose `revoked` list otherwise still counts (§8, §10.1); new step
+  chain, whose `revoked` list otherwise still counts for the delegations
+  that the same key signed (§8, §10.1); new step
   C14a notes `E_PARTY_KEY` when a link audience is an op key of a
   `did:warded` participant, C13 being unchanged (§7.7); §11.3 gains
   declared key compromise and §11.4 is rewritten. For a bundle whose
