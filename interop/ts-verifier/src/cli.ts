@@ -8,6 +8,19 @@
 //       0 VALID, 1 INVALID, 2 INDETERMINATE, 64 usage error.
 //   node src/cli.ts verify-negotiation --at <timestamp> <file|->
 //       same arguments and exit codes; prints the RFC-0005 §11.3 result.
+//   node src/cli.ts keys <file|->
+//       verifies a key event log (RFC-0002 §8, VerifyKeyEvents, which takes
+//       no `at`: any option, `--at` included, is a usage error); prints
+//       {"verdict","error","identities"} on one line, same exit codes.
+//       `keys merge ...` is assembler tooling of the Go CLI only, not a
+//       verification command: it merges key events by `event_id` into a
+//       bundle and, for a negotiation bundle, into each embedded bundle
+//       that judges their identity (RFC-0002 §5.9), and verifies nothing.
+//       This CLI has no such command: `keys merge` is a usage error here
+//       whatever follows, so that `merge` is never read as a file name (a
+//       log file named `merge` is given as `./merge`, as for the Go CLI).
+//       interop/conformance.mjs never runs `keys merge` on this CLI: it
+//       merges with the Go CLI and verifies the merged bundle with both.
 //   node src/cli.ts canonicalize <file|->
 //       writes the exact canonical bytes to stdout and exits 0, or prints
 //       {"error":"E_..."} and exits 1. Usage errors exit 64.
@@ -15,6 +28,7 @@
 import { closeSync, openSync, readSync } from "node:fs";
 import process from "node:process";
 import { canonicalize, MAX_INPUT_BYTES } from "./canonical.ts";
+import { keyEventsResultToJson, verifyKeyEvents } from "./keylog.ts";
 import { negotiationResultToJson, verifyNegotiation } from "./negotiation.ts";
 import { resultToJson, UsageError, verifyBundle } from "./verify.ts";
 
@@ -24,7 +38,11 @@ const USAGE =
   "usage:\n" +
   "  node src/cli.ts verify --at <timestamp> <file|->\n" +
   "  node src/cli.ts verify-negotiation --at <timestamp> <file|->\n" +
-  "  node src/cli.ts canonicalize <file|->\n";
+  "  node src/cli.ts keys <file|->\n" +
+  "  node src/cli.ts canonicalize <file|->\n" +
+  'A file of "-" reads standard input. There is no "keys merge" here: it is\n' +
+  "assembler tooling of the Go CLI (warded-verify) only, not a verification\n" +
+  "command (RFC-0002 §5.9); a log file named merge is given as ./merge.\n";
 
 function usage(message?: string): never {
   if (message !== undefined) process.stderr.write("error: " + message + "\n");
@@ -123,6 +141,16 @@ function main(argv: string[]): number {
     }
     process.stdout.write(line + "\n");
     return EXIT[verdict]!;
+  }
+  if (command === "keys") {
+    // Exactly one positional file ("-" is stdin); VerifyKeyEvents takes no
+    // `at`, so every other argument starting with "-" is a usage error.
+    if (rest[0] === "merge") usage("keys merge is assembler tooling of the Go CLI only; give a log file named merge as ./merge");
+    for (const a of rest) if (a !== "-" && a.startsWith("-")) usage("unknown option " + a);
+    if (rest.length !== 1) usage("expected exactly one input file");
+    const r = verifyKeyEvents(readInput(rest[0]!));
+    process.stdout.write(keyEventsResultToJson(r) + "\n");
+    return EXIT[r.verdict]!;
   }
   if (command === "canonicalize") {
     if (rest.length !== 1) usage("expected exactly one input file");

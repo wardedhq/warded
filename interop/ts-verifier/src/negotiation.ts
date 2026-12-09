@@ -2,24 +2,33 @@
 // Copyright 2026 The Warded Authors
 
 // Negotiation validation algorithm VerifyNegotiation (RFC-0005 §9,
-// `warded/0.5`), steps in their exact order (P1, B1–B2, N1–N5, V1–V8 per
-// event, G1, G2, O1–O3 per embedded bundle, O4, O5, Z1–Z5), `Structure`
-// (§9.8.1), candidates and state (§10), declared conflicts (§10.4), and the
-// result object (§11.3). Each embedded RFC-0004 bundle of a candidate is
-// verified by the unchanged RFC-0004 entry point (verify.ts) on its
-// canonical bytes; subjects are read for their structure only.
+// `warded/0.6`), steps in their exact order (P1, B1–B2, N1–N5, K1–K9, V1–V8
+// per event, V9, G1, G2, O1–O3 per embedded bundle, O4, O5, Z1–Z5),
+// `Structure` (§9.8.1), candidates and state (§10), declared conflicts
+// (§10.4), and the result object (§11.3). Each embedded RFC-0004 bundle of a
+// candidate is verified by the RFC-0004 entry point (verify.ts) on its
+// canonical bytes, with its own key events (the outer `key_events` never
+// apply to it); subjects are read for their structure only.
 
 import { hashref, parse, serialize, taggedInput } from "./canonical.ts";
 import type { JsonObject, JsonValue } from "./canonical.ts";
-import { checkSignatureEncoding, ed25519Verify, fullMatch, isTimestamp, isValidKey, parseDidKey } from "./identity.ts";
+import {
+  checkSignatureEncoding,
+  ed25519Verify,
+  fullMatch,
+  isTimestamp,
+  isValidKey,
+  isWardedActor,
+  parseDidKey,
+} from "./identity.ts";
 import {
   SPEC,
   byteCompare,
   envelopeOk,
   hasExactMembers,
+  isActor,
   isAscendingHashrefArray,
   isHashrefValue,
-  isIdentifier,
   isNonce,
   isObject,
   isString,
@@ -36,6 +45,8 @@ import {
   resultToPlain,
   verifyBundle,
 } from "./verify.ts";
+import { KeyLog, MAX_KEY_EVENTS, basisToPlain, reportToPlain, runKeyEvents, seal } from "./keylog.ts";
+import type { IdentityReport, KeyBasisEntry } from "./keylog.ts";
 
 export const TAG_NEGOTIATION_ID = "warded/v1/negotiation-id";
 export const TAG_NEGOTIATION_EVENT_ID = "warded/v1/negotiation-event-id";
@@ -129,7 +140,9 @@ export interface NegotiationResult {
   ignored_agreements: string[] | null;
   candidates: Candidate[] | null;
   conflicts: Conflict[] | null;
-  key_revocation: "unsupported";
+  key_revocation: "unsupported" | "unchecked";
+  identities: IdentityReport[] | null;
+  key_basis: KeyBasisEntry[] | null;
   conflict_check: "declared";
   time: "declared";
 }
@@ -141,7 +154,11 @@ interface Event {
   kind: Kind;
   prev: string[];
   payload: JsonObject;
+  /** `signature.key`. */
+  signer: string;
   usable: boolean;
+  /** Usable, and for a `did:warded` actor judged ok at V9 (§8). */
+  established: boolean;
 }
 
 /** Sorted, without duplicates (§4). */
@@ -194,7 +211,8 @@ function genesisSchemaOk(g: JsonObject): boolean {
   if (g.has("intent") && !isStringBytes(g.get("intent"), 1, 4096)) return false;
   const founders = g.get("founders");
   if (!Array.isArray(founders) || founders.length < 1 || founders.length > MAX_FOUNDERS) return false;
-  for (const f of founders) if (!isIdentifier(f)) return false;
+  // Syntax rules of RFC-0002 §3.3, either form.
+  for (const f of founders) if (!isActor(f)) return false;
   const admission = g.get("admission");
   if (!isObject(admission) || !hasExactMembers(admission, ["policy"])) return false;
   const policy = admission.get("policy");
@@ -214,7 +232,7 @@ function eventSchemaOk(e: JsonValue): e is JsonObject {
   if (p.get("type") !== "warded.negotiation-event") return false;
   if (p.get("spec") !== SPEC) return false;
   if (!isHashrefValue(p.get("negotiation_id"))) return false;
-  if (!isIdentifier(p.get("actor"))) return false;
+  if (!isActor(p.get("actor"))) return false;
   // `prev`: 0–16 `hashref` values, strictly ascending.
   if (!isAscendingHashrefArray(p.get("prev"), 0, MAX_PREV)) return false;
   if (!isTimestampValue(p.get("signed_at"))) return false;
@@ -227,7 +245,7 @@ function eventSchemaOk(e: JsonValue): e is JsonObject {
       if (p.has("counters") && !isHashrefValue(p.get("counters"))) return false;
       break;
     case "invite":
-      if (!isIdentifier(p.get("invitee"))) return false;
+      if (!isActor(p.get("invitee"))) return false;
       if (!isHashrefValue(p.get("proposal"))) return false;
       break;
     case "reject":
@@ -304,6 +322,8 @@ function emptyResult(verdict: NegotiationVerdict, error: string, negotiationId: 
     candidates: null,
     conflicts: null,
     key_revocation: "unsupported",
+    identities: null,
+    key_basis: null,
     conflict_check: "declared",
     time: "declared",
   };
@@ -330,7 +350,9 @@ export function verifyNegotiation(input: Uint8Array, at: string): NegotiationRes
   if (bundle.get("spec") !== SPEC) return emptyResult("INDETERMINATE", "E_UNSUPPORTED_SPEC", null);
 
   // B2
-  if (!hasExactMembers(bundle, ["type", "spec", "negotiation", "events"], ["agreements"])) return fail("E_SCHEMA");
+  if (!hasExactMembers(bundle, ["type", "spec", "negotiation", "events"], ["agreements", "key_events"])) {
+    return fail("E_SCHEMA");
+  }
   if (bundle.get("type") !== "warded.negotiation-bundle") return fail("E_SCHEMA");
   const genesis = bundle.get("negotiation");
   if (!isObject(genesis)) return fail("E_SCHEMA");
@@ -342,6 +364,12 @@ export function verifyNegotiation(input: Uint8Array, at: string): NegotiationRes
     if (!Array.isArray(a) || a.length > MAX_AGREEMENTS) return fail("E_SCHEMA");
     agreementElements = a;
   }
+  let keyEventElements: JsonValue[] = [];
+  if (bundle.has("key_events")) {
+    const k = bundle.get("key_events");
+    if (!Array.isArray(k) || k.length > MAX_KEY_EVENTS) return fail("E_SCHEMA");
+    keyEventElements = k;
+  }
 
   // N1
   if (!genesisSchemaOk(genesis)) return fail("E_SCHEMA");
@@ -351,9 +379,9 @@ export function verifyNegotiation(input: Uint8Array, at: string): NegotiationRes
   // N2
   if (new Set(founders).size !== founders.length) return fail("E_DUPLICATE_PARTICIPANT");
 
-  // N3
+  // N3: rules 5–6 for each `did:key` founder.
   for (const f of founders) {
-    if (!isValidKey(parseDidKey(f)!)) return fail("E_KEY");
+    if (!isWardedActor(f) && !isValidKey(parseDidKey(f)!)) return fail("E_KEY");
   }
   const founderSet = new Set(founders);
 
@@ -364,6 +392,13 @@ export function verifyNegotiation(input: Uint8Array, at: string): NegotiationRes
   if ((genesis.get("admission") as JsonObject).get("policy") !== SUPPORTED_POLICY) {
     return emptyResult("INDETERMINATE", "E_UNSUPPORTED_ADMISSION_POLICY", negotiationId);
   }
+
+  // K1–K9 (RFC-0002 §6) on the outer `key_events`: pending notes once K1–K7
+  // have run for every element. The derived state is used by V9 only.
+  const kel = runKeyEvents(keyEventElements);
+  if (!kel.ok) return fail(kel.code);
+  notes.push(...kel.notes);
+  const keyLog: KeyLog = kel.log;
 
   // V1–V8, each event in array order.
   const events: Event[] = [];
@@ -376,24 +411,31 @@ export function verifyNegotiation(input: Uint8Array, at: string): NegotiationRes
     const actor = payload.get("actor") as string;
     // V2
     if (payload.get("negotiation_id") !== negotiationId) return fail("E_WRONG_NEGOTIATION");
-    // V3
-    const actorKey = parseDidKey(actor)!;
-    if (!isValidKey(actorKey)) return fail("E_KEY");
+    const signer = sig.get("key") as string;
+    // V3: `actor`, then `invitee`, each if it is a `did:key`.
+    if (!isWardedActor(actor) && !isValidKey(parseDidKey(actor)!)) return fail("E_KEY");
     const invitee = str(payload, "invitee");
-    if (invitee !== undefined && !isValidKey(parseDidKey(invitee)!)) return fail("E_KEY");
+    if (invitee !== undefined && !isWardedActor(invitee) && !isValidKey(parseDidKey(invitee)!)) return fail("E_KEY");
     // V4
     const id = hashref(TAG_NEGOTIATION_EVENT_ID, payload);
     if (ids.has(id)) return fail("E_DUPLICATE_EVENT");
     ids.add(id);
     // V5
-    if (sig.get("key") !== actor) return fail("E_SIGNER_MISMATCH");
+    const signerKey = parseDidKey(signer)!;
+    if (!isWardedActor(actor)) {
+      if (signer !== actor) return fail("E_SIGNER_MISMATCH");
+    } else if (!isValidKey(signerKey)) {
+      return fail("E_KEY");
+    }
     const ev: Event = {
       id,
       actor,
       kind: payload.get("kind") as Kind,
       prev: payload.get("prev") as string[],
       payload,
+      signer,
       usable: false,
+      established: false,
     };
     events.push(ev);
     // V6
@@ -404,9 +446,22 @@ export function verifyNegotiation(input: Uint8Array, at: string): NegotiationRes
     // V7
     const sigBytes = checkSignatureEncoding(sig.get("value") as string);
     if (sigBytes === null) return fail("E_SIGNATURE_ENCODING");
-    // V8
-    if (!ed25519Verify(actorKey, taggedInput(TAG_NEGOTIATION_EVENT, payload), sigBytes)) return fail("E_SIGNATURE");
+    // V8: under `signature.key` (validated in V3 or V5).
+    if (!ed25519Verify(signerKey, taggedInput(TAG_NEGOTIATION_EVENT, payload), sigBytes)) return fail("E_SIGNATURE");
     ev.usable = true;
+    ev.established = true;
+  }
+
+  // V9: each usable event of a `did:warded` actor, in ascending `event_id`
+  // order. A note makes the event unestablished: still usable (G1), never
+  // admitted (G2).
+  const judgedEvents = events.filter((ev) => ev.usable && isWardedActor(ev.actor)).sort((a, b) => byteCompare(a.id, b.id));
+  for (const ev of judgedEvents) {
+    const ks = keyLog.keyState(ev.actor, ev.signer, () => seal(TAG_NEGOTIATION_EVENT, ev.payload));
+    if (!ks.ok) {
+      notes.push(ks.code);
+      ev.established = false;
+    }
   }
 
   // G1: least fixpoint of resolution over usable events.
@@ -438,8 +493,13 @@ export function verifyNegotiation(input: Uint8Array, at: string): NegotiationRes
     ancestors.set(ev.id, s);
     return s;
   };
-  const admittedMemo = new Map<string, string | null>(); // event_id → inert code, or null if admitted
-  const admitted = (id: string): boolean => decide(resolved.get(id)!) === null;
+  // event_id → inert code, or null if admitted; unestablished events (V9)
+  // are neither and never enter this map.
+  const admittedMemo = new Map<string, string | null>();
+  const admitted = (id: string): boolean => {
+    const ev = resolved.get(id)!;
+    return ev.established && decide(ev) === null;
+  };
   /** "an admitted X in Anc(e)" for the event named `ref`. */
   const admittedInAnc = (a: Set<string>, ref: string | undefined, kind: Kind): Event | undefined => {
     if (ref === undefined || !a.has(ref)) return undefined;
@@ -518,13 +578,14 @@ export function verifyNegotiation(input: Uint8Array, at: string): NegotiationRes
   }
   for (const ev of order) {
     anc(ev);
-    decide(ev);
+    if (ev.established) decide(ev);
   }
-  const admittedEvents = order.filter((ev) => admittedMemo.get(ev.id) === null);
+  const admittedEvents = order.filter((ev) => ev.established && admittedMemo.get(ev.id) === null);
 
   // O1–O3, each embedded bundle in array order. O3 counts every
   // well-formed `propose` and `declare-conflict` (admitted, inert,
-  // unresolved or unusable); every element of `events` is well-formed here.
+  // unestablished, unresolved or unusable); every element of `events` is
+  // well-formed here.
   const namedByWellFormed = new Set<string>();
   for (const ev of events) {
     if (ev.kind === "propose") namedByWellFormed.add(str(ev.payload, "agreement")!);
@@ -720,6 +781,13 @@ export function verifyNegotiation(input: Uint8Array, at: string): NegotiationRes
     };
   });
 
+  // `key_revocation` over the actors of the established events (RFC-0002
+  // §9.4): "unchecked" if there is one and every such actor is a
+  // `did:warded`.
+  const established = events.filter((ev) => ev.established);
+  const keyRevocation =
+    established.length > 0 && established.every((ev) => isWardedActor(ev.actor)) ? "unchecked" : "unsupported";
+
   return {
     verdict: notes.length > 0 ? "INDETERMINATE" : "VALID",
     error: notes.length > 0 ? notes[0]! : null,
@@ -731,7 +799,9 @@ export function verifyNegotiation(input: Uint8Array, at: string): NegotiationRes
     ignored_agreements: ignored,
     candidates,
     conflicts,
-    key_revocation: "unsupported",
+    key_revocation: keyRevocation,
+    identities: keyLog.judgedReports(),
+    key_basis: keyLog.keyBasis(),
     conflict_check: "declared",
     time: "declared",
   };
@@ -789,6 +859,8 @@ export function negotiationResultToJson(r: NegotiationResult): string {
             status: c.status,
           })),
     key_revocation: r.key_revocation,
+    identities: r.identities === null ? null : r.identities.map(reportToPlain),
+    key_basis: r.key_basis === null ? null : r.key_basis.map(basisToPlain),
     conflict_check: r.conflict_check,
     time: r.time,
   });

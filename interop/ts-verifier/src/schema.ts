@@ -1,14 +1,15 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 The Warded Authors
 
-// Schema helpers shared by the agreement, consent, delegation and revocation
-// status checks (RFC-0004 §3, RFC-0003 §3).
+// Schema helpers shared by the agreement, consent, delegation, revocation
+// status, negotiation and key event checks (RFC-0004 §3, RFC-0003 §3,
+// RFC-0002 §3 and §5).
 
 import { utf8Length } from "./canonical.ts";
 import type { JsonObject, JsonValue } from "./canonical.ts";
-import { b64urlDecode, fullMatch, isHashref, isTimestamp, parseDidKey } from "./identity.ts";
+import { b64urlDecode, fullMatch, isDidWarded, isHashref, isTimestamp, parseDidKey } from "./identity.ts";
 
-export const SPEC = "warded/0.5";
+export const SPEC = "warded/0.6";
 
 export const ROLE_RE = /^[a-z][a-z0-9-]{0,62}$/;
 export const ALG_RE = /^[A-Za-z0-9-]{1,32}$/;
@@ -44,9 +45,27 @@ export function isRole(v: JsonValue | undefined): v is string {
   return isString(v) && fullMatch(ROLE_RE, v);
 }
 
-/** Actor identifier, RFC-0002 §3 syntax rules 1–4. */
+/**
+ * A `did:key` satisfying the syntax rules 1–4 of RFC-0002 §3.1: the only
+ * form allowed for `signature.key`, a delegation `audience`, and the `key`,
+ * `compromised` and signature keys of a key event (RFC-0002 §3.3).
+ */
 export function isIdentifier(v: JsonValue | undefined): v is string {
   return isString(v) && parseDidKey(v) !== null;
+}
+
+/** A `did:warded` satisfying rule W1 of RFC-0002 §3.2. */
+export function isDidWardedValue(v: JsonValue | undefined): v is string {
+  return isString(v) && isDidWarded(v);
+}
+
+/**
+ * Actor identifier, either form (RFC-0002 §3.3): a `did:key` satisfying
+ * rules 1–4 or a `did:warded` satisfying W1. The prefixes make the two
+ * forms disjoint.
+ */
+export function isActor(v: JsonValue | undefined): v is string {
+  return isIdentifier(v) || isDidWardedValue(v);
 }
 
 export function isTimestampValue(v: JsonValue | undefined): v is string {
@@ -106,9 +125,30 @@ export function isAscendingHashrefArray(v: JsonValue | undefined, min: number, m
 }
 
 /**
+ * Array of min..max strings in strictly ascending byte order (hence unique),
+ * each satisfying `ok`: RFC-0002 §5.4 `compromised`, `digests` and `seals`.
+ */
+export function isAscendingStringArray(
+  v: JsonValue | undefined,
+  min: number,
+  max: number,
+  ok: (s: JsonValue) => boolean,
+): v is string[] {
+  if (!Array.isArray(v) || v.length < min || v.length > max) return false;
+  for (let i = 0; i < v.length; i++) {
+    const s = v[i]!;
+    if (!isString(s) || !ok(s)) return false;
+    if (i > 0 && !(byteCompare(v[i - 1] as string, s) < 0)) return false;
+  }
+  return true;
+}
+
+/**
  * Signed envelope shape shared by consents (RFC-0004 §6.2), delegations
- * (RFC-0003 §4.2) and revocation statuses (RFC-0003 §5.2), except the
- * payload, which the caller checks.
+ * (RFC-0003 §4.2), revocation statuses (RFC-0003 §5.2) and negotiation
+ * events (RFC-0005 §6.3), except the payload, which the caller checks.
+ * `signature.key` is a `did:key` (rules 1–4): a `did:warded` there is
+ * `E_SCHEMA` (RFC-0002 §3.3).
  */
 export function envelopeOk(e: JsonValue): e is JsonObject {
   if (!isObject(e) || !hasExactMembers(e, ["payload", "signature"])) return false;

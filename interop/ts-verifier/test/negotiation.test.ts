@@ -172,7 +172,8 @@ describe("RFC-0005 MVP (§19)", () => {
     const keys = Object.keys(JSON.parse(negotiationResultToJson(run(nbundle(mvp, [v2Accepted])))));
     assert.deepEqual(keys, [
       "verdict", "error", "negotiation_id", "state", "members", "heads", "inert",
-      "ignored_agreements", "candidates", "conflicts", "key_revocation", "conflict_check", "time",
+      "ignored_agreements", "candidates", "conflicts", "key_revocation", "identities", "key_basis",
+      "conflict_check", "time",
     ]);
     const c = JSON.parse(negotiationResultToJson(run(nbundle(mvp, [v2Accepted])))).candidates[0];
     assert.deepEqual(Object.keys(c), [
@@ -201,13 +202,16 @@ describe("usage and halts", () => {
     }
   });
 
-  for (const spec of ["warded/0.4", "warded/0.6", "warded/0.2"]) {
+  for (const spec of ["warded/0.5", "warded/0.4", "warded/0.7", "warded/0.2"]) {
     test(`B1: bundle spec ${spec} → halt E_UNSUPPORTED_SPEC, negotiation_id null`, () => {
       const r = run({ ...nbundle(mvp, [v2Accepted]), spec });
       expectVerdict(r, "INDETERMINATE", "E_UNSUPPORTED_SPEC");
       assert.equal(r.negotiation_id, null);
       assert.equal(r.state, null);
       assert.equal(r.candidates, null);
+      assert.equal(r.key_revocation, "unsupported");
+      assert.equal(r.identities, null);
+      assert.equal(r.key_basis, null);
     });
   }
 
@@ -602,8 +606,8 @@ describe("depth (§7.3)", () => {
   test("an embedded element of depth 31 makes the bundle E_DEPTH; depth 30 parses", () => {
     const nest = (d: number): Plain => (d <= 1 ? [] : [nest(d - 1)]);
     // Element depth: element object (1) → agreement object (2) → x array (3) ...
-    // A `warded/0.6` element: RFC-0004 halts it at B1 when verified alone.
-    const elem = (depth: number): Plain => ({ spec: "warded/0.6", agreement: { x: nest(depth - 2) } });
+    // A `warded/0.7` element: RFC-0004 halts it at B1 when verified alone.
+    const elem = (depth: number): Plain => ({ spec: "warded/0.7", agreement: { x: nest(depth - 2) } });
     const vid = (el: Plain): string => agreementVersionId((el as Obj).agreement!);
     for (const [depth, want] of [[30, "VALID"], [31, "INVALID"]] as const) {
       const el = elem(depth);
@@ -617,9 +621,9 @@ describe("depth (§7.3)", () => {
 });
 
 // ---------------------------------------------------------------------------
-// Invariance over the shared vectors: permuting `events` and `agreements`
-// changes nothing but `error` (§7.1, §13), and nothing at all for a
-// non-INVALID result, whose first note is fixed by step order (§11.3).
+// Invariance over the shared vectors: permuting `events`, `key_events` and
+// `agreements` changes nothing but `error` (§7.1, §13), and nothing at all
+// for a non-INVALID result, whose first note is fixed by step order (§11.3).
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "testvectors");
 const negotiationIds = loadIndex(root).negotiation;
@@ -641,7 +645,7 @@ function shuffle<T>(xs: T[], seed: number): T[] {
 }
 
 describe("invariance over the negotiation vectors", () => {
-  test("permuting events and agreements (5 shuffles per vector)", () => {
+  test("permuting events, key_events and agreements (5 shuffles per vector)", () => {
     let checked = 0;
     for (const id of negotiationIds) {
       const dir = join(root, id);
@@ -656,6 +660,7 @@ describe("invariance over the negotiation vectors", () => {
         const m: JsonObject = new Map(b);
         m.set("events", shuffle(b.get("events") as JsonValue[], seed * 7919));
         if (Array.isArray(b.get("agreements"))) m.set("agreements", shuffle(b.get("agreements") as JsonValue[], seed * 104729));
+        if (Array.isArray(b.get("key_events"))) m.set("key_events", shuffle(b.get("key_events") as JsonValue[], seed * 15485863));
         const out = serialize(m);
         if (out.length > 1048576) continue;
         const r = verifyNegotiation(out, desc.verification_time);

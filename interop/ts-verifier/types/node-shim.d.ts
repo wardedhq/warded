@@ -43,12 +43,21 @@ declare module "node:url" {
   export function fileURLToPath(url: string): string;
 }
 
+declare module "node:child_process" {
+  export function spawnSync(
+    command: string,
+    args: readonly string[],
+    options: { input?: string; encoding: "utf8" },
+  ): { status: number | null; stdout: string; stderr: string; error?: Error };
+}
+
 declare module "node:process" {
   interface WritableLike {
     write(data: string | Uint8Array): boolean;
   }
   const process: {
     argv: string[];
+    execPath: string;
     exitCode: number | undefined;
     stdout: WritableLike;
     stderr: WritableLike;

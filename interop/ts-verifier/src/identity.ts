@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 The Warded Authors
 
-// did:key Ed25519 identifiers (RFC-0002), strict b64url (RFC-0006 §4.1),
+// did:key Ed25519 identifiers and did:warded syntax (RFC-0002 §2–§3),
+// strict b64url (RFC-0006 §4.1),
 // formats of RFC-0006 §4, and the strict Ed25519 verification profile
 // (RFC-0006 §6.4–§6.5). Curve arithmetic is left to node:crypto (OpenSSL).
 
@@ -21,6 +22,7 @@ const TIMESTAMP_RE = /^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$/;
 const HASHREF_RE = /^sha256:[0-9a-f]{64}$/;
 const B64URL_RE = /^[A-Za-z0-9_-]*$/;
 const DID_KEY_RE = /^did:key:z[1-9A-HJ-NP-Za-km-z]{47}$/;
+const DID_WARDED_RE = /^did:warded:[0-9a-f]{64}$/;
 
 /** RFC-0006 §4.1 `timestamp`, including calendar validation. */
 export function isTimestamp(s: string): boolean {
@@ -205,6 +207,20 @@ export function parseDidKey(s: string): Uint8Array | null {
   if (raw[0] !== 0xed || raw[1] !== 0x01) return null; // rule 3
   if ("did:key:z" + base58Encode(raw) !== s) return null; // rule 4
   return raw.slice(2);
+}
+
+/**
+ * Rule W1 of RFC-0002 §3.2: `did:warded:` followed by 64 lowercase hex
+ * digits (75 characters). A syntax rule only: there is no key validity rule
+ * for a `did:warded`.
+ */
+export function isDidWarded(s: string): boolean {
+  return fullMatch(DID_WARDED_RE, s);
+}
+
+/** True for a string that starts like a `did:warded` (the form of an actor that passed the syntax rules). */
+export function isWardedActor(s: string): boolean {
+  return s.startsWith("did:warded:");
 }
 
 /** Key validity rules 5–6 of RFC-0002 §3. */

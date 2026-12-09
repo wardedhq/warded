@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 The Warded Authors
 
-// Unit tests for amendments, dependencies and resolutions (M4, warded/0.5):
+// Unit tests for amendments, dependencies and resolutions (M4, warded/0.6):
 // RFC-0004 §4, §5, §7, A1, A7, §9.3 and §10.2–§10.4; the version-scoped
 // `agreements` caveat of RFC-0003 §7.3 (C13); and `declare-conflict`,
 // `Structure`, amendment candidates and conflicts of RFC-0005 §6.2, §9.7,
@@ -122,6 +122,8 @@ describe("RFC-0004 amendments (A7, §5, §10.2)", () => {
       missing_consents: [],
       window: "WITHIN_VALIDITY",
       key_revocation: "unsupported",
+      identities: [],
+      key_basis: [],
       delegation_revocation: "none",
       authority: [],
       dependency_check: "unsupported",
@@ -182,6 +184,8 @@ describe("RFC-0004 amendments (A7, §5, §10.2)", () => {
       missing_consents: null,
       window: null,
       key_revocation: "unsupported",
+      identities: null,
+      key_basis: null,
       delegation_revocation: null,
       authority: null,
       dependency_check: "unsupported",

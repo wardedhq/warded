@@ -2,7 +2,7 @@
 // Copyright 2026 The Warded Authors
 
 // Runs the shared conformance vectors (testvectors/index.json) in-process
-// (canonical, agreement and negotiation categories):
+// (canonical, agreement, negotiation and keys categories):
 //   node test/vectors.ts [path/to/testvectors]
 // Inputs are read as raw bytes. Exits 1 on any mismatch or malformed vector.
 
