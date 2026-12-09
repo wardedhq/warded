@@ -194,7 +194,10 @@ each backed by test vectors:
   rate limits still apply, and confirmations are still counted.
 - **Audit.** The audit log records the invocation CID and the proof CIDs.
 - **Key compromise.** The maximum exposure window for a compromised agent
-  key; owner-key compromise is M2b.
+  key; owner-key compromise is M2b. *(ADR-0009, `warded/0.6`: an owner
+  that is a `did:warded` can rotate and declare a compromised op key in
+  its key events; a `did:key` owner still cannot. How capabilities follow
+  a rotation is left to M5.)*
 - **Policy subset.** The `pol` features the gateway accepts (Biscuit: the
   pinned Datalog limits), so that a policy means the same in every
   implementation that issues it.

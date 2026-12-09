@@ -24,6 +24,11 @@
 5. **Actor identifiers: `did:key` (Ed25519 only)**, strictly canonical.
    Chosen over a custom key format for interoperability with existing
    tooling. It cannot rotate; rotation is a separate milestone, M2b (handoff open questions 1, 11).
+   *Note (`warded/0.6`, M2b): ADR-0009 adds the rotatable actor form
+   `did:warded`, whose op keys are established by key events (RFC-0002).
+   `did:key` stays unchanged, non-transferable and valid (ADR-0009,
+   decision D6), and every signature still names its key as a
+   `did:key`.*
 6. **Agreement identifier** = hash of the first version, which contains a
    random 16–64-byte nonce. Content-derived (anyone can recompute it), unique
    (the nonce), and created by no central party.

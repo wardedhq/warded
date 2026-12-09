@@ -5,13 +5,15 @@ License: CC-BY-4.0 (see `LICENSE`).
 The protocol vision, principles and backlog are in
 `docs/PROJECT_HANDOFF.md`. This directory holds the normative documents.
 
-Current protocol version: **`warded/0.5`** (pre-release; it supersedes
-`warded/0.4`, `warded/0.3`, `warded/0.2` and `warded/0.1`, see RFC-0004
-§14). The `warded/0.5` bump comes with M4 (amendments, dependencies,
-conflicts; ADR-0008). Both verifiers, the Go reference verifier
-(`protocol/`) and the clean-room TypeScript verifier
-(`interop/ts-verifier/`), implement `warded/0.5` and agree on every shared
-vector.
+Current protocol version: **`warded/0.6`** (pre-release; it supersedes
+`warded/0.5`, `warded/0.4`, `warded/0.3`, `warded/0.2` and `warded/0.1`,
+see RFC-0004 §14). The `warded/0.6` bump comes with M2b (identity rotation
+and recovery; ADR-0009) and is specified but not yet implemented: both
+verifiers, the Go reference verifier (`protocol/`) and the clean-room
+TypeScript verifier (`interop/ts-verifier/`), implement `warded/0.5` (M4:
+amendments, dependencies, conflicts; ADR-0008) and agree on every shared
+vector. The vectors are re-minted under `warded/0.6` together with the
+implementation.
 
 ## Milestone M1 — signed agreements, verified independently
 
@@ -20,9 +22,9 @@ TypeScript) verify with identical results, with no server.
 
 | Document | Content | Status |
 |---|---|---|
-| [RFC-0006](RFC-0006-canonical-json-and-signatures.md) | Canonical JSON profile, encodings, integer time arithmetic, hashing, Ed25519 profile, domain tag registry | Draft, normative for M1 to M4 |
-| [RFC-0002](RFC-0002-identity.md) | `did:key` Ed25519 actor identifiers (M1 subset) | Draft, normative for M1 to M4 (partial) |
-| [RFC-0004](RFC-0004-agreements.md) | Agreement, consent, bundle, identifiers, validation algorithm, VALID/INVALID/INDETERMINATE | Draft, normative for M1 to M4; embedded unchanged by RFC-0005 |
+| [RFC-0006](RFC-0006-canonical-json-and-signatures.md) | Canonical JSON profile, encodings, integer time arithmetic, hashing, Ed25519 profile, domain tag registry | Draft, normative for M1 to M4 and M2b |
+| [RFC-0002](RFC-0002-identity.md) | `did:key` Ed25519 actor identifiers (M1); rotatable `did:warded` identities and key events since `warded/0.6` (M2b, below) | Draft, normative for M1 to M4 and M2b |
+| [RFC-0004](RFC-0004-agreements.md) | Agreement, consent, bundle, identifiers, validation algorithm, VALID/INVALID/INDETERMINATE | Draft, normative for M1 to M4 and M2b; embedded unchanged by RFC-0005 |
 | [testvectors/README.md](../testvectors/README.md) | Conformance vector format and required coverage | Draft |
 
 ## Milestone M2 — delegated consent and verifiable revocation
@@ -40,9 +42,9 @@ versions (RFC-0003 §7.3).
 
 | Document | Content | Status |
 |---|---|---|
-| [RFC-0003](RFC-0003-delegation-and-revocation.md) | Delegation and revocation status objects, identifiers, caveats and attenuation, revocation (union) and freshness (positive) semantics, VerifyChain (C10–C15), meaning of VALID for delegated consent | Draft, normative for M2 to M4 (called by RFC-0004 inside RFC-0005) |
-| [RFC-0004](RFC-0004-agreements.md) | Bundle members `delegations` / `revocations`, consent `authority`, full validation order (P1, B1–B2, A1–A8, D1–D8, S1–S7, C1–C15, R1–R4), result object, error codes | Draft, normative for M1 to M4; embedded unchanged by RFC-0005 |
-| [RFC-0006](RFC-0006-canonical-json-and-signatures.md) | `secs()` (§4.2), new hash and signature tags (§5, §6.2) | Draft, normative for M1 to M4 |
+| [RFC-0003](RFC-0003-delegation-and-revocation.md) | Delegation and revocation status objects, identifiers, caveats and attenuation, revocation (union) and freshness (positive) semantics, VerifyChain (C10–C15), meaning of VALID for delegated consent | Draft, normative for M2 to M4 and M2b (called by RFC-0004 inside RFC-0005) |
+| [RFC-0004](RFC-0004-agreements.md) | Bundle members `delegations` / `revocations`, consent `authority`, full validation order (P1, B1–B2, A1–A8, D1–D8, S1–S7, C1–C15, R1–R4, as of `warded/0.3`; current order in RFC-0004 §8.1), result object, error codes | Draft, normative for M1 to M4 and M2b; embedded unchanged by RFC-0005 |
+| [RFC-0006](RFC-0006-canonical-json-and-signatures.md) | `secs()` (§4.2), new hash and signature tags (§5, §6.2) | Draft, normative for M1 to M4 and M2b |
 | [ADR-0005](adr/ADR-0005-delegation-and-revocation.md) | Design choice and alternatives | Accepted |
 | [testvectors/README.md](../testvectors/README.md) | M2 required coverage | Draft |
 
@@ -62,10 +64,10 @@ implement it; both verifiers reproduce every vector, re-minted under
 
 | Document | Content | Status |
 |---|---|---|
-| [RFC-0005](RFC-0005-negotiation.md) | Genesis, signed events (`join`, `propose`, `invite`, `reject`, `withdraw`), negotiation bundle, `VerifyNegotiation` (P1, B1–B2, N1–N5, V1–V8, G1, G2, O1–O4, Z1–Z4 in `warded/0.4`), inert events, candidates and status, negotiation state, result object, error codes, security considerations, MVP walkthrough | Draft, normative for M3 and M4 |
-| [RFC-0004](RFC-0004-agreements.md) | Embedded unchanged; `warded/0.4` (§14.2) | Draft, normative for M1 to M4; embedded unchanged by RFC-0005 |
-| [RFC-0003](RFC-0003-delegation-and-revocation.md) | Called unchanged by each embedded RFC-0004 run; `warded/0.4` | Draft, normative for M2 to M4 (called by RFC-0004 inside RFC-0005) |
-| [RFC-0006](RFC-0006-canonical-json-and-signatures.md) | New hash tags `warded/v1/negotiation-id`, `warded/v1/negotiation-event-id`; signature tag `warded/v1/negotiation-event` | Draft, normative for M1 to M4 |
+| [RFC-0005](RFC-0005-negotiation.md) | Genesis, signed events (`join`, `propose`, `invite`, `reject`, `withdraw`), negotiation bundle, `VerifyNegotiation` (P1, B1–B2, N1–N5, V1–V8, G1, G2, O1–O4, Z1–Z4 in `warded/0.4`), inert events, candidates and status, negotiation state, result object, error codes, security considerations, MVP walkthrough | Draft, normative for M3, M4 and M2b |
+| [RFC-0004](RFC-0004-agreements.md) | Embedded unchanged; `warded/0.4` (§14.3) | Draft, normative for M1 to M4 and M2b; embedded unchanged by RFC-0005 |
+| [RFC-0003](RFC-0003-delegation-and-revocation.md) | Called unchanged by each embedded RFC-0004 run; `warded/0.4` | Draft, normative for M2 to M4 and M2b (called by RFC-0004 inside RFC-0005) |
+| [RFC-0006](RFC-0006-canonical-json-and-signatures.md) | New hash tags `warded/v1/negotiation-id`, `warded/v1/negotiation-event-id`; signature tag `warded/v1/negotiation-event` | Draft, normative for M1 to M4 and M2b |
 | [ADR-0007](adr/ADR-0007-negotiation-event-graph.md) | Event graph, positive causal rules, inert events, candidates by `version_id`, outer verdict independent of inner results; alternatives; decisions D1–D6 | Accepted |
 | [testvectors/README.md](../testvectors/README.md) | `negotiation/` category and M3 required coverage | Draft |
 
@@ -86,12 +88,38 @@ the M4 coverage added.
 
 | Document | Content | Status |
 |---|---|---|
-| [RFC-0004](RFC-0004-agreements.md) | Versions 1–32 with `base` and a bundle `lineage`, `agreement_id` derived from the lineage, no removal of an actor (A7), `depends_on` (declared, never evaluated), `resolves`, result keys `lineage`, `depends_on`, `dependency_check`, `supersession`, codes `E_LINEAGE`, `E_PARTICIPANT_DROPPED`, `E_DEPENDENCY`, `E_LINEAGE_MISSING` (`E_UNSUPPORTED_VERSION` retired); §14.1 | Draft, normative for M1 to M4; embedded unchanged by RFC-0005 |
-| [RFC-0005](RFC-0005-negotiation.md) | `declare-conflict` kind, `Structure()`, steps O5 and Z5, candidate `version`, `agreement_id` from the bytes and `amends_origin`, `conflicts` and `conflict_check: "declared"` (declarations never change the verdict), origin and amendments (§12.4 rewritten), MVP steps 10–11; §21.1 | Draft, normative for M3 and M4 |
-| [RFC-0003](RFC-0003-delegation-and-revocation.md) | `agreements` caveat matched on `version_id`; exact-version scope, on the root of the chain, required for amendments and resolutions (§7.3, C13); §15 | Draft, normative for M2 to M4 |
-| [RFC-0002](RFC-0002-identity.md), [RFC-0006](RFC-0006-canonical-json-and-signatures.md) | `spec` value only; no new domain tag | Draft, normative for M1 to M4 |
+| [RFC-0004](RFC-0004-agreements.md) | Versions 1–32 with `base` and a bundle `lineage`, `agreement_id` derived from the lineage, no removal of an actor (A7), `depends_on` (declared, never evaluated), `resolves`, result keys `lineage`, `depends_on`, `dependency_check`, `supersession`, codes `E_LINEAGE`, `E_PARTICIPANT_DROPPED`, `E_DEPENDENCY`, `E_LINEAGE_MISSING` (`E_UNSUPPORTED_VERSION` retired); §14.2 | Draft, normative for M1 to M4 and M2b; embedded unchanged by RFC-0005 |
+| [RFC-0005](RFC-0005-negotiation.md) | `declare-conflict` kind, `Structure()`, steps O5 and Z5, candidate `version`, `agreement_id` from the bytes and `amends_origin`, `conflicts` and `conflict_check: "declared"` (declarations never change the verdict), origin and amendments (§12.4 rewritten), MVP steps 10–11; §21.2 | Draft, normative for M3, M4 and M2b |
+| [RFC-0003](RFC-0003-delegation-and-revocation.md) | `agreements` caveat matched on `version_id`; exact-version scope, on the root of the chain, required for amendments and resolutions (§7.3, C13); §15 | Draft, normative for M2 to M4 and M2b |
+| [RFC-0002](RFC-0002-identity.md), [RFC-0006](RFC-0006-canonical-json-and-signatures.md) | `spec` value only; no new domain tag | Draft, normative for M1 to M4 and M2b |
 | [ADR-0008](adr/ADR-0008-amendments-dependencies-conflicts.md) | Design, alternatives, decisions D1–D6, amendment of RFC-0005 §12.4, cross-spec continuity debt | Accepted |
-| [testvectors/README.md](../testvectors/README.md) | Re-mint under `warded/0.5` and M4 required coverage | Draft |
+| [testvectors/README.md](../testvectors/README.md) | M4 required coverage (the `warded/0.5` re-mint is recorded in RFC-0004 §14.2 and RFC-0005 §21.2) | Draft |
+
+## Milestone M2b — identity rotation and recovery
+
+Goal: an actor can replace its signing key, and recover from the loss or
+theft of a key, with no server, registry or clock; every verifier judges a
+signature made for a rotatable identity from the key events carried with
+the evidence, with identical results in both implementations; existing
+`did:key` identities keep working unchanged (handoff §18 questions 1, 11
+and 12).
+
+State: specified (`warded/0.6`); design and maintainer decisions D1–D6
+recorded in ADR-0009 (*Accepted*, 2026-12-09), with ten points awaiting
+maintainer confirmation (point 10 is not applied until the maintainer
+decides). Not yet implemented: both verifiers implement
+`warded/0.5`; the implementation, the re-mint of every vector under
+`warded/0.6` and the new `keys/` vectors are the next step.
+
+| Document | Content | Status |
+|---|---|---|
+| [RFC-0002](RFC-0002-identity.md) | Rewritten: `did:key` (unchanged, non-transferable) and `did:warded` (self-certifying); key events (inception, rotation, terminal rotation), salted rotation-key commitments, statement seals, signer rules separating the hot op key from cold m-of-n rotation keys; reserved key event types; K1–K9 and derived key state; KeyState, InChain and polarity; `identities` and `key_basis`; VerifyKeyEvents and its codes; meaning and limits; operations (informative, §11) | Draft, normative for M1 to M4 and M2b |
+| [RFC-0006](RFC-0006-canonical-json-and-signatures.md) | `did:warded` format; hash tags `warded/v1/key-event-id`, `warded/v1/next-key`, `warded/v1/statement-seal`; signature tag `warded/v1/key-event`; key events carry no `spec` | Draft, normative for M1 to M4 and M2b |
+| [RFC-0004](RFC-0004-agreements.md) | Bundle `key_events`; steps K1–K9, D9 (noted at C10 when a chain reaches the delegation), S8 (noted only for a key outside the issuer's chain), C9a and C14a; D5, S4 and C6 by actor form; `RevokedSet` polarity; computed `key_revocation`, `identities`, `key_basis`; codes `E_DUPLICATE_KEY_EVENT`, `E_KEL`, `E_KEL_AUTHORITY`, `E_UNSUPPORTED_KEY_EVENT`, `E_KEL_MISSING`, `E_KEY_UNKNOWN`, `E_KEY_COMPROMISED`, `E_KEL_DUPLICITY`, `E_PARTY_KEY`; §14.1 | Draft, normative for M1 to M4 and M2b; embedded unchanged by RFC-0005 |
+| [RFC-0003](RFC-0003-delegation-and-revocation.md) | `did:warded` issuers, `did:key` audiences; revocations by a compromised key still apply, freshness does not; step C14a (`E_PARTY_KEY`, a delegate that is a participant's op key); declared key compromise (§11.3); identity keys (§11.4); §15 | Draft, normative for M2 to M4 and M2b |
+| [RFC-0005](RFC-0005-negotiation.md) | Negotiation `key_events`; step V9 (unestablished events: they take part in resolution, are never admitted and are not inert; `event_id` order); outer key events never apply to embedded bundles; outer `key_revocation`, `identities`, `key_basis`; depth 8; §21.1 | Draft, normative for M3, M4 and M2b |
+| [ADR-0009](adr/ADR-0009-identity-rotation-and-recovery.md) | Prior art, four designs and their scores, decisions D1–D6, designer choices, explicit statements, clarifications, points for confirmation, deferred items, debt | Accepted |
+| [testvectors/README.md](../testvectors/README.md) | Re-mint under `warded/0.6`, `keys/` category, M2b required coverage | Draft |
 
 ## Decisions
 
@@ -105,25 +133,56 @@ the M4 coverage added.
 | [ADR-0006](adr/ADR-0006-warded-ucan-boundary.md) | Consent authority stays native; resource capabilities (M5) use an existing system, UCAN as reference candidate | Accepted |
 | [ADR-0007](adr/ADR-0007-negotiation-event-graph.md) | Negotiation as a signed event graph: positive causal rules, inert events, consent as the only binding act, `warded/0.4` | Accepted |
 | [ADR-0008](adr/ADR-0008-amendments-dependencies-conflicts.md) | Amendments by participant-superset lineage, exact-version delegation scope, declared conflicts resolved by consented agreements, declared-only dependencies, `warded/0.5` | Accepted |
+| [ADR-0009](adr/ADR-0009-identity-rotation-and-recovery.md) | Rotatable `did:warded` identities: self-certifying key event logs carried in bundles, cold m-of-n rotation keys, declared compromise with sealed survivors, tips reported without freshness, spec-free key events, `did:key` static; `warded/0.6` | Accepted |
 
 ## Planned documents
 
 RFC-0001 Constitution. Lifecycle (EPIC 5: supersession, ending,
 suspension, termination, dependency evaluation) will extend RFC-0004 and
-RFC-0005 under a new `spec` value. Identity
-rotation and recovery (M2b) will extend RFC-0002.
-Resource capabilities (M5) will not extend RFC-0003: they use an existing
-capability system, UCAN as reference candidate (ADR-0006).
+RFC-0005 under a new `spec` value. Witness checkpoints for identity key
+state (M2b.1, ADR-0009 decision D4) will extend RFC-0002 with a key
+event of a reserved type `warded.key-event.*`, which `warded/0.6`
+verifiers note (`E_UNSUPPORTED_KEY_EVENT`) rather than reject. Resource
+capabilities (M5) will not extend RFC-0003: they
+use an existing capability system, UCAN as reference candidate
+(ADR-0006).
 
 ## Open questions carried forward
 
-From handoff §18, not decided by M1 to M4: identity rotation, recovery
-and key compromise (M2b, Q1, Q11); dependency invalidation semantics (Q8,
+From handoff §18, not decided by M1 to M4 and M2b: freshness of identity
+key state, bounding withheld key events (Q12, witness checkpoints planned
+as M2b.1); third-party time evidence against backdating and repudiation
+(Q11, Q12, evidence work); dependency invalidation semantics (Q8,
 declared only in M4, evaluation in EPIC 5); conflict detection beyond
 declarations (Q9); evidence retention and privacy (Q10); legal
 interpretation (Q14); a cross-spec continuity mechanism for agreement
-identities, required before 1.0 (ADR-0008, D4). The gateway moved to its
-own repository, wardedhq/warded-mcp (ADR-0002, update of 2026-12-08).
+identities, required before 1.0 (ADR-0008, D4); compaction of key event
+logs, required before 1.0 (ADR-0009). The gateway moved to its own
+repository, wardedhq/warded-mcp (ADR-0002, update of 2026-12-08).
+
+Decided for M2b (ADR-0009, Accepted, decisions D1–D6; ten points await
+confirmation, and point 10, which would change a consequence of D2, is
+not applied until the maintainer decides):
+
+- identity model (Q1, D1): rotatable `did:warded` identities,
+  self-certifying from their inception, whose key event logs travel in
+  bundles and are verified offline; no registry, resolver or witness;
+- historical signatures (Q11, D2): after a routine rotation, earlier keys
+  keep counting (superseded); a hard rotation declares a key compromised,
+  retroactively, and its statements count only if sealed or re-signed;
+  repudiation is possible and visible; a forged signature for a
+  `did:warded` is INDETERMINATE, not INVALID;
+- recovery (D3): cold m-of-n rotation keys, separate from the hot op key;
+  guardians who sign a rotation never become signers of statements
+  through it;
+- freshness (Q12, in part, D4): results report each judged identity's tip,
+  fork and compromised keys; `key_revocation` is `"unchecked"` when every
+  relied-on actor is a `did:warded`; witness checkpoints are planned as
+  M2b.1 and `"fresh"` is reserved;
+- versioning (D5): key events carry no `spec`, so identities survive
+  version bumps (seals, which cover a statement's `spec`, do not);
+- `did:key` (D6): unchanged, static forever, no link; M2b does not protect
+  agreements whose participants are `did:key` identities.
 
 Decided for M4 (ADR-0008, Accepted, decisions D1–D6 and maintainer
 confirmations 1–7):

@@ -2,10 +2,10 @@
 
 | | |
 |---|---|
-| Status | Draft (normative for milestones M1 to M4; embedded unchanged by RFC-0005 for M3 and M4) |
-| Protocol version | `warded/0.5` (pre-release; see §14 for changes from `warded/0.4`, `warded/0.3`, `warded/0.2` and `warded/0.1`) |
+| Status | Draft (normative for milestones M1 to M4 and M2b; embedded unchanged by RFC-0005) |
+| Protocol version | `warded/0.6` (pre-release; see §14 for changes from `warded/0.5`, `warded/0.4`, `warded/0.3`, `warded/0.2` and `warded/0.1`) |
 | License | CC-BY-4.0 (see `spec/LICENSE`) |
-| Related | RFC-0002 (identity), RFC-0003 (delegation, revocation), RFC-0005 (negotiation, conflicts), RFC-0006 (canonical JSON, time, signatures), ADR-0008 (amendments, dependencies, conflicts), `testvectors/README.md` |
+| Related | RFC-0002 (identity, key events), RFC-0003 (delegation, revocation), RFC-0005 (negotiation, conflicts), RFC-0006 (canonical JSON, time, signatures), ADR-0008 (amendments, dependencies, conflicts), ADR-0009 (identity rotation and recovery), `testvectors/README.md` |
 
 Key words as in RFC 2119 / RFC 8174.
 
@@ -27,24 +27,32 @@ earlier versions in the bundle's `lineage`, so that every version of one
 agreement shares one `agreement_id` (§5, §10.2); and two consented
 declarations, **`depends_on`** (explicit functional dependencies, §10.3)
 and **`resolves`** (the conflict an agreement declares it resolves, §10.4).
-The delegation and revocation status objects carried in a bundle, and the
-VerifyChain sub-procedure used by the algorithm, are defined in RFC-0003
-(M2).
+Since `warded/0.6` (M2b) an actor may be a rotatable **`did:warded`**
+identity (RFC-0002): its key events travel in the bundle's `key_events`
+(§7), are validated in steps K1–K9, and decide whether a signature made for
+it counts (steps D9, S8 and C9a, RFC-0002 §7). The delegation and
+revocation status objects carried in a bundle, and the VerifyChain
+sub-procedure used by the algorithm, are defined in RFC-0003 (M2).
 
 Out of scope (later milestones): evaluation of dependencies, detection of
 conflicts, supersession and currency ("which version is in force"),
-revocation or rotation of identity keys (M2b), standalone authority checks
-(deferred, ADR-0005), resource capabilities (M5, an existing capability
-system, ADR-0006), evidence, withdrawal of consent, removal of a
-participant, suspension and termination (lifecycle, EPIC 5). Negotiation
-events, invitations, admission policies, conflict declarations and the
-effectiveness of resolutions are defined in RFC-0005 (M3, M4), which embeds
-bundles of this document and verifies each one with this algorithm,
-unchanged; nothing in a negotiation changes the result of a bundle.
+freshness of identity key state (witness checkpoints, M2b.1), standalone
+authority checks (deferred, ADR-0005), resource capabilities (M5, an
+existing capability system, ADR-0006), evidence, withdrawal of consent,
+removal of a participant, suspension and termination (lifecycle, EPIC 5).
+Negotiation events, invitations, admission policies, conflict
+declarations and the effectiveness of resolutions are defined in RFC-0005
+(M3, M4), which embeds bundles of this document and verifies each one
+with this algorithm, unchanged; nothing in a negotiation changes the
+result of a bundle.
 
 ## 2. Concepts
 
-- **Actor**: identified by an actor identifier (RFC-0002).
+- **Actor**: identified by an actor identifier (RFC-0002 §3.3): a
+  `did:key`, which is its own key, or a `did:warded` identity, whose op
+  keys are established by key events.
+- **Key events**: the signed inceptions and rotations of `did:warded`
+  identities (RFC-0002 §5), carried in the bundle's `key_events`.
 - **Agreement version**: an immutable JSON object (§4). Its identifier is
   derived from its content (§5). Changing any byte of its canonical form
   produces a different version.
@@ -55,11 +63,13 @@ unchanged; nothing in a negotiation changes the result of a bundle.
   versions 1 to n − 1, without their consents (§7, §8.4 step A7).
 - **Consent**: a statement accepting one exact agreement version in one exact
   role on behalf of one participant (§6). It is **self-signed** when the
-  participant's own key signs it, and **delegated** when another key signs
-  it under authority proved by a delegation chain (RFC-0003).
+  participant's own key signs it (for a `did:warded` participant, a key
+  that counts for it in the presented key events), and **delegated** when
+  another key signs it under authority proved by a delegation chain
+  (RFC-0003).
 - **Delegation**, **revocation status**: signed objects defined in RFC-0003.
-- **Bundle**: an agreement version plus consents, delegations and revocation
-  statuses, the unit given to a verifier (§7).
+- **Bundle**: an agreement version plus consents, delegations, revocation
+  statuses and key events, the unit given to a verifier (§7).
 - **Accepted**: every consent required by the version's consent rule is
   present and valid.
 
@@ -80,13 +90,22 @@ and the same result.
   any consent rule that needs parameters, and any signature algorithm whose
   key or signature does not fit the §6.2 syntax MUST be introduced under a new
   bundle `spec` value, on which a verifier of this specification halts at
-  step B1 (`E_UNSUPPORTED_SPEC`). Within `warded/0.5`, steps A8, D6, S5
-  and C7 apply only to values that otherwise fit the schema exactly.
-- The protocol is **pre-release**. `warded/0.5` replaces `warded/0.4`
-  (which replaced `warded/0.3`, `warded/0.2` and `warded/0.1`); a
-  `warded/0.5` verifier supports exactly the bundle `spec` value
-  `"warded/0.5"` and no other (§14). Every agreement object it accepts,
-  including every element of a `lineage`, carries `spec` `"warded/0.5"`.
+  step B1 (`E_UNSUPPORTED_SPEC`). Within `warded/0.6`, steps A8, K4, D6,
+  S5 and C7 apply only to values that otherwise fit the schema exactly; the
+  only values outside the schema that are noted rather than failed are key
+  events of a reserved type (RFC-0002 §6.1, K1).
+- The protocol is **pre-release**. `warded/0.6` replaces `warded/0.5`
+  (which replaced `warded/0.4`, `warded/0.3`, `warded/0.2` and
+  `warded/0.1`); a `warded/0.6` verifier supports exactly the bundle
+  `spec` value `"warded/0.6"` and no other (§14). Every agreement object it
+  accepts, including every element of a `lineage`, carries `spec`
+  `"warded/0.6"`.
+- **Key events are the one exception to the `spec` rule.** They carry no
+  `spec` member: their format is fixed by their `type` and their domain
+  tags, and every verifier of `warded/0.6` or of a later version accepts
+  them unchanged (RFC-0002 §5.8). A key event that does not fit RFC-0002
+  §5 exactly is `E_SCHEMA` (K1), unless its `type` is a reserved key event
+  type (`warded.key-event.*`), which K1 notes `E_UNSUPPORTED_KEY_EVENT`.
 - Patterns follow RFC-0006 §4.0 (full-string match, ASCII classes).
 - "Required" members MUST be present; "optional" members MAY be absent but,
   when present, MUST satisfy their rule. `null` is never a valid value in a
@@ -98,15 +117,15 @@ and the same result.
 - "Strictly ascending" for an array of strings means that each element is
   greater than the previous one in the byte order of their UTF-8 encodings
   (hence unique). For an array of objects it applies to the named member.
-  Every value so ordered in this document is a `hashref`, which is ASCII,
-  so byte order equals code-point order.
+  Every value so ordered in this document or in RFC-0002 is a `hashref` or
+  an identifier, which is ASCII, so byte order equals code-point order.
 
 ## 4. Agreement version object
 
 ```json
 {
   "type": "warded.agreement",
-  "spec": "warded/0.5",
+  "spec": "warded/0.6",
   "version": 1,
   "nonce": "3q2-7wAAAAAAAAAAAAAAAA",
   "created_at": "2026-12-08T10:00:00Z",
@@ -129,7 +148,7 @@ and the same result.
 | Member | Req. | Type / rule |
 |---|---|---|
 | `type` | yes | exactly `"warded.agreement"` |
-| `spec` | yes | exactly `"warded/0.5"` |
+| `spec` | yes | exactly `"warded/0.6"` |
 | `version` | yes | integer from 1 to 32 (checked in step A1). Version 1 starts an agreement; a version n ≥ 2 is an amendment (§10.2). |
 | `base` | iff `version` ≥ 2 | `hashref`: the `version_id` of the immediate predecessor (version n − 1). Required when `version` ≥ 2 and forbidden when `version` is 1 (step A1); its value is checked against the `lineage` in step A7. |
 | `nonce` | yes | `b64url` decoding to 16–64 bytes. Chosen at random (≥ 128 bits of entropy) by the creator, so that two agreements with otherwise identical content get distinct identifiers. |
@@ -137,7 +156,7 @@ and the same result.
 | `title` | yes | string, 1–256 bytes |
 | `intent` | no | string, 1–4096 bytes. Human-readable purpose. |
 | `participants` | yes | array of 2–32 participant objects |
-| `participants[].actor` | yes | actor identifier (RFC-0002) |
+| `participants[].actor` | yes | actor identifier (RFC-0002 §3.3): a `did:key` or a `did:warded` |
 | `participants[].role` | yes | string matching `^[a-z][a-z0-9-]{0,62}$` |
 | `commitments` | yes | array of 0–64 commitment objects (may be empty) |
 | `commitments[].id` | yes | string matching `^[a-z0-9][a-z0-9-]{0,62}$`; unique within the array |
@@ -190,7 +209,7 @@ Delegation and revocation status identifiers are defined in RFC-0003 §6.
 ```json
 {
   "type": "warded.consent",
-  "spec": "warded/0.5",
+  "spec": "warded/0.6",
   "agreement_id": "sha256:…",
   "version_id": "sha256:…",
   "participant": "did:key:z6Mk...alice",
@@ -204,10 +223,10 @@ Delegation and revocation status identifiers are defined in RFC-0003 §6.
 | Member | Req. | Rule |
 |---|---|---|
 | `type` | yes | exactly `"warded.consent"` |
-| `spec` | yes | exactly `"warded/0.5"` |
+| `spec` | yes | exactly `"warded/0.6"` |
 | `agreement_id` | yes | `hashref`: the `agreement_id` of the version consented to (§5). For a version ≥ 2 it is the `version_id` of version 1, not of the version consented to. |
 | `version_id` | yes | `hashref`: the `version_id` of the exact version consented to. A consent to one version never counts for another version of the same agreement (C2). |
-| `participant` | yes | actor identifier. The participant on whose behalf the consent is given. |
+| `participant` | yes | actor identifier (either form). The participant on whose behalf the consent is given. |
 | `role` | yes | role syntax (§4). Repeating the role makes the consent explicit about *what position* is accepted (handoff Decision B, item 3). |
 | `decision` | yes | exactly `"accept"`. Refusals are RFC-0005 `reject` events, which never affect the result of a bundle. |
 | `signed_at` | yes | `timestamp`. A declaration by the signer, not verified. |
@@ -231,18 +250,23 @@ Delegation and revocation status identifiers are defined in RFC-0003 §6.
 | `payload` | yes | consent payload (§6.1) |
 | `signature` | yes | object with exactly `alg`, `key`, `value` |
 | `signature.alg` | yes | string matching `^[A-Za-z0-9-]{1,32}$`. Only `"Ed25519"` is supported. |
-| `signature.key` | yes | actor identifier of the signer |
+| `signature.key` | yes | a `did:key` (RFC-0002 §2.1): the key that signed. A `did:warded` value is `E_SCHEMA` (C1). |
 | `signature.value` | yes | string matching `^[A-Za-z0-9_-]{1,128}$`; its decoding is checked in step C8 |
 
 The signature is computed over `M("warded/v1/consent", payload)` (RFC-0006
-§6.2). The signer rule (step C6):
+§6.2). The signer rule (steps C6 and C9a):
 
-- **without `authority`**, the signer MUST be the participant itself
-  (`signature.key` equal to `payload.participant`);
+- **without `authority`**, the signer MUST be the participant itself: for
+  a `did:key` participant, `signature.key` equal to `payload.participant`;
+  for a `did:warded` participant, a key of the participant, which counts
+  only if it is judged ok against the bundle's key events (C9a, RFC-0002
+  §7);
 - **with `authority`**, the signer MUST NOT be the participant, and counts
-  only if a delegation chain rooted in the participant's key and ending at
-  the signer's key is present, valid, in scope, not revoked, within its
-  validity window and fresh (steps C10–C15, RFC-0003 §10).
+  only if a delegation chain rooted in the participant (its root signed by
+  the participant's key, or, for a `did:warded` participant, by a key of
+  the participant judged ok at D9) and ending at the signer's key is
+  present, valid, in scope, not revoked, within its validity window and
+  fresh (steps C10–C15, with C14a; RFC-0003 §10).
 
 **No actor can consent for another without an explicit, verifiable
 delegation.** Authority is never inferred from roles, from participation, or
@@ -253,12 +277,13 @@ from any other relationship.
 ```json
 {
   "type": "warded.bundle",
-  "spec": "warded/0.5",
+  "spec": "warded/0.6",
   "agreement": { …agreement version… },
   "lineage": [ …agreement versions 1 … n−1, without consents… ],
   "consents": [ …signed consent envelopes… ],
   "delegations": [ …signed delegation envelopes… ],
-  "revocations": [ …signed revocation status envelopes… ]
+  "revocations": [ …signed revocation status envelopes… ],
+  "key_events": [ …signed key event envelopes (RFC-0002 §5)… ]
 }
 ```
 
@@ -268,16 +293,18 @@ from any other relationship.
 | `spec` | yes | string; see step B1 |
 | `agreement` | yes | object (validated in steps A1–A8) |
 | `lineage` | no | array of 0–31 values: the agreement objects of versions 1 to n − 1 of the same agreement, in **ascending version order** (`lineage[k]` is version k + 1), where n is `agreement.version` (each validated in step A7). Absent is equivalent to `[]`. |
-| `consents` | yes | array of 0–32 values (each validated in steps C1–C15) |
-| `delegations` | no | array of 0–32 values (each validated in steps D1–D8). Absent is equivalent to `[]`. |
-| `revocations` | no | array of 0–32 values (each validated in steps S1–S7). Absent is equivalent to `[]`. |
+| `consents` | yes | array of 0–32 values (each validated in steps C1–C15, with C9a and C14a) |
+| `delegations` | no | array of 0–32 values (each validated in steps D1–D9). Absent is equivalent to `[]`. |
+| `revocations` | no | array of 0–32 values (each validated in steps S1–S8). Absent is equivalent to `[]`. |
+| `key_events` | no | array of 0–256 values: key events of any `did:warded` identities, in any order (each validated in steps K1–K9, RFC-0002 §6). Absent is equivalent to `[]`. |
 
 A bundle is a transport container. It is **not** signed and has no
 identifier; its formatting is irrelevant because every hash and signature is
 computed over the canonical form of the agreement and of each payload. The
-order of elements in `delegations` and `revocations` affects only which error
-is reported first; it never changes whether a consent counts. The order of
-`lineage` is fixed (ascending versions); any other order is `E_LINEAGE`.
+order of elements in `delegations`, `revocations` and `key_events` affects
+only which error or note is reported first; it never changes whether a
+consent counts. The order of `lineage` is fixed (ascending versions); any
+other order is `E_LINEAGE`.
 
 The `lineage` carries agreement objects only: no consents, delegations or
 statuses of earlier versions. The consents of version n alone decide whether
@@ -287,14 +314,22 @@ versions.
 
 Bundle assembly is outside the validation algorithm, but assemblers SHOULD
 include at most one consent per participant, SHOULD include only consents,
-delegations and statuses they have checked individually against the
-agreement, MUST deduplicate statuses by `status_id` (RFC-0003 §5.3), and,
-for a version n ≥ 2, MUST include exactly versions 1 to n − 1 in `lineage`
-(the chain of `base` links fixes which objects they are).
+delegations, statuses and key events they have checked individually against
+the agreement, MUST deduplicate statuses by `status_id` (RFC-0003 §5.3) and
+key events by `event_id` (RFC-0002 §5.9), and, for a version n ≥ 2, MUST
+include exactly versions 1 to n − 1 in `lineage` (the chain of `base` links
+fixes which objects they are). For every `did:warded` actor whose signature
+is in the bundle, assemblers SHOULD include in `key_events` its key events
+from its inception to the latest one they know, closed under `prev`
+(RFC-0002 §5.9). A statement **re-signed** with another key keeps its
+payload and identifier (RFC-0002 §9.1), so both copies cannot be in one
+bundle (C5, D4, S3): assemblers MUST keep only the copy whose key counts.
 Because validation stops at the first error, one defective or extra element
 makes the whole bundle INVALID, even when the other elements alone would
 yield VALID (§13, bundle poisoning). A relying party MAY add revocation
-statuses to a bundle it received.
+statuses and key events to a bundle it received; it MUST merge key events
+by `event_id` (RFC-0002 §5.9), since a second copy of a key event makes the
+bundle INVALID (K3).
 
 ## 8. Validation algorithm
 
@@ -313,21 +348,33 @@ The algorithm maintains:
 - `invalid`: the first INVALID error code (once set, the algorithm stops);
 - `indeterminate`: the list of INDETERMINATE reason codes, in order;
 - `version_id` (A6), and `agreement_id` and `lineage_ids` (A7);
+- the key state derived from `key_events` by K1–K9 (RFC-0002 §6): the
+  resolved key events and, for each identity, the terms of RFC-0002 §6.4;
+- `judged`: the `did:warded` actors on which KeyState (RFC-0002 §7.1) was
+  called, and `basis_entries`: the triples `(actor, key, basis)` of its
+  ok(superseded) and ok(sealed) judgements;
 - `valid_consents`: the set of participants with a counted consent;
 - `authority_entries`: the authority entries of counted delegated consents
   (RFC-0003 §10.3);
-- for each delegation: its `delegation_id` and a usable flag;
-- for each revocation status: its `status_id` and a usable flag;
+- for each delegation: its `delegation_id`, a usable flag and, for a
+  delegation unusable at D9, the key-state code that C10 notes if a chain
+  reaches it;
+- for each revocation status: its `status_id`, a usable flag, and whether
+  its `revoked` list counts although it is unusable (S8);
 - `RevokedSet` (RFC-0003 §8).
 
 The steps below run in order: P1, B1–B2, A1–A8 (A7 in sub-steps A7.1 to
-A7.5), D1–D8 for each delegation, S1–S7 for each status, construction of
-`RevokedSet`, C1–C15 for each consent, R1–R4. "**Fail X**" means: set `invalid = X` and stop. "**Note X**" means:
+A7.5), K1–K9 (RFC-0002 §6), D1–D9 for each delegation, S1–S8 for each
+status, construction of `RevokedSet`, C1–C15 for each consent (with C9a
+after C9 for a self-signed consent of a `did:warded` participant, and C14a
+after C14 for a delegated consent), R1–R4.
+"**Fail X**" means: set `invalid = X` and stop. "**Note X**" means:
 append `X` to `indeterminate` and continue. "**Halt X**" means: append `X` to
 `indeterminate` and stop.
 
-Only steps C15 and R4 read `at`. Therefore whether the verdict is INVALID,
-and which INVALID code is reported, depend only on the bundle bytes (§9.1).
+Only steps C15 and R4 read `at`; the key steps (K1–K9, D9, S8, C9a) never
+do. Therefore whether the verdict is INVALID, and which INVALID code is
+reported, depend only on the bundle bytes (§9.1).
 
 ### 8.2 Parsing
 
@@ -338,32 +385,37 @@ and which INVALID code is reported, depend only on the bundle bytes (§9.1).
 ### 8.3 Bundle
 
 - **B1.** The value is an object with a member `spec` whose value is a
-  string; otherwise fail `E_SCHEMA`. If `spec` is not `"warded/0.5"`, halt
+  string; otherwise fail `E_SCHEMA`. If `spec` is not `"warded/0.6"`, halt
   `E_UNSUPPORTED_SPEC`.
 - **B2.** The bundle satisfies §7: exactly the listed members, with every
   required member present; `type` is `"warded.bundle"`; `agreement` is an
   object; `lineage`, if present, is an array of at most 31 elements;
   `consents` is an array of at most 32 elements; `delegations`, if
   present, is an array of at most 32 elements; `revocations`, if present, is
-  an array of at most 32 elements. Otherwise fail `E_SCHEMA`. The elements
-  themselves are checked in A7, D1, S1 and C1.
+  an array of at most 32 elements; `key_events`, if present, is an array of
+  at most 256 elements. Otherwise fail `E_SCHEMA`. The elements
+  themselves are checked in A7, K1, D1, S1 and C1.
 
-### 8.4 Agreement
+### 8.4 Agreement and key events
 
 - **A1.** The agreement satisfies every rule of §4 except the ones checked in
   later steps (participant uniqueness, A2; key validity, A3; commitment
   authors, A4; validity order, A5; the value of `base` and of the
   `depends_on` targets against the lineage, A7; `consent.rule` equal to
-  `"unanimous"`, A8). Checked here: `spec` being `"warded/0.5"`; `version`
+  `"unanimous"`, A8). Checked here: `spec` being `"warded/0.6"`; `version`
   being an integer from 1 to 32; `base` present if and only if `version`
   ≥ 2; `consent.rule` matching its pattern; `depends_on` and `resolves`
   having exactly their members, their lengths, their value sets and their
-  strict ascending order. Identifier rules 1–4 of RFC-0002 §3 apply here.
-  Otherwise fail `E_SCHEMA`.
+  strict ascending order. The syntax rules of RFC-0002 §3.3 apply to
+  `participants[].actor` and `commitments[].by` (a `did:key` satisfying
+  rules 1–4, or a `did:warded` satisfying W1). Otherwise fail `E_SCHEMA`.
 - **A2.** The `participants[].actor` values are unique; otherwise fail
   `E_DUPLICATE_PARTICIPANT`.
-- **A3.** For each participant in array order, its actor key satisfies
-  RFC-0002 §3 rules 5–6; otherwise fail `E_KEY`.
+- **A3.** For each participant in array order whose actor is a
+  `did:key`, its key satisfies RFC-0002 §3.1 rules 5–6; otherwise fail
+  `E_KEY`. A `did:warded` participant has no key to check here: the keys
+  that sign for it are checked at C6, D5 or S4 and judged at C9a, D9 or
+  S8.
 - **A4.** For each commitment in array order, `by` is a participant actor;
   otherwise fail `E_UNKNOWN_PARTICIPANT`.
 - **A5.** If both `validity.not_before` and `validity.not_after` are present,
@@ -407,19 +459,35 @@ and which INVALID code is reported, depend only on the bundle bytes (§9.1).
   other effect.
 - **A8.** If `consent.rule` is not `"unanimous"`, note
   `E_UNSUPPORTED_CONSENT_RULE`.
+- **K1–K9. Key events.** Run steps K1–K9 of RFC-0002 §6 on `key_events`
+  (`[]` if absent). Every element is validated, in array order, whether or
+  not any statement of the bundle is signed for its identity. Codes: K1
+  `E_SCHEMA`, or the pending note `E_UNSUPPORTED_KEY_EVENT` for an element
+  of a reserved type (the element is unusable); K2 `E_KEY`; K3
+  `E_DUPLICATE_KEY_EVENT`; K4 the pending note `E_UNSUPPORTED_ALG` (the
+  element is unusable); K5 `E_SIGNATURE_ENCODING`; K6 `E_SIGNATURE`; K7
+  and K9 `E_KEL` or `E_KEL_AUTHORITY`. The pending notes are appended once
+  K1–K7 have run for every element, those of K1 first (RFC-0002 §6.1). K8
+  resolves the usable elements and never fails. The derived state of
+  RFC-0002 §6.4 is then fixed for the rest of the run; KeyState and
+  InChain (RFC-0002 §7) use it at D9, S8 and C9a, and `OpKeys` is used at
+  C14a.
 
 ### 8.5 Delegations
 
 Every element of `delegations` is fully validated, in array order, whether
 or not any consent uses it. For each element `d`:
 
-- **D1.** `d` satisfies RFC-0003 §4.2 (envelope) and its `payload` satisfies
-  RFC-0003 §4.1, all of: `type` is `"warded.delegation"` and `spec` is
-  `"warded/0.5"`; `issuer` and `audience` satisfy RFC-0002 §3 rules 1–4 and
-  `issuer != audience`; `nonce` decodes to 16–64 bytes; `actions` and
-  `roles` are each 1–16 unique strings matching their patterns;
-  `agreements`, if present, is 1–16 unique `hashref`; `counterparties`, if
-  present, is 1–16 unique strings satisfying RFC-0002 §3 rules 1–4;
+- **D1.** `d` satisfies RFC-0003 §4.2 (envelope, with `signature.key` a
+  `did:key`) and its `payload` satisfies RFC-0003 §4.1, all of: `type` is
+  `"warded.delegation"` and `spec` is `"warded/0.6"`; `issuer` satisfies
+  the syntax rules of RFC-0002 §3.3 (either form); `audience` is a
+  `did:key` satisfying RFC-0002 §3.1 rules 1–4 (a `did:warded` audience is
+  `E_SCHEMA`); `issuer != audience`; `nonce` decodes to 16–64 bytes;
+  `actions` and `roles` are each 1–16 unique strings matching their
+  patterns; `agreements`, if present, is 1–16 unique `hashref`;
+  `counterparties`, if present, is 1–16 unique strings satisfying the
+  syntax rules of RFC-0002 §3.3 (either form);
   `commitments`, if present, is `"none"`; `delegate` is an integer from 0 to
   7; `parent`, if present, is a `hashref`; `validity` has exactly
   `not_before` and `not_after`, both timestamps; `revocation` is exactly
@@ -428,8 +496,9 @@ or not any consent uses it. For each element `d`:
   and `counterparties` is present (and therefore non-empty, by the rules
   above); no other member. Otherwise fail
   `E_SCHEMA`.
-- **D2.** `payload.issuer`, then `payload.audience`, satisfy RFC-0002 §3
-  rules 5–6; otherwise fail `E_KEY`. The audience key is checked here even
+- **D2.** `payload.issuer` if it is a `did:key`, then `payload.audience`,
+  satisfy RFC-0002 §3.1 rules 5–6; otherwise fail `E_KEY`. The audience key
+  is checked here even
   though it never signs this delegation, so that a delegation naming an
   unusable key is INVALID whether or not any consent or child link uses it;
   C6 checks the consent signer key again.
@@ -440,53 +509,82 @@ or not any consent uses it. For each element `d`:
 - **D4.** Compute `delegation_id = hashref("warded/v1/delegation-id",
   payload)` (RFC-0003 §6). If an earlier element of `delegations` has the
   same `delegation_id`, fail `E_DUPLICATE_DELEGATION`.
-- **D5.** `signature.key` equals `payload.issuer`; otherwise fail
-  `E_SIGNER_MISMATCH`.
+- **D5.** Signer:
+  - if `payload.issuer` is a `did:key`: `signature.key` equals
+    `payload.issuer`; otherwise fail `E_SIGNER_MISMATCH`;
+  - if `payload.issuer` is a `did:warded`: `signature.key` satisfies
+    RFC-0002 §3.1 rules 5–6; otherwise fail `E_KEY`.
 - **D6.** If `signature.alg` is not `"Ed25519"`, note `E_UNSUPPORTED_ALG`,
-  mark `d` unusable, and continue with the next element (D7–D8 are skipped).
+  mark `d` unusable, and continue with the next element (D7–D9 are skipped).
 - **D7.** `signature.value` passes RFC-0006 §6.4 steps 1–4; otherwise fail
   `E_SIGNATURE_ENCODING`.
-- **D8.** The signature verifies (RFC-0006 §6.4 step 5) under the key of
-  `payload.issuer` (validated in D2) over `M("warded/v1/delegation",
+- **D8.** The signature verifies (RFC-0006 §6.4 step 5) under the key
+  `signature.key` (validated in D2 or D5) over `M("warded/v1/delegation",
   payload)`; otherwise fail `E_SIGNATURE`. On success, mark `d` usable.
+- **D9.** If `payload.issuer` is a `did:warded`: compute
+  `KeyState(payload.issuer, signature.key, seal("warded/v1/delegation",
+  payload))` (RFC-0002 §7.1). On a note X, mark `d` unusable and record X
+  with it, without noting it here: C10 notes X when a chain reaches `d`
+  (RFC-0003 §10.1), so a delegation that no consent uses makes no result
+  INDETERMINATE. On ok, `d` stays usable.
 
 ### 8.6 Revocation statuses
 
 Every element of `revocations` is fully validated, in array order, whether
 or not it concerns any chain. For each element `r`:
 
-- **S1.** `r` satisfies RFC-0003 §5.2 (envelope) and its `payload` satisfies
-  RFC-0003 §5.1, all of: `type` is `"warded.revocation-status"` and `spec`
-  is `"warded/0.5"`; `issuer` satisfies RFC-0002 §3 rules 1–4; `issued_at`
+- **S1.** `r` satisfies RFC-0003 §5.2 (envelope, with `signature.key` a
+  `did:key`) and its `payload` satisfies RFC-0003 §5.1, all of: `type` is
+  `"warded.revocation-status"` and `spec` is `"warded/0.6"`; `issuer`
+  satisfies the syntax rules of RFC-0002 §3.3 (either form); `issued_at`
   is a timestamp; `active` and `revoked` are each arrays of 0–256 unique
   `hashref`; no `hashref` is in both `active` and `revoked`; no other member.
   Otherwise fail `E_SCHEMA`.
-- **S2.** `payload.issuer` satisfies RFC-0002 §3 rules 5–6; otherwise fail
-  `E_KEY`.
+- **S2.** If `payload.issuer` is a `did:key`, it satisfies RFC-0002 §3.1
+  rules 5–6; otherwise fail `E_KEY`.
 - **S3.** Compute `status_id = hashref("warded/v1/revocation-status-id",
   payload)` (RFC-0003 §6). If an earlier element of `revocations` has the
   same `status_id`, fail `E_DUPLICATE_REVOCATION`.
-- **S4.** `signature.key` equals `payload.issuer`; otherwise fail
-  `E_SIGNER_MISMATCH`.
+- **S4.** Signer:
+  - if `payload.issuer` is a `did:key`: `signature.key` equals
+    `payload.issuer`; otherwise fail `E_SIGNER_MISMATCH`;
+  - if `payload.issuer` is a `did:warded`: `signature.key` satisfies
+    RFC-0002 §3.1 rules 5–6; otherwise fail `E_KEY`.
 - **S5.** If `signature.alg` is not `"Ed25519"`, note `E_UNSUPPORTED_ALG`,
-  mark `r` unusable, and continue with the next element (S6–S7 are skipped).
+  mark `r` unusable, and continue with the next element (S6–S8 are skipped).
 - **S6.** `signature.value` passes RFC-0006 §6.4 steps 1–4; otherwise fail
   `E_SIGNATURE_ENCODING`.
-- **S7.** The signature verifies under the key of `payload.issuer`
-  (validated in S2) over `M("warded/v1/revocation-status", payload)`;
+- **S7.** The signature verifies under the key `signature.key` (validated
+  in S2 or S4) over `M("warded/v1/revocation-status", payload)`;
   otherwise fail `E_SIGNATURE`. On success, mark `r` usable.
+- **S8.** If `payload.issuer` is a `did:warded`: compute
+  `KeyState(payload.issuer, signature.key,
+  seal("warded/v1/revocation-status", payload))` (RFC-0002 §7.1). On ok,
+  `r` stays usable. On a note X:
+  - if `InChain(payload.issuer, signature.key)` holds (RFC-0002 §7.3):
+    mark `r` unusable and its `revoked` list as counting (RFC-0002 §7.4,
+    polarity), without a note. The status does not count for freshness,
+    and a `check=status` link that needs it is noted at C15
+    (`E_REVOCATION_STALE`);
+  - otherwise: note X and mark `r` unusable. X is then `E_KEL_MISSING` or
+    `E_KEY_UNKNOWN`: the status cannot be attributed to its issuer, and a
+    revocation it might carry is not applied.
 
-Then build `RevokedSet = { (S.issuer, id) | S usable, id ∈ S.revoked }`
-(RFC-0003 §8). Unusable statuses take no part in revocation or freshness.
+Then build `RevokedSet = { (S.issuer, id) | S usable, or S unusable at S8
+with its revoked list counting; id ∈ S.revoked }` (RFC-0003 §8). Unusable
+statuses never count for freshness; a status unusable at S5, or at S8 with
+a key outside its issuer's presented chain, takes no part in revocation
+either.
 
 ### 8.7 Consents
 
 For each element `e` of `consents`, in array order:
 
 - **C1.** `e` satisfies §6.2 and its `payload` satisfies §6.1 (members,
-  types, syntax including `spec` equal to `"warded/0.5"` and the optional
-  `authority` `hashref`; identifier rules 1–4 of RFC-0002 §3); otherwise
-  fail `E_SCHEMA`.
+  types, syntax including `spec` equal to `"warded/0.6"` and the optional
+  `authority` `hashref`; the syntax rules of RFC-0002 §3.3 for
+  `participant`, either form; rules 1–4 for `signature.key`, which must be
+  a `did:key`); otherwise fail `E_SCHEMA`.
 - **C2.** `payload.agreement_id` equals `agreement_id` and
   `payload.version_id` equals `version_id`, both as derived in A6 and A7;
   otherwise fail `E_WRONG_AGREEMENT`. (For a version ≥ 2, a consent that
@@ -499,16 +597,26 @@ For each element `e` of `consents`, in array order:
   `payload.participant` (whether self-signed or delegated); otherwise fail
   `E_DUPLICATE_CONSENT`.
 - **C6.** Signer rule:
-  - if `payload` has no `authority`: `signature.key` equals
-    `payload.participant`; otherwise fail `E_SIGNER_MISMATCH`;
+  - if `payload` has no `authority` and `payload.participant` is a
+    `did:key`: `signature.key` equals `payload.participant`; otherwise fail
+    `E_SIGNER_MISMATCH`;
+  - if `payload` has no `authority` and `payload.participant` is a
+    `did:warded`: `signature.key` satisfies RFC-0002 §3.1 rules 5–6;
+    otherwise fail `E_KEY`. Whether the key counts for the participant is
+    judged at C9a;
   - if `payload` has `authority`: `signature.key` differs from
     `payload.participant`, otherwise fail `E_SIGNER_MISMATCH`; then
-    `signature.key` satisfies RFC-0002 §3 rules 5–6, otherwise fail `E_KEY`.
+    `signature.key` satisfies RFC-0002 §3.1 rules 5–6, otherwise fail `E_KEY`.
     C6 compares the signer only with this consent's own `payload.participant`.
     A signer that is another participant of the agreement passes C6; the
     consent then fails `E_SCOPE` at C13, because the leaf audience equals the
     signer (C11) and is a participant (RFC-0003 §7.7), or fails earlier in
-    VerifyChain if the chain does not reach C13.
+    VerifyChain if the chain does not reach C13. A signer that is in
+    `OpKeys(p)` (RFC-0002 §6.4) for a `did:warded` participant `p`,
+    including the participant's own op key, passes C6 and C13 too; the
+    consent is then noted `E_PARTY_KEY` at C14a, unless VerifyChain stops
+    earlier: a `did:warded` participant signs for itself without
+    `authority` (C9a).
 - **C7.** If `signature.alg` is not `"Ed25519"`, note `E_UNSUPPORTED_ALG` and
   continue with the next element (this consent is not counted; C8–C15 are
   skipped).
@@ -516,21 +624,31 @@ For each element `e` of `consents`, in array order:
   `E_SIGNATURE_ENCODING`.
 - **C9.** The signature verifies (RFC-0006 §6.4 step 5) under the key of
   `signature.key` over `M("warded/v1/consent", payload)`; otherwise fail
-  `E_SIGNATURE`. (The key was validated in A3 for a self-signed consent,
-  since C3 and C6 make it a participant key, and in C6 for a delegated
-  consent.) On success:
-  - if `payload` has no `authority`: add `payload.participant` to
-    `valid_consents` and continue with the next element;
+  `E_SIGNATURE`. (The key was validated in A3 for a self-signed consent of
+  a `did:key` participant, since C3 and C6 make it a participant key, and
+  in C6 otherwise.) On success:
+  - if `payload` has no `authority` and the participant is a `did:key`:
+    add `payload.participant` to `valid_consents` and continue with the
+    next element;
+  - if `payload` has no `authority` and the participant is a `did:warded`:
+    run C9a;
   - if `payload` has `authority`: run C10–C15.
+- **C9a.** Compute `KeyState(payload.participant, signature.key,
+  seal("warded/v1/consent", payload))` (RFC-0002 §7.1). On a note X, note
+  X and continue with the next element (this consent is not counted). On
+  ok, add `payload.participant` to `valid_consents` and continue with the
+  next element.
 - **C10–C15. VerifyChain.** Run `VerifyChain(payload.participant,
   signature.key, context, delegations, statuses, at)` as
   specified in RFC-0003 §10, with `context` made of `payload.authority`,
   `payload.role`, `version_id`, whether the agreement has a `base` or a
-  `resolves` member, the participant actors and the commitments. Its steps
-  and codes are:
+  `resolves` member, the participant actors, the commitments, and the op
+  keys of the `did:warded` participants (`OpKeys`, RFC-0002 §6.4). Its
+  steps and codes are:
   - **C10.** Resolve the chain from `authority` to the root, at most 8
-    links: a missing link → note `E_AUTHORITY_MISSING`; an unusable link →
-    not counted, no note; an 8th link that still has a `parent` → fail
+    links: a missing link → note `E_AUTHORITY_MISSING`; a link unusable at
+    D6 → not counted, no note; a link unusable at D9 → note the key-state
+    code recorded at D9; an 8th link that still has a `parent` → fail
     `E_AUTHORITY_CHAIN`.
   - **C11.** Shape (root issuer is the participant, each issuer is the
     previous audience, leaf audience is the signer) → fail
@@ -541,9 +659,12 @@ For each element `e` of `consents`, in array order:
     `agreements` caveat is matched against `version_id`, and an agreement
     with `base` or `resolves` requires an `agreements` caveat on the root,
     hence on every link, listing its `version_id`, RFC-0003 §7.3), and no
-    link audience is a participant → fail `E_SCOPE`.
+    link audience is a participant actor (RFC-0003 §7.7) → fail `E_SCOPE`.
   - **C14.** A link revoked by its own issuer (`RevokedSet`) → fail
     `E_REVOKED`.
+  - **C14a.** No link audience is in `OpKeys(p)` for a `did:warded`
+    participant actor `p` (RFC-0002 §6.4, RFC-0003 §7.7) → note
+    `E_PARTY_KEY`.
   - **C15.** At `at`: leaf not yet valid → note `E_AUTHORITY_NOT_YET_VALID`;
     else leaf expired → note `E_AUTHORITY_EXPIRED`; else a `check=status`
     link not fresh → note `E_REVOCATION_STALE`. At most one note.
@@ -569,10 +690,12 @@ For each element `e` of `consents`, in array order:
   not_after`; otherwise `WITHIN_VALIDITY`. Otherwise `window` is `null`.
 
 `state = ACCEPTED` does not imply that `indeterminate` is empty. Under
-`warded/0.5` a note can coexist with every required consent being counted:
-for example an `E_UNSUPPORTED_ALG` noted at D6 or S5 for a delegation or
-status that no counted consent depends on, or for a status whose `revoked`
-list would have revoked a counted link. R3 then sets `state = ACCEPTED` with
+`warded/0.6` a note can coexist with every required consent being counted:
+for example an `E_UNSUPPORTED_KEY_EVENT` or `E_UNSUPPORTED_ALG` noted at
+K1, K4, D6 or S5 for a key event, delegation or status that no counted
+consent depends on, or a key-state note at S8 for a status whose key is
+outside its issuer's presented chain and whose `revoked` list might have
+revoked a counted link. R3 then sets `state = ACCEPTED` with
 `missing_consents = []`, R4 leaves `window = null`, and the verdict is
 INDETERMINATE (§8.9).
 
@@ -597,7 +720,9 @@ is what conformance checks.
 
 **VALID** — the bundle is well-formed; every required participant has
 consented to this exact agreement version in their declared role, either by
-signing with the key matching their identifier, or through a delegate whose
+signing with their own key (for a `did:key` participant, the key that is its
+identifier; for a `did:warded` participant, a key that counts for it in the
+presented key events, RFC-0002 §7), or through a delegate whose
 authority is proved by a chain satisfying RFC-0003 §10 at `at`; for a
 version n ≥ 2, the lineage holds versions 1 to n − 1, hash-linked by
 `base`, and no actor of an earlier version was removed; every check of §8
@@ -606,7 +731,8 @@ bundle and `at` alone, that the agreement version is accepted by all its
 participants*, and, for a version n ≥ 2, that it belongs to the agreement
 `agreement_id` and that every actor of every earlier version is among those
 participants (§10.2). RFC-0003 §11 states what this does and does not
-establish for delegated consents.
+establish for delegated consents, and RFC-0002 §9 what a judgement of a
+`did:warded` key does and does not establish.
 
 **INVALID** — the bundle contains something that is wrong: malformed or
 non-canonicalizable input, a schema violation, an inconsistent agreement, a
@@ -614,15 +740,26 @@ lineage that does not match the agreement (wrong elements, order or links,
 a removed participant, or a dependency on itself), a
 consent bound to another version, signed by someone else, duplicated, or
 carrying a bad signature; a malformed, duplicated or badly signed delegation
-or status; a delegation chain that is malformed, amplifies authority, is out
-of scope for the consent, or contains a link revoked by its issuer. INVALID
+or status; a malformed, duplicated, badly signed or unauthorized key event,
+or one that breaks its identity's chain (K1–K9); a delegation chain that is
+malformed, amplifies authority, is out of scope for the consent, or contains
+a link revoked by its issuer. INVALID
 **depends only on the bundle bytes**, never on `at`, and is **permanent under
-`warded/0.5`**: no additional evidence and no other `at` can make this bundle
-valid for a `warded/0.5` verifier; adding or fixing data yields a different
-bundle. Because objects are closed (§3), an object written for a later
-specification is INVALID here unless its bundle `spec` differs (B1). An
-INVALID result is a judgement on the bundle, not on the agreement version: a
-bundle rebuilt from correctly verified elements may be VALID (§13).
+`warded/0.6`**: no additional evidence and no other `at` can make this bundle
+valid for a `warded/0.6` verifier; adding or fixing data yields a different
+bundle. A signer key that is merely not established for its `did:warded`
+actor (missing, unknown, declared compromised or introduced after a fork)
+never makes a bundle INVALID (RFC-0002 §9.5), with one exception by
+design: the `revoked` list of a status signed by a key in its issuer's
+presented chain counts even when that key is declared compromised or
+otherwise not established, so it can still make a chain `E_REVOKED` (C14,
+RFC-0002 §7.4). Adding key events to a bundle without merging them by
+`event_id` can also turn an INDETERMINATE bundle into an INVALID one (K3,
+RFC-0002 §5.9). Because objects are closed (§3), an object written for a
+later specification is INVALID here unless its bundle `spec` differs (B1)
+or it is a key event of a reserved type (RFC-0002 §6.1). An INVALID result
+is a judgement on the bundle, not on the agreement version: a bundle
+rebuilt from correctly verified elements may be VALID (§13).
 
 **INDETERMINATE** — no defect was found in what could be checked, but the
 verifier cannot conclude that the agreement is accepted: required consents
@@ -630,13 +767,22 @@ are missing; a delegated consent's chain refers to a delegation absent from
 the bundle; a delegated consent's authority is not yet valid or has expired
 at `at`; a `check=status` link has no fresh status at `at`; the lineage of
 a version n ≥ 2 has fewer than n − 1 elements, so its `agreement_id` cannot
-be derived; or the bundle declares a protocol version (`spec`) the verifier
-does not support, or uses, in an object that otherwise fits the schema, a
+be derived; the key that signed a consent, or a delegation that a consent's
+chain reaches, for a `did:warded` actor is not established for that actor
+by the presented key events (no inception, a missing event, an unknown
+key, a key declared compromised whose statement is not sealed, or a key
+introduced after a fork: RFC-0002 §7.1), or a revocation status is signed
+by a key outside its `did:warded` issuer's presented chain; a delegation
+audience is an op key of a `did:warded` participant (`E_PARTY_KEY`, C14a);
+or the bundle declares a protocol version (`spec`) the verifier does not
+support, carries a key event of a reserved type (RFC-0002 §6.1), or uses,
+in an object that otherwise fits the schema (a key event included), a
 consent rule or signature algorithm the verifier does not support (§3).
 Another verifier, the same verifier with more consents, delegations,
-statuses or lineage elements, or the same bundle at another `at`, may reach
-VALID. INDETERMINATE does **not** assert the absence of defects (a halt
-stops checking early, and C10 stops at the first missing link).
+statuses, key events or lineage elements, or the same bundle at another
+`at`, may reach VALID. INDETERMINATE does **not** assert the absence of
+defects (a halt stops checking early, and C10 stops at the first missing
+link).
 
 Consumers MUST treat anything other than VALID as "not established".
 
@@ -648,9 +794,15 @@ Consumers MUST treat anything other than VALID as "not established".
 - It does **not** grant authority. A resource server MUST still apply its own
   access control (handoff §10); an agreement is an input to that decision,
   never a replacement for it.
-- It does **not** mean no identity key was compromised or revoked: identity
-  key revocation does not exist in `warded/0.5` (M2b). Every result carries
-  `"key_revocation": "unsupported"` to say so explicitly (NEG-010).
+- It does **not** mean no identity key was compromised (NEG-010). The
+  compromise of a `did:key` cannot be expressed at all. For a `did:warded`
+  actor, only the compromise declarations among the presented key events
+  were applied; VALID does not show that those key events are the latest,
+  that a key never declared compromised was not stolen, when a statement
+  was signed, or that a declared compromise is true (RFC-0002 §9.2, §9.3).
+  `key_revocation` says which case applies (`"unsupported"` or
+  `"unchecked"`), and `identities` reports the key state each judgement
+  used, for comparison with newer key events (§9.3).
 - For delegated consents, it does **not** mean the consent was signed while
   the authority was valid, that no revocation exists outside the bundle, or
   that the consent will remain established: revocation of a link is
@@ -687,7 +839,14 @@ A verifier reports:
   "state": "ACCEPTED | PROPOSED | null",
   "missing_consents": ["did:key:…"],
   "window": "BEFORE_VALIDITY | WITHIN_VALIDITY | AFTER_VALIDITY | null",
-  "key_revocation": "unsupported",
+  "key_revocation": "unsupported | unchecked",
+  "identities": [
+    { "identity": "did:warded:…", "tip": "sha256:…", "sequence": 2,
+      "terminal": false, "fork": null, "compromised": ["did:key:…"] }
+  ],
+  "key_basis": [
+    { "actor": "did:warded:…", "key": "did:key:…", "basis": "superseded" }
+  ],
   "delegation_revocation": "none | fresh | unchecked | null",
   "authority": [
     { "participant": "did:key:…", "signer": "did:key:…",
@@ -712,7 +871,9 @@ A run is **halted** if it stopped at B1 (`E_UNSUPPORTED_SPEC`) or A7.1
 | `state` | `ACCEPTED` | `null` | the value set by R3 (`ACCEPTED` or `PROPOSED`) if R3 ran, else `null` |
 | `missing_consents` | `[]` | `null` | the list computed by R2 (possibly `[]`) if R2 ran, else `null` |
 | `window` | set | `null` | always `null` (R4 computes `window` only when `indeterminate` is empty) |
-| `key_revocation` | `"unsupported"` | `"unsupported"` | `"unsupported"` |
+| `key_revocation` | computed (below) | `"unsupported"` | `"unsupported"` if halted, else computed |
+| `identities` | the reports (below) | `null` | `null` if halted, else the reports |
+| `key_basis` | the entries (below) | `null` | `null` if halted, else the entries |
 | `delegation_revocation` | computed (below) | `null` | `null` if halted, else computed |
 | `authority` | the entries (below) | `null` | `null` if halted, else the entries |
 | `dependency_check` | `"unsupported"` | `"unsupported"` | `"unsupported"` |
@@ -726,6 +887,23 @@ the member is absent; a relying party therefore cannot read a result
 without seeing that the agreement is conditional. `dependency_check` and
 `supersession` are constants that state what this algorithm does not
 evaluate (§9.2).
+
+`key_revocation`, when computed, considers the actors the result relies on
+(RFC-0002 §9.4): the participants whose consent was **counted** (the set
+`valid_consents`, self-signed or delegated), not their delegates. It is
+`"unchecked"` if there is at least one and every one of them is a
+`did:warded`, and `"unsupported"` otherwise, in particular whenever a
+counted participant is a `did:key`. A consent of a `did:warded`
+participant signed by its delegate therefore counts as a `did:warded`
+here; the delegate's key is covered by `delegation_revocation`. The value
+`"fresh"` is reserved (M2b.1) and never produced.
+
+`identities`, when set, holds one identity report (RFC-0002 §7.5) for each
+`did:warded` actor on which KeyState was called during the run (at D9, S8
+or C9a), sorted by identifier, `[]` if none. `key_basis`, when set, holds
+the entries of RFC-0002 §7.5 for the run (the ok(superseded) and
+ok(sealed) judgements), `[]` if none. For a bundle in which every actor is
+a `did:key`, both are `[]`.
 
 `delegation_revocation`, when computed, considers only the delegated consents
 that were **counted** (the entries of `authority_entries`):
@@ -747,8 +925,8 @@ have no entry. Delegated consents that were not counted have no entry, and
 their participant is in `missing_consents`. The reason a given consent was
 not counted may appear among the notes, but `error` is always the **first
 note of the run** (§8.9), which may come from another object (an earlier
-consent, A8, D6 or S5) or from R3 (`E_CONSENT_MISSING`); a consent that
-VerifyChain returned as `uncounted` adds no note of its own.
+consent, A8, K1, K4, D6, S5 or S8) or from R3 (`E_CONSENT_MISSING`); a
+consent that VerifyChain returned as `uncounted` adds no note of its own.
 
 `state = ACCEPTED` in an INDETERMINATE result means only that every required
 consent was counted; something else in the bundle could not be evaluated
@@ -817,8 +995,12 @@ hash-linked lineage (A7). The rules are:
   are both reported VALID; `supersession` is `"unchecked"`. Deciding which
   version is in force is lifecycle work (EPIC 5).
 - **Removal and exit** of a participant through an amendment do not exist
-  in `warded/0.5`. A new, independent agreement among the remaining actors,
+  in `warded/0.6`. A new, independent agreement among the remaining actors,
   listing the old one in `origin`, is the available workaround (§10.1).
+  Replacing a participant's identifier, for example a `did:key` by a
+  `did:warded` of the same holder, is a removal and is equally impossible
+  (A7.4): an identity created in `warded/0.6` does not take over the
+  agreements of an existing `did:key` (RFC-0002 §10).
 
 ### 10.3 Dependencies (AN-002)
 
@@ -852,7 +1034,7 @@ one `version_id` of it.
   elsewhere is not detected.)
 - What happens to a dependent agreement when a target fails, ends or is
   superseded (handoff Q8) is lifecycle semantics. It is reserved for EPIC 5
-  and is not defined by `warded/0.5`.
+  and is not defined by `warded/0.6`.
 
 ### 10.4 Resolution declarations (AN-005)
 
@@ -869,7 +1051,7 @@ declared `outcome` and, optionally, through the listed `instruments`.
 - `resolves` changes nothing in the agreements it names: their bytes,
   consents and results are unchanged (NEG-006, NEG-008). The outcomes
   `"suspension"` and `"termination"` are consented labels; nothing in
-  `warded/0.5` enforces them.
+  `warded/0.6` enforces them.
 
 ## 11. Error codes
 
@@ -882,23 +1064,26 @@ declared `outcome` and, optionally, through the listed `instruments`.
 | `E_NUMBER` | INVALID | P1 |
 | `E_DUPLICATE_KEY` | INVALID | P1 |
 | `E_DEPTH` | INVALID | P1 |
-| `E_SCHEMA` | INVALID | B1, B2, A1, A7.2, D1, S1, C1 |
+| `E_SCHEMA` | INVALID | B1, B2, A1, A7.2, K1, D1, S1, C1 |
 | `E_DUPLICATE_PARTICIPANT` | INVALID | A2, A7.2 |
-| `E_KEY` | INVALID | A3, A7.2, D2, S2, C6 |
+| `E_KEY` | INVALID | A3, A7.2, K2, D2, D5, S2, S4, C6 |
 | `E_UNKNOWN_PARTICIPANT` | INVALID | A4, A7.2 |
 | `E_VALIDITY` | INVALID | A5, A7.2, D3 |
 | `E_LINEAGE` | INVALID | A7.1, A7.2, A7.3 |
 | `E_PARTICIPANT_DROPPED` | INVALID | A7.4 |
 | `E_DEPENDENCY` | INVALID | A7.5 |
+| `E_DUPLICATE_KEY_EVENT` | INVALID | K3 |
+| `E_KEL` | INVALID | K7, K9 |
+| `E_KEL_AUTHORITY` | INVALID | K7, K9 |
 | `E_DUPLICATE_DELEGATION` | INVALID | D4 |
 | `E_DUPLICATE_REVOCATION` | INVALID | S3 |
 | `E_WRONG_AGREEMENT` | INVALID | C2 |
 | `E_NOT_PARTICIPANT` | INVALID | C3 |
 | `E_ROLE_MISMATCH` | INVALID | C4 |
 | `E_DUPLICATE_CONSENT` | INVALID | C5 |
-| `E_SIGNER_MISMATCH` | INVALID | D5, S4, C6 |
-| `E_SIGNATURE_ENCODING` | INVALID | D7, S6, C8 |
-| `E_SIGNATURE` | INVALID | D8, S7, C9 |
+| `E_SIGNER_MISMATCH` | INVALID | D5, S4, C6 (`did:key` actors only) |
+| `E_SIGNATURE_ENCODING` | INVALID | K5, D7, S6, C8 |
+| `E_SIGNATURE` | INVALID | K6, D8, S7, C9 |
 | `E_AUTHORITY_CHAIN` | INVALID | C10, C11 |
 | `E_AMPLIFICATION` | INVALID | C12 |
 | `E_SCOPE` | INVALID | C13 |
@@ -906,15 +1091,31 @@ declared `outcome` and, optionally, through the listed `instruments`.
 | `E_UNSUPPORTED_SPEC` | INDETERMINATE (halt) | B1 |
 | `E_LINEAGE_MISSING` | INDETERMINATE (halt) | A7.1 |
 | `E_UNSUPPORTED_CONSENT_RULE` | INDETERMINATE | A8 |
-| `E_UNSUPPORTED_ALG` | INDETERMINATE | D6, S5, C7 |
+| `E_UNSUPPORTED_KEY_EVENT` | INDETERMINATE | K1 |
+| `E_UNSUPPORTED_ALG` | INDETERMINATE | K4, D6, S5, C7 |
+| `E_KEL_MISSING` | INDETERMINATE | S8, C9a, C10 (recorded at D9) |
+| `E_KEY_UNKNOWN` | INDETERMINATE | S8, C9a, C10 (recorded at D9) |
+| `E_KEY_COMPROMISED` | INDETERMINATE | C9a, C10 (recorded at D9) |
+| `E_KEL_DUPLICITY` | INDETERMINATE | C9a, C10 (recorded at D9) |
 | `E_AUTHORITY_MISSING` | INDETERMINATE | C10 |
+| `E_PARTY_KEY` | INDETERMINATE | C14a |
 | `E_AUTHORITY_NOT_YET_VALID` | INDETERMINATE | C15 |
 | `E_AUTHORITY_EXPIRED` | INDETERMINATE | C15 |
 | `E_REVOCATION_STALE` | INDETERMINATE | C15 |
 | `E_CONSENT_MISSING` | INDETERMINATE | R3 |
 
+A statement signed for a `did:warded` actor by a key that does not count
+for it is never `E_SIGNER_MISMATCH`: it is INDETERMINATE, with the code
+KeyState returns (RFC-0002 §7.1, §9.5). D9 records the code with the
+delegation and C10 notes it when a chain reaches that delegation; S8 notes
+only `E_KEL_MISSING` or `E_KEY_UNKNOWN`, for a status whose key is outside
+its issuer's presented chain (§8.5, §8.6). The four key-state codes are
+also reported by RFC-0005 (step V9), and `E_KEL_MISSING`,
+`E_KEL_DUPLICITY`, `E_UNSUPPORTED_KEY_EVENT` and `E_UNSUPPORTED_ALG` by
+VerifyKeyEvents (RFC-0002 §8).
+
 `E_UNSUPPORTED_VERSION` (halt at A6 in `warded/0.1` to `warded/0.4`) is
-**retired**: in `warded/0.5` a `version` outside 1–32 is `E_SCHEMA` at A1,
+**retired**: since `warded/0.5` a `version` outside 1–32 is `E_SCHEMA` at A1,
 and a version from 2 to 32 is verified, so each input has exactly one code.
 A later change of the version range needs a new `spec` value, on which B1
 halts first. The code name MUST NOT be reused with another meaning.
@@ -930,14 +1131,14 @@ halts first. The code name MUST NOT be reused with another meaning.
 | AN-005 conflicts need explicit resolution | A resolution is an agreement declaring `resolves`, consented by its participants like any agreement; whether it resolves a declared conflict is decided by RFC-0005 §10.4, never inferred here | A1, §10.4 |
 | AN-006 immutable versions | Content-derived `version_id`; consents bound to it; an amendment is a new version linked by hash, and earlier versions and their results are untouched | A6, A7, C2, §10.2 |
 | AN-007 declarations vs facts | Timestamps are declarations; the result says so; `status_times` reports declared `issued_at` values | §9.2, RFC-0003 §9 |
-| AN-008 privacy (guidance) | Narrow delegations and statuses | RFC-0003 §13 |
+| AN-008 privacy (guidance) | Narrow delegations and statuses; rotation-key commitments salted per key event | RFC-0003 §13, RFC-0002 §10 |
 | NEG-002 participation ≠ consent | Being listed is not consenting; missing consent → not VALID | R3 |
-| NEG-003 no commitment without authority | A consent counts only if signed by the participant's own key, or by a delegate through a verified, in-scope, unrevoked, fresh chain rooted in that key; a key that is a party to the agreement cannot also act as a delegate in it. Self-dealing through keys that are not parties (one delegate for several principals, or a counterparty key the delegate controls) is limited only by the principal's caveats (RFC-0003 §7.7, §12) | C6, C9, C10–C15 |
+| NEG-003 no commitment without authority | A consent counts only if signed by the participant's own key (for a `did:warded` participant, a key judged ok against the presented key events, RFC-0002 §7), or by a delegate through a verified, in-scope, unrevoked, fresh chain rooted in the participant; a participant cannot also act as a delegate in the agreement (`E_SCOPE`), and a delegate that is an op key of a `did:warded` participant leaves the consent not established (`E_PARTY_KEY`). Self-dealing through keys that are not parties (one delegate for several principals, or a counterparty key the delegate controls) is limited only by the principal's caveats (RFC-0003 §7.7, §12) | C6, C9, C9a, C10–C15, C14a |
 | NEG-004 own lifecycle | Agreement identity independent of origin; `agreement_id` derived from the version's own lineage | §10.1, A7.5 |
 | NEG-005 delegation cannot amplify | Every caveat, the depth and the window attenuate between parent and child | C12 |
 | NEG-006 no silent modification | Any change → new version → old consents do not apply; an amendment cannot drop an actor and needs every actor's consent; delegated consent to an amendment or a resolution needs authority scoped to its exact `version_id` | C2, A7.4, C13 |
 | NEG-009 signatures bound to exact version | Payload binds `version_id` and the derived `agreement_id`; signature over canonical bytes; an `agreements` caveat names exact versions | C2, C9, C13 |
-| NEG-010 explicit revocation freshness | `key_revocation: "unsupported"` in every result; `delegation_revocation` and per-link `status_times`; stale links are not counted | §9.3, C15 |
+| NEG-010 explicit revocation freshness | `key_revocation` in every result: `"unsupported"` when a counted participant is a `did:key`, `"unchecked"` when every one is a `did:warded` (declarations withheld from the bundle are not seen); `identities` reports the key state each judgement used; `delegation_revocation` and per-link `status_times`; stale links are not counted | §9.3, C15, RFC-0002 §9.4 |
 | Principle 3.4 revocability | Only a link's issuer can revoke it; revocation is verifiable offline; revocation, staleness, expiration and withdrawal are distinct | C14, C15, RFC-0003 §11.3 |
 
 ## 13. Security considerations
@@ -953,37 +1154,80 @@ halts first. The code name MUST NOT be reused with another meaning.
 - **Delegated authority.** See RFC-0003 §12 for amplification, self-dealing,
   status withholding and replay, equivocation and time supplied by the
   caller.
-- **Key compromise.** Undetectable in `warded/0.5` (no identity rotation or
-  revocation; M2b). A compromised principal key can mint delegations and
-  statuses. Do not use agreements to gate high-value resources without the
-  resource server's own controls.
+- **Key compromise.** For a `did:key` actor, undetectable: a `did:key`
+  cannot rotate or declare a compromise (`key_revocation: "unsupported"`),
+  and a compromised principal key can mint delegations and statuses. For a
+  `did:warded` actor, the identity's rotation keys can declare an op key
+  compromised in a hard rotation (RFC-0002 §5.3); the consents that key
+  signed, and the delegations it signed that a consent's chain reaches,
+  then stop counting unless sealed or re-signed (C9a; D9 and C10), and its
+  statuses stop giving freshness (S8), but only in bundles that carry the
+  declaration (`key_revocation: "unchecked"`). The `revoked` lists of its
+  statuses keep counting (RFC-0002 §7.4), so a thief of the key can still
+  revoke the identity's delegations after the declaration (RFC-0002 §10).
+  Until a declaration is presented, a stolen op key signs statements that
+  count. Do not use agreements to gate high-value
+  resources without the resource server's own controls; a relying party
+  making a current decision SHOULD obtain the actors' latest key events
+  itself and add them to the bundle (RFC-0002 §9.3).
+- **Key event withholding.** An assembler can omit an identity's later
+  rotations, compromise declarations or fork branches. This never yields
+  INVALID: an omitted event in the middle of a chain is `E_KEL_MISSING`,
+  an omitted state that introduces a key is `E_KEY_UNKNOWN`, and an omitted
+  declaration lets statements by a stolen key count. `identities` reports
+  the tip each judgement used, so that a holder of newer key events can
+  see that the result is out of date (RFC-0002 §9.3).
+- **Repudiation.** The rotation keys of a `did:warded` participant can
+  declare its genuine op key compromised, so that its unsealed consents
+  stop counting. The declaration is visible in `identities[].compromised`
+  but cannot be prevented: nothing establishes when a consent was signed
+  (RFC-0002 §9.2). A thief of m rotation keys of any of its states can do
+  the same, and a seal of the consent in a rotation the counterparty holds
+  is the only protection (RFC-0002 §10). A `did:key` participant cannot
+  repudiate this way.
 - **Privacy (AN-008).** The whole agreement, every earlier version in its
-  lineage, every delegation and every status are visible to anyone holding
-  the bundle. Do not put private content
-  in them; reference private documents by hash in `text`/`intent` instead.
-  Selective disclosure is future work.
+  lineage, every delegation, every status and every key event are visible
+  to anyone holding the bundle; key events reveal each identity's op key
+  history, declared compromises and seals (RFC-0002 §10). Do not put
+  private content in them; reference private documents by hash in
+  `text`/`intent` instead. Selective disclosure is future work.
 - **Human display.** `title`, `intent` and commitment `text` are signed
   verbatim with no normalization. Applications that ask a human to consent
   SHOULD show invisible, bidirectional and confusable characters explicitly.
 - **Denial of service.** Size, depth and array limits bound verifier work
-  (at most 32 consents, 32 delegations, 32 statuses, chains of 8 links,
-  31 lineage elements, each checked once and hashed once, all within the
-  1 MiB input). A lineage does not change the nesting depth: a
-  schema-conforming bundle has depth at most 5 (bundle → `lineage` →
-  agreement → `participants` → participant).
+  (at most 32 consents, 32 delegations, 32 statuses, 256 key events of at
+  most 9 signatures each, chains of 8 links, 31 lineage elements, each
+  checked once and hashed once, all within the 1 MiB input; at most 2304
+  signature verifications for key events, RFC-0002 §10). A lineage does not
+  change the nesting depth, but `key_events` does: a schema-conforming
+  bundle has depth at most 6 (bundle → `key_events` → envelope → `payload`
+  → `next` → `digests`), and at most 5 without key events (bundle →
+  `lineage` → agreement → `participants` → participant). A key event of a
+  reserved type is bounded only by the depth limit of P1 (RFC-0002 §10).
 - **Unsupported features fail safe.** Nothing a verifier does not understand
   ever yields VALID. A different bundle `spec` (B1), a consent `rule` other
   than `unanimous` (A8) and an
-  `alg` other than `Ed25519` on a delegation (D6), a status (S5) or a consent
-  (C7) yield INDETERMINATE when the object otherwise fits the schema. Any
-  other unknown member, shape or key type is `E_SCHEMA` (INVALID). Forward
-  compatibility relies on the bundle `spec`.
+  `alg` other than `Ed25519` on a key event (K4), a delegation (D6), a
+  status (S5) or a consent (C7) yield INDETERMINATE when the object
+  otherwise fits the schema, and so does a key event of a reserved type
+  (`warded.key-event.*`, K1), whatever its content. Any other unknown
+  member, shape or key type is `E_SCHEMA` (INVALID), including a key event
+  whose `type` is neither `"warded.key-event"` nor reserved. Forward
+  compatibility relies on the bundle `spec`, and for key events on the
+  reserved types (RFC-0002 §5.8).
 - **Bundle poisoning.** Anyone who can add an element to what an assembler
   collects can make the bundle INVALID (for example an unsigned copy of a
   real participant's consent triggers `E_DUPLICATE_CONSENT` at C5; a copy of
-  a status triggers `E_DUPLICATE_REVOCATION` at S3). This never produces a
-  false VALID. Assemblers should check elements individually and deduplicate
-  statuses (§7).
+  a status triggers `E_DUPLICATE_REVOCATION` at S3; a copy of a key event
+  triggers `E_DUPLICATE_KEY_EVENT` at K3; an authentic rotation chained to
+  a real key event without its parent's authority triggers
+  `E_KEL_AUTHORITY` at K9). Key events can also make a bundle
+  INDETERMINATE: one with an unsupported `alg` (K4) or of a reserved type
+  (K1), or a rotation whose parent is absent and that names an identity
+  the bundle judges (`E_KEL_MISSING`). None of this produces a false
+  VALID. Assemblers should check elements individually and deduplicate
+  statuses and key events, and whoever adds key events MUST merge them by
+  `event_id` (§7, RFC-0002 §5.9).
 - **Amendment forks.** Any set of actors that includes every earlier actor
   can produce a version n + 1, and two such versions on one `base` are both
   VALID. The algorithm does not detect forks or decide which version is
@@ -1008,7 +1252,7 @@ halts first. The code name MUST NOT be reused with another meaning.
   to a child listing a version the principal never saw. A delegation can
   therefore authorize consent to such an agreement only after its exact
   bytes exist, and only if the principal itself named them. A delegation covering "every future version" cannot be
-  expressed in `warded/0.5`.
+  expressed in `warded/0.6`.
 - **Lineage withholding.** A bundle of version n with fewer than n − 1
   lineage elements halts with `E_LINEAGE_MISSING` (INDETERMINATE, with
   `version_id` set): its `agreement_id` is not established. An assembler
@@ -1024,12 +1268,77 @@ halts first. The code name MUST NOT be reused with another meaning.
 
 ## 14. Version history
 
-### 14.1 Changes from `warded/0.4`
+### 14.1 Changes from `warded/0.5` to `warded/0.6`
 
-`warded/0.4` (milestone M3) is superseded, without compatibility: a
-`warded/0.5` verifier halts on a `warded/0.4`, `warded/0.3`, `warded/0.2`
-or `warded/0.1` bundle with `E_UNSUPPORTED_SPEC` (B1), so such a bundle is
-INDETERMINATE. The change records the maintainer decisions D1–D6 of
+`warded/0.5` (milestone M4) is superseded, without compatibility: a
+`warded/0.6` verifier halts on a `warded/0.5`, `warded/0.4`, `warded/0.3`,
+`warded/0.2` or `warded/0.1` bundle with `E_UNSUPPORTED_SPEC` (B1), so such
+a bundle is INDETERMINATE. The change records the maintainer decisions
+D1–D6 of 2026-12-09 on ADR-0009, taken with milestone M2b (identity
+rotation and recovery).
+
+- `spec` is `"warded/0.6"` in the bundle, the agreement, every lineage
+  element and every consent, delegation and revocation status. Because
+  `spec` is hashed, every identifier differs from its `warded/0.5`
+  counterpart and every signature must be made again; a `warded/0.5`
+  agreement must be re-minted under `warded/0.6` to be amended or named in
+  a lineage (ADR-0008, decision D4). Key events carry no `spec` member and
+  are unaffected by later bumps (RFC-0002 §5.8).
+- Identity (RFC-0002, rewritten): new actor identifier form `did:warded`,
+  a rotatable identity defined by key events. It is accepted in
+  `participants[].actor`, `commitments[].by`, consent `participant`,
+  delegation `issuer` and `counterparties`, and status `issuer`;
+  `signature.key` and delegation `audience` remain `did:key` only
+  (RFC-0002 §3.3). The `did:key` rules are unchanged.
+- New hash tags `warded/v1/key-event-id`, `warded/v1/next-key` and
+  `warded/v1/statement-seal`, and signature tag `warded/v1/key-event`
+  (RFC-0006 §5, §6.2).
+- Bundle (§7): new optional member `key_events`, 0–256 key event
+  envelopes of any identities, in any order.
+- Steps (§8): A1, D1, S1 and C1 accept `did:warded` where RFC-0002 §3.3
+  allows it; A3, D2 and S2 check rules 5–6 only for `did:key` values; new
+  steps K1–K9 (RFC-0002 §6) after A8; D5, S4 and C6 depend on the form of
+  the actor (for a `did:warded` actor, rules 5–6 on `signature.key`, else
+  `E_KEY`); D8 and S7 verify under `signature.key`; new steps D9, S8 and
+  C9a judge the key that signed for a `did:warded` actor (RFC-0002 §7.1):
+  D9 records a key-state code with the delegation, which C10 notes when a
+  chain reaches it, and S8 notes only for a status whose key is outside
+  its issuer's presented chain; `RevokedSet` also takes the `revoked` list
+  of a status unusable at S8 whose key is in that chain (RFC-0002 §7.4);
+  new step C14a notes `E_PARTY_KEY` when a link audience is an op key of a
+  `did:warded` participant, and C13 is unchanged; K1 notes a key event of
+  a reserved type (`E_UNSUPPORTED_KEY_EVENT`) instead of failing it. The
+  order is P1, B1–B2, A1–A8, K1–K9, D1–D9, S1–S8, `RevokedSet`, C1–C15
+  (with C9a and C14a), R1–R4.
+- Result object (§9.3): `key_revocation` is computed (`"unsupported"` or
+  `"unchecked"`; `"fresh"` is reserved for M2b.1); new keys `identities`
+  and `key_basis`.
+- Error codes (§11): new `E_DUPLICATE_KEY_EVENT`, `E_KEL` and
+  `E_KEL_AUTHORITY` (INVALID) and `E_UNSUPPORTED_KEY_EVENT`,
+  `E_KEL_MISSING`, `E_KEY_UNKNOWN`, `E_KEY_COMPROMISED`, `E_KEL_DUPLICITY`
+  and `E_PARTY_KEY` (INDETERMINATE). Existing codes gain steps: `E_SCHEMA`
+  (K1), `E_KEY` (K2, D5, S4), `E_UNSUPPORTED_ALG` (K4),
+  `E_SIGNATURE_ENCODING` (K5), `E_SIGNATURE` (K6). `E_SIGNER_MISMATCH` is
+  reported for `did:key` actors only.
+- Changed outcomes for existing inputs: none, apart from `spec` and the
+  identifiers. For a bundle whose actors are all `did:key` and that has no
+  `key_events`, every step reports the same code as under `warded/0.5`,
+  `key_revocation` stays `"unsupported"`, and the result gains
+  `identities: []` and `key_basis: []` (`null` when INVALID or halted). A
+  `did:warded` value, which was `E_SCHEMA` under `warded/0.5`, is accepted
+  where RFC-0002 §3.3 allows it.
+- Section numbers: §8.4 is renamed "Agreement and key events"; §14.1 is
+  new; the former §14.1–§14.4 are now §14.2–§14.5.
+- Every `agreement/` test vector is re-minted under `warded/0.6`, and its
+  expected result gains the new keys. Vectors that used `warded/0.6` as an
+  unsupported `spec` value now use `warded/0.7` (`testvectors/README.md`).
+
+### 14.2 Changes from `warded/0.4` to `warded/0.5`
+
+`warded/0.4` (milestone M3) was superseded, without compatibility: a
+`warded/0.5` verifier halted on a `warded/0.4`, `warded/0.3`, `warded/0.2`
+or `warded/0.1` bundle with `E_UNSUPPORTED_SPEC` (B1); for the current
+rule, see §14.1. The change recorded the maintainer decisions D1–D6 of
 2026-12-08 on ADR-0008, taken with milestone M4 (amendments, dependencies,
 conflicts).
 
@@ -1080,7 +1389,7 @@ conflicts).
 - Every `agreement/` test vector is re-minted under `warded/0.5`, and its
   expected result gains the new keys with their constant or empty values.
 
-### 14.2 Changes from `warded/0.3` to `warded/0.4`
+### 14.3 Changes from `warded/0.3` to `warded/0.4`
 
 `warded/0.3` (milestone M2 as amended) was superseded, without
 compatibility: a `warded/0.4` verifier halted on a `warded/0.3`,
@@ -1103,7 +1412,7 @@ current rule, see §14.1. The change recorded the maintainer decisions of
 - RFC-0006 §5 and §6.2 register three new tags for RFC-0005; this document
   does not use them.
 
-### 14.3 Changes from `warded/0.2` to `warded/0.3`
+### 14.4 Changes from `warded/0.2` to `warded/0.3`
 
 `warded/0.2` (milestone M2) was superseded, without compatibility: a
 `warded/0.3` verifier halted on a `warded/0.2` or `warded/0.1` bundle with
@@ -1122,7 +1431,7 @@ recorded the maintainer decisions of 2026-12-08 on ADR-0005.
   (RFC-0003 §11.3) and the 24-hour `check=none` cap (step D3) are confirmed, not
   changed.
 
-### 14.4 Changes from `warded/0.1` to `warded/0.2`
+### 14.5 Changes from `warded/0.1` to `warded/0.2`
 
 `warded/0.1` (milestone M1) was superseded by `warded/0.2`. The protocol is
 pre-release: no compatibility with `warded/0.1` bundles is kept, and its

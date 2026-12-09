@@ -1,48 +1,51 @@
-# Warded conformance test vectors (M1, M2, M3, M4)
+# Warded conformance test vectors (M1, M2, M3, M4, M2b)
 
 License: CC0-1.0 (see `LICENSE`). Normative references: RFC-0006 (canonical
-JSON, time arithmetic, signatures), RFC-0002 (identity), RFC-0003
-(delegation, revocation), RFC-0004 (agreements, verification), RFC-0005
-(negotiation). Protocol version: `warded/0.5`.
+JSON, time arithmetic, signatures), RFC-0002 (identity, key events),
+RFC-0003 (delegation, revocation), RFC-0004 (agreements, verification),
+RFC-0005 (negotiation). Protocol version: `warded/0.6`.
 
-Under `warded/0.5` every `agreement/` and every `negotiation/` vector is
-**re-minted**: every `spec` value becomes `"warded/0.5"`, so every
+The vectors committed in this directory are still the `warded/0.5` vectors
+of M4. They are re-minted under `warded/0.6`, and the M2b vectors are
+added, together with the implementation of M2b in both verifiers
+(ADR-0009); this file states the coverage required under `warded/0.6`.
+
+Under `warded/0.6` every `agreement/` and every `negotiation/` vector is
+**re-minted**: every `spec` value becomes `"warded/0.6"`, so every
 identifier and signature changes, while the rule each vector exercises and
-its expected verdict and error code stay the same, except where the
-coverage lists below state a changed outcome (RFC-0004 §14.1, RFC-0005
-§21.1). Every expected result gains the `warded/0.5` keys: in RFC-0004
-results `lineage`, `depends_on`, `dependency_check` and `supersession`; in
-RFC-0005 results `conflicts` (and `conflict_check: "declared"`), and in
-each candidate `version` and `amends_origin`. When the vectors are
-re-minted, the re-minted expected results MUST be diffed against the
-`warded/0.4` ones rule by rule (a one-time check against the `warded/0.4`
-vectors that the re-minted ones replace): the only intended differences
-are:
+its expected verdict and error code stay the same (RFC-0004 §14.1,
+RFC-0005 §21.1: no outcome changes for inputs whose actors are all
+`did:key`). Every expected result gains the `warded/0.6` keys `identities`
+and `key_basis` (RFC-0004 §9.3, RFC-0005 §11.3), at the top level and in
+each non-null candidate `result`. When the vectors are re-minted, the
+re-minted expected results MUST be diffed against the `warded/0.5` ones
+rule by rule (a one-time check against the `warded/0.5` vectors that the
+re-minted ones replace): the only intended differences are:
 
 - the `spec` value and the identifiers and signatures derived from it;
-- the new keys with their constant values or their values for an M3
-  input: `dependency_check: "unsupported"`, `supersession: "unchecked"`
-  and `conflict_check: "declared"` always; `lineage` and `depends_on`
-  `[]` wherever `agreement_id` is set and `null` on INVALID or halted
-  RFC-0004 runs (RFC-0004 §9.3); `conflicts` `[]` on VALID and non-halted
-  INDETERMINATE RFC-0005 runs and `null` on INVALID or halted ones
-  (RFC-0005 §11.3); candidate `version` (`1`, or `null` when the
-  agreement fails RFC-0004 A1–A5) and `amends_origin` (`false`);
-- the candidate `agreement_id` of every M3 vector whose inner result is
-  INVALID or halted at B1 while its agreement passes RFC-0004 A1–A5 and
-  A7: `null` under `warded/0.4`, now `Structure(V).agreement_id` (here
-  `V`, a version 1), because it is read from the agreement bytes instead
-  of the inner result (RFC-0005 §10.1, §21.1). Among the M3 vectors below
-  this is the circumvention vector (inner `E_SCOPE`), the retroactive
-  revocation vector (inner `E_REVOKED`) and the REJECTED vector with a
-  duplicated consent (inner `E_DUPLICATE_CONSENT`); the same applies to
-  their permutation twins and to any other M3 vector that meets the
-  condition (for example a candidate bundle whose `spec` is
-  `"warded/0.6"`, inner halt at B1); a candidate whose agreement fails A1
-  (the proposed `warded/0.4` agreement) keeps `null`;
-- the changed outcomes listed below.
+- the new keys: `identities` and `key_basis` are `[]` on VALID and
+  non-halted INDETERMINATE runs and `null` on INVALID or halted ones;
+  `key_revocation` keeps the value `"unsupported"` everywhere, since every
+  actor of a re-minted vector is a `did:key`;
+- the vectors that used `"warded/0.6"` as an unsupported `spec` value use
+  `"warded/0.7"`, with the same outcome: the B1 halts
+  `agreement/088-unsupported-spec` and
+  `negotiation/020-unsupported-spec-warded-0-6` (renamed
+  `020-unsupported-spec-warded-0-7`), the detection-order vector
+  `agreement/022-p1-before-spec` (P1 before B1), the poisoned candidate
+  `negotiation/083-rejected-bundle-spec-poisoned` (inner halt at B1) and
+  the depth vector `negotiation/033-embedded-depth-31`.
 
-The M4 vectors are listed in "Required coverage for M4".
+As at every bump, the coverage lists below name the previous protocol
+version, now `warded/0.5`, where they need an older `spec` value; the
+generator adds those vectors beside the existing ones for `warded/0.3` and
+`warded/0.4`. The previous re-mint, under `warded/0.5` (M4), and its
+intended differences from `warded/0.4` are recorded in RFC-0004 §14.2 and
+RFC-0005 §21.2.
+
+The M4 vectors are listed in "Required coverage for M4", and the M2b
+vectors, including the new `keys/` category, in "Required coverage for
+M2b".
 
 Every conforming implementation MUST reproduce every expected result below
 **exactly**. CI runs the Go and TypeScript implementations over all vectors
@@ -61,10 +64,17 @@ testvectors/
 ├── agreement/<id>/            verification vectors
 │   ├── bundle.json            raw bundle bytes (may be deliberately invalid)
 │   └── vector.json            descriptor
-└── negotiation/<id>/          negotiation vectors (M3)
-    ├── negotiation.json       raw negotiation bundle bytes (may be deliberately invalid)
+├── negotiation/<id>/          negotiation vectors (M3)
+│   ├── negotiation.json       raw negotiation bundle bytes (may be deliberately invalid)
+│   └── vector.json            descriptor
+└── keys/<id>/                 key event log vectors (M2b)
+    ├── key-event-log.json     raw key event log bytes (may be deliberately invalid)
     └── vector.json            descriptor
 ```
+
+The file `keys.json` (public test identities, "Test identities" below) is
+unrelated to the `keys/` category of key event log vectors; neither is
+renamed.
 
 M2 adds **no new category and no new file**. Delegated consents,
 delegations and revocation statuses are members of the bundle (RFC-0004
@@ -78,6 +88,12 @@ verified by its own entry point, `VerifyNegotiation`, and has its own
 result object (RFC-0005 §11.3). The RFC-0004 bundles it embeds are verified
 by the unchanged RFC-0004 algorithm.
 
+M2b adds the `keys/` category: a key event log (RFC-0002 §8) is verified
+by its own entry point, `VerifyKeyEvents`, which takes no verification
+time and has its own result object. Key events carried in a bundle are
+members of that bundle (`key_events`, RFC-0004 §7, RFC-0005 §7.1), so
+every other M2b vector is an `agreement/` or a `negotiation/` vector.
+
 `<id>` is `NNN-short-name`. Inputs are stored as raw files, byte for byte;
 tools MUST read them as bytes, never as text with newline or encoding
 conversion. (`.gitattributes` marks the directory `-text`.)
@@ -86,10 +102,11 @@ conversion. (`.gitattributes` marks the directory `-text`.)
 
 ```json
 {
-  "spec": "warded/0.5",
+  "spec": "warded/0.6",
   "canonical": ["canonical/001-key-order", "..."],
   "agreement": ["agreement/001-valid-two-party", "..."],
-  "negotiation": ["negotiation/001-mvp-resolved-self-signed", "..."]
+  "negotiation": ["negotiation/001-mvp-resolved-self-signed", "..."],
+  "keys": ["keys/001-inception", "..."]
 }
 ```
 
@@ -131,6 +148,8 @@ the error code.
     "missing_consents": null,
     "window": null,
     "key_revocation": "unsupported",
+    "identities": null,
+    "key_basis": null,
     "delegation_revocation": null,
     "authority": null,
     "dependency_check": "unsupported",
@@ -147,13 +166,15 @@ the error code.
 - `expected`: the exact result object of RFC-0004 §9.3, without `detail`:
   exactly the keys `verdict`, `error`, `agreement_id`, `version_id`,
   `lineage`, `depends_on`, `state`, `missing_consents`, `window`,
-  `key_revocation`, `delegation_revocation`, `authority`,
-  `dependency_check` and `supersession`. The `warded/0.1` key
-  `revocation` no longer exists.
+  `key_revocation`, `identities`, `key_basis`, `delegation_revocation`,
+  `authority`, `dependency_check` and `supersession`; each `identities`
+  and `key_basis` element has exactly the keys of RFC-0002 §7.5. The
+  `warded/0.1` key `revocation` no longer exists.
 
 A runner verifies `bundle.json` at `verification_time` and compares every
 field of `expected` exactly (parsed JSON; arrays in order, including the
-order of `authority` entries, `chain` and `status_times`). A result with a
+order of `authority` entries, `chain` and `status_times`, and the order of
+`identities`, their `compromised` lists and `key_basis`). A result with a
 missing or extra key (other than `detail`) is a failure.
 
 Example `expected` for a VALID bundle where Alice consented through a
@@ -171,6 +192,8 @@ one-link chain to Agent A and Bob signed himself:
   "missing_consents": [],
   "window": "WITHIN_VALIDITY",
   "key_revocation": "unsupported",
+  "identities": [],
+  "key_basis": [],
   "delegation_revocation": "fresh",
   "authority": [
     { "participant": "did:key:…alice", "signer": "did:key:…agent-a",
@@ -212,7 +235,7 @@ Agreement (`agreement/`):
   `commitments`; each `window` value.
 - one vector per error code of RFC-0004 §11, and for `E_SCHEMA` at least:
   unknown member, missing member, wrong `type`, `spec` `"warded/0.1"`
-  inside the agreement or a consent of a `warded/0.5` bundle, `null` value,
+  inside the agreement or a consent of a `warded/0.6` bundle, `null` value,
   `version: 0`, `version: 33`, `version: 2` without `base`, `version: 1`
   with `base`, `consent.rule` `"Unanimous"`, empty `validity`, duplicate commitment id, nonce decoding
   to 15 and to 65 bytes, invalid timestamp (`2026-02-29`, `24:00:00`,
@@ -220,7 +243,7 @@ Agreement (`agreement/`):
   id; a did:key of 55, 57 and 100,000 characters; a did:key with a
   non-Ed25519 multicodec; a non-canonical base58 did:key; a consents array of
   33 elements; a non-object consent element.
-- indeterminate: bundle `spec` `"warded/0.6"` with arbitrary content; a
+- indeterminate: bundle `spec` `"warded/0.7"` with arbitrary content; a
   well-formed `warded/0.1` bundle (an M1 bundle, including its `warded/0.1`
   agreement and consents) → halt `E_UNSUPPORTED_SPEC`;
   `version: 2` with a valid `base` and validity but no `lineage` → halt
@@ -265,8 +288,8 @@ Each descriptor's `description` names the spec rule it exercises.
 
 ## Required coverage for M2 (normative)
 
-Every M1 vector above is regenerated under the current value `warded/0.5`
-(all `spec` values `"warded/0.5"`, result objects with the M2 and M4
+Every M1 vector above is regenerated under the current value `warded/0.6`
+(all `spec` values `"warded/0.6"`, result objects with the M2, M4 and M2b
 keys). In
 addition, the vector
 set MUST contain at least the following agreement vectors. Unless stated
@@ -363,7 +386,7 @@ Revocation and freshness (RFC-0003 §8–§9):
 - two delegations with the same payload → `E_DUPLICATE_DELEGATION`;
 - an unused status with `alg: "X"` (alongside the baseline's fresh
   status, so the consent counts) → exactly:
-  `{"verdict":"INDETERMINATE","error":"E_UNSUPPORTED_ALG","agreement_id":<set>,"version_id":<set>,"lineage":[],"depends_on":[],"state":"ACCEPTED","missing_consents":[],"window":null,"key_revocation":"unsupported","delegation_revocation":"fresh","authority":[<the baseline entry>],"dependency_check":"unsupported","supersession":"unchecked"}`
+  `{"verdict":"INDETERMINATE","error":"E_UNSUPPORTED_ALG","agreement_id":<set>,"version_id":<set>,"lineage":[],"depends_on":[],"state":"ACCEPTED","missing_consents":[],"window":null,"key_revocation":"unsupported","identities":[],"key_basis":[],"delegation_revocation":"fresh","authority":[<the baseline entry>],"dependency_check":"unsupported","supersession":"unchecked"}`
   with `agreement_id` and `version_id` set to the baseline's identifiers
   (RFC-0004 §8.8, §9.3);
 - a delegation with `alg: "X"` used by the consent → INDETERMINATE
@@ -485,12 +508,14 @@ Spec and identifiers:
 
 - a `warded/0.1` bundle, a well-formed `warded/0.2` bundle (an M2 bundle
   with a delegated consent), a well-formed `warded/0.3` bundle (the same
-  with a restricted root) and a well-formed `warded/0.4` bundle (the same
-  under `warded/0.4`) → halt `E_UNSUPPORTED_SPEC`,
+  with a restricted root), a well-formed `warded/0.4` bundle (the same
+  under `warded/0.4`) and a well-formed `warded/0.5` bundle (the same
+  under `warded/0.5`) → halt `E_UNSUPPORTED_SPEC`,
   `delegation_revocation: null`, `authority: null`, `lineage: null`,
-  `depends_on: null` (RFC-0004 §14.1);
+  `depends_on: null`, `identities: null`, `key_basis: null` (RFC-0004
+  §14.1, §14.2);
 - a delegation or status with `spec` `"warded/0.1"`, `"warded/0.2"`,
-  `"warded/0.3"` or `"warded/0.4"` → `E_SCHEMA`;
+  `"warded/0.3"`, `"warded/0.4"` or `"warded/0.5"` → `E_SCHEMA`;
 - the fixed `delegation_id` vector (see "Valid baselines").
 
 ## Negotiation vector descriptor (M3)
@@ -514,6 +539,8 @@ Spec and identifiers:
     "candidates": [ { "version_id": "sha256:…", "…": "…" } ],
     "conflicts": [],
     "key_revocation": "unsupported",
+    "identities": [],
+    "key_basis": [],
     "conflict_check": "declared",
     "time": "declared"
   }
@@ -525,8 +552,9 @@ Spec and identifiers:
   (at the top level and inside each candidate `result`), with exactly its
   keys; each candidate has exactly the keys of RFC-0005 §10.1 (never
   `detail`), each candidate `result` exactly the keys of RFC-0004 §9.3,
-  and each conflict, subject and resolution object exactly the keys of
-  RFC-0005 §10.4.2 and §10.4.3.
+  each conflict, subject and resolution object exactly the keys of
+  RFC-0005 §10.4.2 and §10.4.3, and each `identities` and `key_basis`
+  element exactly the keys of RFC-0002 §7.5.
   Runners ignore `detail` where RFC-0005 §11.3 allows it, including on both
   sides of the standalone versus embedded comparison below.
 
@@ -548,7 +576,7 @@ bob]`, `origin: [AGR-001]`, policy `member-invite`; events `e1 =
 join(alice)`, `e2 = join(bob)`, `e3 = propose(bob, V2)`, `e4 =
 invite(alice, charlie, e3)`, `e5 = join(charlie, e4)`; AGR-002 (`V2`) with
 participants `alice`, `bob`, `charlie`. `agent-a` is never a participant of
-AGR-002. Every embedded bundle and every event uses `warded/0.5`. Each item
+AGR-002. Every embedded bundle and every event uses `warded/0.6`. Each item
 is one vector unless it lists several.
 
 MVP and snapshots (RFC-0005 §19 steps 2–7):
@@ -598,7 +626,7 @@ Verdict codes (RFC-0005 §15), one vector each unless stated:
   → `E_SIGNATURE` (V8 fails before V4 reaches the later copy);
   `E_DUPLICATE_AGREEMENT`;
   `E_UNREFERENCED_AGREEMENT`, including two smuggling variants: a
-  `warded/0.4` bundle and a `version: 2` bundle without `lineage`, each
+  `warded/0.5` bundle and a `version: 2` bundle without `lineage`, each
   embedded with no `propose` or `declare-conflict` naming its `vid`;
 - O3 counts every well-formed `propose`: an embedded bundle named only by
   an unusable `propose` (`alg: "X"`) → INDETERMINATE `E_UNSUPPORTED_ALG`,
@@ -609,7 +637,7 @@ Verdict codes (RFC-0005 §15), one vector each unless stated:
   computed); `E_PROPOSAL_CONTENT_MISSING` (an admitted proposal whose bundle
   is absent, candidate `result: null`);
 - halts: `E_UNSUPPORTED_SPEC` for negotiation bundles with `spec`
-  `"warded/0.4"` and `"warded/0.6"` (`negotiation_id: null`);
+  `"warded/0.5"` and `"warded/0.7"` (`negotiation_id: null`);
   `E_UNSUPPORTED_ADMISSION_POLICY` for policy `"unanimous-invite"`
   (`negotiation_id` set, everything else null);
 - `E_UNSUPPORTED_ALG` on an event (`alg: "X"`);
@@ -617,18 +645,18 @@ Verdict codes (RFC-0005 §15), one vector each unless stated:
   in the RFC-0006 §6.5 list), `E_SIGNER_MISMATCH`, `E_SIGNATURE_ENCODING`,
   `E_SIGNATURE` (including an event signed with the `warded/v1/consent`
   tag), `E_DUPLICATE_PARTICIPANT` (a duplicate founder);
-- a proposed `warded/0.4` bundle whose agreement is also `warded/0.4` (an
+- a proposed `warded/0.5` bundle whose agreement is also `warded/0.5` (an
   admitted `propose` names its `vid`) → outer VALID, candidate PENDING,
   inner INDETERMINATE `E_UNSUPPORTED_SPEC` (`participants: null`,
   `version: null`, `agreement_id: null`, because the agreement fails
   RFC-0004 A1);
 - a proposed `version: 2` agreement with a valid `base` and no `lineage`
-  (otherwise valid under `warded/0.5`) → outer VALID, inner INDETERMINATE
+  (otherwise valid under `warded/0.6`) → outer VALID, inner INDETERMINATE
   `E_LINEAGE_MISSING` (inner `version_id` set, `agreement_id: null`),
   candidate `participants` set (A1–A5 pass), `version: 2`, `agreement_id:
   null`, `amends_origin: false` (this replaces the `warded/0.4`
   `E_UNSUPPORTED_VERSION` vector);
-- an embedded `warded/0.6` element of depth 31 (its `vid` named by an
+- an embedded `warded/0.7` element of depth 31 (its `vid` named by an
   admitted `propose`, although P1 rejects the bundle before any naming is
   looked at) → INVALID `E_DEPTH` (RFC-0005 §7.3), although the same element
   verified alone is INDETERMINATE `E_UNSUPPORTED_SPEC`;
@@ -639,9 +667,10 @@ Schema (`E_SCHEMA`): unsorted `prev`; a duplicate entry in `prev`; an
 unknown kind; the reserved kind `resolve`; a member of another kind (for example `proposal` in a
 `propose`); a `role` member in an `invite`; an `authority` member on an
 event; a founder list of 0 elements; `admission` with an extra member; an
-event `spec` `"warded/0.4"` inside a `warded/0.5` negotiation bundle; a
-founder and an invitee that fail RFC-0002 §3 rules 1–4 (`E_SCHEMA` at N1
-and V1, not `E_KEY`); a negotiation bundle `spec` that is not a string
+event `spec` `"warded/0.5"` inside a `warded/0.6` negotiation bundle; a
+founder and an invitee that fail the syntax rules of RFC-0002 §3.3 (for
+example a `did:key` failing rules 1–4 of §3.1; `E_SCHEMA` at N1 and V1,
+not `E_KEY`); a negotiation bundle `spec` that is not a string
 (`E_SCHEMA` at B1, not a halt).
 
 Inert codes (each with an outer VALID; RFC-0005 §9.7):
@@ -715,7 +744,8 @@ only the `error` of an INVALID bundle with several defects depends on array
 order, and twins are not built from such bundles). A twin has the category
 of its original. At least one twin pair with two notes (for example
 `E_UNSUPPORTED_ALG` and `E_EVENT_MISSING`) pins the order of notes (V6, then
-G1, then O4).
+G1, then O4; the K1, K4 and V9 notes of M2b are pinned in "Required
+coverage for M2b").
 
 Limits, all within 1 MiB: 256 events → accepted, 257 → `E_SCHEMA`; 16
 embedded bundles → accepted, 17 → `E_SCHEMA`; 16 `prev` entries →
@@ -724,8 +754,9 @@ accepted, 17 → `E_SCHEMA`; 32 founders → accepted, 33 → `E_SCHEMA`; 16
 bytes → accepted, 65 → `E_SCHEMA`; a genesis `title` of 256 bytes →
 accepted, 257 → `E_SCHEMA`; a genesis `intent` of 4096 bytes → accepted,
 4097 → `E_SCHEMA`; and
-the deepest legal `warded/0.5` RFC-0004 bundle (depth 5) embedded (depth 7)
-→ its candidate `result` equals its standalone result.
+the deepest legal `warded/0.6` RFC-0004 bundle without `lineage` or
+`key_events` (depth 5) embedded (depth 7) → its candidate `result` equals
+its standalone result.
 
 ## Required coverage for M4 (normative)
 
@@ -735,7 +766,7 @@ resolution declarations are members of RFC-0004 agreements and bundles
 (`negotiation/` vectors). The vector set MUST contain at least the
 following. Unless stated otherwise, agreement vectors use `alice` and
 `bob` with self-signed consents; `V1` is a version 1, `V1b` its version 2
-(`base: V1`, `lineage: [V1]`), and every lineage element is a `warded/0.5`
+(`base: V1`, `lineage: [V1]`), and every lineage element is a `warded/0.6`
 agreement object without consents. Negotiation vectors extend the M3
 scenario (RFC-0005 §19 steps 1–9); `V1` there is AGR-001 (`alice`,
 `agent-a`, `bob`). Each item is one vector unless it lists several.
@@ -762,7 +793,7 @@ Lineage errors (`agreement/`, A1, A7):
   lineage elements in the wrong order, or a lineage element with the
   wrong `version` → `E_LINEAGE`; a broken link inside a version-3 lineage
   (`L[1].base` not `vid(L[0])`) → `E_LINEAGE`;
-- a lineage element failing A1 (unknown member, and `spec` `"warded/0.4"`)
+- a lineage element failing A1 (unknown member, and `spec` `"warded/0.5"`)
   → `E_SCHEMA`; failing A3 (a participant key in the RFC-0006 §6.5 list) →
   `E_KEY`; failing A2, A4 and A5 → their codes;
 - a participant of `V1` absent from `V1b` → `E_PARTICIPANT_DROPPED`; the
@@ -953,7 +984,7 @@ Amendment candidates (`negotiation/`, RFC-0005 §10.1, §12.4):
   PENDING (RFC-0005 §17, lineage poisoning); a version 1 (`V2`) whose
   bundle carries a `lineage` → candidate `version: 1`, `agreement_id:
   null`, inner INVALID `E_LINEAGE`, PENDING;
-- the deepest legal `warded/0.5` RFC-0004 bundle with a `lineage` (depth
+- the deepest legal `warded/0.6` RFC-0004 bundle with a `lineage` (depth
   5) embedded as a candidate (depth 7) → its candidate `result` equals its
   standalone result (RFC-0005 §7.3, §20).
 
@@ -969,22 +1000,402 @@ byte-identical parsed results on every vector, and every embedded
 candidate result equals its standalone RFC-0004 result (including for
 amendments, whose embedded bundle carries its `lineage`).
 
+## Key event log vector descriptor (M2b)
+
+```json
+{
+  "id": "040-k9-threshold-not-met",
+  "description": "RFC-0002 K9.2: a rotation reveals one rotation key where its parent requires two.",
+  "category": "invalid",
+  "invariants": ["NEG-003"],
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_KEL_AUTHORITY",
+    "identities": null
+  }
+}
+```
+
+- `category`, `invariants`: as for agreement vectors.
+- No `verification_time`: `VerifyKeyEvents` takes no time (RFC-0002 §8),
+  and a `keys/` descriptor has no such member.
+- `expected`: the exact result object of RFC-0002 §8, without `detail`:
+  exactly the keys `verdict`, `error` and `identities`, each identity
+  report with exactly the keys of RFC-0002 §7.5.
+
+A runner verifies `key-event-log.json` with `VerifyKeyEvents` and compares
+every field of `expected` exactly (parsed JSON; `identities` and each
+`compromised` list in order).
+
+Example `expected` for a VALID log holding an inception and one rotation:
+
+```json
+{
+  "verdict": "VALID",
+  "error": null,
+  "identities": [
+    { "identity": "did:warded:…", "tip": "sha256:…", "sequence": 1,
+      "terminal": false, "fork": null, "compromised": [] }
+  ]
+}
+```
+
+## Required coverage for M2b (normative)
+
+The vector set MUST contain at least the following. `alice-w` is a
+`did:warded` identity whose inception names the op key `alice-op-1` and
+commits to the rotation keys `alice-rot-1`, `alice-rot-2` and
+`alice-rot-3` with threshold 2. Unless stated otherwise, each rotation is
+signed by two rotation keys its parent committed to and, if it names one,
+by its new op key, and commits to fresh rotation keys; rotation 1 names
+`alice-op-2` and rotation 2 names `alice-op-3`. A soft rotation has no
+`compromised` member; a hard rotation declares the keys the vector names.
+`bob-w` is a second identity built the same way from `bob-op-1` and
+`bob-rot-1` to `bob-rot-3`. Each item is one vector unless it lists
+several.
+
+Key event logs (`keys/`, RFC-0002 §5, §6, §8):
+
+- constructions, each a VALID vector whose description quotes the values,
+  so that any change to the hashing or the encoding breaks it:
+  - **fixed identity**: the complete inception payload of `alice-w`, its
+    `event_id`, and the identifier `did:warded:` followed by the 64 hex
+    digits of that `event_id` (RFC-0002 §2.2);
+  - **fixed commitment**: a rotation key, the `nonce` of the inception
+    that commits to it and the resulting `nextdigest`, with the rotation
+    that reveals the key in the log (K9 accepts it only if the digest
+    matches);
+  - **salted commitments**: one rotation key committed by two inceptions
+    with different nonces, and the two different digests (RFC-0002 §5.5);
+- valid:
+  - an inception alone → one report with `sequence: 0`, `tip` its
+    `event_id`, `terminal: false`, `fork: null`, `compromised: []`;
+  - inception, soft rotation 1, hard rotation 2 declaring `alice-op-1`,
+    terminal rotation 3 → `sequence: 3`, `terminal: true`,
+    `compromised: [alice-op-1]`;
+  - a rotation that keeps its parent's op key; a rotation signed by all
+    three committed rotation keys; an inception committing to one
+    rotation key with threshold 1; a parent committing to 8 rotation keys
+    and a rotation signed by all 8 and by its op key (9 signatures);
+  - two identities in one log → reports sorted by identifier; an empty
+    log (`"key_events": []`) → `identities: []`;
+  - a rotation listed before its parent, and at least three permutation
+    twins of logs holding several identities or a fork → identical
+    results (K8 does not depend on order);
+- P1: a log that is not well-formed JSON → `E_JSON`, and one with a
+  duplicate member name → `E_DUPLICATE_KEY`;
+- `E_SCHEMA` (L1, K1): a log with an extra member, with a `spec` member,
+  with another `type`, without `key_events`, with `key_events` not an
+  array, and with 257 key events (256 → VALID); an element that is not an
+  object; a key event with a `spec` member, with an unknown member, an
+  inception with `identity`, `prev`, `compromised` or `seals`, and a
+  rotation with exactly one of `key` and `next`; `sequence` 1 on an
+  inception, and 0 and 65536 on a rotation; `threshold` 0 and greater
+  than the number of digests; 0 and 9 digests; unsorted and duplicate
+  `digests`; `compromised` empty, unsorted and with 17 entries; `seals`
+  empty, unsorted and with 257 entries (256 → VALID); a `nonce` decoding to
+  15 and to 65 bytes; an `identity` with uppercase hex digits, with 63
+  digits, and with a `did:key` after `did:warded:`; signatures not
+  ascending by `key`, two signatures with the same `key`, 0 and 10
+  signatures; a signature `key` that is a `did:warded`; a payload `type`
+  outside the reserved family: `"warded.key-event."` (empty suffix),
+  `"warded.key-event.Witness"` (uppercase), a suffix of 33 characters,
+  and `"warded.key-event-log"`;
+- `E_UNSUPPORTED_KEY_EVENT` (K1, INDETERMINATE): an element whose
+  `payload.type` is `"warded.key-event.witness"`, with otherwise arbitrary
+  members and no signatures, beside the inception of `alice-w` → her
+  report unaffected; the same element and an element with `alg: "X"`, as
+  permutation twins → `E_UNSUPPORTED_KEY_EVENT` in both orders (pending
+  notes, RFC-0002 §6.1); the same element followed by a key event that
+  fails K1 → INVALID `E_SCHEMA`;
+- `E_KEY` (K2): the op key, a `compromised` entry and a signature `key`,
+  each in the RFC-0006 §6.5 list (three vectors);
+- `E_DUPLICATE_KEY_EVENT` (K3): the same rotation twice, with identical
+  signatures and signed by another pair of rotation keys;
+- `E_UNSUPPORTED_ALG` (K4, INDETERMINATE): a rotation with `alg: "X"`,
+  its identity reported as if the rotation were absent; the same rotation
+  followed by its usable child (a gap as well) → still `E_UNSUPPORTED_ALG`;
+  a key event with `alg: "X"` followed by an INVALID one → INVALID;
+- `E_SIGNATURE_ENCODING` and `E_SIGNATURE` (K5, K6): an encoding failure,
+  a forged signature, and a key event signed with the `warded/v1/consent`
+  tag; a rotation whose first signature is forged and whose second is
+  badly encoded → `E_SIGNATURE_ENCODING` (K5 checks every signature
+  before K6 verifies any);
+- K7: an inception signed by its op key and another key, and one signed by
+  another key only → `E_KEL_AUTHORITY`; an inception committing to its own
+  op key → `E_KEL`;
+- K9, one vector per clause: `E_KEL` for an `identity` that is not the
+  parent's, a `sequence` that is not the parent's plus 1, and a successor
+  of a terminal rotation; `E_KEL_AUTHORITY` for fewer revealed rotation
+  keys than the threshold, an extra signer that is neither a revealed
+  rotation key nor the new op key, a new op key that does not sign, and a
+  new op key that is one of the revealed rotation keys, and a revealed
+  rotation key that was the op key of an ancestor (its parent committed
+  it again, §5.7 rule 4); `E_KEL` for a `compromised` entry that is not
+  the op key of an ancestor, a new op key that the rotation itself or an
+  ancestor declares compromised, and a rotation committing to its own op
+  key;
+- order of checks: an unauthorized rotation listed before a key event
+  that fails K1 → `E_SCHEMA` (K9 starts only after K1–K7 have run for
+  every element); a rotation 2 that fails K9 clause 2, listed before its
+  parent rotation 1, which fails K9 clause 1 → `E_KEL_AUTHORITY` (K9
+  follows array order, not `sequence`);
+- missing events and forks (INDETERMINATE): a rotation whose parent is
+  absent → `E_KEL_MISSING`, the identity reported from its inception; a
+  rotation of an identity whose inception is absent → `E_KEL_MISSING`,
+  `identities: []` (ADR-0009, point for confirmation 2); two rotations of
+  the same parent → `E_KEL_DUPLICITY`, `fork` set to their `sequence`,
+  `tip` the parent, `compromised` the union over both branches; a gap and
+  a fork in one log → `E_KEL_MISSING`.
+
+Agreements with `did:warded` actors (`agreement/`, RFC-0004 §8, RFC-0002
+§7). Unless stated otherwise the participants are `alice-w` and `bob` (a
+`did:key`), both consents are self-signed, `alice-w`'s by `alice-op-1`,
+and `key_events` holds the inception of `alice-w`:
+
+- judgements:
+  - the baseline → VALID, `key_revocation: "unsupported"` (`bob` is a
+    `did:key`), `identities` with one report (`sequence: 0`),
+    `key_basis: []`;
+  - participants `alice-w` and `bob-w`, with both inceptions → VALID,
+    `key_revocation: "unchecked"`; the same without `bob-w`'s consent →
+    INDETERMINATE `E_CONSENT_MISSING`, still `"unchecked"` (only counted
+    consents are considered); the same with `alice-w`'s consent delegated
+    to `agent-a` (a `did:key`) and `bob-w`'s self-signed → VALID, still
+    `"unchecked"` (delegates are not relied-on actors, RFC-0002 §9.4);
+  - soft rotation 1 added → VALID, `key_basis` `[{"actor": alice-w,
+    "key": alice-op-1, "basis": "superseded"}]`, report `sequence: 1`;
+    a rotation 1 that keeps `alice-op-1` → VALID, `key_basis: []`; soft
+    rotation 1 added and `alice-w`'s consent delegated to `agent-a`, the
+    delegation and its status both signed by `alice-op-1` → VALID, one
+    `key_basis` entry (identical triples are listed once);
+  - hard rotation 1 declaring `alice-op-1` → INDETERMINATE
+    `E_KEY_COMPROMISED`, `state: "PROPOSED"`, `missing_consents:
+    [alice-w]`; the same rotation also listing the seal of the consent →
+    VALID, basis `"sealed"`. This is the **fixed seal** vector: its
+    description quotes the consent payload and its seal (RFC-0002 §5.5);
+  - soft rotation 1 and rotation 2 declaring `alice-op-1` →
+    `E_KEY_COMPROMISED`; the same bundle without rotation 2 (withheld) →
+    VALID, basis `"superseded"`, report `sequence: 1` (two vectors,
+    ADR-0009 scenario S4);
+  - after hard rotation 1, the same consent payload re-signed by
+    `alice-op-2` → VALID, `key_basis: []`; both copies in `consents` →
+    `E_DUPLICATE_CONSENT`;
+  - after rotation 1 and a terminal rotation 2: a consent by `alice-op-2`
+    → VALID, basis `"superseded"`, report `terminal: true`; a consent by
+    `alice-op-3`, which no event introduces → `E_KEY_UNKNOWN`;
+- missing and conflicting key state:
+  - no key events → `E_KEL_MISSING`, the report with `tip`, `sequence`,
+    `terminal` and `fork` `null` and `compromised: []`; rotation 2 present
+    without rotation 1 (a gap) → `E_KEL_MISSING`; a consent by
+    `alice-op-2` with only the inception → `E_KEY_UNKNOWN`;
+  - a fork at sequence 1 (two rotations of the inception signed by
+    different pairs of rotation keys): a consent by `alice-op-1` → VALID,
+    basis `"superseded"`; a consent by a key that only one branch
+    introduces → `E_KEL_DUPLICITY`, report `fork: 1`; a declaration of
+    `alice-op-1` on one branch → `E_KEY_COMPROMISED`, also when that
+    branch lists the consent's seal (seals after a fork are ignored);
+  - forgery: a consent for `alice-w` signed by `mallory-op` →
+    INDETERMINATE `E_KEY_UNKNOWN`, not `E_SIGNER_MISMATCH` (RFC-0002
+    §9.5); the same with the valid key events of a `did:warded` identity
+    whose op key is `mallory-op` → still `E_KEY_UNKNOWN`;
+  - overlapping conditions, decided by the first matching rule of
+    KeyState (RFC-0002 §7.1): a gap and a consent by `mallory-op` →
+    `E_KEL_MISSING` (KS2, not KS3); hard rotation 1 declaring
+    `alice-op-1` and a dangling rotation 3 (rotation 2 withheld), with the
+    consent by `alice-op-1` → `E_KEL_MISSING` (KS2, not KS5); a fork at
+    sequence 1 and a consent by `mallory-op` → `E_KEY_UNKNOWN` (KS3, not
+    KS4); a fork at sequence 1 whose rotation 2 on one branch declares
+    the op key that its parent on that branch introduced, and a consent
+    by that key → `E_KEL_DUPLICITY` (KS4, not KS5); a fork at sequence 2
+    whose rotation 1 lists the consent's seal, and a consent by a key that
+    only one branch introduces → `E_KEL_DUPLICITY` (KS4, not ok(sealed))
+    (five vectors);
+- delegations and statuses, with `alice-w`'s consent delegated to
+  `agent-a` by a one-link chain (`check=status`) and a fresh status from
+  `alice-w`:
+  - delegation and status signed by `alice-op-1` → VALID, one `authority`
+    entry with participant `alice-w`;
+  - after hard rotation 1 declaring `alice-op-1`: the delegation signed
+    by `alice-op-1` and the status by `alice-op-2` → INDETERMINATE
+    `E_KEY_COMPROMISED`, recorded at D9 and noted at C10 when the chain
+    reaches the delegation, the consent not counted, `missing_consents:
+    [alice-w]`, `authority: []`; the delegation signed by `alice-op-2` and
+    a status signed by `alice-op-1` that lists the link in `revoked` →
+    INVALID `E_REVOKED` (RFC-0002 §7.4); the delegation signed by
+    `alice-op-2` and, as the only status, one signed by `alice-op-1` that
+    lists the link in `active` → INDETERMINATE `E_REVOCATION_STALE` (C15:
+    S8 adds no note, since `alice-op-1` is in the issuer's chain), the
+    consent not counted; the same with a fresh status signed by
+    `alice-op-2` added → VALID, the older status ignored (four vectors);
+  - hard rotation 1 declaring `alice-op-1` and listing the seals of the
+    delegation and of the status, both signed by `alice-op-1` → VALID,
+    one `key_basis` entry with basis `"sealed"`. Its description quotes
+    both payloads and their seals, the **fixed seals** of the delegation
+    and revocation-status tags;
+  - a fork at sequence 1, the delegation signed by `alice-op-1` (judged
+    ok, superseded) and a status signed by a key that only one branch
+    introduces, listing the link in `revoked` → INVALID `E_REVOKED`: S8
+    judges the status `E_KEL_DUPLICITY`, but its key is in the issuer's
+    chain, so its `revoked` list counts, without a note;
+  - an unused delegation issued by `bob-w`, without key events of `bob-w`
+    → VALID: D9 records `E_KEL_MISSING` without a note, and `identities`
+    also reports `bob-w`, an issuer that is not a participant, with
+    `tip`, `sequence`, `terminal` and `fork` `null`; the same delegation
+    with `alg: "X"` → INDETERMINATE `E_UNSUPPORTED_ALG` (D6), and
+    `bob-w` absent from `identities` (KeyState is not called for it);
+  - a status naming `alice-w` as issuer, signed by `mallory-op`, that
+    lists the link in `revoked` → no revocation: INDETERMINATE
+    `E_KEY_UNKNOWN` (S8), the consent counted, `state: "ACCEPTED"`;
+  - C14a: `bob`'s consent delegated to `alice-op-1`, the op key of the
+    participant `alice-w` → INDETERMINATE `E_PARTY_KEY`, the consent not
+    counted; `alice-w`'s consent delegated to `alice-op-1` →
+    `E_PARTY_KEY`; promotion: `alice-w`'s consent delegated to `agent-a`
+    → VALID, and the same bundle with a rotation 1 of `alice-w` whose op
+    key is `agent-a` → `E_PARTY_KEY`; collusion: with participants
+    `alice-w` and `bob-w`, `alice-w`'s consent delegated to `agent-a`, and
+    a rotation 1 of `bob-w` whose op key is `agent-a` → `E_PARTY_KEY`
+    (more authentic key events never turn VALID into INVALID);
+  - with participants `alice-w` and `bob-w`, a `counterparties` caveat
+    listing `bob-op-1` instead of `bob-w` → `E_SCOPE`;
+  - a non-root link issued by `alice-w` → `E_AUTHORITY_CHAIN` (C11);
+- forms and keys: a `did:warded` `signature.key` on a consent, a
+  delegation and a status → `E_SCHEMA` (C1, D1, S1); a `did:warded`
+  delegation `audience` → `E_SCHEMA`; a participant, a delegation issuer
+  and a status issuer `did:warded` failing W1 → `E_SCHEMA`; for a
+  `did:warded` actor, a `signature.key` in the RFC-0006 §6.5 list on a
+  self-signed consent, a delegation and a status → `E_KEY` (C6, D5, S4);
+- amendments: a version 2 that adds `alice-w` beside the `did:key` `alice`
+  of version 1 → VALID; a version 2 that replaces `alice` by `alice-w` →
+  `E_PARTICIPANT_DROPPED` (RFC-0004 A7.4);
+- key event defects in a bundle: at least one vector per code of K1–K9
+  above, including defects in key events of an identity that no statement
+  of the bundle names (K1–K9 validate every element), and the two
+  order-of-checks vectors of `keys/` (an unauthorized rotation before an
+  element that fails K1 → `E_SCHEMA`; a rotation 2 that fails K9 clause 2
+  before its parent, which fails clause 1 → `E_KEL_AUTHORITY`);
+- poisoning: an authentic rotation chained to `alice-w`'s inception but
+  signed by keys it never committed to → INVALID `E_KEL_AUTHORITY`; a
+  dangling rotation naming an identity the bundle does not judge → VALID;
+  a dangling rotation naming `alice-w` → `E_KEL_MISSING`; an extra key
+  event with `alg: "X"` → INDETERMINATE `E_UNSUPPORTED_ALG`; an extra key
+  event of the reserved type `"warded.key-event.witness"` →
+  INDETERMINATE `E_UNSUPPORTED_KEY_EVENT`, `state: "ACCEPTED"`; the
+  complete key events of an unrelated identity → VALID, that identity
+  absent from `identities`;
+- order of notes, with participants `alice-w` and `bob-w`: a bundle with
+  a K4 note (a key event with `alg: "X"`), an S8 note (`E_KEY_UNKNOWN`: a
+  status of `alice-w` signed by `mallory-op`) and a C10 note (`bob-w`'s
+  consent delegated by a delegation of `bob-w`, whose key events are
+  absent: `E_KEL_MISSING`, recorded at D9) → `error`
+  `E_UNSUPPORTED_ALG`; the same without the K4 note → `E_KEY_UNKNOWN`
+  (although D9 runs before S8); without the K4 and S8 notes →
+  `E_KEL_MISSING`; the first bundle with a key event of a reserved type
+  added → `E_UNSUPPORTED_KEY_EVENT` (four vectors);
+- limits: `key_events` with 256 elements → accepted; with 257, not an
+  array, or `null` → `E_SCHEMA`; the deepest legal `warded/0.6` bundle,
+  through `key_events` (depth 6) → VALID.
+
+Negotiations (`negotiation/`, RFC-0005 §9.4, V9). Unless stated
+otherwise, the M3 scenario with `alice-w` in place of `alice`, her key
+events in the outer `key_events` and in each embedded bundle that holds
+her consent:
+
+- the MVP sequence → VALID, RESOLVED, outer `identities` reporting
+  `alice-w`, `key_revocation: "unsupported"` (the other actors are
+  `did:key`); a variant in which every actor of an established event is a
+  `did:warded` → `"unchecked"`;
+- events signed by a superseded key → VALID, `key_basis` with basis
+  `"superseded"`; an event sealed by a later hard rotation → basis
+  `"sealed"`, its description quoting the event payload and its seal (the
+  **fixed seal** of the negotiation event tag);
+- events noted at V9 are unestablished (RFC-0005 §8, G2), after a hard
+  rotation of `alice-w` that declares `alice-op-1`:
+  - her `join` sealed by that rotation, and her `invite` of `charlie`
+    signed by `alice-op-1` and not sealed → INDETERMINATE
+    `E_KEY_COMPROMISED`: the invite is not listed in `inert`; `bob`'s
+    `reject` of the proposal with the invite in `prev` → admitted;
+    `charlie`'s `join` citing the invite → resolved, inert
+    `E_NOT_INVITED`;
+  - her `join` signed by `alice-op-1` and not sealed, and her `invite`
+    signed by `alice-op-2` → `E_KEY_COMPROMISED`, the invite inert
+    `E_NOT_MEMBER`; the same with the `join` re-signed by `alice-op-2`
+    (same payload, same `event_id`) → VALID, every event admitted;
+  - an event of a `did:warded` outsider whose key events are absent →
+    `E_KEL_MISSING`, the event unestablished, not inert;
+- each V9 code: `E_KEL_MISSING` (no outer key events), `E_KEY_UNKNOWN`
+  (an event for `alice-w` signed by `mallory-op`), `E_KEY_COMPROMISED`
+  and `E_KEL_DUPLICITY`;
+- two events noted at V9 with different codes, as permutation twins of
+  `events` → the same `error` in every order: the code of the event with
+  the smaller `event_id`; twins of a bundle with a V9 note and a G1 note
+  (a dangling `prev` elsewhere) → the V9 code; twins of a bundle with a V6
+  note and a V9 note → `E_UNSUPPORTED_ALG`; twins of a bundle whose outer
+  `key_events` holds an element with `alg: "X"` (a K4 note) and whose
+  `events` produce a V9 note → `E_UNSUPPORTED_ALG` (K4 before V9); the
+  same with an element of a reserved type added to `key_events` →
+  `E_UNSUPPORTED_KEY_EVENT` (K1 first);
+- an invite and a join of a `did:warded` invitee → admitted, listed in
+  `members`;
+- embedded key events are independent: an embedded bundle whose
+  participant `alice-w` has key events only in the outer `key_events` →
+  inner INDETERMINATE `E_KEL_MISSING`, candidate PENDING; embedded bundles
+  carrying their own key events → each candidate `result` equals the
+  standalone result;
+- a compromise declaration of the key that signed one of its consents,
+  added to the embedded bundle of an ACCEPTED candidate → PENDING (inner
+  `E_KEY_COMPROMISED`, RFC-0005 §10.2); the same declaration added only
+  to the outer `key_events`, with `alice-w`'s events signed by her new op
+  key → VALID, the candidate still ACCEPTED with its result unchanged,
+  while the outer `identities` lists the key in `compromised` (outer key
+  events never apply to embedded bundles; ADR-0009, point for
+  confirmation 9);
+- an unauthorized rotation chained to `alice-w`'s inception in the outer
+  `key_events` → INVALID `E_KEL_AUTHORITY`;
+- forms and keys: a founder and an event `actor` that fail W1 →
+  `E_SCHEMA` (N1, V1); a `did:warded` `signature.key` on an event →
+  `E_SCHEMA`; an event of `alice-w` whose `signature.key` is in the
+  RFC-0006 §6.5 list → `E_KEY` (V5);
+- a B1 halt of a negotiation bundle carrying `key_events` →
+  `key_revocation: "unsupported"`, `identities: null`, `key_basis: null`;
+- limits: outer `key_events` with 256 elements → accepted, 257 →
+  `E_SCHEMA`; the deepest legal `warded/0.6` RFC-0004 bundle with key
+  events (depth 6) embedded as a candidate (depth 8) → its candidate
+  `result` equals its standalone result.
+
+Cross-checks: the Go and the clean-room TypeScript verifiers produce
+identical parsed results on every vector, including the order of
+`identities`, of each `compromised` list and of `key_basis`; every
+embedded candidate result equals its standalone RFC-0004 result,
+including bundles with key events; the command `warded-verify keys`
+reproduces the expected result of every `keys/` vector.
+
 ## Test identities
 
 Test keys are derived deterministically by the generator:
 `seed = SHA-256("warded test vector key: " || name)`, used as the Ed25519
 private key seed. Names: `alice`, `agent-a`, `agent-b`, `agent-c`, `bob`,
-`charlie`, `dave`, `mallory`.
+`charlie`, `dave`, `mallory`, and for M2b `alice-op-1`, `alice-op-2`, …,
+`alice-rot-1`, `alice-rot-2`, …, `bob-op-1`, …, `bob-rot-1`, … and
+`mallory-op` (another identity that a vector needs follows the same
+pattern).
 M3 vectors use the same names (`charlie` is the invited newcomer, `mallory`
 the outsider). M4 vectors add `dave` (a member who is not a party to
 `Vres`, and the actor a stale-key amendment adds) and `agent-c`
-(`charlie`'s delegate, a party to nothing). (`agent-b` is added for M2 chains; keys of the other names are unchanged
-because each key depends only on its own name.) A chain longer than two
-links alternates audiences between `agent-a` and `agent-b`, which RFC-0003
-§6 allows. The founder-limit vectors (`limit-32-founders`,
-`limit-33-founders`) add founders whose keys are derived by the same rule
-from the names `founder-00`, `founder-01`, …; they sign nothing and are not listed in
-`keys.json`.
+(`charlie`'s delegate, a party to nothing). M2b vectors add the op keys
+(`-op-`) and rotation keys (`-rot-`) of the `did:warded` identities
+`alice-w` and `bob-w`, and `mallory-op`, a key that no key event of those
+identities contains. A `did:warded` identifier depends on an inception
+event, not on a name: the generator builds the inceptions of `alice-w` and
+`bob-w` with fixed nonces, like every other nonce, and the fixed identity
+vector quotes the resulting identifier; `keys.json` lists `did:key`
+identifiers only. (`agent-b` is added for M2 chains; keys of the other
+names are unchanged because each key depends only on its own name.) A
+chain longer than two links alternates audiences between `agent-a` and
+`agent-b`, which RFC-0003 §6 allows. The founder-limit vectors
+(`limit-32-founders`, `limit-33-founders`) add founders whose keys are
+derived by the same rule from the names `founder-00`, `founder-01`, …;
+they sign nothing and are not listed in `keys.json`.
 **These private keys are public knowledge. Never use them for anything but
 tests.** `keys.json` lists the corresponding `did:key` identifiers.
 

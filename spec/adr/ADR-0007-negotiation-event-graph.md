@@ -274,7 +274,7 @@ settle. The maintainer decided them as follows.
   V1–V8, G1, G2, O1–O4, Z1–Z4), the result object and the codes. RFC-0006
   registers two hash tags and one signature tag. RFC-0002, RFC-0003 and
   RFC-0004 move to `warded/0.4` with unchanged schemas; `warded/0.3`
-  bundles halt with `E_UNSUPPORTED_SPEC` (RFC-0004 §14.2).
+  bundles halt with `E_UNSUPPORTED_SPEC` (RFC-0004 §14.3).
 - The RFC-0004 entry point is reused unchanged on the canonical
   re-serialization of each embedded bundle; no refactoring of the existing
   verifiers is needed to embed them.
