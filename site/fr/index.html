@@ -1,0 +1,679 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Warded — la preuve de qui a accepté, et de qui avait le droit d'agir</title>
+<meta name="description" content="Warded est un protocole ouvert pour les personnes, les organisations et les agents IA : des accords signés, une autorité limitée et révocable pour les agents, et des résultats que chacun peut vérifier hors ligne, sans faire confiance à une plateforme.">
+<meta name="theme-color" content="#05060b">
+<meta property="og:title" content="Warded — une coopération souveraine et vérifiable">
+<meta property="og:description" content="Un protocole ouvert de coopération entre humains, organisations, applications et agents IA. Aucun serveur central. Trois verdicts, jamais deux.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://wardedhq.github.io/warded/fr/">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:image" content="https://wardedhq.github.io/warded/assets/og.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="alternate" hreflang="en" href="https://wardedhq.github.io/warded/">
+<link rel="alternate" hreflang="fr" href="https://wardedhq.github.io/warded/fr/">
+<link rel="alternate" hreflang="x-default" href="https://wardedhq.github.io/warded/">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%238ea2ff'/%3E%3Cstop offset='.5' stop-color='%23c58bff'/%3E%3Cstop offset='1' stop-color='%236ff0d2'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M16 2 4 9v14l12 7 12-7V9z' fill='none' stroke='url(%23g)' stroke-width='2.4' stroke-linejoin='round'/%3E%3Ccircle cx='16' cy='16' r='4.5' fill='url(%23g)'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Geist+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<link rel="preload" href="../assets/ward.glb" as="fetch" type="model/gltf-binary" crossorigin>
+<link rel="preload" href="../assets/studio.hdr" as="fetch" crossorigin>
+<link rel="stylesheet" href="../assets/style.css">
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<canvas id="stage" aria-hidden="true"></canvas>
+<div class="intro" id="intro" aria-hidden="true">
+  <div class="intro-black"></div>
+  <div class="bar bar-t"></div><div class="bar bar-b"></div>
+  <div class="intro-text">
+    <p class="l1">Chaque accord laisse une preuve.</p>
+    <p class="l2">Chaque verdict peut être <em class="s">vérifié.</em></p>
+    <p class="ttl">W&thinsp;A&thinsp;R&thinsp;D&thinsp;E&thinsp;D</p>
+  </div>
+  <button class="skip" type="button" id="skip">Passer l'intro ▸</button>
+</div>
+<div class="poster" aria-hidden="true"></div>
+<div class="vignette" aria-hidden="true"></div>
+<div class="grain" aria-hidden="true"></div>
+
+<header class="nav">
+  <a class="brand" href="#top" aria-label="Warded, retour en haut">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8ea2ff"/><stop offset=".5" stop-color="#c58bff"/><stop offset="1" stop-color="#6ff0d2"/></linearGradient></defs><path d="M16 2 4 9v14l12 7 12-7V9z" fill="none" stroke="url(#lg)" stroke-width="2.4" stroke-linejoin="round"/><circle cx="16" cy="16" r="4.5" fill="url(#lg)"/></svg>
+    Warded
+  </a>
+  <nav class="nav-links" aria-label="Chapitres">
+    <a href="#problem" data-ch="problem">Problème</a>
+    <a href="#use-cases" data-ch="uses">Cas d'usage</a>
+    <a href="#examples" data-ch="examples">Exemples</a>
+    <a href="#how" data-ch="how">Fonctionnement</a>
+    <a href="#try" data-ch="try">Essayer</a>
+    <a href="#integrations" data-ch="integrations">Intégrations</a>
+  </nav>
+  <a class="nav-lang" href="../" hreflang="en" lang="en" title="English version">EN</a>
+  <a class="nav-gh" href="https://github.com/wardedhq/warded">
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+    GitHub
+  </a>
+</header>
+
+<aside class="rail" aria-hidden="true">
+  <span class="rail-n" id="rail-n">00</span>
+  <span class="rail-bar"><i id="rail-fill"></i></span>
+  <span class="rail-t" id="rail-t">Warded</span>
+</aside>
+
+<main id="top">
+
+<!-- ============================================================ hero -->
+<section class="hero" data-stage="hero" data-ch="hero">
+  <div class="wrap">
+    <div>
+      <span class="chip rv"><span class="dot"></span>Spec <span>warded/0.7</span><b>brouillon · pré-version</b></span>
+      <h1 class="rv d1">La preuve de qui a accepté, et de qui <em class="s grad">avait le droit d'agir.</em></h1>
+      <p class="lede rv d2">Warded est un protocole ouvert pour les personnes, les organisations et les agents IA. On signe des accords, on donne à un agent une autorité limitée, et on la reprend. Chacun peut ensuite vérifier, hors ligne et sans faire confiance à une plateforme, ce qui a été convenu et si chaque action était autorisée.</p>
+      <div class="cta rv d3">
+        <a class="btn primary" href="#use-cases">Explorer les cas d'usage
+          <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 8h10m-4-4 4 4-4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+        <a class="btn" href="#try">Essayer le vérificateur</a>
+      </div>
+    </div>
+    <dl class="hero-meta rv d4">
+      <div><dt>Vérificateurs</dt><dd>2 indépendants, Go et TypeScript</dd></div>
+      <div><dt>Vecteurs de test</dt><dd>1227 partagés, tous d'accord</dd></div>
+      <div><dt>Serveurs nécessaires</dt><dd>aucun</dd></div>
+    </dl>
+  </div>
+  <span class="scroll-hint" aria-hidden="true"></span>
+</section>
+
+<!-- ============================================================ 01 problem -->
+<section id="problem" class="chapter" data-stage="why" data-ch="problem">
+  <div class="wrap">
+    <header class="ch-head">
+      <p class="eyebrow rv"><span class="num">01</span>Le problème</p>
+      <h2 class="rv d1">Les agents IA agissent pour nous. <em class="s">Personne ne peut prouver qu'ils en avaient le droit.</em></h2>
+      <p class="lede rv d2">Un assistant envoie un message à un client, accepte une réunion, partage un fichier. Plus tard, quelqu'un demande : qui l'a autorisé, dans quelles limites, et était-ce encore autorisé à ce moment-là ? Aujourd'hui, la seule réponse se trouve dans les journaux et les tables de permissions de la plateforme qui faisait tourner l'agent. Il faut faire confiance à cette plateforme, et personne en dehors ne peut vérifier.</p>
+    </header>
+
+    <div class="glass compare rv" role="table" aria-label="Aujourd'hui comparé à Warded">
+      <div class="cmp-row cmp-head" role="row">
+        <span role="columnheader">La question</span>
+        <span role="columnheader">Aujourd'hui</span>
+        <span role="columnheader">Avec Warded</span>
+      </div>
+      <div class="cmp-row" role="row">
+        <span role="rowheader">Où est la preuve ?</span>
+        <span role="cell">Dans la base de données et les journaux d'une plateforme.</span>
+        <span role="cell">Dans des preuves signées, détenues par les personnes concernées.</span>
+      </div>
+      <div class="cmp-row" role="row">
+        <span role="rowheader">Qui peut la vérifier ?</span>
+        <span role="cell">La plateforme, et ceux qu'elle laisse entrer.</span>
+        <span role="cell">Quiconque a les preuves, hors ligne, avec la même réponse.</span>
+      </div>
+      <div class="cmp-row" role="row">
+        <span role="rowheader">Que peut faire un agent ?</span>
+        <span role="cell">Tout ce que son jeton d'API permet, souvent tout.</span>
+        <span role="cell">Exactement les actions, ressources, personnes et dates que son propriétaire a signées.</span>
+      </div>
+      <div class="cmp-row" role="row">
+        <span role="rowheader">Comment reprendre ce droit ?</span>
+        <span role="cell">Supprimer un jeton et espérer qu'il n'en reste aucune copie.</span>
+        <span role="cell">Signer une révocation. Tous les vérificateurs la voient.</span>
+      </div>
+      <div class="cmp-row" role="row">
+        <span role="rowheader">Et si une preuve manque ?</span>
+        <span role="cell">Un oui ou un non, et le manque est caché.</span>
+        <span role="cell">Un troisième verdict, <code>INDETERMINATE</code> : non établi.</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ the rule -->
+<section class="manifesto" data-stage="rule" data-ch="problem" aria-label="La règle">
+  <div class="wrap">
+    <p id="manifesto">Un acteur peut <span class="k">demander</span> une autorité. Il ne doit jamais la <span class="k">présumer.</span></p>
+    <small>La règle que chaque vérification Warded applique</small>
+  </div>
+</section>
+
+<!-- ============================================================ 02 use cases -->
+<section id="use-cases" class="chapter" data-stage="principles" data-ch="uses">
+  <div class="wrap">
+    <header class="ch-head">
+      <p class="eyebrow rv"><span class="num">02</span>Cas d'usage</p>
+      <h2 class="rv d1">Pour tous ceux <em class="s">pour qui un agent agit.</em></h2>
+      <p class="lede rv d2">Choisissez votre profil. Chaque cas d'usage nomme les objets signés sur lesquels il repose, et dit s'il fonctionne avec les vérificateurs actuels ou s'il attend une intégration à venir.</p>
+    </header>
+
+    <div class="glass uses rv" id="uses">
+      <div class="role-tabs" role="tablist" aria-label="Votre profil">
+        <button role="tab" id="r-people" aria-controls="u-people" aria-selected="true">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="8" r="3.6" stroke="currentColor" stroke-width="1.5"/><path d="M4.5 20c1.4-3.6 4.2-5.4 7.5-5.4s6.1 1.8 7.5 5.4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+          <span><b>Particuliers</b><small>vous et vos assistants</small></span></button>
+        <button role="tab" id="r-org" aria-controls="u-org" aria-selected="false" tabindex="-1">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 20V7l8-3 8 3v13M9 20v-4h6v4M8 10h1M15 10h1M8 13.5h1M15 13.5h1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span><b>Organisations</b><small>équipes, partenaires, auditeurs</small></span></button>
+        <button role="tab" id="r-builders" aria-controls="u-builders" aria-selected="false" tabindex="-1">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m8 8-4 4 4 4M16 8l4 4-4 4M13.5 5l-3 14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span><b>Créateurs d'agents</b><small>assistants et agents autonomes</small></span></button>
+        <button role="tab" id="r-servers" aria-controls="u-servers" aria-selected="false" tabindex="-1">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="4" y="4.5" width="16" height="6" rx="1.6" stroke="currentColor" stroke-width="1.5"/><rect x="4" y="13.5" width="16" height="6" rx="1.6" stroke="currentColor" stroke-width="1.5"/><path d="M7.5 7.5h.01M7.5 16.5h.01" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+          <span><b>Plateformes et API</b><small>quiconque possède une ressource</small></span></button>
+      </div>
+
+      <div class="uses-body">
+        <div class="use-panel" role="tabpanel" id="u-people" aria-labelledby="r-people">
+          <article class="use">
+            <span class="st now">Fonctionne aujourd'hui</span>
+            <h3>Laisser un assistant écrire pour vous, aux personnes que vous choisissez.</h3>
+            <p>Accordez à votre assistant une seule action sur des conversations précises, pour quelques jours. Chaque message qu'il envoie porte une requête qu'il a signée, vérifiée avant que rien ne parte.</p>
+            <p class="objs"><span>délégation de ressource</span><span>requête</span><span>révocation</span></p>
+          </article>
+          <article class="use">
+            <span class="st now">Fonctionne aujourd'hui</span>
+            <h3>Aider un parent sans prendre le contrôle de son compte.</h3>
+            <p>Votre parent vous délègue, à vous ou à un agent que vous faites tourner, un rôle étroit dans ses accords : quelles actions, avec qui, jusqu'à quand. Il peut le reprendre à tout moment.</p>
+            <p class="objs"><span>délégation</span><span>consentement</span><span>révocation</span></p>
+          </article>
+          <article class="use">
+            <span class="st now">Fonctionne aujourd'hui</span>
+            <h3>Garder la preuve de ce que vous avez accepté.</h3>
+            <p>Une mission en freelance, un agenda partagé, une règle entre colocataires : chaque partie signe un texte exact, et c'est vous qui gardez la preuve, pas une plateforme.</p>
+            <p class="objs"><span>accord</span><span>consentement</span></p>
+          </article>
+        </div>
+
+        <div class="use-panel" role="tabpanel" id="u-org" aria-labelledby="r-org" hidden>
+          <article class="use">
+            <span class="st plan">Avec l'adaptateur MCP</span>
+            <h3>Donner à un agent IA un accès limité aux outils internes.</h3>
+            <p>Chaque agent reçoit exactement les outils et les ressources qu'un responsable a signés pour lui, pour une durée limitée. Chaque appel porte une requête que le serveur d'outils vérifie avant d'agir.</p>
+            <p class="objs"><span>délégation de ressource</span><span>requête</span></p>
+          </article>
+          <article class="use">
+            <span class="st now">Fonctionne aujourd'hui</span>
+            <h3>Partager des données avec un partenaire sous un accord signé.</h3>
+            <p>Finalité, périmètre et date de fin sont écrits une fois et signés des deux côtés. Les avenants créent de nouvelles versions qui gardent leur historique : un audit des années plus tard obtient la même réponse.</p>
+            <p class="objs"><span>accord</span><span>avenant</span><span>lignée</span></p>
+          </article>
+          <article class="use">
+            <span class="st plan">Avec les agents en négociation</span>
+            <h3>Laisser des agents d'achat négocier dans des limites.</h3>
+            <p>Les agents de l'acheteur et du fournisseur échangent des propositions sous forme d'événements signés. Seuls des consentements dans la délégation de chaque entreprise peuvent conclure ; les conflits sont réglés par ceux qu'ils concernent.</p>
+            <p class="objs"><span>négociation</span><span>délégation</span><span>conflit</span></p>
+          </article>
+        </div>
+
+        <div class="use-panel" role="tabpanel" id="u-builders" aria-labelledby="r-builders" hidden>
+          <article class="use">
+            <span class="st now">Fonctionne aujourd'hui</span>
+            <h3>Livrer des agents capables de prouver leur autorité.</h3>
+            <p>Au lieu d'un jeton au porteur qui marche pour quiconque le détient, votre agent signe chaque opération et désigne la chaîne de délégations qui l'autorise.</p>
+            <p class="objs"><span>requête</span><span>chaîne de délégations</span></p>
+          </article>
+          <article class="use">
+            <span class="st now">Fonctionne aujourd'hui</span>
+            <h3>Travailler entre éditeurs sans plateforme commune.</h3>
+            <p>Deux agents conçus par des entreprises différentes vérifient mutuellement leurs accords et leur autorité à partir des seuls octets. Aucun serveur commun, aucun compte sur le système d'un autre.</p>
+            <p class="objs"><span>accord</span><span>deux vérificateurs</span></p>
+          </article>
+          <article class="use">
+            <span class="st plan">Avec les SDK</span>
+            <h3>Créer et signer des objets en quelques lignes.</h3>
+            <p>Des SDK Go et TypeScript construiront, signeront et assembleront délégations, consentements et requêtes, au-dessus des mêmes vérificateurs qui passent chaque vecteur de test partagé.</p>
+            <p class="objs"><span>SDK Go</span><span>SDK TypeScript</span></p>
+          </article>
+        </div>
+
+        <div class="use-panel" role="tabpanel" id="u-servers" aria-labelledby="r-servers" hidden>
+          <article class="use">
+            <span class="st now">Fonctionne aujourd'hui</span>
+            <h3>Vérifier chaque appel d'agent avant d'agir.</h3>
+            <p>Lancez VerifyRequest sur la requête et ses preuves : quel propriétaire, quel agent, quelle action, quelle ressource, à jour ou non. Hors ligne, sans rappeler personne.</p>
+            <p class="objs"><span>VerifyRequest</span><span>lot de requête</span></p>
+          </article>
+          <article class="use">
+            <span class="st now">Fonctionne aujourd'hui</span>
+            <h3>Garder vos propres règles.</h3>
+            <p>Un résultat VALID est nécessaire, jamais suffisant. Vous appliquez toujours votre politique, vos limites de débit et vos confirmations humaines, et vous refusez une requête utilisée deux fois.</p>
+            <p class="objs"><span>objet résultat</span><span>votre politique</span></p>
+          </article>
+          <article class="use">
+            <span class="st plan">Avec l'adaptateur HTTP</span>
+            <h3>Protéger une API HTTP de la même façon.</h3>
+            <p>La même requête signée, jointe à un appel HTTP, vérifiée par un middleware devant votre API. Un seul modèle d'autorité pour les outils MCP comme pour les API web.</p>
+            <p class="objs"><span>requête</span><span>adaptateur HTTP</span></p>
+          </article>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ 02 examples -->
+<section id="examples" class="chapter" data-stage="verdicts" data-ch="examples">
+  <div class="wrap">
+    <header class="ch-head">
+      <p class="eyebrow rv"><span class="num">03</span>Scénarios</p>
+      <h2 class="rv d1">Quatre situations. <em class="s">Une seule façon de les vérifier.</em></h2>
+      <p class="lede rv d2">Les mêmes objets signés couvrent un assistant qui agit pour une personne et un contrat entre entreprises. Chaque exemple dit ce qui est signé, ce que chacun peut vérifier, et ce qui se passe quand quelque chose ne va pas.</p>
+    </header>
+
+    <div class="glass cases rv" id="cases">
+      <div class="case-tabs" role="tablist" aria-label="Exemples">
+        <button role="tab" id="t-assist" aria-controls="p-assist" aria-selected="true"><span class="ct-n">A</span><span><b>Un assistant envoie des messages</b><small>agent → serveur de ressources</small></span></button>
+        <button role="tab" id="t-agent" aria-controls="p-agent" aria-selected="false" tabindex="-1"><span class="ct-n">B</span><span><b>Un agent accepte pour vous</b><small>consentement délégué</small></span></button>
+        <button role="tab" id="t-b2b" aria-controls="p-b2b" aria-selected="false" tabindex="-1"><span class="ct-n">C</span><span><b>Deux entreprises partagent des données</b><small>accord multipartite</small></span></button>
+        <button role="tab" id="t-nego" aria-controls="p-nego" aria-selected="false" tabindex="-1"><span class="ct-n">D</span><span><b>Un groupe négocie</b><small>négociation et conflits</small></span></button>
+      </div>
+
+      <div class="case" role="tabpanel" id="p-assist" aria-labelledby="t-assist">
+        <div class="case-story">
+          <p class="case-tag">Jalon M5 · protocole terminé, contrôle dans warded-mcp ensuite</p>
+          <h3>Alice laisse son assistant IA écrire à Bob pour elle, et à personne d'autre.</h3>
+          <p>Alice utilise un assistant via <a href="#gateway">warded-mcp</a>, un serveur MCP pour ses messages. Elle ne veut pas confier tout son compte. Elle veut une seule chose : « tu peux envoyer des messages à Bob, pendant les sept prochains jours ».</p>
+          <ol class="flow">
+            <li><b>Alice autorise.</b> Elle signe une délégation de ressource : cet agent, l'action <code>msg.send</code>, la conversation avec Bob, ce serveur, jusqu'à une date.</li>
+            <li><b>L'agent demande, à chaque fois.</b> Pour chaque message, l'agent signe une requête qui vit cinq minutes au plus et désigne le texte exact qu'il veut envoyer.</li>
+            <li><b>Le serveur vérifie avant d'agir.</b> Il lance VerifyRequest sur la requête et ses preuves, hors ligne, puis applique ses propres règles et demande à Alice de confirmer.</li>
+            <li><b>Alice révoque.</b> Un seul statut signé, et la requête suivante est refusée, quel que soit le serveur ou l'auditeur qui la regarde.</li>
+          </ol>
+        </div>
+        <div class="case-proof">
+          <p class="cp-label">Ce que répond un vérificateur</p>
+          <ul class="outcomes">
+            <li class="oc valid"><span>VALID</span><p>Message à Bob, texte conforme à la signature, autorisation à jour.</p></li>
+            <li class="oc invalid"><span>INVALID</span><p>Message à Carol : <code>E_SCOPE</code>, l'autorisation ne nomme que Bob.</p></li>
+            <li class="oc invalid"><span>INVALID</span><p>Texte modifié après signature : <code>E_REQUEST_ARGS</code>.</p></li>
+            <li class="oc invalid"><span>INVALID</span><p>Après la révocation par Alice : <code>E_REVOKED</code>.</p></li>
+            <li class="oc indet"><span>INDETERMINATE</span><p>Requête de plus de cinq minutes : <code>E_REQUEST_EXPIRED</code>.</p></li>
+          </ul>
+          <a class="cp-link" href="https://github.com/wardedhq/warded/blob/main/spec/RFC-0007-resource-requests.md">RFC-0007 · Requêtes sur ressources ↗</a>
+        </div>
+      </div>
+
+      <div class="case" role="tabpanel" id="p-agent" aria-labelledby="t-agent" hidden>
+        <div class="case-story">
+          <p class="case-tag">Jalon M2 · terminé</p>
+          <h3>L'agent d'Alice accepte en son nom un accord d'agenda partagé avec Bob.</h3>
+          <p>Alice est occupée. Son agent négocie avec Bob et signe l'accord pour elle. La question ensuite : Alice a-t-elle vraiment autorisé son agent à l'engager, sur cet accord, avec cette personne ?</p>
+          <ol class="flow">
+            <li><b>Alice délègue.</b> Elle signe quelles actions, quels rôles, quels accords ou quelles contreparties, et jusqu'à quand. Chaque maillon ne peut que restreindre, huit maillons au plus.</li>
+            <li><b>L'agent consent.</b> Il signe une version exacte du texte, dans le rôle d'Alice, et désigne la délégation sur laquelle il s'appuie.</li>
+            <li><b>Bob consent lui-même.</b> L'accord est accepté dès que le dernier consentement requis existe. Aucun serveur ne l'enregistre.</li>
+          </ol>
+        </div>
+        <div class="case-proof">
+          <p class="cp-label">Ce que répond un vérificateur</p>
+          <ul class="outcomes">
+            <li class="oc valid"><span>VALID</span><p>Les deux consentements sont comptés, la délégation est dans sa portée et à jour.</p></li>
+            <li class="oc invalid"><span>INVALID</span><p>L'agent signe un rôle qu'Alice n'a pas délégué : <code>E_SCOPE</code>.</p></li>
+            <li class="oc invalid"><span>INVALID</span><p>Alice a révoqué la délégation : <code>E_REVOKED</code>.</p></li>
+            <li class="oc indet"><span>INDETERMINATE</span><p>Pas de statut de révocation récent : <code>E_REVOCATION_STALE</code>.</p></li>
+          </ul>
+          <a class="cp-link" href="https://github.com/wardedhq/warded/blob/main/spec/RFC-0003-delegation-and-revocation.md">RFC-0003 · Délégation et révocation ↗</a>
+        </div>
+      </div>
+
+      <div class="case" role="tabpanel" id="p-b2b" aria-labelledby="t-b2b" hidden>
+        <div class="case-story">
+          <p class="case-tag">Jalons M1 et M4 · terminés</p>
+          <h3>Deux entreprises signent un contrat de partage de données, puis l'amendent.</h3>
+          <p>Une clinique et un laboratoire de recherche conviennent des données que le laboratoire peut recevoir, dans quel but et jusqu'à quand. Deux ans plus tard, un auditeur demande ce que les deux parties ont exactement accepté, et si la version utilisée est bien celle qu'elles ont signée.</p>
+          <ol class="flow">
+            <li><b>Les deux signent une version exacte.</b> L'identifiant de version est dérivé du contenu : un même texte a toujours le même identifiant.</li>
+            <li><b>Les avenants gardent leur historique.</b> La version 2 renvoie à la version 1 par empreinte et conserve toutes les parties précédentes. Rien n'est modifié en silence.</li>
+            <li><b>L'auditeur vérifie seul.</b> Avec les preuves et une date, n'importe quel vérificateur renvoie le même objet résultat : état, consentements manquants, fenêtre de validité.</li>
+          </ol>
+        </div>
+        <div class="case-proof">
+          <p class="cp-label">Ce que répond un vérificateur</p>
+          <ul class="outcomes">
+            <li class="oc valid"><span>VALID</span><p>Les deux consentements portent sur cette version, pendant sa validité.</p></li>
+            <li class="oc invalid"><span>INVALID</span><p>Un mot changé après signature : <code>E_WRONG_AGREEMENT</code>.</p></li>
+            <li class="oc indet"><span>INDETERMINATE</span><p>Le laboratoire n'a pas encore signé : <code>E_CONSENT_MISSING</code>.</p></li>
+            <li class="oc time"><span>VALID</span><p>Vérifié après la date de fin : fenêtre <code>AFTER_VALIDITY</code>.</p></li>
+          </ul>
+          <a class="cp-link" href="https://github.com/wardedhq/warded/blob/main/spec/RFC-0004-agreements.md">RFC-0004 · Accords ↗</a>
+        </div>
+      </div>
+
+      <div class="case" role="tabpanel" id="p-nego" aria-labelledby="t-nego" hidden>
+        <div class="case-story">
+          <p class="case-tag">Jalons M3 et M4 · terminés</p>
+          <h3>Alice et Bob négocient, invitent Charlie et règlent un conflit.</h3>
+          <p>Plusieurs parties, plusieurs propositions, des personnes qui rejoignent en cours de route. Qui a proposé quoi, qui a été invité, qui a refusé ? Et quand deux accords s'opposent, qui a le droit de trancher ?</p>
+          <ol class="flow">
+            <li><b>Chaque geste est un événement signé.</b> Rejoindre, proposer, inviter, refuser, retirer : un graphe en ajout seul, dont l'état est le même quel que soit l'ordre d'arrivée des événements.</li>
+            <li><b>Rejoindre demande un consentement des deux côtés.</b> Charlie a besoin d'une invitation d'un membre et de sa propre demande signée.</li>
+            <li><b>Les conflits sont réglés par ceux qu'ils concernent.</b> Un conflit déclaré n'est résolu que par un accord auquel chaque partie concernée a consenti.</li>
+          </ol>
+        </div>
+        <div class="case-proof">
+          <p class="cp-label">Ce que répond un vérificateur</p>
+          <ul class="outcomes">
+            <li class="oc valid"><span>ACCEPTED</span><p>Une proposition à laquelle chaque participant a consenti.</p></li>
+            <li class="oc indet"><span>PENDING</span><p>Une proposition qui attend encore des consentements.</p></li>
+            <li class="oc neutral"><span>INERT</span><p>Un événement authentique qui enfreint une règle est consigné et ignoré.</p></li>
+            <li class="oc valid"><span>RESOLVED</span><p>Seulement quand chaque partie concernée a accepté.</p></li>
+          </ul>
+          <a class="cp-link" href="https://github.com/wardedhq/warded/blob/main/spec/RFC-0005-negotiation.md">RFC-0005 · Négociation ↗</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ 03 how -->
+<section id="how" class="chapter" data-stage="how-0" data-ch="how">
+  <div class="wrap how">
+    <div class="how-intro">
+      <p class="eyebrow rv"><span class="num">04</span>Fonctionnement</p>
+      <h2 class="rv d1">Une autorité qui ne fait que <em class="s">se restreindre.</em></h2>
+      <p class="lede rv d2">Cinq objets signés, une règle : une signature prouve qu'une clé a signé, jamais qu'elle en avait l'autorité. L'autorité ne vient que d'une chaîne de délégations qui part du propriétaire et se restreint à chaque maillon.</p>
+      <ol class="how-index rv d3" aria-label="Étapes">
+        <li data-step="how-0">Déléguer</li><li data-step="how-1">Accepter</li><li data-step="how-4">Agir</li><li data-step="how-2">Révoquer</li><li data-step="how-3">Vérifier</li>
+      </ol>
+    </div>
+    <div class="steps">
+      <article class="glass step" data-stage="how-0">
+        <span class="n">01 — Déléguer</span>
+        <h3>Le propriétaire signe une délégation bornée.</h3>
+        <p>Quelles actions, sur quelles ressources ou quels accords, avec quelles contreparties, jusqu'à quand, et à quel point la vérification de révocation doit être récente.</p>
+<pre><span class="k">"issuer"</span>:    <span class="s">"did:key:z6Mk…Alice"</span>,
+<span class="k">"audience"</span>:  <span class="s">"did:key:z6Mk…Agent"</span>,
+<span class="k">"actions"</span>:   [<span class="s">"msg.send"</span>],
+<span class="k">"resources"</span>: [<span class="s">"wa:…Bob"</span>],
+<span class="k">"revocation"</span>: { <span class="k">"check"</span>: <span class="s">"status"</span>, <span class="k">"max_age"</span>: <span class="s">"PT1H"</span> }</pre>
+      </article>
+      <article class="glass step" data-stage="how-1">
+        <span class="n">02 — Accepter</span>
+        <h3>Chaque partie signe une version exacte.</h3>
+        <p>Un consentement désigne une version dérivée du contenu et un rôle. Un agent ne consent pour quelqu'un qu'au travers d'une délégation, nommée dans son consentement. La version est acceptée quand le dernier consentement requis existe.</p>
+<pre><span class="k">"agreement"</span>:   <span class="s">"sha256:4f1c…"</span>,
+<span class="k">"participant"</span>: <span class="s">"did:key:z6Mk…Alice"</span>,
+<span class="k">"role"</span>:        <span class="s">"owner"</span>,
+<span class="k">"authority"</span>:   <span class="s">"sha256:d1e9…"</span>  <span class="c">// la délégation sur laquelle il s'appuie</span></pre>
+      </article>
+      <article class="glass step" data-stage="how-4">
+        <span class="n">03 — Agir</span>
+        <h3>L'agent signe une requête pour chaque opération.</h3>
+        <p>Une action, une ressource, un serveur, l'empreinte des arguments exacts, un nonce aléatoire et une durée de vie de cinq minutes au plus. Le serveur la vérifie avant d'agir et refuse tout rejeu.</p>
+<pre><span class="k">"type"</span>:       <span class="s">"warded.request"</span>,
+<span class="k">"server"</span>:     <span class="s">"did:key:z6Mk…Server"</span>,
+<span class="k">"action"</span>:     <span class="s">"msg.send"</span>,
+<span class="k">"args"</span>:       <span class="s">"sha256:9b07…"</span>,  <span class="c">// le message exact</span>
+<span class="k">"expires_at"</span>: <span class="s">"2026-12-10T09:07:00Z"</span></pre>
+      </article>
+      <article class="glass step" data-stage="how-2">
+        <span class="n">04 — Révoquer</span>
+        <h3>Celui qui délègue peut toujours reprendre.</h3>
+        <p>Un statut signé indique la délégation comme révoquée. Un seul statut arrête à la fois les consentements d'un agent et son accès aux ressources. Un maillon qui exige un statut en demande un récent, sinon rien de ce qui en dépend n'est établi.</p>
+      </article>
+      <article class="glass step" data-stage="how-3">
+        <span class="n">05 — Vérifier</span>
+        <h3>Chacun obtient la même réponse.</h3>
+        <p>Un vérificateur prend les preuves et une heure de vérification. Pas d'horloge, pas de réseau, pas de registre. Mêmes octets et même heure donnent le même objet résultat, qui dit aussi exactement sur quelles preuves de révocation il s'est appuyé.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ 04 try -->
+<section id="try" class="chapter" data-stage="play" data-ch="try">
+  <div class="wrap">
+    <header class="ch-head">
+      <p class="eyebrow rv"><span class="num">05</span>Essayer</p>
+      <h2 class="rv d1">Cassez les preuves. <em class="s">Regardez le verdict.</em></h2>
+    </header>
+
+    <div class="legend rv d1" aria-label="Les trois verdicts">
+      <div class="lg v-valid"><span class="tag"><i></i>VALID</span><p>Établi à partir des preuves, à l'heure de vérification.</p><code>exit 0</code></div>
+      <div class="lg v-invalid"><span class="tag"><i></i>INVALID</span><p>Quelque chose est faux, définitivement. Aucune preuve ultérieure ne le répare.</p><code>exit 1</code></div>
+      <div class="lg v-indet"><span class="tag"><i></i>INDETERMINATE</span><p>Rien de faux n'a été trouvé, mais les preuves ne suffisent pas. Tout ce qui n'est pas VALID signifie non établi.</p><code>exit 2</code></div>
+    </div>
+
+    <div class="glass lab rv d2" id="lab">
+      <div class="lab-tabs" role="tablist" aria-label="Scénario">
+        <button role="tab" id="s-request" aria-selected="true" data-scn="request">Requête d'agent <small>RFC-0007</small></button>
+        <button role="tab" id="s-agreement" aria-selected="false" tabindex="-1" data-scn="agreement">Accord <small>RFC-0004</small></button>
+      </div>
+      <div class="play">
+        <form class="bundle" id="bundle" aria-label="Preuves du scénario">
+          <div class="bundle-head">
+            <h3 id="b-title"></h3>
+            <p id="b-sub"></p>
+          </div>
+          <ul class="toggles" id="toggles"></ul>
+          <button type="reset" class="reset">↺ réinitialiser</button>
+        </form>
+        <div class="result" aria-live="polite">
+          <div class="result-head"><span class="lights"><i></i><i></i><i></i></span><span class="cmd" id="cmd"></span></div>
+          <div class="verdict-big"><span class="v" id="v">VALID</span><span class="code" id="exit">exit 0</span></div>
+          <p class="verdict-why" id="why-text"></p>
+          <pre class="json" id="json"></pre>
+        </div>
+      </div>
+    </div>
+    <p class="play-note">Un modèle des règles des RFC qui tourne dans votre navigateur, avec des identifiants raccourcis et un extrait de l'objet résultat. Les vérificateurs conformes sont dans le dépôt.</p>
+  </div>
+</section>
+
+<!-- ============================================================ 05 proof -->
+<section id="proof" class="chapter" data-stage="built" data-ch="proof">
+  <div class="wrap">
+    <header class="ch-head">
+      <p class="eyebrow rv"><span class="num">06</span>Des preuves, pas des promesses</p>
+      <h2 class="rv d1">Spécifié une fois. <em class="s">Implémenté deux fois.</em></h2>
+      <p class="lede rv d2">Un protocole ne vaut que par l'accord entre implémentations indépendantes. Un vérificateur de référence en Go sans dépendance, et un vérificateur TypeScript écrit à partir de la seule spécification, sans lire le code Go. La CI échoue si les deux ne s'accordent pas sur chaque vecteur partagé.</p>
+    </header>
+
+    <div class="glass proof rv">
+      <div class="stats">
+        <div class="stat"><b class="grad">2</b><span>vérificateurs indépendants, un seul résultat</span></div>
+        <div class="stat"><b>1227</b><span>vecteurs de test partagés, positifs, négatifs et adverses</span></div>
+        <div class="stat"><b>0</b><span>dépendance hors de la bibliothèque standard Go</span></div>
+        <div class="stat"><b>6</b><span>spécifications, et dix décisions d'architecture consignées</span></div>
+      </div>
+      <div class="twin">
+        <div class="term">
+          <p class="cp-label">Lancez-le vous-même</p>
+<pre><span class="c"># Vérificateur de référence Go</span>
+<span class="p">$ </span>cd protocol && go run ./cmd/warded-verify verify \
+    --at 2026-12-08T12:00:00Z \
+    ../testvectors/agreement/002-valid-mvp-four-actors/bundle.json
+
+<span class="c"># TypeScript, une requête d'agent (Node.js 24+, sans dépendance)</span>
+<span class="p">$ </span>cd interop/ts-verifier && node src/cli.ts verify-request \
+    --at 2026-12-10T09:03:00Z \
+    ../../testvectors/request/001-valid-send/request-bundle.json
+
+{<span class="k">"verdict"</span>:<span class="ok">"VALID"</span>,<span class="k">"action"</span>:"msg.send",<span class="k">"args"</span>:"verified",…}</pre>
+        </div>
+        <nav class="rfcs" aria-label="Spécifications">
+          <p class="cp-label">Les spécifications</p>
+          <a class="rfc" href="https://github.com/wardedhq/warded/blob/main/spec/RFC-0002-identity.md"><span class="id">RFC-0002</span><span class="t">Identité<small>did:key, did:warded à rotation de clés avec journaux d'événements</small></span></a>
+          <a class="rfc" href="https://github.com/wardedhq/warded/blob/main/spec/RFC-0003-delegation-and-revocation.md"><span class="id">RFC-0003</span><span class="t">Délégation et révocation<small>chaînes qui se restreignent, statuts signés</small></span></a>
+          <a class="rfc" href="https://github.com/wardedhq/warded/blob/main/spec/RFC-0004-agreements.md"><span class="id">RFC-0004</span><span class="t">Accords<small>consentements, avenants, objet résultat</small></span></a>
+          <a class="rfc" href="https://github.com/wardedhq/warded/blob/main/spec/RFC-0005-negotiation.md"><span class="id">RFC-0005</span><span class="t">Négociation<small>graphe d'événements signés, conflits déclarés</small></span></a>
+          <a class="rfc" href="https://github.com/wardedhq/warded/blob/main/spec/RFC-0006-canonical-json-and-signatures.md"><span class="id">RFC-0006</span><span class="t">JSON canonique et signatures<small>JCS strict, Ed25519 strict</small></span></a>
+          <a class="rfc" href="https://github.com/wardedhq/warded/blob/main/spec/RFC-0007-resource-requests.md"><span class="id">RFC-0007</span><span class="t">Requêtes sur ressources<small>une requête par opération, VerifyRequest</small></span></a>
+        </nav>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ 07 integrations + roadmap -->
+<section id="integrations" class="chapter" data-stage="roadmap" data-ch="integrations">
+  <div class="wrap">
+    <header class="ch-head">
+      <p class="eyebrow rv"><span class="num">07</span>Intégrations et feuille de route</p>
+      <h2 class="rv d1">De deux vérificateurs <em class="s">à chaque appel d'agent.</em></h2>
+      <p class="lede rv d2">Le cœur est terminé et vérifié deux fois. La suite le branche là où les agents agissent : serveurs MCP, API HTTP, SDK, et un réseau partagé facultatif. Rien de ce qui suit n'est nécessaire pour vérifier ; chaque brique rend seulement Warded plus facile à adopter.</p>
+    </header>
+
+    <div class="glass flowcard rv" id="flowcard">
+      <div class="flow-head">
+        <div>
+          <p class="cp-label">Un appel d'agent, de bout en bout</p>
+          <h3>Comment un appel d'outil MCP sera vérifié</h3>
+        </div>
+        <span class="st prog">D'abord dans warded-mcp · puis tout serveur MCP</span>
+      </div>
+      <ol class="pipe" aria-label="Étapes d'un appel vérifié">
+        <li class="pp" style="--i:0"><span class="pp-n">1</span><b>Agent</b><span>signe une requête : action, ressource, serveur, empreinte des arguments, durée de vie de 5 minutes</span><code>warded.request</code></li>
+        <li class="pp" style="--i:1"><span class="pp-n">2</span><b>Client MCP</b><span>envoie l'appel d'outil avec la requête dans ses métadonnées</span><code>_meta["dev.warded/request"]</code></li>
+        <li class="pp" style="--i:2"><span class="pp-n">3</span><b>Adaptateur</b><span>rassemble les preuves et lance VerifyRequest, hors ligne</span><code>VALID · owner · fresh</code></li>
+        <li class="pp" style="--i:3"><span class="pp-n">4</span><b>Règles du propriétaire</b><span>politique locale, usage unique et confirmation humaine pour les envois</span><code>allow</code></li>
+        <li class="pp" style="--i:4"><span class="pp-n">5</span><b>Outil</b><span>s'exécute, et la décision peut être revérifiée plus tard par n'importe qui</span><code>done</code></li>
+      </ol>
+      <span class="packet" aria-hidden="true"></span>
+    </div>
+
+    <div class="glass stack rv" id="stack">
+      <div class="stack-grid">
+        <div class="layer" data-layer="network">
+          <p class="layer-t">Réseau facultatif<small>jamais obligatoire</small></p>
+          <div class="nodes">
+            <button class="node plan" data-node="registry"><i></i>Registres partagés</button>
+          </div>
+        </div>
+        <div class="layer" data-layer="adapters">
+          <p class="layer-t">Intégrations<small>là où les agents agissent</small></p>
+          <div class="nodes">
+            <button class="node prog" data-node="mcp"><i></i>warded-mcp</button>
+            <button class="node plan" data-node="mcpad"><i></i>Adaptateur MCP</button>
+            <button class="node plan" data-node="http"><i></i>Adaptateur HTTP</button>
+          </div>
+        </div>
+        <div class="layer" data-layer="tools">
+          <p class="layer-t">Outils de développement<small>construire et signer</small></p>
+          <div class="nodes">
+            <button class="node plan" data-node="sdk-go"><i></i>SDK Go</button>
+            <button class="node plan" data-node="sdk-ts"><i></i>SDK TypeScript</button>
+            <button class="node plan" data-node="evidence"><i></i>Preuves et reçus</button>
+          </div>
+        </div>
+        <div class="layer" data-layer="protocol">
+          <p class="layer-t">Protocole<small>extensions</small></p>
+          <div class="nodes">
+            <button class="node plan" data-node="m31"><i></i>Agents en négociation</button>
+            <button class="node plan" data-node="m2b1"><i></i>Points de contrôle témoins</button>
+          </div>
+        </div>
+        <div class="layer core" data-layer="core">
+          <p class="layer-t">Cœur<small>terminé, vérifié deux fois</small></p>
+          <div class="nodes">
+            <button class="node now" data-node="spec"><i></i>Spécification warded/0.7</button>
+            <button class="node now" data-node="go"><i></i>Vérificateur Go</button>
+            <button class="node now" data-node="ts"><i></i>Vérificateur TypeScript</button>
+            <button class="node now" data-node="vectors"><i></i>1227 vecteurs de test</button>
+          </div>
+        </div>
+      </div>
+      <aside class="node-detail" aria-live="polite">
+        <span class="st" id="nd-st"></span>
+        <h3 id="nd-t"></h3>
+        <p id="nd-d"></p>
+        <p class="nd-when" id="nd-w"></p>
+      </aside>
+      <div class="stack-legend"><span class="lgd now"><i></i>Disponible</span><span class="lgd prog"><i></i>En cours</span><span class="lgd plan"><i></i>Prévu</span></div>
+    </div>
+
+    <div class="glass road rv">
+      <div class="ms done"><span class="id">M1</span><span class="st">Terminé</span><p>JSON canonique, signatures, identités, accords multipartites signés.</p></div>
+      <div class="ms done"><span class="id">M2</span><span class="st">Terminé</span><p>Consentement délégué par des chaînes qui se restreignent, révocation vérifiable.</p></div>
+      <div class="ms done"><span class="id">M2b</span><span class="st">Terminé</span><p>Rotation et récupération des clés d'identité, compromission déclarée.</p></div>
+      <div class="ms done"><span class="id">M3</span><span class="st">Terminé</span><p>La négociation comme graphe d'événements signés en ajout seul.</p></div>
+      <div class="ms done"><span class="id">M4</span><span class="st">Terminé</span><p>Avenants, dépendances et conflits, résolus seulement avec consentement.</p></div>
+      <div class="ms dec"><span class="id">M5</span><span class="st">Protocole terminé</span><p>Délégations de ressources et requêtes signées. Ensuite : warded-mcp vérifie chaque opération.</p></div>
+      <div class="ms"><span class="id">Ensuite</span><span class="st">Prévu</span><p>M3.1 agents en négociation, M2b.1 témoins, preuves, adaptateurs, SDK.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ 07 open -->
+<section id="gateway" class="chapter" data-stage="gateway" data-ch="open">
+  <div class="wrap">
+    <header class="ch-head">
+      <p class="eyebrow rv"><span class="num">08</span>Ouvert par conception</p>
+      <h2 class="rv d1">Pas une plateforme. <em class="s">Une langue commune.</em></h2>
+      <p class="lede rv d2">Warded ne décide pas à qui vous devez faire confiance, et ne remplace pas le système qui possède une ressource : un résultat VALID est une donnée d'entrée de sa décision, jamais la décision elle-même. Tout est ouvert, et le protocole doit fonctionner sans aucun service partagé.</p>
+    </header>
+
+    <div class="glass open rv">
+      <div class="open-col">
+        <p class="cp-label">Ce que Warded n'est pas</p>
+        <div class="not">
+          <span>une plateforme</span><span>un fournisseur d'identité</span><span>un service d'autorisation</span><span>une blockchain</span><span>une DAO</span><span>un jeton</span>
+        </div>
+        <p class="cp-label" style="margin-top:34px">Principes</p>
+        <p class="principles">Souveraineté · Consentement explicite · Moindre autorité · Révocabilité · Vérifiabilité · Confidentialité dès la conception · Pluralisme · Interopérabilité · Infrastructure ouverte · Gouvernance neutre</p>
+      </div>
+      <div class="open-col mcp">
+        <p class="cp-label">Premier serveur de ressources</p>
+        <h3>warded<em class="s">-mcp</em></h3>
+        <p>Un serveur MCP qui laisse un assistant IA lire les conversations que vous choisissez et n'envoyer des messages qu'après votre approbation, un par un. Le modèle ne voit ni ne modifie jamais la politique, le stockage est chiffré, et un journal d'audit consigne chaque envoi. Prochaine étape : il vérifie la requête Warded signée par l'agent avant chaque opération.</p>
+        <div class="install"><code id="install">go install github.com/wardedhq/warded-mcp/cmd/warded@latest</code><button class="copy" type="button" data-copy="install">copier</button></div>
+        <div class="gw-links"><a href="https://github.com/wardedhq/warded-mcp">Guide d'utilisation</a><a href="https://github.com/wardedhq/warded-mcp/blob/main/THREAT_MODEL.md">Modèle de menaces</a><a href="https://github.com/wardedhq/warded-mcp/blob/main/SECURITY.md">Politique de sécurité</a></div>
+        <p class="disclaimer">La passerelle utilise une implémentation non officielle du protocole WhatsApp et peut mettre le compte en danger. warded est un projet open source indépendant, ni affilié à, ni approuvé ni parrainé par Meta Platforms, Inc. ou WhatsApp LLC.</p>
+      </div>
+    </div>
+
+    <div class="lic rv" aria-label="Licences par composant">
+      <a href="https://github.com/wardedhq/warded/tree/main/spec"><span class="p">spec/</span><span class="d">RFC et décisions d'architecture</span><span class="l">CC-BY-4.0</span></a>
+      <a href="https://github.com/wardedhq/warded/tree/main/protocol"><span class="p">protocol/</span><span class="d">Implémentation de référence en Go</span><span class="l">Apache-2.0</span></a>
+      <a href="https://github.com/wardedhq/warded/tree/main/interop"><span class="p">interop/</span><span class="d">Vérificateur TypeScript, conformité</span><span class="l">Apache-2.0</span></a>
+      <a href="https://github.com/wardedhq/warded/tree/main/testvectors"><span class="p">testvectors/</span><span class="d">Vecteurs de conformité partagés</span><span class="l">CC0-1.0</span></a>
+      <a href="https://github.com/wardedhq/warded-mcp"><span class="p">warded-mcp</span><span class="d">Le serveur MCP, dans son propre dépôt</span><span class="l">GPL-3.0+</span></a>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ end -->
+<section class="end" data-stage="end" data-ch="open">
+  <div class="wrap">
+    <h2 class="rv">Décidez de ce qui mérite votre <em class="s grad">confiance.</em></h2>
+    <p class="lede rv d1" style="margin-inline:auto">Warded vous donne les moyens de vérifier ce que les autres affirment, et de coopérer sans renoncer à votre souveraineté. La spécification est un brouillon : lisez-la, cassez-la, et dites-le-nous.</p>
+    <div class="cta rv d2">
+      <a class="btn primary" href="https://github.com/wardedhq/warded">Étoile sur GitHub
+        <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 8h10m-4-4 4 4-4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+      <a class="btn" href="https://github.com/wardedhq/warded/tree/main/spec">Lire la spécification</a>
+      <a class="btn" href="https://github.com/wardedhq/warded/blob/main/CONTRIBUTING.md">Contribuer</a>
+    </div>
+    <p class="footnote rv">Vous avez trouvé une entrée qui fait répondre <code>VALID</code> à un vérificateur conforme alors qu'il ne devrait pas ? C'est un problème de sécurité : <a href="https://github.com/wardedhq/warded/blob/main/SECURITY.md">signalez-le en privé</a>.</p>
+    <div class="wordmark" aria-hidden="true">warded</div>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>Warded · précoce, en pré-version. Rien ici n'est encore prêt pour des signatures en production. Scène modélisée et éclairée dans Blender (<a href="https://github.com/wardedhq/warded/blob/main/site/3d/ward.py">source</a>), rendue en direct en WebGL.</span>
+    <nav aria-label="Pied de page">
+      <a href="https://github.com/wardedhq/warded">GitHub</a>
+      <a href="https://github.com/wardedhq/warded/tree/main/spec">Spécification</a>
+      <a href="https://github.com/wardedhq/warded/blob/main/LICENSING.md">Licences</a>
+    </nav>
+  </div>
+</footer>
+
+<script src="../assets/i18n-fr.js"></script>
+<script src="../assets/page.js"></script>
+<script type="module" src="../assets/ward.js"></script>
+</body>
+</html>

@@ -101,7 +101,13 @@ main, header, footer { position: relative; z-index: 3; }
   background: var(--ink); color: var(--bg); transition: transform .2s var(--ease);
 }
 .nav-gh:hover { transform: translateY(-1px); }
-@media (min-width: 960px) { .nav-links { display: flex; } .brand { margin-right: 12px; } .nav-gh { margin-left: auto; } }
+.nav-lang {
+  text-decoration: none; font: 500 12px/1 "Geist Mono", ui-monospace, monospace; letter-spacing: .08em;
+  color: var(--ink-2); padding: 9px 10px; margin-right: 8px; border-radius: 9px; border: 1px solid var(--line);
+  transition: color .2s, background .2s;
+}
+.nav-lang:hover { color: var(--ink); background: rgba(255,255,255,.06); }
+@media (min-width: 960px) { .nav-links { display: flex; } .brand { margin-right: 12px; } .nav-lang { margin-left: auto; } }
 
 /* ------------------------------------------------------------ type */
 section { position: relative; padding: 120px 0; }

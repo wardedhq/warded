@@ -74,8 +74,8 @@ async function start() {
   // ---------------------------------------------------------------- light: the Blender studio
   const pmrem = new THREE.PMREMGenerator(renderer);
   const [hdr, gltf] = await Promise.all([
-    new RGBELoader().loadAsync("assets/studio.hdr").catch(() => null),
-    new GLTFLoader().loadAsync("assets/ward.glb"),
+    new RGBELoader().loadAsync(new URL("studio.hdr", import.meta.url).href).catch(() => null),
+    new GLTFLoader().loadAsync(new URL("ward.glb", import.meta.url).href),
   ]);
   if (hdr) {
     hdr.mapping = THREE.EquirectangularReflectionMapping;

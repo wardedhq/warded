@@ -4,6 +4,9 @@
   "use strict";
 
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  // Translations: a page may load a dictionary keyed by the English text (assets/i18n-fr.js).
+  const I18N = window.WARD_I18N || {};
+  const tr = (s) => I18N[s] || s;
   const S = (window.WARD_STATE = { stage: "hero", verdict: null, hover: null, scrollV: 0 });
 
   // ---------------------------------------------------------- WebGL fallback
@@ -180,8 +183,8 @@
     const [st, t, d, w] = NODES[btn.dataset.node];
     for (const n of nodes) n.classList.toggle("sel", n === btn);
     const stEl = $("nd-st");
-    stEl.className = "st " + st; stEl.textContent = STL[st];
-    $("nd-t").textContent = t; $("nd-d").textContent = d; $("nd-w").textContent = w;
+    stEl.className = "st " + st; stEl.textContent = tr(STL[st]);
+    $("nd-t").textContent = tr(t); $("nd-d").textContent = tr(d); $("nd-w").textContent = tr(w);
     const box = document.querySelector(".node-detail");
     if (!reduce) { box.classList.remove("flash"); void box.offsetWidth; box.classList.add("flash"); }
   }
@@ -286,10 +289,10 @@
   let scn = SCENARIOS.request;
 
   function build() {
-    $("b-title").textContent = scn.title;
-    $("b-sub").textContent = scn.sub;
+    $("b-title").textContent = tr(scn.title);
+    $("b-sub").textContent = tr(scn.sub);
     $("toggles").innerHTML = scn.toggles.map(([name, cls, label, hint]) =>
-      `<li><label class="tg ${cls}"><input type="checkbox" name="${name}"><span class="sw"></span><span class="tx"><b>${label}</b><span>${hint}</span></span></label></li>`).join("");
+      `<li><label class="tg ${cls}"><input type="checkbox" name="${name}"><span class="sw"></span><span class="tx"><b>${tr(label)}</b><span>${tr(hint)}</span></span></label></li>`).join("");
     render();
   }
 
@@ -316,7 +319,7 @@
     v.style.setProperty("--vc", COLORS[r.out.verdict]);
     $("exit").textContent = "exit " + r.exit;
     $("cmd").textContent = scn.cmd(f);
-    $("why-text").textContent = r.why;
+    $("why-text").textContent = tr(r.why);
     const j = $("json");
     j.innerHTML = pretty(r.out);
     if (!reduce) { j.classList.remove("flash"); void j.offsetWidth; j.classList.add("flash"); }
@@ -344,7 +347,7 @@
     if (ch !== curCh) {
       curCh = ch;
       const [n, name] = CHAPTERS[ch];
-      railN.textContent = n; railT.textContent = name;
+      railN.textContent = n; railT.textContent = tr(name);
       document.documentElement.classList.toggle("in-hero", ch === "hero");
       for (const a of navLinks) a.classList.toggle("on", a.dataset.ch === ch);
     }
@@ -361,9 +364,9 @@
     b.addEventListener("click", async () => {
       try {
         await navigator.clipboard.writeText(document.getElementById(b.dataset.copy).textContent);
-        b.textContent = "copied";
-      } catch (e) { b.textContent = "select ↖"; }
-      setTimeout(() => (b.textContent = "copy"), 1600);
+        b.textContent = tr("copied");
+      } catch (e) { b.textContent = tr("select ↖"); }
+      setTimeout(() => (b.textContent = tr("copy")), 1600);
     });
   });
 })();
