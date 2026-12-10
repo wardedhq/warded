@@ -143,7 +143,7 @@ go run ./internal/vectorgen -out ../testvectors   # regenerate the vectors
 
 The vector tests run the verifiers and the canonicalizer over every vector
 in `../testvectors` (117 canonical, 523 agreement, 245 negotiation,
-117 keys, 225 request) and require an exact match, the agreement,
+117 keys, 229 request) and require an exact match, the agreement,
 negotiation, keys and request vectors also through the command line; for
 every negotiation candidate
 they also check

@@ -1,0 +1,27 @@
+{
+  "id": "227-warded-owner-revoking-status-sealed",
+  "description": "RFC-0003 §8 RevokedSet, RFC-0002 §7.1 KS5, §7.4, RFC-0007 C14 (did:warded owners held by a gateway; the request twin of the agreement vector kel-revoking-status-sealed): the root of warded-owner is signed by alice-op-1; alice-w's soft rotation 1 names alice-op-2; a status S1 signed by alice-op-2 (issued at 09:01:00Z) lists the root in revoked; hard rotation 2 names alice-op-3, declares alice-op-1 and alice-op-2 compromised and lists the seals of the root and of S1; a status signed by alice-op-3 lists the root as active. The root is judged ok(sealed) at D9 and S1 ok(sealed) at S8, so the revoked list of S1 counts in full: INVALID E_REVOKED.",
+  "category": "invalid",
+  "invariants": [
+    "NEG-010"
+  ],
+  "verification_time": "2026-12-10T09:03:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_REVOKED",
+    "request_id": null,
+    "owner": null,
+    "agent": null,
+    "server": null,
+    "action": null,
+    "resource": null,
+    "resources": null,
+    "args": null,
+    "authority": null,
+    "delegation_revocation": null,
+    "key_revocation": "unsupported",
+    "identities": null,
+    "key_basis": null,
+    "agreement": null
+  }
+}

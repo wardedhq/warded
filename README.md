@@ -190,11 +190,11 @@ full in [docs/PROJECT_HANDOFF.md](docs/PROJECT_HANDOFF.md) §3:
   - Go: [`protocol/`](protocol/), standard library only.
   - TypeScript: [`interop/ts-verifier/`](interop/ts-verifier/), written from
     the specification alone, without reading the Go code.
-- **Shared test vectors** ([`testvectors/`](testvectors/)): 1227
+- **Shared test vectors** ([`testvectors/`](testvectors/)): 1231
   positive, negative and adversarial cases under `warded/0.7` (117
   canonicalization; 523 agreement, amendment, delegation, revocation and
   key rotation; 245 negotiation and declared conflicts; 117 key event
-  logs; 225 resource requests). CI runs both implementations on
+  logs; 229 resource requests). CI runs both implementations on
   every vector on every protocol change and fails unless they agree with
   each other and with the expected results; both pass all of them.
 

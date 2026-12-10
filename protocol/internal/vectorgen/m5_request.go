@@ -207,6 +207,7 @@ func (g *gen) requestVectors() []reqVector {
 	r.orderRules()
 	r.limitRules()
 	r.twins()
+	r.gatewayOwners()
 	return r.vs
 }
 

@@ -8,10 +8,13 @@ requests). Protocol version: `warded/0.7`.
 
 The vectors committed in this directory are the `warded/0.7` vectors:
 117 `canonical/`, 523 `agreement/`, 245 `negotiation/`, 117 `keys/` and
-225 `request/` vectors. The 485 `agreement/` and 240 `negotiation/`
+229 `request/` vectors. The 485 `agreement/` and 240 `negotiation/`
 vectors of M2b (`warded/0.6`) are re-minted under `warded/0.7`, and the
 M5 vectors, including the new `request/` category, are added (ADR-0010);
-this file states the coverage required under `warded/0.7`.
+four `request/` vectors added later under `warded/0.7`, with no rule
+change, pin the shapes of a `did:warded` owner held by a gateway
+(warded-mcp M5.1). This file states the coverage required under
+`warded/0.7`.
 
 Under `warded/0.7` every `agreement/` and every `negotiation/` vector is
 **re-minted**: every `spec` value becomes `"warded/0.7"`, so every
@@ -1870,6 +1873,33 @@ coverage for M2b", her key events in the request bundle:
   in the request bundle but not in the embedded bundle → INDETERMINATE
   `E_AGREEMENT_UNCONFIRMED` (the request bundle's key events never apply
   to the embedded bundle; RFC-0007 §5.1).
+
+`did:warded` owners held by a gateway (`request/`; warded-mcp M5.1, added
+under `warded/0.7` with no rule change). The shapes that a gateway
+produces when it holds and rotates the owner, each with the root of the
+first item above (signed by `alice-op-1`) and its request:
+
+- a rotation 1 that keeps `alice-op-1` as its op key, the root and its
+  status signed by `alice-op-1` → VALID, `key_basis: []` (the kept key is
+  current), `identities` reporting sequence 1 and `compromised: []`;
+- a soft rotation 1 to `alice-op-2`; a status S1 signed by `alice-op-2`
+  that lists the root in `revoked`; a hard rotation 2 to `alice-op-3`
+  that declares `alice-op-1` and `alice-op-2` and seals the root and S1;
+  a status signed by `alice-op-3` that lists the root as active → INVALID
+  `E_REVOKED` (S1 is judged ok, so its `revoked` list counts in full; the
+  request twin of the agreement vector `kel-revoking-status-sealed`);
+- the same with only the root sealed → VALID, `key_basis` listing
+  `alice-op-1` as `"sealed"`: S1 is not judged ok, so it revokes only the
+  delegations that `alice-op-2` signed (RFC-0002 §7.4), and the
+  revocation of the root stops applying. After a hard rotation the owner
+  seals, or re-signs with a key that counts, every status of a declared
+  key that revokes a delegation signed by another key (RFC-0002 §7.4);
+- a hard rotation 1 to `alice-op-2` that declares `alice-op-1` and seals
+  the root; a status signed by `alice-op-2` that lists the root as active;
+  an unsealed status signed by `alice-op-1` that lists the root in
+  `revoked` → INVALID `E_REVOKED` (a declared key still revokes what it
+  signed; the request twin of the agreement vector
+  `kel-declared-key-revokes-own`).
 
 Every code (`request/`): at least one vector for each code of RFC-0007
 §10 at each step listed there, in addition to the items above; in

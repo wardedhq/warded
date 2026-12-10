@@ -1,0 +1,55 @@
+{
+  "id": "228-warded-owner-revoking-status-unsealed",
+  "description": "RFC-0003 §8 RevokedSet, RFC-0002 §7.1 KS5, §7.4 (did:warded owners held by a gateway): warded-owner-revoking-status-sealed with hard rotation 2 listing only the seal of the root. The root counts (ok(sealed) at D9). S1 is not judged ok (alice-op-2 is declared and S1 is not sealed), but alice-op-2 is in alice-w's chain, so S8 adds no note and the revoked list of S1 counts only for the delegations that alice-op-2 signed, not for the root, signed by alice-op-1: the revocation stops applying for whoever holds the new key events. VALID; key_basis [{alice-w, alice-op-1, sealed}]; report sequence 2, compromised [alice-op-1, alice-op-2]. After a hard rotation the owner seals, or re-signs with a key that counts, every status of a declared key that revokes a delegation signed by another key (RFC-0002 §7.4).",
+  "category": "adversarial",
+  "invariants": [
+    "NEG-010"
+  ],
+  "verification_time": "2026-12-10T09:03:00Z",
+  "expected": {
+    "verdict": "VALID",
+    "error": null,
+    "request_id": "sha256:40a8f2987fdd799594df3a8722a0ffcb10713ca31031ff7caa7cd7ab643f1b6f",
+    "owner": "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+    "agent": "did:key:z6MkeiBDeo3KRL84h69esRpTYb5jZ8BGC47Yg8BMRwpoNLho",
+    "server": "did:key:z6Mkgqkihigo2vWRRhsikHiyWwwSGdZfKfNNuNy87qB99tWS",
+    "action": "msg.send",
+    "resource": "wa:12025550101@s.whatsapp.net",
+    "resources": [
+      "wa:12025550101@s.whatsapp.net",
+      "wa:184467440737095@lid"
+    ],
+    "args": "verified",
+    "authority": {
+      "chain": [
+        "sha256:2f3c8cdcce344e35e745fbd498ff6da4dd902d9e7652def1f309b4116ac34fd1"
+      ],
+      "status_times": [
+        "2026-12-10T09:00:00Z"
+      ]
+    },
+    "delegation_revocation": "fresh",
+    "key_revocation": "unchecked",
+    "identities": [
+      {
+        "identity": "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+        "tip": "sha256:56bbe513ea5ad22fd40e9ebe87798165c69c868821b9dd5098ed9d145c7b4fba",
+        "sequence": 2,
+        "terminal": false,
+        "fork": null,
+        "compromised": [
+          "did:key:z6MkjSDm18AH9M8X87e2aiAHiP2DgdKq3GzV8v5mpe242duW",
+          "did:key:z6MkngqzeyT2LdMPaw1gUgpXNSrEW4G8DdtJs3EczCqoCLyc"
+        ]
+      }
+    ],
+    "key_basis": [
+      {
+        "actor": "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+        "key": "did:key:z6MkjSDm18AH9M8X87e2aiAHiP2DgdKq3GzV8v5mpe242duW",
+        "basis": "sealed"
+      }
+    ],
+    "agreement": null
+  }
+}
