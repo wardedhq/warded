@@ -79,7 +79,7 @@ func TestStructure(t *testing.T) {
 		t.Fatalf("lineage not an array: %+v", st)
 	}
 	// The bundle spec, consents and an unknown bundle member are not read.
-	b := set(set(el(v2, v1), "spec", canonical.String("warded/0.7")), "x", canonical.Int(1))
+	b := set(set(el(v2, v1), "spec", canonical.String("warded/0.8")), "x", canonical.Int(1))
 	if st := structureOf(b); st.agreementID == nil {
 		t.Fatalf("bundle members read: %+v", st)
 	}

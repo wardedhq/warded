@@ -1,6 +1,6 @@
 {
   "id": "039-schema-kind-resolve",
-  "description": "RFC-0005 §6.5: the reserved kind \"resolve\" is still unknown under warded/0.6 (E_SCHEMA).",
+  "description": "RFC-0005 §6.5: the reserved kind \"resolve\" is still unknown under warded/0.7 (E_SCHEMA).",
   "category": "invalid",
   "invariants": [],
   "verification_time": "2026-12-08T12:00:00Z",

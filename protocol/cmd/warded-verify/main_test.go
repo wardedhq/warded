@@ -418,8 +418,8 @@ func TestVerifyNegotiationStdinAndUsage(t *testing.T) {
 }
 
 func TestVerifyStdinAndUsage(t *testing.T) {
-	// warded/0.5 (the previous version) and warded/0.7 are unsupported.
-	for _, spec := range []string{"warded/0.5", "warded/0.7"} {
+	// warded/0.6 (the previous version) and warded/0.8 are unsupported.
+	for _, spec := range []string{"warded/0.6", "warded/0.8"} {
 		code, out, _ := runCLI(t, []byte(`{"spec":"`+spec+`"}`), "verify", "--at", "2026-12-08T12:00:00Z", "-")
 		if code != 2 || !strings.HasPrefix(out, `{"verdict":"INDETERMINATE","error":"E_UNSUPPORTED_SPEC"`) {
 			t.Fatalf("stdin %s: %d %s", spec, code, out)

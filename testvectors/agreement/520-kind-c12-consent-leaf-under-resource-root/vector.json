@@ -1,0 +1,27 @@
+{
+  "id": "520-kind-c12-consent-leaf-under-resource-root",
+  "description": "RFC-0003 C12, §7.8: Alice's consent is signed by agent-a under a consent leaf (agent-b -> agent-a, actions [agreement.consent]) whose parent is a resource root (alice -> agent-b, delegate 1). The kind of a chain is fixed by its root: E_AMPLIFICATION.",
+  "category": "adversarial",
+  "invariants": [
+    "NEG-005"
+  ],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_AMPLIFICATION",
+    "agreement_id": null,
+    "version_id": null,
+    "lineage": null,
+    "depends_on": null,
+    "state": null,
+    "missing_consents": null,
+    "window": null,
+    "key_revocation": "unsupported",
+    "identities": null,
+    "key_basis": null,
+    "delegation_revocation": null,
+    "authority": null,
+    "dependency_check": "unsupported",
+    "supersession": "unchecked"
+  }
+}

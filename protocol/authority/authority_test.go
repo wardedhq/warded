@@ -66,6 +66,42 @@ func TestDelegationValue(t *testing.T) {
 	if a, ok := d.Value().Get("agreements"); !ok || len(a.Elems) != 0 {
 		t.Fatal("an empty non-nil caveat must be written as [] (for negative vectors)")
 	}
+	// A consent delegation built without roles still writes roles ([]),
+	// so that D1 rejects it.
+	d = sample()
+	d.Roles = nil
+	if r, ok := d.Value().Get("roles"); !ok || len(r.Elems) != 0 {
+		t.Fatal("a consent delegation without roles must write roles []")
+	}
+}
+
+func TestResourceDelegationValue(t *testing.T) {
+	d := sample()
+	d.Actions, d.Roles = []string{"msg.read", "msg.send"}, nil
+	d.Servers, d.Resources = []string{"did:key:server"}, []string{"wa:1@s.whatsapp.net", "wa:2@lid"}
+	if !d.IsResource() || d.IsOpenRoot() {
+		t.Fatal("a delegation with servers is a resource delegation, never an open root")
+	}
+	v := d.Value()
+	if got := names(v); got != "type,spec,issuer,audience,nonce,actions,servers,resources,delegate,validity,revocation" {
+		t.Fatalf("members %s", got)
+	}
+	if r, _ := v.Get("resources"); len(r.Elems) != 2 || r.Elems[0].Str != "wa:1@s.whatsapp.net" || r.Elems[1].Str != "wa:2@lid" {
+		t.Fatalf("resources %s", canonical.Encode(r))
+	}
+	// Every optional member, in the order of RFC-0003 §4.1; roles only
+	// when given (a negative vector: a resource delegation with roles).
+	d.Roles, d.Agreements, d.Counterparties, d.Parent = []string{"r"}, []string{"sha256:x"}, []string{"k"}, "sha256:p"
+	if got := names(d.Value()); got != "type,spec,issuer,audience,nonce,actions,roles,servers,resources,agreements,counterparties,delegate,parent,validity,revocation" {
+		t.Fatalf("members %s", got)
+	}
+	// servers without resources, and resources without servers, are
+	// written as given (negative vectors).
+	d = sample()
+	d.Roles, d.Servers = nil, []string{"did:key:server"}
+	if got := names(d.Value()); got != "type,spec,issuer,audience,nonce,actions,servers,delegate,validity,revocation" {
+		t.Fatalf("members %s", got)
+	}
 }
 
 func TestIDsAndTags(t *testing.T) {
@@ -75,7 +111,7 @@ func TestIDsAndTags(t *testing.T) {
 		t.Fatal("delegation_id")
 	}
 	s := Status{Issuer: did(key("alice")), IssuedAt: "2026-12-08T09:00:00Z"}.Value()
-	if string(canonical.Encode(s)) != `{"active":[],"issued_at":"2026-12-08T09:00:00Z","issuer":"`+did(key("alice"))+`","revoked":[],"spec":"warded/0.6","type":"warded.revocation-status"}` {
+	if string(canonical.Encode(s)) != `{"active":[],"issued_at":"2026-12-08T09:00:00Z","issuer":"`+did(key("alice"))+`","revoked":[],"spec":"warded/0.7","type":"warded.revocation-status"}` {
 		t.Fatalf("status %s", canonical.Encode(s))
 	}
 	sum = sha256.Sum256(append([]byte("warded/v1/revocation-status-id\x00"), canonical.Encode(s)...))

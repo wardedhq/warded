@@ -1,0 +1,34 @@
+{
+  "id": "011-valid-resource-bounds",
+  "description": "RFC-0007 §4.1, RFC-0003 §4.1: a resource identifier with a scheme of 16 characters (abcdefghijklmnop) and a value of 256 bytes that contains a further colon (v: and 254 x), granted and requested. VALID.",
+  "category": "valid",
+  "invariants": [],
+  "verification_time": "2026-12-10T09:03:00Z",
+  "expected": {
+    "verdict": "VALID",
+    "error": null,
+    "request_id": "sha256:c6ae622ff21bbafffe069477d2036c0a7c977de53c2711e68da1d13c751f8721",
+    "owner": "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7",
+    "agent": "did:key:z6MkeiBDeo3KRL84h69esRpTYb5jZ8BGC47Yg8BMRwpoNLho",
+    "server": "did:key:z6Mkgqkihigo2vWRRhsikHiyWwwSGdZfKfNNuNy87qB99tWS",
+    "action": "msg.send",
+    "resource": "abcdefghijklmnop:v:xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "resources": [
+      "abcdefghijklmnop:v:xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    ],
+    "args": "verified",
+    "authority": {
+      "chain": [
+        "sha256:38b8d92d619d884f2d3694f9197e91d8766ea73d579ee78ec5db0621673e937c"
+      ],
+      "status_times": [
+        "2026-12-10T09:00:00Z"
+      ]
+    },
+    "delegation_revocation": "fresh",
+    "key_revocation": "unsupported",
+    "identities": [],
+    "key_basis": [],
+    "agreement": null
+  }
+}

@@ -1,6 +1,6 @@
 {
   "id": "324-lineage-element-spec-0-4",
-  "description": "RFC-0004 A7.2, A1, §14.1: the only lineage element is V1 with spec \"warded/0.4\" (a warded/0.4 agreement cannot be named in a lineage, ADR-0008 D4) (E_SCHEMA).",
+  "description": "RFC-0004 A7.2, A1, §14.3: the only lineage element is V1 with spec \"warded/0.4\" (a warded/0.4 agreement cannot be named in a lineage, ADR-0008 D4) (E_SCHEMA).",
   "category": "invalid",
   "invariants": [],
   "verification_time": "2026-12-08T12:00:00Z",

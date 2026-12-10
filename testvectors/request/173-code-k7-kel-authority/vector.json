@@ -1,0 +1,25 @@
+{
+  "id": "173-code-k7-kel-authority",
+  "description": "RFC-0007 §8.5, RFC-0002 §6: the baseline with key_events holding the inception of bob-w signed by mallory-op only (K7) (E_KEL_AUTHORITY).",
+  "category": "invalid",
+  "invariants": [],
+  "verification_time": "2026-12-10T09:03:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_KEL_AUTHORITY",
+    "request_id": null,
+    "owner": null,
+    "agent": null,
+    "server": null,
+    "action": null,
+    "resource": null,
+    "resources": null,
+    "args": null,
+    "authority": null,
+    "delegation_revocation": null,
+    "key_revocation": "unsupported",
+    "identities": null,
+    "key_basis": null,
+    "agreement": null
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "id": "132-time-leaf-stale",
+  "description": "RFC-0007 QT2, RFC-0003 §9: the request is within its lifetime and the bundle has no status (no revocations member): the check=status leaf is not fresh. INDETERMINATE E_REVOCATION_STALE, owner and resources set, authority null.",
+  "category": "indeterminate",
+  "invariants": [
+    "NEG-010"
+  ],
+  "verification_time": "2026-12-10T09:03:00Z",
+  "expected": {
+    "verdict": "INDETERMINATE",
+    "error": "E_REVOCATION_STALE",
+    "request_id": "sha256:123a090c84bdc06af2b2641b0dd988dbc73a882a7689bdfb53f60b68c08067d0",
+    "owner": "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7",
+    "agent": "did:key:z6MkeiBDeo3KRL84h69esRpTYb5jZ8BGC47Yg8BMRwpoNLho",
+    "server": "did:key:z6Mkgqkihigo2vWRRhsikHiyWwwSGdZfKfNNuNy87qB99tWS",
+    "action": "msg.send",
+    "resource": "wa:12025550101@s.whatsapp.net",
+    "resources": [
+      "wa:12025550101@s.whatsapp.net",
+      "wa:184467440737095@lid"
+    ],
+    "args": "verified",
+    "authority": null,
+    "delegation_revocation": null,
+    "key_revocation": "unsupported",
+    "identities": [],
+    "key_basis": [],
+    "agreement": null
+  }
+}

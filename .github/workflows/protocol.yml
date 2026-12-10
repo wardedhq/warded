@@ -45,6 +45,8 @@ jobs:
           go test -run '^$' -fuzz='^FuzzCanonicalize$' -fuzztime=20s ./canonical
           go test -run '^$' -fuzz='^FuzzVerify$' -fuzztime=20s ./verifier
           go test -run '^$' -fuzz='^FuzzVerifyNegotiation$' -fuzztime=20s ./verifier
+          go test -run '^$' -fuzz='^FuzzVerifyRequest$' -fuzztime=20s ./verifier
+          go test -run '^$' -fuzz='^FuzzCheckLink$' -fuzztime=20s ./verifier
           go test -run '^$' -fuzz='^FuzzVerifyKeyEvents$' -fuzztime=20s ./keylog
 
   govulncheck:

@@ -3,9 +3,9 @@
 | | |
 |---|---|
 | Status | Draft (normative for milestones M3, M4 and M2b) |
-| Protocol version | `warded/0.6` (pre-release; see §21 for changes from `warded/0.5` and `warded/0.4`, the first version of this document) |
+| Protocol version | `warded/0.7` (pre-release; see §21 for changes from `warded/0.6`, `warded/0.5` and `warded/0.4`, the first version of this document) |
 | License | CC-BY-4.0 (see `spec/LICENSE`) |
-| Related | RFC-0004 (agreements, amendments, validation algorithm, result object), RFC-0006 (canonical JSON, signatures, domain tags), RFC-0002 (identity, key events), RFC-0003 (delegation, revocation), ADR-0007 (negotiation design and maintainer decisions), ADR-0008 (amendments, dependencies, conflicts), ADR-0009 (identity rotation and recovery), `testvectors/README.md` |
+| Related | RFC-0004 (agreements, amendments, validation algorithm, result object), RFC-0006 (canonical JSON, signatures, domain tags), RFC-0002 (identity, key events), RFC-0003 (delegation, revocation), RFC-0007 (resource requests), ADR-0007 (negotiation design and maintainer decisions), ADR-0008 (amendments, dependencies, conflicts), ADR-0009 (identity rotation and recovery), ADR-0010 (resource delegations and requests), `testvectors/README.md` |
 
 Key words as in RFC 2119 / RFC 8174.
 
@@ -54,7 +54,9 @@ Out of scope (§18 lists each item with its milestone): detection of
 conflicts, evaluation of dependencies, supersession, delegated negotiation
 events, closure and terminal states, leaving and expiry, other admission
 policies, consent receipts and time evidence, lifecycle events, and the
-blocking of operations after revocation (M5).
+blocking of operations after revocation, which RFC-0007 defines for
+resource servers (M5). A negotiation, and an agreement that comes out of
+it, grants no authority over any resource (RFC-0004 §9.2).
 
 A clean-room verifier needs this document, RFC-0004 (which it calls for each
 embedded bundle), RFC-0003 (called by RFC-0004), RFC-0006 and RFC-0002.
@@ -137,14 +139,14 @@ contain.
   `hashref` and `timestamp` per RFC-0006 §4.1, actor identifiers per
   RFC-0002 §3.3 (a `did:key` or a `did:warded`; `signature.key` is always a
   `did:key`). Key events follow RFC-0002 §5 and carry no `spec` member.
-- The `spec` value of every object defined here is exactly `"warded/0.6"`.
+- The `spec` value of every object defined here is exactly `"warded/0.7"`.
   RFC-0004 bundles embedded in a negotiation bundle carry their own `spec`,
   which RFC-0004 step B1 checks independently (§9.8).
 - A member listed for one event kind is not allowed in another kind
   (`E_SCHEMA`). There is no extension mechanism for events: any new kind or
   member is introduced under a new `spec` value, on which a verifier of this
   specification halts at B1 (`E_UNSUPPORTED_SPEC`). A new admission policy
-  MAY appear as a new `admission.policy` value under `warded/0.6`; a
+  MAY appear as a new `admission.policy` value under `warded/0.7`; a
   verifier that does not support it halts at N5
   (`E_UNSUPPORTED_ADMISSION_POLICY`).
 - "Sorted" means ascending order of the UTF-8 bytes of the strings, without
@@ -165,7 +167,7 @@ contain.
 ```json
 {
   "type": "warded.negotiation",
-  "spec": "warded/0.6",
+  "spec": "warded/0.7",
   "nonce": "q83vEjRWeJq8vN7wEjRWeA",
   "created_at": "2026-12-08T10:10:00Z",
   "title": "Calendar coordination with Charlie",
@@ -179,7 +181,7 @@ contain.
 | Member | Req. | Type / rule |
 |---|---|---|
 | `type` | yes | exactly `"warded.negotiation"` |
-| `spec` | yes | exactly `"warded/0.6"` |
+| `spec` | yes | exactly `"warded/0.7"` |
 | `nonce` | yes | `b64url` decoding to 16–64 bytes, chosen at random (≥ 128 bits of entropy), so that two negotiations with otherwise identical genesis content get distinct identifiers |
 | `created_at` | yes | `timestamp`. A declaration, not verified. |
 | `title` | yes | string, 1–256 bytes |
@@ -215,7 +217,7 @@ negotiation can be admitted.
 ```json
 {
   "type": "warded.negotiation-event",
-  "spec": "warded/0.6",
+  "spec": "warded/0.7",
   "negotiation_id": "sha256:…",
   "actor": "did:key:z6Mk...alice",
   "kind": "invite",
@@ -229,9 +231,9 @@ negotiation can be admitted.
 | Member | Req. | Rule |
 |---|---|---|
 | `type` | yes | exactly `"warded.negotiation-event"` |
-| `spec` | yes | exactly `"warded/0.6"` |
+| `spec` | yes | exactly `"warded/0.7"` |
 | `negotiation_id` | yes | `hashref`; must equal the bundle's `negotiation_id` (step V2) |
-| `actor` | yes | actor identifier (either form). The actor making the statement; in `warded/0.6` also the signer, directly for a `did:key` and through one of its op keys for a `did:warded` (§6.3). |
+| `actor` | yes | actor identifier (either form). The actor making the statement; in `warded/0.7` also the signer, directly for a `did:key` and through one of its op keys for a `did:warded` (§6.3). |
 | `kind` | yes | exactly one of `"join"`, `"propose"`, `"invite"`, `"reject"`, `"withdraw"`, `"declare-conflict"` |
 | `prev` | yes | array of 0–16 `hashref` values (`event_id`s of causal parents), **strictly ascending** in byte order (hence unique) |
 | `signed_at` | yes | `timestamp`. A declaration by the signer, not verified (AN-007). |
@@ -269,7 +271,7 @@ Notes:
 - A `reject` is a recorded disagreement. It never prevents a consent, and
   it affects only the candidate's reported status (§10.2).
 - A `withdraw` withdraws a proposal, not a consent. RFC-0004 consents are
-  irrevocable; a `warded/0.6` mechanism to withdraw consent does not exist.
+  irrevocable; a `warded/0.7` mechanism to withdraw consent does not exist.
 - A `declare-conflict` is a **unilateral, non-binding label**: its actor
   states that the listed versions are incompatible. It has no body event
   reference, needs no agreement of anyone, binds no one, and changes no
@@ -292,7 +294,7 @@ An event is a signed envelope with exactly the members `payload` and
 (`^[A-Za-z0-9_-]{1,128}$`).
 
 The signature is computed over `M("warded/v1/negotiation-event", payload)`
-(RFC-0006 §6.2). In `warded/0.6`, for a `did:key` actor, `signature.key`
+(RFC-0006 §6.2). In `warded/0.7`, for a `did:key` actor, `signature.key`
 MUST equal `payload.actor` (V5); for a `did:warded` actor, `signature.key`
 is a key of the actor, and the event is established only if that key is
 judged ok against the bundle's key events (V5, V9, RFC-0002 §7); otherwise
@@ -318,7 +320,7 @@ the conflict work of M4. `warded/0.5` gave `declare-conflict` its meaning
 (§6.2). The kind name `resolve` stays **reserved and unused**: a resolution
 is an ordinary proposed agreement carrying `resolves` (RFC-0004 §10.4), and
 its approval is an RFC-0004 consent, so no separate approval event exists
-(ADR-0008, decision D3). Under `warded/0.6`, `resolve` is an unknown kind
+(ADR-0008, decision D3). Under `warded/0.7`, `resolve` is an unknown kind
 (`E_SCHEMA` at V1), like any other value outside the list of §6.1. A later
 specification MUST NOT give it a meaning other than conflict resolution.
 
@@ -329,7 +331,7 @@ specification MUST NOT give it a meaning other than conflict resolution.
 ```json
 {
   "type": "warded.negotiation-bundle",
-  "spec": "warded/0.6",
+  "spec": "warded/0.7",
   "negotiation": { …genesis… },
   "events": [ …signed event envelopes… ],
   "agreements": [ …RFC-0004 bundles… ],
@@ -411,7 +413,7 @@ it (§17, declaration poisoning).
 ### 7.3 Nesting depth
 
 The schemas of RFC-0004, RFC-0003 and RFC-0002 are closed, so a VALID or
-schema-conforming `warded/0.6` RFC-0004 bundle has depth at most 6
+schema-conforming `warded/0.7` RFC-0004 bundle has depth at most 6
 (bundle → `key_events` → envelope → `payload` → `next` → `digests`), and
 at most 5 without key events (bundle → `delegations` → envelope → payload
 → `validity`, `actions` or another inner array or object; likewise for
@@ -424,7 +426,7 @@ bundle. Events reach depth 5 (bundle → `events` → envelope → `payload` →
 `key_events` → envelope → `payload` → `next` → `digests`) and the genesis
 depth 3. A key event of a reserved type (RFC-0002 §6.1) is noted, not
 failed, and only P1 bounds its depth: embedded, it can make the
-negotiation bundle `E_DEPTH` as the `warded/0.7` element below does. Every
+negotiation bundle `E_DEPTH` as the `warded/0.8` element below does. Every
 legal negotiation bundle is
 therefore far below the 32 levels of RFC-0006 §2.1, and the embedded bundle,
 re-serialized alone, is verified with the same limits as a standalone
@@ -432,9 +434,9 @@ bundle. An element of `agreements` whose own depth exceeds 30 makes the
 negotiation bundle INVALID (`E_DEPTH`, P1), even if, verified alone, it
 would be INDETERMINATE: for example a bundle with another `spec`, which
 RFC-0004 halts at B1 without inspecting its other members. Every
-schema-conforming `warded/0.6` bundle has depth at most 6 and is
+schema-conforming `warded/0.7` bundle has depth at most 6 and is
 unaffected. Vectors check the deepest legal embedded bundle, with and
-without a `lineage` and with key events, and an embedded `warded/0.7`
+without a `lineage` and with key events, and an embedded `warded/0.8`
 element of depth 31 (§20).
 
 ## 8. Event predicates
@@ -513,7 +515,7 @@ through the inner results (§10.4, InForce).
 ### 9.3 Bundle
 
 - **B1.** The value is an object with a member `spec` whose value is a
-  string; otherwise fail `E_SCHEMA`. If `spec` is not `"warded/0.6"`, halt
+  string; otherwise fail `E_SCHEMA`. If `spec` is not `"warded/0.7"`, halt
   `E_UNSUPPORTED_SPEC`.
 - **B2.** The bundle satisfies §7.1: exactly the listed members, with every
   required member present; `type` is `"warded.negotiation-bundle"`;
@@ -556,7 +558,7 @@ For each element `e` of `events`, in array order:
 - **V1.** `e` satisfies §6.3 (envelope, including the syntax of `alg`,
   `key` and `value`, and rules 1–4 of RFC-0002 §3.1 for `signature.key`,
   which must be a `did:key`), and its `payload` satisfies §6.1 and, for its
-  `kind`, §6.2: `type`, `spec` equal to `"warded/0.6"`, `negotiation_id` a
+  `kind`, §6.2: `type`, `spec` equal to `"warded/0.7"`, `negotiation_id` a
   `hashref`, `actor` (syntax rules of RFC-0002 §3.3, either form), `kind`
   one of the six values, `prev` an
   array of at most 16 `hashref` values in strictly ascending byte order,
@@ -758,7 +760,7 @@ delegations or statuses, any status or result, or `at`. It returns four
 values:
 
 - `participants`: if `a.agreement` passes RFC-0004 steps A1–A5 (checked on
-  `a.agreement` alone, with `spec` `"warded/0.6"`), the
+  `a.agreement` alone, with `spec` `"warded/0.7"`), the
   `participants[].actor` values of `a.agreement`, in agreement order;
   otherwise `null`.
 - `version`: `a.agreement.version` if `participants` is not `null`;
@@ -857,7 +859,7 @@ For a candidate `V`, let `P(V)` be the admitted `propose` events whose
 | `result` | the RFC-0004 result object of §9.8 (exactly the keys of RFC-0004 §9.3; an implementation MAY include `detail`, which conformance ignores), or `null` |
 
 Steps A1–A5 check the agreement object only (its schema, including `spec`
-equal to `"warded/0.6"`, unique participants, the keys of `did:key`
+equal to `"warded/0.7"`, unique participants, the keys of `did:key`
 participants, commitment authors, validity order). They depend only on the
 bytes of `a.agreement`, which `V` fixes by hash (O1), and not on the
 bundle `spec`, the consents,
@@ -1329,7 +1331,7 @@ consumer MUST verify Y itself.
 
 ### 12.3 Mapping to the handoff model
 
-| Handoff (§7.4, §8) | `warded/0.6` |
+| Handoff (§7.4, §8) | `warded/0.7` |
 |---|---|
 | Outcome AUTONOMOUS_COOPERATION, MULTI_AGREEMENT | one or several ACCEPTED candidates |
 | Outcome PARTIAL_AGREEMENT | an ACCEPTED candidate whose participants are a subset of the members (§12.2) |
@@ -1350,7 +1352,7 @@ consumer MUST verify Y itself.
 
 The handoff §12 MVP requires that the agreement the negotiation starts from
 (`AGR-001`) is unchanged. `warded/0.5` amended the rule `warded/0.4` wrote
-for this case (ADR-0008, decision D5). In `warded/0.6`:
+for this case (ADR-0008, decision D5). In `warded/0.7`:
 
 1. No event kind can modify an existing agreement version. A `propose`
    only names a `version_id`; a `declare-conflict` only labels versions;
@@ -1587,9 +1589,9 @@ M4 item below was deferred.
 | Item | Milestone |
 |---|---|
 | Dependency evaluation and invalidation propagation (handoff Q8): what happens to a dependent agreement when a target fails, ends or is superseded; `dependency_check` stays `"unsupported"` | Evidence and lifecycle (EPIC 5) |
-| Conflict detection of any kind (forks, exclusions, constraint vocabularies, exclusivity tokens; handoff Q9): `warded/0.6` reports declared conflicts only (`conflict_check: "declared"`) | Later, with its own ADR |
+| Conflict detection of any kind (forks, exclusions, constraint vocabularies, exclusivity tokens; handoff Q9): `warded/0.7` reports declared conflicts only (`conflict_check: "declared"`) | Later, with its own ADR |
 | Ending edges (`replaces`, `terminates`), supersession and currency ("which version is in force"), and set-relative current or effective flags | Evidence and lifecycle (EPIC 5) |
-| Enforcement of the resolution outcomes `"suspension"` and `"termination"` (labels only in `warded/0.6`) | Evidence and lifecycle (EPIC 5) |
+| Enforcement of the resolution outcomes `"suspension"` and `"termination"` (labels only in `warded/0.7`) | Evidence and lifecycle (EPIC 5) |
 | Removal or exit of a participant through an amendment (forbidden by RFC-0004 A7.4) | Evidence and lifecycle (EPIC 5) |
 | Withdrawing a conflict declaration | Later, if needed |
 | Standalone conflict declarations, conflicts outside negotiations, an agreement-set container and its entry point (ADR-0008, decision D3 option B) | Later, with its own ADR |
@@ -1608,18 +1610,19 @@ M4 item below was deferred.
 | Witness checkpoints bounding the withholding of key events, and the `key_revocation` value `"fresh"` (ADR-0009, decision D4) | M2b.1 |
 | Other identity work deferred by ADR-0009: third-party time evidence as a seal source, `did:warded` delegation audiences and delegated signers, several op keys per state, organisation-delegated identities, a link from a `did:key`, new key types | Later, each with its own ADR |
 | Compaction or checkpoints of key event logs (ADR-0009) | Before 1.0 |
-| Operations blocked after revocation (handoff §12 step 13): resource capabilities | M5 (ADR-0006) |
+| Operations blocked after revocation (handoff §12 step 13): requests to resource servers under resource delegations | M5: RFC-0007 (ADR-0010) |
 | Transport, gossip, mailboxes, gateway integration | Not in the protocol |
 
 ## 19. MVP walkthrough (handoff §12)
 
 Actors: Alice, Agent A, Bob, Charlie; step 11 adds Dave, a member who is
 not a party, and Agent C, an agent of Charlie that is a party to nothing.
-All objects carry `spec: "warded/0.6"`. Every actor of the walkthrough is
+All objects carry `spec: "warded/0.7"`. Every actor of the walkthrough is
 a `did:key`, so no key events are carried, and every result, outer and
 inner, reports `key_revocation: "unsupported"`, `identities: []` and
 `key_basis: []`. Steps 1–9 are those of `warded/0.4`, re-minted: every
-identifier differs from its `warded/0.4` and `warded/0.5` counterparts,
+identifier differs from its `warded/0.4`, `warded/0.5` and `warded/0.6`
+counterparts,
 and every rule and verdict is the same. Candidate objects
 gain `version` and `amends_origin`, and the candidate `agreement_id` is
 read from the agreement bytes (§10.1): in the step-9 twin whose inner
@@ -1742,7 +1745,14 @@ where `warded/0.4` reported `null`.
     and any other candidate (for example a self-signed AGR-003) are
     unchanged (NEG-008). In variant (a), AGR-002 is unaffected, which
     illustrates the RFC-0004 §9.2 durability guidance.
-13. **Operations requiring that capability are blocked**: M5 (ADR-0006).
+13. **Operations requiring that capability are blocked** (M5, RFC-0007).
+    If the status of step 12 also lists, in `revoked`, the resource
+    delegations Alice issued to Agent A (RFC-0003 §5.3), every request
+    Agent A makes under them is INVALID `E_REVOKED` (RFC-0007 step C14),
+    and a resource server does not execute it (RFC-0007 §11.2), including
+    a request that was waiting for a human confirmation, which is verified
+    again first (RFC-0007 §11.5). The negotiation, its candidates and
+    AGR-002's own result are unaffected by resource delegations.
 
 ## 20. Test vectors
 
@@ -1778,8 +1788,8 @@ vector set MUST include:
   candidates whose lineage is poisoned (an extra element on a version 2,
   and any element on a version 1);
 - standalone versus embedded equivalence for every embedded candidate
-  bundle, including the deepest legal `warded/0.6` bundle with and without
-  a `lineage` and with key events, and an embedded `warded/0.7` element of
+  bundle, including the deepest legal `warded/0.7` bundle with and without
+  a `lineage` and with key events, and an embedded `warded/0.8` element of
   depth 31 that makes the negotiation bundle `E_DEPTH` (§7.3);
 - identity (M2b): events of `did:warded` actors with current, superseded
   and sealed keys (`key_basis`), a declared compromise making an event
@@ -1809,17 +1819,54 @@ vector set MUST include:
 
 ## 21. Version history
 
-### 21.1 Changes from `warded/0.5` to `warded/0.6`
+### 21.1 Changes from `warded/0.6` to `warded/0.7`
 
-`warded/0.5` (milestone M4) is superseded, without compatibility: a
-`warded/0.6` verifier halts on a `warded/0.5` or `warded/0.4` negotiation
-bundle with `E_UNSUPPORTED_SPEC` (B1). The change records the maintainer
+`warded/0.6` (milestone M2b) is superseded, without compatibility: a
+`warded/0.7` verifier halts on a `warded/0.6`, `warded/0.5` or
+`warded/0.4` negotiation bundle with `E_UNSUPPORTED_SPEC` (B1). The change
+records the maintainer decisions of 2026-12-09 on ADR-0010 (milestone M5,
+resource delegations and requests), introduced together with the
+`warded/0.7` bump of RFC-0002, RFC-0003, RFC-0004 and RFC-0006 and the new
+RFC-0007 (RFC-0004 §14.1).
+
+- `spec` is `"warded/0.7"` in the genesis, every event and the bundle, and
+  embedded RFC-0004 bundles are `warded/0.7` bundles (RFC-0004 §14.1), in
+  which a delegation may be a resource delegation; it is validated like
+  any delegation and never makes a consent count (RFC-0003 §7.8).
+- Objects, steps, result object and error codes of this document:
+  unchanged.
+- §1, §18 and §19 step 13 point to RFC-0007 for the blocking of
+  operations after revocation, which is no longer deferred.
+- Nesting depth (§7.3): unchanged; the depth vector's oversized element
+  is a `warded/0.8` bundle.
+- Key events: unchanged in format, and inceptions, hence `did:warded`
+  identifiers, do not change; a rotation that seals a re-minted event or
+  statement lists the new seal, so its `event_id` changes, and so does
+  every later rotation chained to it (RFC-0004 §14.1).
+- Changed outcomes for existing inputs: none, apart from `spec`, the
+  identifiers derived from it (including such rotations' `event_id` and
+  the `identities[].tip` that names them) and the order of arrays sorted
+  by such identifiers, such as the candidates of O4. Step V9 runs in
+  ascending `event_id` order and its notes can carry different codes, so
+  the re-mint keeps the same first code in every vector with V9 notes of
+  more than one code (`testvectors/README.md`).
+- Section numbers: §21.1 is new; the former §21.1–§21.3 are now
+  §21.2–§21.4.
+- Every `negotiation/` vector is re-minted under `warded/0.7`; vectors
+  that used `warded/0.7` as an unsupported `spec` value now use
+  `warded/0.8` (`testvectors/README.md`).
+
+### 21.2 Changes from `warded/0.5` to `warded/0.6`
+
+`warded/0.5` (milestone M4) was superseded, without compatibility: a
+`warded/0.6` verifier halted on a `warded/0.5` or `warded/0.4` negotiation
+bundle with `E_UNSUPPORTED_SPEC` (B1). The change recorded the maintainer
 decisions D1–D6 of 2026-12-09 on ADR-0009 (milestone M2b, identity
 rotation and recovery), introduced together with the `warded/0.6` bump of
-RFC-0002 (rewritten), RFC-0003, RFC-0004 and RFC-0006 (RFC-0004 §14.1).
+RFC-0002 (rewritten), RFC-0003, RFC-0004 and RFC-0006 (RFC-0004 §14.2).
 
 - `spec` is `"warded/0.6"` in the genesis, every event and the bundle, and
-  embedded RFC-0004 bundles are `warded/0.6` bundles (RFC-0004 §14.1).
+  embedded RFC-0004 bundles are `warded/0.6` bundles (RFC-0004 §14.2).
 - `founders` entries, event `actor` and `invitee` may be `did:warded`
   identities (RFC-0002); `signature.key` remains a `did:key`.
 - Bundle (§7.1): new optional member `key_events`, 0–256 key event
@@ -1867,7 +1914,7 @@ RFC-0002 (rewritten), RFC-0003, RFC-0004 and RFC-0006 (RFC-0004 §14.1).
   that used `warded/0.6` as an unsupported `spec` value now use
   `warded/0.7` (`testvectors/README.md`).
 
-### 21.2 Changes from `warded/0.4` to `warded/0.5`
+### 21.3 Changes from `warded/0.4` to `warded/0.5`
 
 `warded/0.4` (milestone M3, the first version of this document) was
 superseded, without compatibility: a `warded/0.5` verifier halted on a
@@ -1875,11 +1922,11 @@ superseded, without compatibility: a `warded/0.5` verifier halted on a
 current rule, see §21.1. The change recorded the maintainer decisions D1–D6
 of 2026-12-08 on ADR-0008 (milestone M4), introduced together with the
 `warded/0.5` bump of RFC-0002, RFC-0003, RFC-0004 and RFC-0006 (RFC-0004
-§14.2).
+§14.3).
 
 - `spec` is `"warded/0.5"` in the genesis, every event and the bundle, and
   embedded RFC-0004 bundles are `warded/0.5` bundles (agreement versions 1
-  to 32, `lineage`, `depends_on`, `resolves`; RFC-0004 §14.2).
+  to 32, `lineage`, `depends_on`, `resolves`; RFC-0004 §14.3).
 - New event kind `declare-conflict` (§6.2), admitted for any member
   (§9.7); `resolve` stays reserved and unused (§6.5).
 - O3 also accepts an element named by a well-formed `declare-conflict`;
@@ -1933,9 +1980,9 @@ of 2026-12-08 on ADR-0008 (milestone M4), introduced together with the
   §21.2; §6.5 is renamed; §12.4 is rewritten.
 - Every `negotiation/` vector is re-minted under `warded/0.5`.
 
-### 21.3 `warded/0.4`
+### 21.4 `warded/0.4`
 
 `warded/0.4` was the first version of this document. It was introduced
 together with the `warded/0.4` bump of RFC-0002, RFC-0003, RFC-0004 and
-RFC-0006, whose schemas were unchanged apart from `spec` (RFC-0004 §14.3,
+RFC-0006, whose schemas were unchanged apart from `spec` (RFC-0004 §14.4,
 ADR-0007 decision D3).

@@ -1,0 +1,25 @@
+{
+  "id": "219-p1-string",
+  "description": "RFC-0007 P1, RFC-0006 §2.1: a lone surrogate \\ud800 in the arguments text (E_STRING).",
+  "category": "invalid",
+  "invariants": [],
+  "verification_time": "2026-12-10T09:03:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_STRING",
+    "request_id": null,
+    "owner": null,
+    "agent": null,
+    "server": null,
+    "action": null,
+    "resource": null,
+    "resources": null,
+    "args": null,
+    "authority": null,
+    "delegation_revocation": null,
+    "key_revocation": "unsupported",
+    "identities": null,
+    "key_basis": null,
+    "agreement": null
+  }
+}

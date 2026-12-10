@@ -1,0 +1,28 @@
+{
+  "id": "206-order-qt1-before-qt2",
+  "description": "RFC-0007 QT: verified at expires_at (09:07:00Z) with the only status issued at 08:00:00Z, stale at that time (max_age 3600). QT1 notes first: INDETERMINATE E_REQUEST_EXPIRED, authority null.",
+  "category": "indeterminate",
+  "invariants": [],
+  "verification_time": "2026-12-10T09:07:00Z",
+  "expected": {
+    "verdict": "INDETERMINATE",
+    "error": "E_REQUEST_EXPIRED",
+    "request_id": "sha256:123a090c84bdc06af2b2641b0dd988dbc73a882a7689bdfb53f60b68c08067d0",
+    "owner": "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7",
+    "agent": "did:key:z6MkeiBDeo3KRL84h69esRpTYb5jZ8BGC47Yg8BMRwpoNLho",
+    "server": "did:key:z6Mkgqkihigo2vWRRhsikHiyWwwSGdZfKfNNuNy87qB99tWS",
+    "action": "msg.send",
+    "resource": "wa:12025550101@s.whatsapp.net",
+    "resources": [
+      "wa:12025550101@s.whatsapp.net",
+      "wa:184467440737095@lid"
+    ],
+    "args": "verified",
+    "authority": null,
+    "delegation_revocation": null,
+    "key_revocation": "unsupported",
+    "identities": [],
+    "key_basis": [],
+    "agreement": null
+  }
+}

@@ -1,6 +1,6 @@
 {
   "id": "009-circumvention-delegation-scoped-v1",
-  "description": "RFC-0005 §17 circumvention, handoff §9: alice's consent to V2 is given by agent-a under a delegation scoped agreements [V1] (AGR-001). Outer VALID, V2 PENDING with inner INVALID E_SCOPE (inner agreement_id null); the candidate's version 1 and agreement_id V2 are read from the agreement bytes (RFC-0005 §10.1, §21.1); UNDER_DISCUSSION.",
+  "description": "RFC-0005 §17 circumvention, handoff §9: alice's consent to V2 is given by agent-a under a delegation scoped agreements [V1] (AGR-001). Outer VALID, V2 PENDING with inner INVALID E_SCOPE (inner agreement_id null); the candidate's version 1 and agreement_id V2 are read from the agreement bytes (RFC-0005 §10.1, §21.3); UNDER_DISCUSSION.",
   "category": "adversarial",
   "invariants": [
     "NEG-001",
@@ -11,7 +11,7 @@
   "expected": {
     "verdict": "VALID",
     "error": null,
-    "negotiation_id": "sha256:ab665e2cf48a8cff709d3d98ee8a1efcb6356e3a2907ccd4c68ba2ae2978276b",
+    "negotiation_id": "sha256:d29714e9b4bacf37e9365dde2e740df27c462d2c9efc9fc0c41a19affd78ced8",
     "state": "UNDER_DISCUSSION",
     "members": [
       "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7",
@@ -19,18 +19,18 @@
       "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp"
     ],
     "heads": [
-      "sha256:d5500d3564738d4f5023487381051631e902b42673d291664d1ed8d2312b6ccd"
+      "sha256:862f2401bc77928185f459b76952f5d0eef61b21330281fa23ec7d2bf619a4ba"
     ],
     "inert": [],
     "ignored_agreements": [],
     "candidates": [
       {
-        "version_id": "sha256:73ab5f4049cc7118b57e9e67678838e74ed563d8a1435507f74d017495aa6ec6",
+        "version_id": "sha256:66436bd55651e2eab23fe404185fd57535dd839a8a2a909ef688e543d9f93e05",
         "version": 1,
-        "agreement_id": "sha256:73ab5f4049cc7118b57e9e67678838e74ed563d8a1435507f74d017495aa6ec6",
+        "agreement_id": "sha256:66436bd55651e2eab23fe404185fd57535dd839a8a2a909ef688e543d9f93e05",
         "amends_origin": false,
         "proposals": [
-          "sha256:bf255272992d085d17575a74d9d8ed84d178298b55c073fc68c034ac9cdc2366"
+          "sha256:7993018cf9a4dd47a9faf4585de00c4359b812e46670d8fcf2fdd9d4bb4640e3"
         ],
         "proposers": [
           "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp"

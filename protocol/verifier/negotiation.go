@@ -241,7 +241,7 @@ func (r *negRun) exec(bundle []byte, at string) {
 		return
 	}
 
-	// B1. An object with a string spec; spec must be warded/0.6.
+	// B1. An object with a string spec; spec must be warded/0.7.
 	if root.Kind != canonical.KindObject {
 		r.fail(ESchema)
 		return

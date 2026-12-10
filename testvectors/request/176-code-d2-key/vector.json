@@ -1,0 +1,25 @@
+{
+  "id": "176-code-d2-key",
+  "description": "RFC-0007 §8.5, RFC-0004 §8.5: an unused delegation from alice whose audience key is 0000000000000000000000000000000000000000000000000000000000000000 (RFC-0006 §6.5 entry 3) beside the chain (D2: every element is validated) (E_KEY).",
+  "category": "invalid",
+  "invariants": [],
+  "verification_time": "2026-12-10T09:03:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_KEY",
+    "request_id": null,
+    "owner": null,
+    "agent": null,
+    "server": null,
+    "action": null,
+    "resource": null,
+    "resources": null,
+    "args": null,
+    "authority": null,
+    "delegation_revocation": null,
+    "key_revocation": "unsupported",
+    "identities": null,
+    "key_basis": null,
+    "agreement": null
+  }
+}

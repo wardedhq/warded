@@ -7,8 +7,8 @@
   "expected": {
     "verdict": "INDETERMINATE",
     "error": "E_KEL_DUPLICITY",
-    "agreement_id": "sha256:688c6edcce15f606b784ae31499cb93f70a907b0ca327ecb35b1b7c1ca9f5108",
-    "version_id": "sha256:688c6edcce15f606b784ae31499cb93f70a907b0ca327ecb35b1b7c1ca9f5108",
+    "agreement_id": "sha256:5641ff97cc5718d3eabec0da16e2ff7372c34c81f24ed0239de31d818c096831",
+    "version_id": "sha256:5641ff97cc5718d3eabec0da16e2ff7372c34c81f24ed0239de31d818c096831",
     "lineage": [],
     "depends_on": [],
     "state": "PROPOSED",
@@ -20,7 +20,7 @@
     "identities": [
       {
         "identity": "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
-        "tip": "sha256:89f901217570456adc4219adb6f6032049de8a846d8522b8f2580398ea811f08",
+        "tip": "sha256:58c8910f6c85ae9787603719a2dee82dc15e93a1408f89e5105bfca50eb0f5d0",
         "sequence": 1,
         "terminal": false,
         "fork": 2,

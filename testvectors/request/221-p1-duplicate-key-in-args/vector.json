@@ -1,0 +1,25 @@
+{
+  "id": "221-p1-duplicate-key-in-args",
+  "description": "RFC-0007 P1, RFC-0006 §2.1: the disclosed arguments object repeats its text member (E_DUPLICATE_KEY): arguments objects are bounded by P1 like any input.",
+  "category": "invalid",
+  "invariants": [],
+  "verification_time": "2026-12-10T09:03:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_DUPLICATE_KEY",
+    "request_id": null,
+    "owner": null,
+    "agent": null,
+    "server": null,
+    "action": null,
+    "resource": null,
+    "resources": null,
+    "args": null,
+    "authority": null,
+    "delegation_revocation": null,
+    "key_revocation": "unsupported",
+    "identities": null,
+    "key_basis": null,
+    "agreement": null
+  }
+}

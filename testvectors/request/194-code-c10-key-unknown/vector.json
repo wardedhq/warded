@@ -1,0 +1,36 @@
+{
+  "id": "194-code-c10-key-unknown",
+  "description": "RFC-0007 C10, RFC-0002 §7.1 KS3: alice-w's root is signed by alice-op-2 while key_events holds only her inception. D9 records E_KEY_UNKNOWN, which C10 notes: INDETERMINATE E_KEY_UNKNOWN, owner null.",
+  "category": "indeterminate",
+  "invariants": [
+    "NEG-003"
+  ],
+  "verification_time": "2026-12-10T09:03:00Z",
+  "expected": {
+    "verdict": "INDETERMINATE",
+    "error": "E_KEY_UNKNOWN",
+    "request_id": "sha256:8f3b99468918603ac04fcb720d2f35a4a852cf3f50109359909b630f9b356677",
+    "owner": null,
+    "agent": "did:key:z6MkeiBDeo3KRL84h69esRpTYb5jZ8BGC47Yg8BMRwpoNLho",
+    "server": "did:key:z6Mkgqkihigo2vWRRhsikHiyWwwSGdZfKfNNuNy87qB99tWS",
+    "action": "msg.send",
+    "resource": "wa:12025550101@s.whatsapp.net",
+    "resources": null,
+    "args": "verified",
+    "authority": null,
+    "delegation_revocation": null,
+    "key_revocation": "unsupported",
+    "identities": [
+      {
+        "identity": "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+        "tip": "sha256:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+        "sequence": 0,
+        "terminal": false,
+        "fork": null,
+        "compromised": []
+      }
+    ],
+    "key_basis": [],
+    "agreement": null
+  }
+}

@@ -1,0 +1,43 @@
+{
+  "id": "146-bound-embedded-stale",
+  "description": "RFC-0007 QA step 6, RFC-0003 §9: in the embedded bundle of V, alice's consent is signed by agent-a under a consent delegation (max_age 3600) whose only status was issued at 07:59:00Z, older than max_age at 09:03:00Z: the embedded run is INDETERMINATE E_REVOCATION_STALE. INDETERMINATE E_AGREEMENT_UNCONFIRMED; agreement {INDETERMINATE, E_REVOCATION_STALE, V, null}.",
+  "category": "indeterminate",
+  "invariants": [
+    "NEG-002",
+    "NEG-010"
+  ],
+  "verification_time": "2026-12-10T09:03:00Z",
+  "expected": {
+    "verdict": "INDETERMINATE",
+    "error": "E_AGREEMENT_UNCONFIRMED",
+    "request_id": "sha256:dd52c407faf9558fcf7ee9425edb8bf1337f33f7c5469bec689ef2439f37c74a",
+    "owner": "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7",
+    "agent": "did:key:z6MkeiBDeo3KRL84h69esRpTYb5jZ8BGC47Yg8BMRwpoNLho",
+    "server": "did:key:z6Mkgqkihigo2vWRRhsikHiyWwwSGdZfKfNNuNy87qB99tWS",
+    "action": "msg.send",
+    "resource": "wa:12025550101@s.whatsapp.net",
+    "resources": [
+      "wa:12025550101@s.whatsapp.net",
+      "wa:184467440737095@lid"
+    ],
+    "args": "verified",
+    "authority": {
+      "chain": [
+        "sha256:32f62222173bf11bdc9a47570eb741a6e3e457869d6e6c37c3ab9dfe2b0dd4e5"
+      ],
+      "status_times": [
+        "2026-12-10T09:00:00Z"
+      ]
+    },
+    "delegation_revocation": "fresh",
+    "key_revocation": "unsupported",
+    "identities": [],
+    "key_basis": [],
+    "agreement": {
+      "verdict": "INDETERMINATE",
+      "error": "E_REVOCATION_STALE",
+      "version_id": "sha256:2e9490fab502c9d281ebba1c195461ae5ebc193719bdf7e1e67e5b67fa72179b",
+      "window": null
+    }
+  }
+}

@@ -1,6 +1,6 @@
 {
   "id": "399-kel-fixed-seal-consent",
-  "description": "RFC-0002 §5.5, §7.1 KS5, RFC-0004 C9a (fixed seal): hard rotation 1 of alice-w declares alice-op-1 and lists the seal of alice-w's consent, signed by alice-op-1. The consent payload is {\"agreement_id\":\"sha256:688c6edcce15f606b784ae31499cb93f70a907b0ca327ecb35b1b7c1ca9f5108\",\"decision\":\"accept\",\"participant\":\"did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0\",\"role\":\"resource-owner\",\"signed_at\":\"2026-12-08T10:14:00Z\",\"spec\":\"warded/0.6\",\"type\":\"warded.consent\",\"version_id\":\"sha256:688c6edcce15f606b784ae31499cb93f70a907b0ca327ecb35b1b7c1ca9f5108\"}; its seal, hashref(\"warded/v1/statement-seal\", {\"tag\": \"warded/v1/consent\", \"payload\": payload}), is sha256:5be79d8987a407def5be750874564f9c0ae8f03850af12f2e885f93e2d0743ad. VALID: the consent counts; key_basis [{alice-w, alice-op-1, sealed}]; report sequence 1, compromised [alice-op-1].",
+  "description": "RFC-0002 §5.5, §7.1 KS5, RFC-0004 C9a (fixed seal): hard rotation 1 of alice-w declares alice-op-1 and lists the seal of alice-w's consent, signed by alice-op-1. The consent payload is {\"agreement_id\":\"sha256:5641ff97cc5718d3eabec0da16e2ff7372c34c81f24ed0239de31d818c096831\",\"decision\":\"accept\",\"participant\":\"did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0\",\"role\":\"resource-owner\",\"signed_at\":\"2026-12-08T10:14:00Z\",\"spec\":\"warded/0.7\",\"type\":\"warded.consent\",\"version_id\":\"sha256:5641ff97cc5718d3eabec0da16e2ff7372c34c81f24ed0239de31d818c096831\"}; its seal, hashref(\"warded/v1/statement-seal\", {\"tag\": \"warded/v1/consent\", \"payload\": payload}), is sha256:3de2e572a84ade10faf521fd5778123b3947663ac115c385dcff7c49686dde9c. VALID: the consent counts; key_basis [{alice-w, alice-op-1, sealed}]; report sequence 1, compromised [alice-op-1].",
   "category": "valid",
   "invariants": [
     "NEG-003"
@@ -9,8 +9,8 @@
   "expected": {
     "verdict": "VALID",
     "error": null,
-    "agreement_id": "sha256:688c6edcce15f606b784ae31499cb93f70a907b0ca327ecb35b1b7c1ca9f5108",
-    "version_id": "sha256:688c6edcce15f606b784ae31499cb93f70a907b0ca327ecb35b1b7c1ca9f5108",
+    "agreement_id": "sha256:5641ff97cc5718d3eabec0da16e2ff7372c34c81f24ed0239de31d818c096831",
+    "version_id": "sha256:5641ff97cc5718d3eabec0da16e2ff7372c34c81f24ed0239de31d818c096831",
     "lineage": [],
     "depends_on": [],
     "state": "ACCEPTED",
@@ -20,7 +20,7 @@
     "identities": [
       {
         "identity": "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
-        "tip": "sha256:3931ab76b5c3ca123fd6129ff9d054d6fe669f434625b6403f552ba1facaeab9",
+        "tip": "sha256:a5f6895a823e564b6daf26539ad2365ac730ab45307461c97d2577b8b8528275",
         "sequence": 1,
         "terminal": false,
         "fork": null,

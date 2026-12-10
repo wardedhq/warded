@@ -202,7 +202,7 @@ describe("usage and halts", () => {
     }
   });
 
-  for (const spec of ["warded/0.5", "warded/0.4", "warded/0.7", "warded/0.2"]) {
+  for (const spec of ["warded/0.6", "warded/0.5", "warded/0.4", "warded/0.8", "warded/0.2"]) {
     test(`B1: bundle spec ${spec} → halt E_UNSUPPORTED_SPEC, negotiation_id null`, () => {
       const r = run({ ...nbundle(mvp, [v2Accepted]), spec });
       expectVerdict(r, "INDETERMINATE", "E_UNSUPPORTED_SPEC");
@@ -606,8 +606,8 @@ describe("depth (§7.3)", () => {
   test("an embedded element of depth 31 makes the bundle E_DEPTH; depth 30 parses", () => {
     const nest = (d: number): Plain => (d <= 1 ? [] : [nest(d - 1)]);
     // Element depth: element object (1) → agreement object (2) → x array (3) ...
-    // A `warded/0.7` element: RFC-0004 halts it at B1 when verified alone.
-    const elem = (depth: number): Plain => ({ spec: "warded/0.7", agreement: { x: nest(depth - 2) } });
+    // A `warded/0.8` element: RFC-0004 halts it at B1 when verified alone.
+    const elem = (depth: number): Plain => ({ spec: "warded/0.8", agreement: { x: nest(depth - 2) } });
     const vid = (el: Plain): string => agreementVersionId((el as Obj).agreement!);
     for (const [depth, want] of [[30, "VALID"], [31, "INVALID"]] as const) {
       const el = elem(depth);

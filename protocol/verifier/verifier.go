@@ -1,14 +1,20 @@
-// Package verifier implements the warded/0.6 validation algorithm of
+// Package verifier implements the warded/0.7 validation algorithm of
 // RFC-0004 §8, including the lineage steps of amendments (A7), the key
 // event steps (K1–K9, RFC-0002 §6, through package keylog), the
-// delegation and revocation steps (D1–D9, S1–S8), the judgement of
-// did:warded signers (C9a, RFC-0002 §7) and the VerifyChain sub-procedure
-// of RFC-0003 §10 (C10–C15 with C14a), and the verification result of
-// RFC-0004 §9.3. VerifyNegotiation implements RFC-0005 §9 (negotiation
-// bundles, candidates and declared conflicts, with V9).
+// delegation and revocation steps (D1–D9 for delegations of both kinds,
+// S1–S8), the judgement of did:warded signers (C9a, RFC-0002 §7) and the
+// VerifyChain sub-procedure of RFC-0003 §10 (C10–C15 with C14a), and the
+// verification result of RFC-0004 §9.3. VerifyNegotiation implements
+// RFC-0005 §9 (negotiation bundles, candidates and declared conflicts,
+// with V9). VerifyRequest implements RFC-0007 §8 (resource requests under
+// resource delegations, with the agreement binding of step QA), reusing
+// the same steps K1–K9, D1–D9, S1–S8, C10, C12, C14 and C15. CheckLink is
+// an experimental helper, not part of any specification, that checks one
+// delegation against statuses and key events with those same steps.
 //
-// Verify is pure: its result depends only on the bundle bytes and the
-// verification time it is given. It reads no clock, network or state.
+// Verify, VerifyNegotiation, VerifyRequest and CheckLink are pure: their
+// results depend only on the bytes and the verification time they are
+// given. They read no clock, network or state.
 package verifier
 
 import (
@@ -140,14 +146,26 @@ type countedEntry struct {
 	unchecked bool // some link has check=none
 }
 
+// core is the part of the algorithm state of RFC-0004 §8.1 that the
+// entry points share (RFC-0004 Verify, RFC-0007 VerifyRequest and
+// CheckLink): the first INVALID code, the INDETERMINATE reasons in order,
+// and the key state of K1–K9. Steps D1–D9 and S1–S8 are methods of core,
+// so that every entry point runs the same code.
+type core struct {
+	invalid       string    // first INVALID code; set means stop
+	indeterminate []string  // INDETERMINATE reasons, in order
+	judge         *keyJudge // the key state of K1–K9; nil before K9 passed
+}
+
+func (c *core) fail(code string) { c.invalid = code }
+func (c *core) note(code string) { c.indeterminate = append(c.indeterminate, code) }
+
 // run is the algorithm state of RFC-0004 §8.1.
 type run struct {
-	invalid       string   // first INVALID code; set means stop
-	indeterminate []string // INDETERMINATE reasons, in order
-	halted        bool     // stopped at B1 or A7.1
+	core
+	halted        bool // stopped at B1 or A7.1
 	validConsents map[string]bool
 	entries       []countedEntry
-	judge         *keyJudge // the key state of K1–K9; nil before K9 passed
 
 	vidComputed bool // step A6 reached
 	versionID   string
@@ -160,9 +178,6 @@ type run struct {
 	state       string
 	window      string
 }
-
-func (r *run) fail(code string) { r.invalid = code }
-func (r *run) note(code string) { r.indeterminate = append(r.indeterminate, code) }
 
 // halt is "append and stop"; callers return right after it.
 func (r *run) halt(code string) {
@@ -182,20 +197,38 @@ func Verify(bundle []byte, at string) (Result, error) {
 	return r.result(), nil
 }
 
+// parseCode is the code of a P1 failure (RFC-0006 §2.1).
+func parseCode(err error) string {
+	var ce *canonical.Error
+	if errors.As(err, &ce) {
+		return ce.Code
+	}
+	return canonical.EJSON
+}
+
+// optArray returns the elements of the optional array member name of
+// object v (nil when absent, which is equivalent to []), and false when
+// the member is present but not an array of at most max elements.
+func optArray(v canonical.Value, name string, max int) ([]canonical.Value, bool) {
+	m, present := v.Get(name)
+	if !present {
+		return nil, true
+	}
+	if m.Kind != canonical.KindArray || len(m.Elems) > max {
+		return nil, false
+	}
+	return m.Elems, true
+}
+
 func (r *run) exec(bundle []byte, at string) {
 	// P1. warded-json-v1 checks (RFC-0006 §2.1).
 	root, err := canonical.Parse(bundle)
 	if err != nil {
-		var ce *canonical.Error
-		if errors.As(err, &ce) {
-			r.fail(ce.Code)
-		} else {
-			r.fail(canonical.EJSON)
-		}
+		r.fail(parseCode(err))
 		return
 	}
 
-	// B1. An object with a string spec; spec must be warded/0.6.
+	// B1. An object with a string spec; spec must be warded/0.7.
 	if root.Kind != canonical.KindObject {
 		r.fail(ESchema)
 		return
@@ -223,20 +256,10 @@ func (r *run) exec(bundle []byte, at string) {
 		r.fail(ESchema)
 		return
 	}
-	optArray := func(name string, max int) ([]canonical.Value, bool) {
-		v, present := root.Get(name)
-		if !present {
-			return nil, true
-		}
-		if v.Kind != canonical.KindArray || len(v.Elems) > max {
-			return nil, false
-		}
-		return v.Elems, true
-	}
-	lineageElems, ok0 := optArray("lineage", agreement.MaxLineage)
-	delegationElems, ok1 := optArray("delegations", maxDelegations)
-	revocationElems, ok2 := optArray("revocations", maxRevocations)
-	keyElems, ok3 := optArray("key_events", keylog.MaxEvents)
+	lineageElems, ok0 := optArray(root, "lineage", agreement.MaxLineage)
+	delegationElems, ok1 := optArray(root, "delegations", maxDelegations)
+	revocationElems, ok2 := optArray(root, "revocations", maxRevocations)
+	keyElems, ok3 := optArray(root, "key_events", keylog.MaxEvents)
 	if !ok0 || !ok1 || !ok2 || !ok3 {
 		r.fail(ESchema)
 		return
@@ -295,49 +318,11 @@ func (r *run) exec(bundle []byte, at string) {
 	}
 	r.judge = judge
 
-	// D1–D9, for each delegation in array order (§8.5).
-	byID := map[string]*parsedDelegation{}
-	for _, e := range delegationElems {
-		d, ok := r.checkDelegationSteps(e, byID)
-		if !ok {
-			return
-		}
-		if d != nil {
-			byID[d.id] = d
-		}
-	}
-
-	// S1–S8, for each revocation status in array order (§8.6).
-	var statuses []*parsedStatus
-	seenStatus := map[string]bool{}
-	for _, e := range revocationElems {
-		st, ok := r.checkStatusSteps(e, seenStatus)
-		if !ok {
-			return
-		}
-		statuses = append(statuses, st)
-	}
-	// RevokedSet (RFC-0003 §8): the revoked list of a usable status
-	// counts in full; that of a status unusable at S8 whose key is in its
-	// issuer's presented chain counts for the delegations signed by that
-	// same key only; any other counts for nothing. Only usable statuses
-	// give freshness.
-	revoked := map[[2]string]bool{}
-	var usableStatuses []*parsedStatus
-	for _, st := range statuses {
-		switch {
-		case st.usable:
-			usableStatuses = append(usableStatuses, st)
-			for _, id := range st.revoked {
-				revoked[[2]string{st.issuer, id}] = true
-			}
-		case st.ownKey:
-			for _, id := range st.revoked {
-				if d, ok := byID[id]; ok && d.sig.key == st.sig.key {
-					revoked[[2]string{st.issuer, id}] = true
-				}
-			}
-		}
+	// D1–D9 for each delegation, S1–S8 for each revocation status, each
+	// in array order (§8.5, §8.6), then RevokedSet.
+	ev, ok := r.authoritySteps(delegationElems, revocationElems)
+	if !ok {
+		return
 	}
 	// The op keys of the did:warded participants, for C14a.
 	partyKeys := map[string]bool{}
@@ -354,9 +339,9 @@ func (r *run) exec(bundle []byte, at string) {
 		needsRootScope: pa.base != "" || pa.resolves != nil,
 		participants:   roleOf,
 		commitBy:       pa.commitBy,
-		byID:           byID,
-		statuses:       usableStatuses,
-		revoked:        revoked,
+		byID:           ev.byID,
+		statuses:       ev.statuses,
+		revoked:        ev.revoked,
 		partyKeys:      partyKeys,
 		at:             at,
 	}
@@ -632,10 +617,69 @@ func validKey(did string) ([]byte, bool) {
 	return pub, true
 }
 
+// evidence is what steps D1–D9, S1–S8 and the construction of
+// RevokedSet derive from the delegations and statuses of a bundle
+// (RFC-0004 §8.5–§8.6, RFC-0003 §8): every delegation by delegation_id,
+// the usable statuses, which alone give freshness, and RevokedSet as
+// (issuer, delegation_id) pairs.
+type evidence struct {
+	delegations []*parsedDelegation // in array order
+	byID        map[string]*parsedDelegation
+	statuses    []*parsedStatus
+	revoked     map[[2]string]bool
+}
+
+// authoritySteps runs D1–D9 on every element of delegations, then S1–S8
+// on every element of revocations, each in array order, whether or not a
+// chain uses it, and then builds RevokedSet. It returns ok = false when
+// the run failed (r.invalid is set). RFC-0004 Verify, RFC-0007
+// VerifyRequest and CheckLink all run it, after K1–K9.
+func (r *core) authoritySteps(delegations, revocations []canonical.Value) (evidence, bool) {
+	ev := evidence{byID: map[string]*parsedDelegation{}, revoked: map[[2]string]bool{}}
+	for _, e := range delegations {
+		d, ok := r.checkDelegationSteps(e, ev.byID)
+		if !ok {
+			return ev, false
+		}
+		ev.delegations = append(ev.delegations, d)
+		ev.byID[d.id] = d
+	}
+	var statuses []*parsedStatus
+	seen := map[string]bool{}
+	for _, e := range revocations {
+		st, ok := r.checkStatusSteps(e, seen)
+		if !ok {
+			return ev, false
+		}
+		statuses = append(statuses, st)
+	}
+	// RevokedSet (RFC-0003 §8): the revoked list of a usable status
+	// counts in full; that of a status unusable at S8 whose key is in its
+	// issuer's presented chain counts for the delegations signed by that
+	// same key only; any other counts for nothing. Only usable statuses
+	// give freshness. A status revokes delegations of both kinds alike.
+	for _, st := range statuses {
+		switch {
+		case st.usable:
+			ev.statuses = append(ev.statuses, st)
+			for _, id := range st.revoked {
+				ev.revoked[[2]string{st.issuer, id}] = true
+			}
+		case st.ownKey:
+			for _, id := range st.revoked {
+				if d, ok := ev.byID[id]; ok && d.sig.key == st.sig.key {
+					ev.revoked[[2]string{st.issuer, id}] = true
+				}
+			}
+		}
+	}
+	return ev, true
+}
+
 // checkDelegationSteps runs D1–D9 on one element. It returns ok = false
 // when the run failed (r.invalid is set). An unusable delegation (D6, or
 // D9 with its key-state code) is returned with usable = false.
-func (r *run) checkDelegationSteps(e canonical.Value, byID map[string]*parsedDelegation) (*parsedDelegation, bool) {
+func (r *core) checkDelegationSteps(e canonical.Value, byID map[string]*parsedDelegation) (*parsedDelegation, bool) {
 	// D1. Schema (RFC-0003 §4).
 	d, ok := checkDelegation(e)
 	if !ok {
@@ -707,7 +751,7 @@ func (r *run) checkDelegationSteps(e canonical.Value, byID map[string]*parsedDel
 }
 
 // checkStatusSteps runs S1–S8 on one element, like checkDelegationSteps.
-func (r *run) checkStatusSteps(e canonical.Value, seen map[string]bool) (*parsedStatus, bool) {
+func (r *core) checkStatusSteps(e canonical.Value, seen map[string]bool) (*parsedStatus, bool) {
 	// S1. Schema (RFC-0003 §5).
 	st, ok := checkStatus(e)
 	if !ok {

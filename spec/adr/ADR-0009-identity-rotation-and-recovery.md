@@ -3,6 +3,9 @@
 - Status: Accepted (2026-12-09, maintainer decisions D1–D6 and
   confirmations 1–12 below; specified in RFC-0002, RFC-0006, RFC-0004,
   RFC-0003 and RFC-0005, `warded/0.6`).
+- Follow-up (2026-12-09): ADR-0010 (`warded/0.7`) answers the deferred
+  row "Capabilities after rotation"; `did:warded` and key events are
+  unchanged in `warded/0.7`, and nothing decided here changes.
 - License of this document: CC-BY-4.0
 - Handoff §18 questions addressed: 1 (exact identity model and recovery
   mechanism) and 11 (key compromise and historical signature handling)
@@ -727,7 +730,7 @@ otherwise. The alternatives are kept for the record.
 | Interaction events and superseding recovery (they give hot keys a write path into the log) | Rejected for `warded/0.6` (a later ADR may reconsider) |
 | Cross-spec continuity for agreements (ADR-0008 D4 debt) | Before 1.0 |
 | Gateway work in warded-mcp: a durable signing log, the rotation ceremony and guardian guidance, op keys outside backed-up keychains, pushing rotations to counterparties, publishing key event logs | Product work |
-| Capabilities after rotation | M5 (ADR-0006) |
+| Capabilities after rotation | M5 (ADR-0006); *answered by ADR-0010 (`warded/0.7`): resource delegations of a `did:warded` owner are judged against the key events of the request bundle (RFC-0004 D9 and S8, RFC-0007 §8.5), like any delegation* |
 
 ## Debt recorded
 

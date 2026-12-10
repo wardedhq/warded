@@ -1,0 +1,28 @@
+{
+  "id": "142-bound-counterparty-not-participant",
+  "description": "RFC-0007 QA step 5: the leaf, the request and the embedded VALID bundle name an agreement between alice and charlie; the leaf's counterparty, bob, is not a participant. INVALID E_AGREEMENT.",
+  "category": "adversarial",
+  "invariants": [
+    "NEG-002",
+    "NEG-003"
+  ],
+  "verification_time": "2026-12-10T09:03:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_AGREEMENT",
+    "request_id": null,
+    "owner": null,
+    "agent": null,
+    "server": null,
+    "action": null,
+    "resource": null,
+    "resources": null,
+    "args": null,
+    "authority": null,
+    "delegation_revocation": null,
+    "key_revocation": "unsupported",
+    "identities": null,
+    "key_basis": null,
+    "agreement": null
+  }
+}

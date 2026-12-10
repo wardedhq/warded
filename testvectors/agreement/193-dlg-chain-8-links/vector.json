@@ -10,8 +10,8 @@
   "expected": {
     "verdict": "VALID",
     "error": null,
-    "agreement_id": "sha256:9082e426864447c4ee5ae2287ace199fc78342e42d3c195576fc177c4f5a5076",
-    "version_id": "sha256:9082e426864447c4ee5ae2287ace199fc78342e42d3c195576fc177c4f5a5076",
+    "agreement_id": "sha256:9b43854323271d220a7fdbe5b0c637facc956801bfac1946846ab00908c23dd9",
+    "version_id": "sha256:9b43854323271d220a7fdbe5b0c637facc956801bfac1946846ab00908c23dd9",
     "lineage": [],
     "depends_on": [],
     "state": "ACCEPTED",
@@ -26,14 +26,14 @@
         "participant": "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7",
         "signer": "did:key:z6MkgJWfme8e1S61vNjKFn9H38QRB6QvjMS8nEJif69kLWga",
         "chain": [
-          "sha256:ab02eb3ef58c70111a0bcd7bf993a1ffcdc2e63b2d46cb46d7c25e6268dc2b80",
-          "sha256:5fffdd093309d6a04c39a4082d999dd8d08234ab63cd3d155b136c5b2d5cb8c7",
-          "sha256:1bf53983fa12b81e2de1ecb039b13a3901a79e440f72e82aa4620b921737128a",
-          "sha256:c63d1893c8f653350a24290d6cee2013361350b6c16e37a0547c1234360fadce",
-          "sha256:4b3940d6bf6fb31e57800e5280d206207b1d23355d1cf2b2b0374abc21cf3c63",
-          "sha256:b083f39cc929b9f8bc2dbdc9906de57786be43cba2ffe0b2b914ea9240d4d060",
-          "sha256:583d79d9d95c4d73ddf28491f0e905e6f795e6fb9a78ca4c49400941767a10e2",
-          "sha256:08a308cb344bcc8aad3b5a6b18f4f439b15ca892a11eb8b83531b311784491a8"
+          "sha256:1e121e9af7df744f09d2a4934951cbc1281ed730f347ddb6f94f053b7d21bbb5",
+          "sha256:ec975ddeb70807aa89ff54b723176e9bfc9819e7bb725c804aa5e22c4bab0d28",
+          "sha256:a089127ed7aeec4cf63468a6e2f4a174e2bdbac99649322988ba3e2379199263",
+          "sha256:e978aefd907692e9aaf1e2637e33d0b3c6cc69ce7f5996498ecf527425030e16",
+          "sha256:5a7f8a022b4e9f7ff43559eb47b451bc6537aa702988e41898d860f18c896ed9",
+          "sha256:8d76207880dc2b4caafd5b2b693478a38d94144c1596db0d54e18edf02b59331",
+          "sha256:05d49f28f3eda0182b23f60d84642548ecb416328b5a6b3a8dd2dff8ba05c90a",
+          "sha256:860f297b94423babeec37f1b12cb9aac04e5ecb38f2effb479ad10f142cd22c6"
         ],
         "status_times": [
           "2026-12-08T09:00:00Z",

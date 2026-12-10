@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 The Warded Authors
 
-// Package authority builds the warded/0.6 objects of RFC-0003: delegations
-// (signed, attenuating links of authority) and revocation statuses, and
-// computes their identifiers and signatures.
+// Package authority builds the warded/0.7 objects of RFC-0003: delegations
+// of both kinds (consent delegations, and resource delegations with the
+// members servers and resources, RFC-0003 §7.8), which are signed,
+// attenuating links of authority, and revocation statuses, and computes
+// their identifiers and signatures.
 //
 // It is the producer side. It does not validate what it builds; the
 // verifier package decides whether a delegated consent counts.
@@ -21,7 +23,8 @@ import (
 const (
 	TypeDelegation       = "warded.delegation"
 	TypeRevocationStatus = "warded.revocation-status"
-	ActionConsent        = "agreement.consent" // the only action with a meaning in warded/0.6
+	ActionConsent        = "agreement.consent" // the only action of a consent delegation with a meaning in warded/0.7
+	ActionNamespace      = "agreement"         // the first segment of the actions reserved for consent authority (RFC-0003 §7.1)
 	CommitmentsNone      = "none"
 	CheckStatus          = "status"
 	CheckNone            = "none"
@@ -30,6 +33,14 @@ const (
 	MaxDelegate          = 7
 	MaxChain             = 8
 	MaxNoneWindow        = 86400 // seconds, check=none window cap (D3)
+	MaxActions           = 16
+	MaxRoles             = 16
+	MaxServers           = 8  // servers of a resource delegation (RFC-0003 §4.1)
+	MaxResources         = 64 // resources of a resource delegation (RFC-0003 §4.1)
+	MaxAgreements        = 16
+	MaxCounterparties    = 16
+	MaxResourceScheme    = 16  // bytes of a resource identifier's scheme (RFC-0007 §4.1)
+	MaxResourceValue     = 256 // bytes of a resource identifier's value (RFC-0007 §4.1)
 
 	TagDelegationID       = "warded/v1/delegation-id"        // hash, RFC-0006 §5
 	TagRevocationStatusID = "warded/v1/revocation-status-id" // hash, RFC-0006 §5
@@ -38,14 +49,25 @@ const (
 )
 
 // Delegation is a delegation payload (RFC-0003 §4.1). Optional caveats are
-// omitted when nil (Agreements, Counterparties) or false
-// (CommitmentsNone); Parent is omitted when "" (a root). Check is
+// omitted when nil (Agreements, Counterparties, Servers, Resources) or
+// false (CommitmentsNone); Parent is omitted when "" (a root). Check is
 // CheckStatus (MaxAge is then written) or CheckNone (MaxAge is ignored).
 //
-// A root (Parent "") MUST carry Agreements or Counterparties, or both
-// (RFC-0003 §4.1, warded/0.3); a verifier rejects an open root with
-// E_SCHEMA at D1. Like the rest of this package, Value does not enforce
-// it (negative test vectors need open roots); use IsOpenRoot to check.
+// The kind of a delegation is given by Servers (RFC-0003 §4.1, kind
+// rule): with Servers it is a resource delegation, which also carries
+// Resources, never Roles or CommitmentsNone, no action of the agreement
+// namespace, and Agreements if and only if Counterparties, then with
+// exactly one counterparty; without Servers it is a consent delegation,
+// which carries Roles. Value writes roles when Roles is not nil, and on
+// a consent delegation always (nil Roles then gives []), so that a
+// consent delegation built without roles is still rejected by D1.
+//
+// A consent root (Parent "") MUST carry Agreements or Counterparties, or
+// both (RFC-0003 §4.1, warded/0.3); a verifier rejects an open consent
+// root with E_SCHEMA at D1. A resource root is bounded by its Servers and
+// Resources. Like the rest of this package, Value does not enforce these
+// rules (negative test vectors need to break them); use IsOpenRoot and
+// IsResource to check.
 //
 // Agreements lists exact agreement version_ids: since warded/0.5 the caveat
 // is matched against the version consented to, and a delegated consent to
@@ -57,6 +79,8 @@ type Delegation struct {
 	Nonce           []byte
 	Actions         []string
 	Roles           []string
+	Servers         []string // resource delegation: the resource servers (RFC-0003 §7.8)
+	Resources       []string // resource delegation: the resource identifiers (RFC-0007 §4.1)
 	Agreements      []string
 	Counterparties  []string
 	CommitmentsNone bool
@@ -76,10 +100,15 @@ func strArray(list []string) canonical.Value {
 	return canonical.Array(out...)
 }
 
-// IsOpenRoot reports whether d is a root with neither Agreements nor
-// Counterparties, which warded/0.3 forbids (RFC-0003 §4.1).
+// IsResource reports whether d is a resource delegation: one with
+// Servers (RFC-0003 §4.1, kind rule).
+func (d Delegation) IsResource() bool { return d.Servers != nil }
+
+// IsOpenRoot reports whether d is a consent root with neither Agreements
+// nor Counterparties, which warded/0.3 forbids (RFC-0003 §4.1). A
+// resource root is bounded by its servers and resources.
 func (d Delegation) IsOpenRoot() bool {
-	return d.Parent == "" && d.Agreements == nil && d.Counterparties == nil
+	return !d.IsResource() && d.Parent == "" && d.Agreements == nil && d.Counterparties == nil
 }
 
 // Value returns the delegation payload, members in the order of RFC-0003
@@ -93,8 +122,16 @@ func (d Delegation) Value() canonical.Value {
 		M("audience", S(d.Audience)),
 		M("nonce", S(identity.EncodeB64URL(d.Nonce))),
 		M("actions", strArray(d.Actions)),
-		M("roles", strArray(d.Roles)),
 	)
+	if d.Roles != nil || !d.IsResource() {
+		v.Set("roles", strArray(d.Roles))
+	}
+	if d.Servers != nil {
+		v.Set("servers", strArray(d.Servers))
+	}
+	if d.Resources != nil {
+		v.Set("resources", strArray(d.Resources))
+	}
 	if d.Agreements != nil {
 		v.Set("agreements", strArray(d.Agreements))
 	}

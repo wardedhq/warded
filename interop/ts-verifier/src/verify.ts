@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 The Warded Authors
 
-// Bundle validation algorithm (RFC-0004 §8, `warded/0.6`), steps in their
+// Bundle validation algorithm (RFC-0004 §8, `warded/0.7`), steps in their
 // exact order (P1, B1–B2, A1–A8 with A7.1–A7.5, K1–K9, D1–D9, S1–S8,
 // RevokedSet, C1–C15 with C9a and C14a, R1–R4), and the verification result
 // object (RFC-0004 §9.3). Delegation and revocation status semantics and
 // VerifyChain (C10–C15) are in authority.ts (RFC-0003); key events, KeyState
-// and InChain are in keylog.ts (RFC-0002).
+// and InChain are in keylog.ts (RFC-0002). Steps D1–D9 and S1–S8 are shared
+// with VerifyRequest (RFC-0007 §8.5, request.ts).
 
 import { hashref, parse, taggedInput } from "./canonical.ts";
 import type { JsonObject, JsonValue } from "./canonical.ts";
@@ -409,11 +410,136 @@ function invalid(error: string): Result {
 }
 
 /** Verifies a signature value (steps 1–4 then 5); returns an error code or null. */
-function checkSignature(value: string, key: Uint8Array, message: Uint8Array): string | null {
+export function checkSignature(value: string, key: Uint8Array, message: Uint8Array): string | null {
   const sig = checkSignatureEncoding(value);
   if (sig === null) return "E_SIGNATURE_ENCODING";
   if (!ed25519Verify(key, message, sig)) return "E_SIGNATURE";
   return null;
+}
+
+/** Outcome of steps D1–D9, S1–S8 and the construction of `RevokedSet`. */
+export type ObjectsOutcome =
+  | { ok: false; code: string }
+  | { ok: true; delegations: Map<string, Delegation>; statuses: RevocationStatus[]; revokedSet: RevokedSet };
+
+/**
+ * Steps D1–D9 for each element of `delegations`, then S1–S8 for each
+ * element of `revocations`, both in array order and whether or not any
+ * chain uses them (RFC-0004 §8.5, §8.6), then `RevokedSet` (RFC-0003 §8).
+ * Notes (D6, S5, S8) are appended to `indeterminate` in step order; the
+ * first failure stops the run. VerifyRequest runs the same steps on a
+ * request bundle (RFC-0007 §8.5), with the same codes.
+ */
+export function checkDelegationsAndStatuses(
+  delegationElements: readonly JsonValue[],
+  statusElements: readonly JsonValue[],
+  keyLog: KeyLog,
+  indeterminate: string[],
+): ObjectsOutcome {
+  const fail = (code: string): ObjectsOutcome => ({ ok: false, code });
+  // D1–D9, each delegation in array order.
+  const delegations = new Map<string, Delegation>();
+  for (const e of delegationElements) {
+    // D1
+    if (!delegationSchemaOk(e)) return fail("E_SCHEMA");
+    const payload = e.get("payload") as JsonObject;
+    const sig = e.get("signature") as JsonObject;
+    const signer = sig.get("key") as string;
+    const d = readDelegationPayload(payload);
+    const issuerWarded = isWardedActor(d.issuer);
+    // D2: the issuer if it is a `did:key`, then the audience.
+    if (!issuerWarded && !isValidKey(parseDidKey(d.issuer)!)) return fail("E_KEY");
+    if (!isValidKey(parseDidKey(d.audience)!)) return fail("E_KEY");
+    // D3
+    if (!delegationValidityOk(d)) return fail("E_VALIDITY");
+    // D4
+    const id = hashref(TAG_DELEGATION_ID, payload);
+    if (delegations.has(id)) return fail("E_DUPLICATE_DELEGATION");
+    const entry: Delegation = { ...d, id, usable: false, signatureKey: signer, keyStateCode: null };
+    delegations.set(id, entry);
+    // D5
+    const signerKey = parseDidKey(signer)!;
+    if (!issuerWarded) {
+      if (signer !== d.issuer) return fail("E_SIGNER_MISMATCH");
+    } else if (!isValidKey(signerKey)) {
+      return fail("E_KEY");
+    }
+    // D6
+    if (sig.get("alg") !== "Ed25519") {
+      indeterminate.push("E_UNSUPPORTED_ALG");
+      continue;
+    }
+    // D7, D8
+    const sigError = checkSignature(sig.get("value") as string, signerKey, taggedInput(TAG_DELEGATION, payload));
+    if (sigError !== null) return fail(sigError);
+    entry.usable = true;
+    // D9: a note is recorded with the delegation, not noted here.
+    if (issuerWarded) {
+      const ks = keyLog.keyState(d.issuer, signer, () => seal(TAG_DELEGATION, payload));
+      if (!ks.ok) {
+        entry.usable = false;
+        entry.keyStateCode = ks.code;
+      }
+    }
+  }
+
+  // S1–S8, each revocation status in array order.
+  const statuses: RevocationStatus[] = [];
+  const statusIds = new Set<string>();
+  for (const e of statusElements) {
+    // S1
+    if (!statusSchemaOk(e)) return fail("E_SCHEMA");
+    const payload = e.get("payload") as JsonObject;
+    const sig = e.get("signature") as JsonObject;
+    const signer = sig.get("key") as string;
+    const issuer = payload.get("issuer") as string;
+    const issuerWarded = isWardedActor(issuer);
+    // S2
+    if (!issuerWarded && !isValidKey(parseDidKey(issuer)!)) return fail("E_KEY");
+    // S3
+    const id = hashref(TAG_REVOCATION_STATUS_ID, payload);
+    if (statusIds.has(id)) return fail("E_DUPLICATE_REVOCATION");
+    statusIds.add(id);
+    const status: RevocationStatus = {
+      id,
+      usable: false,
+      issuer,
+      issuedAt: payload.get("issued_at") as string,
+      active: new Set(payload.get("active") as string[]),
+      revoked: new Set(payload.get("revoked") as string[]),
+      signatureKey: signer,
+      ownKeyOnly: false,
+    };
+    statuses.push(status);
+    // S4
+    const signerKey = parseDidKey(signer)!;
+    if (!issuerWarded) {
+      if (signer !== issuer) return fail("E_SIGNER_MISMATCH");
+    } else if (!isValidKey(signerKey)) {
+      return fail("E_KEY");
+    }
+    // S5
+    if (sig.get("alg") !== "Ed25519") {
+      indeterminate.push("E_UNSUPPORTED_ALG");
+      continue;
+    }
+    // S6, S7
+    const sigError = checkSignature(sig.get("value") as string, signerKey, taggedInput(TAG_REVOCATION_STATUS, payload));
+    if (sigError !== null) return fail(sigError);
+    status.usable = true;
+    // S8: polarity (RFC-0002 §7.4).
+    if (issuerWarded) {
+      const ks = keyLog.keyState(issuer, signer, () => seal(TAG_REVOCATION_STATUS, payload));
+      if (!ks.ok) {
+        status.usable = false;
+        if (keyLog.inChain(issuer, signer)) status.ownKeyOnly = true;
+        else indeterminate.push(ks.code);
+      }
+    }
+  }
+
+  // RevokedSet (RFC-0003 §8, RFC-0004 §8.6).
+  return { ok: true, delegations, statuses, revokedSet: new RevokedSet(statuses, delegations) };
 }
 
 /**
@@ -546,108 +672,10 @@ export function verifyBundle(input: Uint8Array, at: string): Result {
   indeterminate.push(...kel.notes);
   keyLog = kel.log;
 
-  // D1–D9, each delegation in array order.
-  const delegations = new Map<string, Delegation>();
-  for (const e of delegationElements) {
-    // D1
-    if (!delegationSchemaOk(e)) return invalid("E_SCHEMA");
-    const payload = e.get("payload") as JsonObject;
-    const sig = e.get("signature") as JsonObject;
-    const signer = sig.get("key") as string;
-    const d = readDelegationPayload(payload);
-    const issuerWarded = isWardedActor(d.issuer);
-    // D2: the issuer if it is a `did:key`, then the audience.
-    if (!issuerWarded && !isValidKey(parseDidKey(d.issuer)!)) return invalid("E_KEY");
-    if (!isValidKey(parseDidKey(d.audience)!)) return invalid("E_KEY");
-    // D3
-    if (!delegationValidityOk(d)) return invalid("E_VALIDITY");
-    // D4
-    const id = hashref(TAG_DELEGATION_ID, payload);
-    if (delegations.has(id)) return invalid("E_DUPLICATE_DELEGATION");
-    const entry: Delegation = { ...d, id, usable: false, signatureKey: signer, keyStateCode: null };
-    delegations.set(id, entry);
-    // D5
-    const signerKey = parseDidKey(signer)!;
-    if (!issuerWarded) {
-      if (signer !== d.issuer) return invalid("E_SIGNER_MISMATCH");
-    } else if (!isValidKey(signerKey)) {
-      return invalid("E_KEY");
-    }
-    // D6
-    if (sig.get("alg") !== "Ed25519") {
-      indeterminate.push("E_UNSUPPORTED_ALG");
-      continue;
-    }
-    // D7, D8
-    const sigError = checkSignature(sig.get("value") as string, signerKey, taggedInput(TAG_DELEGATION, payload));
-    if (sigError !== null) return invalid(sigError);
-    entry.usable = true;
-    // D9: a note is recorded with the delegation, not noted here.
-    if (issuerWarded) {
-      const ks = keyLog.keyState(d.issuer, signer, () => seal(TAG_DELEGATION, payload));
-      if (!ks.ok) {
-        entry.usable = false;
-        entry.keyStateCode = ks.code;
-      }
-    }
-  }
-
-  // S1–S8, each revocation status in array order.
-  const statuses: RevocationStatus[] = [];
-  const statusIds = new Set<string>();
-  for (const e of statusElements) {
-    // S1
-    if (!statusSchemaOk(e)) return invalid("E_SCHEMA");
-    const payload = e.get("payload") as JsonObject;
-    const sig = e.get("signature") as JsonObject;
-    const signer = sig.get("key") as string;
-    const issuer = payload.get("issuer") as string;
-    const issuerWarded = isWardedActor(issuer);
-    // S2
-    if (!issuerWarded && !isValidKey(parseDidKey(issuer)!)) return invalid("E_KEY");
-    // S3
-    const id = hashref(TAG_REVOCATION_STATUS_ID, payload);
-    if (statusIds.has(id)) return invalid("E_DUPLICATE_REVOCATION");
-    statusIds.add(id);
-    const status: RevocationStatus = {
-      id,
-      usable: false,
-      issuer,
-      issuedAt: payload.get("issued_at") as string,
-      active: new Set(payload.get("active") as string[]),
-      revoked: new Set(payload.get("revoked") as string[]),
-      signatureKey: signer,
-      ownKeyOnly: false,
-    };
-    statuses.push(status);
-    // S4
-    const signerKey = parseDidKey(signer)!;
-    if (!issuerWarded) {
-      if (signer !== issuer) return invalid("E_SIGNER_MISMATCH");
-    } else if (!isValidKey(signerKey)) {
-      return invalid("E_KEY");
-    }
-    // S5
-    if (sig.get("alg") !== "Ed25519") {
-      indeterminate.push("E_UNSUPPORTED_ALG");
-      continue;
-    }
-    // S6, S7
-    const sigError = checkSignature(sig.get("value") as string, signerKey, taggedInput(TAG_REVOCATION_STATUS, payload));
-    if (sigError !== null) return invalid(sigError);
-    status.usable = true;
-    // S8: polarity (RFC-0002 §7.4).
-    if (issuerWarded) {
-      const ks = keyLog.keyState(issuer, signer, () => seal(TAG_REVOCATION_STATUS, payload));
-      if (!ks.ok) {
-        status.usable = false;
-        if (keyLog.inChain(issuer, signer)) status.ownKeyOnly = true;
-        else indeterminate.push(ks.code);
-      }
-    }
-  }
-
-  const revokedSet = new RevokedSet(statuses, delegations);
+  // D1–D9 for each delegation, S1–S8 for each status, then RevokedSet.
+  const objects = checkDelegationsAndStatuses(delegationElements, statusElements, keyLog, indeterminate);
+  if (!objects.ok) return invalid(objects.code);
+  const { delegations, statuses, revokedSet } = objects;
 
   // The op keys of the `did:warded` participants (C14a).
   const partyOpKeys = new Set<string>();

@@ -1,6 +1,6 @@
 {
   "id": "033-embedded-depth-31",
-  "description": "RFC-0005 §7.3, P1: e3 (admitted) proposes the vid of an embedded warded/0.7 element of depth 31 (29 nested arrays in its agreement member). In the negotiation bundle it reaches depth 33 (E_DEPTH), although the same element verified alone is INDETERMINATE E_UNSUPPORTED_SPEC.",
+  "description": "RFC-0005 §7.3, P1: e3 (admitted) proposes the vid of an embedded warded/0.8 element of depth 31 (29 nested arrays in its agreement member). In the negotiation bundle it reaches depth 33 (E_DEPTH), although the same element verified alone is INDETERMINATE E_UNSUPPORTED_SPEC.",
   "category": "adversarial",
   "invariants": [],
   "verification_time": "2026-12-08T12:00:00Z",

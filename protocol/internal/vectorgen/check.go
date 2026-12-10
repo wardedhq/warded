@@ -15,12 +15,12 @@ import (
 )
 
 // checkAgainstVerifier runs the reference verifier over every agreement,
-// negotiation and key event log vector and returns an error listing each
-// vector whose hand-written expected result differs from the verifier's
-// result. The expectations are never taken from the verifier; this check
+// negotiation, key event log and request vector and returns an error
+// listing each vector whose hand-written expected result differs from the
+// verifier's result. The expectations are never taken from the verifier; this check
 // only makes the generator fail when the two disagree, so that a wrong
 // expectation or a verifier bug is found before the vectors are written.
-func checkAgainstVerifier(avs []agrVector, nvs []negVector, kvs []keyVector) error {
+func checkAgainstVerifier(avs []agrVector, nvs []negVector, kvs []keyVector, rvs ...reqVector) error {
 	var errs []string
 	for _, v := range avs {
 		got, err := verifier.Verify(v.bundle, v.at)
@@ -38,6 +38,12 @@ func checkAgainstVerifier(avs []agrVector, nvs []negVector, kvs []keyVector) err
 		got := keylog.VerifyKeyEvents(v.log)
 		if msg := compareJSON(got, nil, v.exp); msg != "" {
 			errs = append(errs, "keys "+v.name+": "+msg)
+		}
+	}
+	for _, v := range rvs {
+		got, err := verifier.VerifyRequest(v.bundle, v.at)
+		if msg := compareJSON(got, err, v.exp); msg != "" {
+			errs = append(errs, "request "+v.name+": "+msg)
 		}
 	}
 	if len(errs) > 0 {

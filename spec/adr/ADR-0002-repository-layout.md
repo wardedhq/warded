@@ -28,6 +28,11 @@ empty placeholders.
 > Note (2026-12-08): M2 placed delegation and revocation statuses in a single
 > `authority/` package, and ADR-0006 drops the planned `capability/` package:
 > resource capabilities use an existing system, outside `protocol/`.
+>
+> Note (2026-12-09): ADR-0010 amends ADR-0006: resource authority is
+> Warded-native in `warded/0.7`. The `capability/` package stays dropped:
+> resource delegations extend the `authority/` package, request objects go
+> in a `request/` package, and VerifyRequest in `verifier/`.
 
 ## Deviation from the maintainer's sketch
 

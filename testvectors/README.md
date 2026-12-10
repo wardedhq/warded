@@ -1,52 +1,93 @@
-# Warded conformance test vectors (M1, M2, M3, M4, M2b)
+# Warded conformance test vectors (M1, M2, M3, M4, M2b, M5)
 
 License: CC0-1.0 (see `LICENSE`). Normative references: RFC-0006 (canonical
 JSON, time arithmetic, signatures), RFC-0002 (identity, key events),
-RFC-0003 (delegation, revocation), RFC-0004 (agreements, verification),
-RFC-0005 (negotiation). Protocol version: `warded/0.6`.
+RFC-0003 (delegation, revocation, resource delegations), RFC-0004
+(agreements, verification), RFC-0005 (negotiation), RFC-0007 (resource
+requests). Protocol version: `warded/0.7`.
 
-The vectors committed in this directory are the `warded/0.6` vectors: the
-vectors of M4 re-minted under `warded/0.6` as described below, and the M2b
-vectors (ADR-0009): 117 `canonical/`, 485 `agreement/`, 240
-`negotiation/` and 117 `keys/` vectors. This file states the coverage
-required under `warded/0.6`.
+The vectors committed in this directory are the `warded/0.7` vectors:
+117 `canonical/`, 523 `agreement/`, 245 `negotiation/`, 117 `keys/` and
+225 `request/` vectors. The 485 `agreement/` and 240 `negotiation/`
+vectors of M2b (`warded/0.6`) are re-minted under `warded/0.7`, and the
+M5 vectors, including the new `request/` category, are added (ADR-0010);
+this file states the coverage required under `warded/0.7`.
 
-Under `warded/0.6` every `agreement/` and every `negotiation/` vector is
-**re-minted**: every `spec` value becomes `"warded/0.6"`, so every
+Under `warded/0.7` every `agreement/` and every `negotiation/` vector is
+**re-minted**: every `spec` value becomes `"warded/0.7"`, so every
 identifier and signature changes, while the rule each vector exercises and
 its expected verdict and error code stay the same (RFC-0004 §14.1,
-RFC-0005 §21.1: no outcome changes for inputs whose actors are all
-`did:key`). Every expected result gains the `warded/0.6` keys `identities`
-and `key_basis` (RFC-0004 §9.3, RFC-0005 §11.3), at the top level and in
-each non-null candidate `result`. When the vectors are re-minted, the
-re-minted expected results MUST be diffed against the `warded/0.5` ones
-rule by rule (a one-time check against the `warded/0.5` vectors that the
-re-minted ones replace): the only intended differences are:
+RFC-0005 §21.1: no outcome changes for existing inputs; a `warded/0.6`
+delegation re-minted under `warded/0.7` is a consent delegation). No key is
+added to the result objects of RFC-0004 and RFC-0005. Key events carry no
+`spec` member (RFC-0002 §5.8): inceptions, the `did:warded` identifiers
+derived from them and every key event that seals nothing re-minted do not
+change, nor do the `key_basis` values. A seal, however, covers one
+version's payload, `spec` included (RFC-0002 §5.5, §5.8), so a rotation
+that seals a re-minted statement changes (below). When the vectors are
+re-minted, the re-minted expected results MUST be diffed against the
+`warded/0.6` ones rule by rule (a one-time check against the `warded/0.6`
+vectors that the re-minted ones replace): the only intended differences
+are:
 
 - the `spec` value and the identifiers and signatures derived from it;
-- the new keys: `identities` and `key_basis` are `[]` on VALID and
-  non-halted INDETERMINATE runs and `null` on INVALID or halted ones;
-  `key_revocation` keeps the value `"unsupported"` everywhere, since every
-  actor of a re-minted vector is a `did:key`;
-- the vectors that used `"warded/0.6"` as an unsupported `spec` value use
-  `"warded/0.7"`, with the same outcome: the B1 halts
-  `agreement/088-unsupported-spec` and
-  `negotiation/020-unsupported-spec-warded-0-6` (renamed
-  `020-unsupported-spec-warded-0-7`), the detection-order vector
+- sealed statements: in the nine vectors whose key events carry seals,
+  `agreement/399-kel-fixed-seal-consent`,
+  `agreement/412-kel-fork-declaration-sealed`,
+  `agreement/419-kel-overlap-fork-before-sealed`,
+  `agreement/423-kel-revoking-status-sealed`,
+  `agreement/424-kel-declared-key-revokes-own`,
+  `agreement/428-kel-fixed-seals-delegation-status`,
+  `agreement/485-kel-added-rotation-revokes`,
+  `negotiation/206-kel-fixed-seal-event` and
+  `negotiation/207-kel-unestablished-invite`, each rotation that lists the
+  seal of a re-minted statement is rebuilt with the new seal (same keys,
+  nonces and other members). Its `event_id` and signatures, the `prev`,
+  `event_id` and signatures of every later rotation chained to it, every
+  `identities[].tip` that names one of them, and the seal digests and
+  payloads quoted in the descriptions change; the inception, the
+  `did:warded` identifier, every other field of `identities`, `key_basis`,
+  the verdict and the error code do not;
+- order: arrays that a schema requires to be strictly ascending and that
+  hold identifiers (`prev` of negotiation events, `seals`, `depends_on`,
+  `resolves.versions`, `resolves.instruments`, the `versions` of a
+  conflict declaration) are re-sorted, and a vector that breaks such an
+  order on purpose is rebuilt so that it still breaks it at the same
+  step; arrays of a result that are sorted by such identifiers (for
+  example the candidates of a negotiation result) may change order;
+- first codes: RFC-0005 step V9 notes in ascending `event_id` order with
+  codes that can differ, so for every `negotiation/` vector with V9 notes
+  of more than one code the generator checks that the re-minted `error`
+  is unchanged, and otherwise rebuilds the vector with other values for
+  its free members (for example nonces) until it is;
+- the vectors that used `"warded/0.7"` as an unsupported `spec` value use
+  `"warded/0.8"`, with the same outcome: the B1 halts
+  `agreement/088-unsupported-spec`,
+  `negotiation/020-unsupported-spec-warded-0-7` (renamed
+  `020-unsupported-spec-warded-0-8`) and
+  `negotiation/235-kel-halt-with-key-events` (a negotiation bundle
+  carrying key events), the detection-order vector
   `agreement/022-p1-before-spec` (P1 before B1), the poisoned candidate
   `negotiation/083-rejected-bundle-spec-poisoned` (inner halt at B1) and
   the depth vector `negotiation/033-embedded-depth-31`.
 
-As at every bump, the coverage lists below name the previous protocol
-version, now `warded/0.5`, where they need an older `spec` value; the
-generator adds those vectors beside the existing ones for `warded/0.3` and
-`warded/0.4`. The previous re-mint, under `warded/0.5` (M4), and its
-intended differences from `warded/0.4` are recorded in RFC-0004 §14.2 and
-RFC-0005 §21.2.
+The `canonical/` and `keys/` vectors are not re-minted: canonical vectors
+carry no `spec` semantics, and key event logs have no `spec` member (the
+`keys/` vectors whose log or key event carries a `spec` member, which is
+`E_SCHEMA` whatever its value, keep the value `"warded/0.6"`).
 
-The M4 vectors are listed in "Required coverage for M4", and the M2b
-vectors, including the new `keys/` category, in "Required coverage for
-M2b".
+As at every bump, the coverage lists below name the previous protocol
+version, now `warded/0.6`, where they need an older `spec` value; the
+generator adds those vectors beside the existing ones for `warded/0.3`,
+`warded/0.4` and `warded/0.5`. The previous re-mint, under `warded/0.6`
+(M2b), and its intended differences from `warded/0.5` are recorded in
+RFC-0004 §14.2 and RFC-0005 §21.2; the one before it, under `warded/0.5`
+(M4), in RFC-0004 §14.3 and RFC-0005 §21.3.
+
+The M4 vectors are listed in "Required coverage for M4", the M2b vectors,
+including the `keys/` category, in "Required coverage for M2b", and the M5
+vectors, including the new `request/` category, in "Required coverage for
+M5".
 
 Every conforming implementation MUST reproduce every expected result below
 **exactly**. CI runs the Go and TypeScript implementations over all vectors
@@ -68,8 +109,11 @@ testvectors/
 ├── negotiation/<id>/          negotiation vectors (M3)
 │   ├── negotiation.json       raw negotiation bundle bytes (may be deliberately invalid)
 │   └── vector.json            descriptor
-└── keys/<id>/                 key event log vectors (M2b)
-    ├── key-event-log.json     raw key event log bytes (may be deliberately invalid)
+├── keys/<id>/                 key event log vectors (M2b)
+│   ├── key-event-log.json     raw key event log bytes (may be deliberately invalid)
+│   └── vector.json            descriptor
+└── request/<id>/              resource request vectors (M5)
+    ├── request-bundle.json    raw request bundle bytes (may be deliberately invalid)
     └── vector.json            descriptor
 ```
 
@@ -81,8 +125,8 @@ M2 adds **no new category and no new file**. Delegated consents,
 delegations and revocation statuses are members of the bundle (RFC-0004
 §7), so every M2 vector is an `agreement/` vector; only the `expected`
 result object changes (below). There is no `authority/` category in M2
-(standalone authority checks are deferred, ADR-0005; resource capabilities
-are outside Warded, ADR-0006).
+(standalone authority checks are deferred, ADR-0005; resource delegations
+are used through requests, M5 below).
 
 M3 adds the `negotiation/` category: a negotiation bundle (RFC-0005 §7) is
 verified by its own entry point, `VerifyNegotiation`, and has its own
@@ -95,6 +139,13 @@ time and has its own result object. Key events carried in a bundle are
 members of that bundle (`key_events`, RFC-0004 §7, RFC-0005 §7.1), so
 every other M2b vector is an `agreement/` or a `negotiation/` vector.
 
+M5 adds the `request/` category: a request bundle (RFC-0007 §5) is
+verified by its own entry point, `VerifyRequest`, at a verification time,
+and has its own result object (RFC-0007 §9.2). A resource delegation is a
+delegation (RFC-0003 §4.1): in agreement and negotiation bundles it is a
+member like any other, so the M5 vectors on the kind rule are
+`agreement/` vectors.
+
 `<id>` is `NNN-short-name`. Inputs are stored as raw files, byte for byte;
 tools MUST read them as bytes, never as text with newline or encoding
 conversion. (`.gitattributes` marks the directory `-text`.)
@@ -103,11 +154,12 @@ conversion. (`.gitattributes` marks the directory `-text`.)
 
 ```json
 {
-  "spec": "warded/0.6",
+  "spec": "warded/0.7",
   "canonical": ["canonical/001-key-order", "..."],
   "agreement": ["agreement/001-valid-two-party", "..."],
   "negotiation": ["negotiation/001-mvp-resolved-self-signed", "..."],
-  "keys": ["keys/001-inception", "..."]
+  "keys": ["keys/001-inception", "..."],
+  "request": ["request/001-valid-send", "..."]
 }
 ```
 
@@ -236,7 +288,7 @@ Agreement (`agreement/`):
   `commitments`; each `window` value.
 - one vector per error code of RFC-0004 §11, and for `E_SCHEMA` at least:
   unknown member, missing member, wrong `type`, `spec` `"warded/0.1"`
-  inside the agreement or a consent of a `warded/0.6` bundle, `null` value,
+  inside the agreement or a consent of a `warded/0.7` bundle, `null` value,
   `version: 0`, `version: 33`, `version: 2` without `base`, `version: 1`
   with `base`, `consent.rule` `"Unanimous"`, empty `validity`, duplicate commitment id, nonce decoding
   to 15 and to 65 bytes, invalid timestamp (`2026-02-29`, `24:00:00`,
@@ -244,7 +296,7 @@ Agreement (`agreement/`):
   id; a did:key of 55, 57 and 100,000 characters; a did:key with a
   non-Ed25519 multicodec; a non-canonical base58 did:key; a consents array of
   33 elements; a non-object consent element.
-- indeterminate: bundle `spec` `"warded/0.7"` with arbitrary content; a
+- indeterminate: bundle `spec` `"warded/0.8"` with arbitrary content; a
   well-formed `warded/0.1` bundle (an M1 bundle, including its `warded/0.1`
   agreement and consents) → halt `E_UNSUPPORTED_SPEC`;
   `version: 2` with a valid `base` and validity but no `lineage` → halt
@@ -289,8 +341,8 @@ Each descriptor's `description` names the spec rule it exercises.
 
 ## Required coverage for M2 (normative)
 
-Every M1 vector above is regenerated under the current value `warded/0.6`
-(all `spec` values `"warded/0.6"`, result objects with the M2, M4 and M2b
+Every M1 vector above is regenerated under the current value `warded/0.7`
+(all `spec` values `"warded/0.7"`, result objects with the M2, M4 and M2b
 keys). In
 addition, the vector
 set MUST contain at least the following agreement vectors. Unless stated
@@ -510,13 +562,15 @@ Spec and identifiers:
 - a `warded/0.1` bundle, a well-formed `warded/0.2` bundle (an M2 bundle
   with a delegated consent), a well-formed `warded/0.3` bundle (the same
   with a restricted root), a well-formed `warded/0.4` bundle (the same
-  under `warded/0.4`) and a well-formed `warded/0.5` bundle (the same
-  under `warded/0.5`) → halt `E_UNSUPPORTED_SPEC`,
+  under `warded/0.4`), a well-formed `warded/0.5` bundle (the same under
+  `warded/0.5`) and a well-formed `warded/0.6` bundle (the same under
+  `warded/0.6`) → halt `E_UNSUPPORTED_SPEC`,
   `delegation_revocation: null`, `authority: null`, `lineage: null`,
   `depends_on: null`, `identities: null`, `key_basis: null` (RFC-0004
-  §14.1, §14.2);
+  §14.1, §14.2, §14.3);
 - a delegation or status with `spec` `"warded/0.1"`, `"warded/0.2"`,
-  `"warded/0.3"`, `"warded/0.4"` or `"warded/0.5"` → `E_SCHEMA`;
+  `"warded/0.3"`, `"warded/0.4"`, `"warded/0.5"` or `"warded/0.6"` →
+  `E_SCHEMA`;
 - the fixed `delegation_id` vector (see "Valid baselines").
 
 ## Negotiation vector descriptor (M3)
@@ -577,7 +631,7 @@ bob]`, `origin: [AGR-001]`, policy `member-invite`; events `e1 =
 join(alice)`, `e2 = join(bob)`, `e3 = propose(bob, V2)`, `e4 =
 invite(alice, charlie, e3)`, `e5 = join(charlie, e4)`; AGR-002 (`V2`) with
 participants `alice`, `bob`, `charlie`. `agent-a` is never a participant of
-AGR-002. Every embedded bundle and every event uses `warded/0.6`. Each item
+AGR-002. Every embedded bundle and every event uses `warded/0.7`. Each item
 is one vector unless it lists several.
 
 MVP and snapshots (RFC-0005 §19 steps 2–7):
@@ -627,7 +681,7 @@ Verdict codes (RFC-0005 §15), one vector each unless stated:
   → `E_SIGNATURE` (V8 fails before V4 reaches the later copy);
   `E_DUPLICATE_AGREEMENT`;
   `E_UNREFERENCED_AGREEMENT`, including two smuggling variants: a
-  `warded/0.5` bundle and a `version: 2` bundle without `lineage`, each
+  `warded/0.6` bundle and a `version: 2` bundle without `lineage`, each
   embedded with no `propose` or `declare-conflict` naming its `vid`;
 - O3 counts every well-formed `propose`: an embedded bundle named only by
   an unusable `propose` (`alg: "X"`) → INDETERMINATE `E_UNSUPPORTED_ALG`,
@@ -638,7 +692,7 @@ Verdict codes (RFC-0005 §15), one vector each unless stated:
   computed); `E_PROPOSAL_CONTENT_MISSING` (an admitted proposal whose bundle
   is absent, candidate `result: null`);
 - halts: `E_UNSUPPORTED_SPEC` for negotiation bundles with `spec`
-  `"warded/0.5"` and `"warded/0.7"` (`negotiation_id: null`);
+  `"warded/0.6"` and `"warded/0.8"` (`negotiation_id: null`);
   `E_UNSUPPORTED_ADMISSION_POLICY` for policy `"unanimous-invite"`
   (`negotiation_id` set, everything else null);
 - `E_UNSUPPORTED_ALG` on an event (`alg: "X"`);
@@ -646,18 +700,18 @@ Verdict codes (RFC-0005 §15), one vector each unless stated:
   in the RFC-0006 §6.5 list), `E_SIGNER_MISMATCH`, `E_SIGNATURE_ENCODING`,
   `E_SIGNATURE` (including an event signed with the `warded/v1/consent`
   tag), `E_DUPLICATE_PARTICIPANT` (a duplicate founder);
-- a proposed `warded/0.5` bundle whose agreement is also `warded/0.5` (an
+- a proposed `warded/0.6` bundle whose agreement is also `warded/0.6` (an
   admitted `propose` names its `vid`) → outer VALID, candidate PENDING,
   inner INDETERMINATE `E_UNSUPPORTED_SPEC` (`participants: null`,
   `version: null`, `agreement_id: null`, because the agreement fails
   RFC-0004 A1);
 - a proposed `version: 2` agreement with a valid `base` and no `lineage`
-  (otherwise valid under `warded/0.6`) → outer VALID, inner INDETERMINATE
+  (otherwise valid under `warded/0.7`) → outer VALID, inner INDETERMINATE
   `E_LINEAGE_MISSING` (inner `version_id` set, `agreement_id: null`),
   candidate `participants` set (A1–A5 pass), `version: 2`, `agreement_id:
   null`, `amends_origin: false` (this replaces the `warded/0.4`
   `E_UNSUPPORTED_VERSION` vector);
-- an embedded `warded/0.7` element of depth 31 (its `vid` named by an
+- an embedded `warded/0.8` element of depth 31 (its `vid` named by an
   admitted `propose`, although P1 rejects the bundle before any naming is
   looked at) → INVALID `E_DEPTH` (RFC-0005 §7.3), although the same element
   verified alone is INDETERMINATE `E_UNSUPPORTED_SPEC`;
@@ -668,7 +722,7 @@ Schema (`E_SCHEMA`): unsorted `prev`; a duplicate entry in `prev`; an
 unknown kind; the reserved kind `resolve`; a member of another kind (for example `proposal` in a
 `propose`); a `role` member in an `invite`; an `authority` member on an
 event; a founder list of 0 elements; `admission` with an extra member; an
-event `spec` `"warded/0.5"` inside a `warded/0.6` negotiation bundle; a
+event `spec` `"warded/0.6"` inside a `warded/0.7` negotiation bundle; a
 founder and an invitee that fail the syntax rules of RFC-0002 §3.3 (for
 example a `did:key` failing rules 1–4 of §3.1; `E_SCHEMA` at N1 and V1,
 not `E_KEY`); a negotiation bundle `spec` that is not a string
@@ -755,7 +809,7 @@ accepted, 17 → `E_SCHEMA`; 32 founders → accepted, 33 → `E_SCHEMA`; 16
 bytes → accepted, 65 → `E_SCHEMA`; a genesis `title` of 256 bytes →
 accepted, 257 → `E_SCHEMA`; a genesis `intent` of 4096 bytes → accepted,
 4097 → `E_SCHEMA`; and
-the deepest legal `warded/0.6` RFC-0004 bundle without `lineage` or
+the deepest legal `warded/0.7` RFC-0004 bundle without `lineage` or
 `key_events` (depth 5) embedded (depth 7) → its candidate `result` equals
 its standalone result.
 
@@ -767,7 +821,7 @@ resolution declarations are members of RFC-0004 agreements and bundles
 (`negotiation/` vectors). The vector set MUST contain at least the
 following. Unless stated otherwise, agreement vectors use `alice` and
 `bob` with self-signed consents; `V1` is a version 1, `V1b` its version 2
-(`base: V1`, `lineage: [V1]`), and every lineage element is a `warded/0.6`
+(`base: V1`, `lineage: [V1]`), and every lineage element is a `warded/0.7`
 agreement object without consents. Negotiation vectors extend the M3
 scenario (RFC-0005 §19 steps 1–9); `V1` there is AGR-001 (`alice`,
 `agent-a`, `bob`). Each item is one vector unless it lists several.
@@ -794,7 +848,7 @@ Lineage errors (`agreement/`, A1, A7):
   lineage elements in the wrong order, or a lineage element with the
   wrong `version` → `E_LINEAGE`; a broken link inside a version-3 lineage
   (`L[1].base` not `vid(L[0])`) → `E_LINEAGE`;
-- a lineage element failing A1 (unknown member, and `spec` `"warded/0.5"`)
+- a lineage element failing A1 (unknown member, and `spec` `"warded/0.6"`)
   → `E_SCHEMA`; failing A3 (a participant key in the RFC-0006 §6.5 list) →
   `E_KEY`; failing A2, A4 and A5 → their codes;
 - a participant of `V1` absent from `V1b` → `E_PARTICIPANT_DROPPED`; the
@@ -985,7 +1039,7 @@ Amendment candidates (`negotiation/`, RFC-0005 §10.1, §12.4):
   PENDING (RFC-0005 §17, lineage poisoning); a version 1 (`V2`) whose
   bundle carries a `lineage` → candidate `version: 1`, `agreement_id:
   null`, inner INVALID `E_LINEAGE`, PENDING;
-- the deepest legal `warded/0.6` RFC-0004 bundle with a `lineage` (depth
+- the deepest legal `warded/0.7` RFC-0004 bundle with a `lineage` (depth
   5) embedded as a candidate (depth 7) → its candidate `result` equals its
   standalone result (RFC-0005 §7.3, §20).
 
@@ -1388,7 +1442,7 @@ and `key_events` holds the inception of `alice-w`:
   `E_KEL_MISSING`; the first bundle with a key event of a reserved type
   added → `E_UNSUPPORTED_KEY_EVENT` (four vectors);
 - limits: `key_events` with 256 elements → accepted; with 257, not an
-  array, or `null` → `E_SCHEMA`; the deepest legal `warded/0.6` bundle,
+  array, or `null` → `E_SCHEMA`; the deepest legal `warded/0.7` bundle,
   through `key_events` (depth 6) → VALID.
 
 Negotiations (`negotiation/`, RFC-0005 §9.4, V9). Unless stated
@@ -1461,7 +1515,7 @@ her consent:
 - a B1 halt of a negotiation bundle carrying `key_events` →
   `key_revocation: "unsupported"`, `identities: null`, `key_basis: null`;
 - limits: outer `key_events` with 256 elements → accepted, 257 →
-  `E_SCHEMA`; the deepest legal `warded/0.6` RFC-0004 bundle with key
+  `E_SCHEMA`; the deepest legal `warded/0.7` RFC-0004 bundle with key
   events (depth 6) embedded as a candidate (depth 8) → its candidate
   `result` equals its standalone result.
 
@@ -1471,6 +1525,464 @@ identical parsed results on every vector, including the order of
 embedded candidate result equals its standalone RFC-0004 result,
 including bundles with key events; the command `warded-verify keys`
 reproduces the expected result of every `keys/` vector.
+
+## Request vector descriptor (M5)
+
+```json
+{
+  "id": "040-scope-resource-not-granted",
+  "description": "RFC-0007 QS: agent-a asks server-g to send to R3, which the leaf does not list (E_SCOPE).",
+  "category": "adversarial",
+  "invariants": ["NEG-005"],
+  "verification_time": "2026-12-10T09:03:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_SCOPE",
+    "request_id": null,
+    "owner": null,
+    "agent": null,
+    "server": null,
+    "action": null,
+    "resource": null,
+    "resources": null,
+    "args": null,
+    "authority": null,
+    "delegation_revocation": null,
+    "key_revocation": "unsupported",
+    "identities": null,
+    "key_basis": null,
+    "agreement": null
+  }
+}
+```
+
+- `category`, `invariants`, `verification_time`: as for agreement vectors.
+- `expected`: the exact result object of RFC-0007 §9.2, without `detail`:
+  exactly the keys `verdict`, `error`, `request_id`, `owner`, `agent`,
+  `server`, `action`, `resource`, `resources`, `args`, `authority`,
+  `delegation_revocation`, `key_revocation`, `identities`, `key_basis`
+  and `agreement`; `authority`, when set, has exactly the keys `chain` and
+  `status_times`; `agreement`, when set, exactly the keys `verdict`,
+  `error`, `version_id` and `window`; each `identities` and `key_basis`
+  element exactly the keys of RFC-0002 §7.5.
+
+A runner verifies `request-bundle.json` at `verification_time` with
+`VerifyRequest` and compares every field of `expected` exactly (parsed
+JSON; arrays in order, including `resources`, `chain`, `status_times`,
+`identities` and `key_basis`). A result with a missing or extra key
+(other than `detail`) is a failure. In addition, each implementation's
+test suite MUST check, for every request vector whose `agreement`
+summary has a non-null `verdict` (the run reached step 2 of QA and is not
+INVALID), that verifying the embedded agreement bundle alone (its
+canonical bytes, with the RFC-0004 entry point, at the same
+`verification_time`) gives the `verdict`, `error`, `version_id` and
+`window` of that summary (standalone versus embedded equivalence,
+RFC-0007 §8.7). An INVALID result has `agreement: null` (RFC-0007 §9.2),
+`E_AGREEMENT` at QA steps 3 and 5 included, so it has no summary to
+compare: those vectors are checked through their expected code.
+
+Example `expected` for a VALID request to send to `R1`:
+
+```json
+{
+  "verdict": "VALID",
+  "error": null,
+  "request_id": "sha256:…",
+  "owner": "did:key:…alice",
+  "agent": "did:key:…agent-a",
+  "server": "did:key:…server-g",
+  "action": "msg.send",
+  "resource": "wa:12025550101@s.whatsapp.net",
+  "resources": ["wa:12025550101@s.whatsapp.net", "wa:184467440737095@lid"],
+  "args": "verified",
+  "authority": { "chain": ["sha256:…"], "status_times": ["2026-12-10T09:00:00Z"] },
+  "delegation_revocation": "fresh",
+  "key_revocation": "unsupported",
+  "identities": [],
+  "key_basis": [],
+  "agreement": null
+}
+```
+
+## Required coverage for M5 (normative)
+
+The vector set MUST contain at least the following. Resource identifiers:
+`R1 = "wa:12025550101@s.whatsapp.net"` and `R2 =
+"wa:184467440737095@lid"` (two identifiers of `bob`'s chat, as the
+warded-mcp profile writes them) and `R3 =
+"wa:12025550103@s.whatsapp.net"` (`charlie`'s chat); the verifier gives
+them no meaning. `server-g` and `server-h` are two resource servers.
+
+Unless stated otherwise, each `request/` vector is the following baseline
+with one change. A one-link chain: a resource delegation from `alice` to
+`agent-a` (a root, `delegate: 0`) with `actions: ["msg.read",
+"msg.send"]`, `servers: [server-g]`, `resources: [R1, R2]`, a window of
+one hour from `2026-12-10T09:00:00Z`, and `revocation: {"check":
+"status", "max_age": 3600}`, with one `alice` status listing it as active,
+issued at `2026-12-10T09:00:00Z`. A request by `agent-a` to `server-g`,
+action `msg.send`, resource `R1`, an `args` digest whose arguments object
+`{"salt": …, "text": …}` is disclosed in the bundle, `issued_at`
+`2026-12-10T09:02:00Z` and `expires_at` 300 seconds later, verified at
+`2026-12-10T09:03:00Z` → VALID, the result of the example above. Each item
+is one vector unless it lists several.
+
+Valid baselines (`request/`):
+
+- the baseline → VALID;
+- a request without `resource` (action `msg.read`, a set operation) →
+  VALID, `resource: null`, `resources` the leaf's list in the order of its
+  bytes (a second vector whose leaf lists `[R2, R1]` →
+  `resources: [R2, R1]`);
+- a request without `args` → VALID, `args: "none"`; a request with `args`
+  whose object is not disclosed → VALID, `args: "undisclosed"`;
+- a `check=none` link (window of 86400 s) → VALID,
+  `delegation_revocation: "unchecked"`, `status_times: [null]`;
+- a two-link chain `alice → agent-b → agent-a` (root `delegate: 1`,
+  `resources: [R1, R2, R3]`; leaf `resources: [R1]`, `servers` and
+  `actions` narrowed) → VALID, `authority.chain` from root to leaf,
+  `resources: [R1]`;
+- unused elements of both kinds beside the chain (a consent delegation
+  and another resource delegation, valid, each listed active by a fresh
+  status) → VALID, with exactly the baseline's result (the request is
+  unchanged);
+- one `alice` status listing both a consent delegation and the resource
+  delegation as active → VALID;
+- a `server` that is a `did:warded`, granted in `servers` → VALID (syntax
+  only; no key events needed for it);
+- a resource identifier with a scheme of 16 characters and a value of
+  256 bytes containing a further `:` → VALID (granted and requested);
+- **fixed request id**: a vector whose description quotes the complete
+  request payload, its `request_id`, the arguments object and its digest.
+  Any change to `warded/v1/request-id`, `warded/v1/request-args`, or
+  canonicalization breaks it.
+
+Request (`request/`; Q1–Q5):
+
+- `E_SCHEMA` (Q1), one vector each: an unknown member; each required
+  member missing; a wrong `type`; `spec` `"warded/0.6"` and
+  `"warded/0.8"` inside a `warded/0.7` request bundle (not a halt); an
+  `issuer` and a `signature.key` that are `did:warded`; `action`
+  `"agreement"`, `"agreement.consent"` and `"agreement.x"`; an action
+  with a trailing `\n` and one with an uppercase letter; a `resource`
+  with an uppercase scheme, a scheme of 17 characters, an empty value, a
+  space, a value of 257 bytes, a non-ASCII character and no colon;
+  `args`, `authority` and `agreement` that are not hashrefs; a `nonce`
+  decoding to 15 and to 65 bytes; a lifetime of 0 s, of −1 s and of
+  301 s; a `signed_at` member; a `null` value;
+- accepted bounds: a `nonce` of 16 and of 64 bytes, a lifetime of 1 s and
+  of 300 s (each verified within its lifetime) → VALID;
+- Q2: an `issuer` whose key is in the RFC-0006 §6.5 list → `E_KEY`;
+  `signature.key` different from `issuer` → `E_SIGNER_MISMATCH`;
+- Q3: `signature.alg` `"X"` → INDETERMINATE `E_UNSUPPORTED_ALG` with
+  every other step run and every request field set; the same with
+  `resource: R3` → INVALID `E_SCOPE`;
+- Q4: `S = L` and an 85-character `value` → `E_SIGNATURE_ENCODING`; a
+  request signed with the tag `warded/v1/delegation`, one signed with
+  `warded/v1/consent`, and a payload changed after signing →
+  `E_SIGNATURE`;
+- Q5: a disclosed arguments object whose `text` differs by one byte from
+  the one digested → `E_REQUEST_ARGS`; an object digested under another
+  tag → `E_REQUEST_ARGS`; the same object with its members in another
+  order → VALID (the digest is over the canonical form); a disclosed
+  object while the request has no `args` → `E_SCHEMA`; a bundle
+  `agreement` while the request has no `agreement` → `E_SCHEMA`;
+- arguments objects are not protocol objects (RFC-0007 §3), one vector
+  each, each disclosed with its matching digest → VALID, `args:
+  "verified"`: an object with a member whose value is `null`; the empty
+  object `{}`; an object holding nested arrays with repeated elements
+  (for example `[1, 1, [2, 2]]`).
+
+Bundle (`request/`; QB1, QB2):
+
+- bundle `spec` `"warded/0.8"` with arbitrary content, and a bundle with
+  `spec` `"warded/0.6"` → halt `E_UNSUPPORTED_SPEC`: every field `null`
+  except `key_revocation: "unsupported"` (RFC-0007 §9.2);
+- a `spec` that is not a string, and a top-level array → `E_SCHEMA`;
+- a wrong `type`, a missing `type`, an unknown member, a missing
+  `request`, a `request` that is an array (in a `warded/0.7` bundle, so
+  that QB2 runs), a missing `delegations`, `delegations` with 9 elements,
+  not an array or `null`, `revocations` with 33 elements or that is an
+  object, `key_events` with 257 elements or that is `null`, `args` that is
+  an array, `agreement` that is a string → `E_SCHEMA`;
+- `delegations: []` → INDETERMINATE `E_AUTHORITY_MISSING` with
+  `request_id`, `agent`, `server`, `action`, `resource`, `args`,
+  `identities: []` and `key_basis: []` set, and `owner`, `resources`,
+  `authority`, `delegation_revocation` and `agreement` `null`.
+
+Kinds, chain and scope (`request/`; C10–C12, QS):
+
+- `authority` naming a delegation absent from the bundle, and a leaf
+  whose parent is absent → INDETERMINATE `E_AUTHORITY_MISSING`, `owner`
+  and `resources` `null`;
+- 8 links, all present → VALID; 8 present links whose top link still has
+  a `parent` (the ninth link is absent, since `delegations` holds at most
+  8) → `E_AUTHORITY_CHAIN` (RFC-0003 C10, which fails at the eighth link
+  without looking that parent up, not `E_AUTHORITY_MISSING`); 9
+  delegations in the bundle are `E_SCHEMA` (QB2, under "Bundle" above);
+- a consent delegation as the leaf (`roles`, `counterparties`, and
+  `actions: ["msg.send"]`, which D1 allows on a consent delegation) →
+  `E_SCOPE`;
+- a resource root with a consent child, and a consent root with a
+  resource child, each used as the request's chain → `E_AMPLIFICATION`;
+- one vector per attenuation clause of a resource chain →
+  `E_AMPLIFICATION`: child `servers` not a subset; child `resources` not
+  a subset; child `actions` not a subset; child without `agreements`
+  under a bound parent; child `counterparties` not a subset; child
+  `delegate` not smaller; child window later;
+- shape → `E_AUTHORITY_CHAIN`: the request signed by `agent-b`, which is
+  not the leaf's audience; a link whose issuer is not its parent's
+  audience;
+- a root issued by `mallory` to `agent-a` → VALID with `owner` `mallory`:
+  VerifyRequest names the owner, and the server, or any other relying
+  party, refuses an owner it does not recognize (RFC-0007 §11.2, §11.9).
+  The refusal is outside VerifyRequest, so no vector expects it; the
+  gateway's tests and the `--owner` option of the command-line tools
+  (ADR-0010) cover it with this vector's bundle, pinned to `alice`;
+- a leaf with `actions: ["msg.read", "msg.send"]` and `resources: [R1,
+  R3]` and a request to send to `R3` → VALID: a delegation authorizes each
+  of its actions on each of its resources (RFC-0003 §7.8);
+- scope → `E_SCOPE`: `server` `server-h`; `action` `"msg.delete"`;
+  `resource` `R3`; `resource` `"wa:12025550101@S.whatsapp.net"` (`R1` with
+  one letter of its value in upper case; no case folding); `R2` requested
+  under a leaf that lists only `R1` (aliases are distinct identifiers); a
+  request naming an `agreement` under an unbound leaf; a request without
+  `agreement` under a bound leaf; a request naming a version that the
+  bound leaf does not list.
+
+Revocation and the single revoke (`request/`, `agreement/`; C14):
+
+- the leaf revoked by `alice` → `E_REVOKED`; the revoking status before
+  and after the status that lists the leaf as active (two vectors, same
+  result);
+- the leaf listed in `revoked` by a status of `bob` → no effect (VALID);
+- in a two-link chain, the root revoked by `alice` → `E_REVOKED`; the leaf
+  revoked by `agent-b` → `E_REVOKED`;
+- retroactivity: a revoking status whose `issued_at` is after the
+  request's `issued_at` and after `verification_time` → `E_REVOKED`;
+- the omission attack (M2 "R1"): the bundle holds only a later `alice`
+  status that omits the leaf from both lists (the baseline's status, which
+  lists the leaf as active, is withheld), and no status revokes it, so the
+  leaf is in no fresh `active` list → `E_REVOCATION_STALE`;
+- **the single revoke** (MVP steps 12–13, ADR-0010 MD3): one `alice`
+  status revoking both a consent delegation of `agent-a` and the resource
+  delegation of `agent-a`. With it, the request bundle → INVALID
+  `E_REVOKED` (a `request/` vector), and an agreement bundle whose
+  `alice` consent was signed by `agent-a` under that consent delegation →
+  INVALID `E_REVOKED` (an `agreement/` vector); without it, both are
+  VALID (two baseline vectors). The descriptions name the shared status.
+
+Time (`request/`; QT):
+
+- `verification_time` equal to `issued_at − 60 s` → VALID; `issued_at −
+  61 s` → `E_REQUEST_NOT_YET_VALID`;
+- `verification_time` equal to `expires_at − 1 s` → VALID; equal to
+  `expires_at` → `E_REQUEST_EXPIRED` with `authority` and
+  `delegation_revocation` set (both parts of QT run);
+- the request expired and the leaf expired → `E_REQUEST_EXPIRED`,
+  `authority: null`; the request within its lifetime and the leaf not yet
+  valid, expired, or stale → `E_AUTHORITY_NOT_YET_VALID`,
+  `E_AUTHORITY_EXPIRED`, `E_REVOCATION_STALE`, each with `owner` and
+  `resources` set and `authority: null`;
+- with `max_age` 60: a status with `issued_at == at − max_age` → VALID;
+  one second earlier → `E_REVOCATION_STALE`;
+- the same INVALID bundle verified at two `verification_time` values,
+  one within and one after the request's lifetime → identical results.
+
+Agreement binding (`request/`; QA). Unless stated otherwise, the leaf
+adds `agreements: [V]` and `counterparties: [bob]`, the request names
+`agreement: V`, and the bundle's `agreement` is the RFC-0004 bundle of
+`V`, an agreement between `alice` and `bob` with self-signed consents,
+VALID and within its validity period at `verification_time`:
+
+- the bound baseline → VALID, `agreement: {"verdict": "VALID", "error":
+  null, "version_id": V, "window": "WITHIN_VALIDITY"}`;
+- no embedded bundle → INDETERMINATE `E_AGREEMENT_UNCONFIRMED`,
+  `agreement` with four `null` values;
+- the embedded bundle INVALID (a consent with a bad signature) → INVALID
+  `E_AGREEMENT`;
+- the embedded bundle of another version `V'` → `E_AGREEMENT`;
+- an agreement between `bob` and `charlie` (the owner is not a
+  participant), and one between `alice` and `charlie` (the counterparty is
+  not a participant) → `E_AGREEMENT` (two vectors);
+- the embedded bundle INDETERMINATE (`bob`'s consent missing), and VALID
+  with `window` `BEFORE_VALIDITY` or `AFTER_VALIDITY` → INDETERMINATE
+  `E_AGREEMENT_UNCONFIRMED`, the summary copied from the embedded result
+  (three vectors);
+- the embedded bundle INDETERMINATE `E_REVOCATION_STALE` (`alice`'s
+  consent signed by `agent-a` under a consent delegation whose only
+  status is older than its `max_age` at `verification_time`) →
+  INDETERMINATE `E_AGREEMENT_UNCONFIRMED`, the summary copied;
+- an embedded bundle with `spec` `"warded/0.8"` → INDETERMINATE
+  `E_AGREEMENT_UNCONFIRMED`, `agreement: {"verdict": "INDETERMINATE",
+  "error": "E_UNSUPPORTED_SPEC", "version_id": null, "window": null}`;
+- order: the embedded bundle of another version and outside its validity
+  period → `E_AGREEMENT` (a failure is decided before any note that
+  depends on `at`);
+- order within QA (step 5 runs on every embedded run that is neither
+  INVALID nor halted at RFC-0004 B1, INDETERMINATE ones included): the
+  embedded bundle of another version `V'` without `bob`'s consent
+  (INDETERMINATE `E_CONSENT_MISSING` alone), and an agreement between
+  `alice` and `charlie`, named by the leaf and the request, whose embedded
+  bundle lacks `charlie`'s consent (the counterparty `bob` is not a
+  participant) → `E_AGREEMENT` (two vectors);
+- a run halted at RFC-0004 A7.1 (`E_LINEAGE_MISSING`, `version_id` set)
+  goes on to steps 5 and 6: the leaf and the request bound to a version 2
+  `V2` of `V`, and the bundle of `V2` with both consents but no `lineage`
+  embedded → INDETERMINATE `E_AGREEMENT_UNCONFIRMED`, `agreement:
+  {"verdict": "INDETERMINATE", "error": "E_LINEAGE_MISSING", "version_id":
+  V2, "window": null}` (the summary copied); the same embedded bundle
+  under the bound baseline, which names `V` → `E_AGREEMENT`;
+- independence of the two runs: `alice`'s consent in `V` signed by
+  `agent-a` under a consent delegation; a status revoking only that
+  consent delegation, in the request bundle only → VALID; the same status
+  also in the embedded bundle → `E_AGREEMENT` (embedded INVALID
+  `E_REVOKED`);
+- leaf `resources: [R1, R2]` and a request for `R1` under the binding,
+  and the same request for `R3` → `E_SCOPE` (a binding never widens).
+
+`did:warded` owners (`request/`; K1–K9, D9, S8). `alice-w` as in "Required
+coverage for M2b", her key events in the request bundle:
+
+- the root and the status signed by `alice-op-1` → VALID,
+  `key_revocation: "unchecked"`, `identities` reporting `alice-w`,
+  `key_basis: []` (current keys are not listed);
+- after a soft rotation to `alice-op-2`: the root signed by `alice-op-1`
+  and the status by `alice-op-2` → VALID, `key_basis` listing
+  `alice-op-1` as `"superseded"`;
+- after a soft rotation to `alice-op-2`: a root and a status listing it
+  as active, both signed by `alice-op-1` and both dated after the
+  rotation → VALID, `key_basis` listing `alice-op-1` as `"superseded"`.
+  A retired key that was never declared compromised keeps minting
+  authority that counts; the description says so and points to the
+  server's storage rule (RFC-0007 §11.1, §13);
+- after a hard rotation to `alice-op-2` that declares `alice-op-1`, the
+  root signed by `alice-op-1` and the status by `alice-op-2` →
+  INDETERMINATE `E_KEY_COMPROMISED`, `owner: null` (C10, recorded at D9);
+  the same with the root sealed in that rotation → VALID, `key_basis`
+  listing `alice-op-1` as `"sealed"`;
+- the key events absent → INDETERMINATE `E_KEL_MISSING`;
+- an unauthorized rotation chained to `alice-w`'s inception → INVALID
+  `E_KEL_AUTHORITY`, `key_revocation: "unsupported"`;
+- the leaf expired, with a `did:warded` owner → INDETERMINATE
+  `E_AUTHORITY_EXPIRED`, `key_revocation: "unsupported"` (the chain was
+  not counted);
+- a bound request whose counterparty is `bob-w`, with `bob-w`'s key events
+  in the request bundle but not in the embedded bundle → INDETERMINATE
+  `E_AGREEMENT_UNCONFIRMED` (the request bundle's key events never apply
+  to the embedded bundle; RFC-0007 §5.1).
+
+Every code (`request/`): at least one vector for each code of RFC-0007
+§10 at each step listed there, in addition to the items above; in
+particular `E_DUPLICATE_DELEGATION` (D4), `E_DUPLICATE_REVOCATION` (S3),
+`E_DUPLICATE_KEY_EVENT` (K3), `E_KEL` (K7 and K9), `E_KEL_AUTHORITY`,
+`E_UNSUPPORTED_KEY_EVENT` (K1), `E_KEY_UNKNOWN` (S8 and C10),
+`E_KEL_DUPLICITY` (C10), `E_VALIDITY` (D3), `E_KEY` (D2, D5, S2, S4),
+`E_SIGNER_MISMATCH` (D5, S4), `E_SIGNATURE_ENCODING` (K5, D7, S6),
+`E_SIGNATURE` (K6, D8, S7) and `E_UNSUPPORTED_ALG` (K4, D6, S5) inside a
+request bundle. Two of them explicitly:
+
+- a link of the chain with `alg: "X"` → INDETERMINATE `E_UNSUPPORTED_ALG`
+  (noted at D6), the chain not resolved: `owner`, `resources`,
+  `authority`, `delegation_revocation` and `agreement` `null`, the request
+  fields set;
+- a request `server` that fails the syntax rules of RFC-0002 §3.3 (for
+  example a `did:key` whose decoded bytes do not start with `0xED 0x01`,
+  RFC-0002 §3.1 rule 3) → `E_SCHEMA` (Q1).
+
+Order of codes (`request/`):
+
+- a disclosed arguments mismatch and `resource: R3` → `E_REQUEST_ARGS`
+  (Q5 before QS);
+- a disclosed arguments mismatch and an embedded `agreement` that the
+  request does not name → `E_SCHEMA` (Q5 step 1 before step 2);
+- a delegation with a bad signature and `resource: R3` → `E_SIGNATURE`
+  (D8 before QS);
+- a missing link and a bad request signature → `E_SIGNATURE`;
+- an amplifying leaf and `resource: R3` → `E_AMPLIFICATION` (C12 before
+  QS);
+- `resource: R3` and a revoked leaf → `E_SCOPE` (QS before C14);
+- a revoked leaf and an embedded agreement of another version →
+  `E_REVOKED` (C14 before QA);
+- a request with `alg: "X"` and a missing link → `E_UNSUPPORTED_ALG`
+  (the first note: Q3 before C10);
+- an expired request and a stale status → `E_REQUEST_EXPIRED` (QT1
+  before QT2);
+- two delegations failing differently, in both array orders → the code
+  of the first in array order.
+
+Kinds in agreement bundles (`agreement/`; D1, C12, C13):
+
+- an otherwise valid M2 bundle with an unused, valid resource delegation
+  and a status listing it as active → VALID with the same `authority` as
+  without it;
+- `E_SCHEMA` at D1, one vector each: `servers` without `resources`;
+  `resources` without `servers`; a resource delegation with `roles`, with
+  `commitments`, with the action `agreement.consent`, with the action
+  `agreement`; `agreements` without `counterparties`; `counterparties`
+  without `agreements`; two `counterparties`; a consent delegation
+  without `roles`; an empty `servers` and an empty `resources`; 9
+  `servers`; 65 `resources`; a duplicate server; a duplicate resource;
+  each invalid resource identifier listed for requests above; a `servers`
+  entry failing the syntax rules of RFC-0002 §3.3;
+- accepted: 8 `servers` and 64 `resources`; a `did:warded` server; a
+  `did:key` server whose key is in the RFC-0006 §6.5 list (`servers` are
+  checked for syntax only);
+- a resource delegation with `check=none` and a window of 86401 s →
+  `E_VALIDITY` (D3 applies to both kinds);
+- a consent signed under a one-link resource delegation from the
+  participant (the leaf has `servers`) → `E_SCOPE` (C13);
+- a consent leaf under a resource root, and a resource leaf under a
+  consent root → `E_AMPLIFICATION` (C12);
+- the single revoke, as above.
+
+Negotiations (`negotiation/`): an embedded bundle carrying an unused
+resource delegation → its candidate `result` equals its standalone
+result (VALID).
+
+Limits and P1 (`request/`):
+
+- 8 delegations, 32 statuses and 256 key events → accepted; the
+  corresponding 9, 33 and 257 → `E_SCHEMA` (above);
+- the deepest legal `warded/0.7` request bundle, through `key_events`
+  (depth 6) → VALID;
+- an `args` object of depth 31 (the bundle reaches depth 32), with its
+  matching digest → VALID; of depth 32 → INVALID `E_DEPTH`;
+- an embedded `warded/0.8` element of depth 32 as the `agreement` member
+  (the request bundle reaches depth 33) → INVALID `E_DEPTH`, although the
+  same element verified alone is INDETERMINATE `E_UNSUPPORTED_SPEC`
+  (RFC-0007 §5.3);
+- the deepest legal `warded/0.7` RFC-0004 bundle with key events (depth 6)
+  embedded as the `agreement` member (depth 7) → its `agreement` summary
+  equals the corresponding fields of its standalone result;
+- P1 before QB1: a bundle declaring `"warded/0.8"` that contains `1e3` →
+  `E_NUMBER`; the other P1 codes on a request bundle: `E_SIZE`, `E_UTF8`,
+  `E_JSON`, `E_STRING` and `E_DUPLICATE_KEY`, the last one also inside
+  `args`.
+
+Result population (`request/`), each asserted by a vector above or a
+dedicated one: on INVALID and on a halt, every field other than `verdict`
+and `error` is `null`, except `key_revocation: "unsupported"`; on
+INDETERMINATE with an unresolved
+chain, the request fields, `identities` and `key_basis` are set and
+`owner`, `resources`, `authority`, `delegation_revocation` and
+`agreement` are `null`; on INDETERMINATE with a resolved but uncounted
+chain, `owner` and `resources` are set and `authority` and
+`delegation_revocation` are `null`.
+
+Permutation twins: at least four `request/` vectors repeated with
+`delegations`, `revocations` and `key_events` shuffled, including a
+two-link chain, a `did:warded` owner and a bound request, with identical
+expected results.
+
+Single use is not covered: a verifier holds no state, so replay is tested
+by each server's test suite (RFC-0007 §12.3).
+
+Cross-checks: the Go and the clean-room TypeScript verifiers produce
+identical parsed results on every vector; the commands `warded-verify
+verify-request` and `cli.ts verify-request` reproduce the expected
+result of every `request/` vector; every `agreement` summary equals the
+corresponding fields of the standalone RFC-0004 result of its embedded
+bundle (above).
 
 ## Test identities
 
@@ -1493,6 +2005,8 @@ identities contains; `alice-op-5` to `alice-op-16`, listed last in
 the generator builds the inceptions of `alice-w` and `bob-w` with fixed
 nonces, like every other nonce, and the fixed identity vector quotes the
 resulting identifier; `keys.json` lists `did:key` identifiers only.
+M5 vectors add `server-g` and `server-h`, the identifiers of two resource
+servers, which sign nothing; `keys.json` lists them.
 (`agent-b` is added for M2 chains; keys of the other
 names are unchanged because each key depends only on its own name.) A
 chain longer than two links alternates audiences between `agent-a` and

@@ -7,6 +7,8 @@
   "charlie": "did:key:z6MkgWu8FzVU3VdKyakFy1ggFHTqeQYKKAJMg1P5YzDBuVWe",
   "dave": "did:key:z6MktwfQAW4aw3JCUwXNX4zV9APohgQz5Mup1BSh6EHWz9vB",
   "mallory": "did:key:z6MkiKarPzEewfVXmh7yNSZctb3AxmsmsceaTFCWu9SJhD6w",
+  "server-g": "did:key:z6Mkgqkihigo2vWRRhsikHiyWwwSGdZfKfNNuNy87qB99tWS",
+  "server-h": "did:key:z6MkfHJigu8JSHJu21CCDFMN5F8eSHrzwikZfzQfRLaYydo3",
   "alice-op-1": "did:key:z6MkjSDm18AH9M8X87e2aiAHiP2DgdKq3GzV8v5mpe242duW",
   "alice-op-2": "did:key:z6MkngqzeyT2LdMPaw1gUgpXNSrEW4G8DdtJs3EczCqoCLyc",
   "alice-op-3": "did:key:z6MkjH7gtvoDUhmGku799inNThoEqEjhFwL3CUGgKkdWKf8B",

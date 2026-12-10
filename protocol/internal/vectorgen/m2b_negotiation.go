@@ -292,9 +292,9 @@ func (g *gen) kelNegVectors() []negVector {
 	// ------------------------------------------------------------------
 	// Halts and limits (RFC-0005 B1, §7.1, §7.3)
 	// ------------------------------------------------------------------
-	halted := agreement.WithKeyEvents(set(s.value(mvp, ags(b2)), "spec", S("warded/0.7")), kenvs(k.inc))
+	halted := agreement.WithKeyEvents(set(s.value(mvp, ags(b2)), "spec", S("warded/0.8")), kenvs(k.inc))
 	add("kel-halt-with-key-events", "indeterminate",
-		`RFC-0005 B1, §11.3: kel-mvp with bundle spec "warded/0.7". INDETERMINATE E_UNSUPPORTED_SPEC; key_revocation unsupported, identities and key_basis null.`,
+		`RFC-0005 B1, §11.3: kel-mvp with bundle spec "warded/0.8". INDETERMINATE E_UNSUPPORTED_SPEC; key_revocation unsupported, identities and key_basis null.`,
 		inv(), pretty(halted), expNegHalt("E_UNSUPPORTED_SPEC", ""))
 	long := g.longChain(256)
 	add("kel-limit-256-key-events", "valid",

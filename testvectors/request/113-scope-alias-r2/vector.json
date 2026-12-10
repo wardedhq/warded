@@ -1,0 +1,27 @@
+{
+  "id": "113-scope-alias-r2",
+  "description": "RFC-0007 QS: R2 requested under a leaf that lists only R1 (two identifiers of one chat are distinct identifiers); E_SCOPE.",
+  "category": "adversarial",
+  "invariants": [
+    "NEG-005"
+  ],
+  "verification_time": "2026-12-10T09:03:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_SCOPE",
+    "request_id": null,
+    "owner": null,
+    "agent": null,
+    "server": null,
+    "action": null,
+    "resource": null,
+    "resources": null,
+    "args": null,
+    "authority": null,
+    "delegation_revocation": null,
+    "key_revocation": "unsupported",
+    "identities": null,
+    "key_basis": null,
+    "agreement": null
+  }
+}

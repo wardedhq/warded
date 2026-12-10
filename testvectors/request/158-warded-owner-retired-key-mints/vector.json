@@ -1,0 +1,52 @@
+{
+  "id": "158-warded-owner-retired-key-mints",
+  "description": "RFC-0002 §7.1 KS6, RFC-0007 §11.1, §13: after alice-w's soft rotation 1 to alice-op-2, a new root and a status listing it as active are both signed by alice-op-1 and dated after the rotation (window and issued_at 2026-12-10T09:00:00Z; key events carry no time). A retired key that was never declared compromised keeps minting authority that counts: VALID, key_basis [{alice-w, alice-op-1, superseded}]. The defence is the server's storage rule: it assembles bundles only from statements it stored when they were issued (RFC-0007 §11.1), and an owner who suspects a key declares it compromised.",
+  "category": "adversarial",
+  "invariants": [
+    "NEG-010"
+  ],
+  "verification_time": "2026-12-10T09:03:00Z",
+  "expected": {
+    "verdict": "VALID",
+    "error": null,
+    "request_id": "sha256:6cc2b3af57795ec16ba8100b079be4df52c016e4ce9186f4f9ff180694572141",
+    "owner": "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+    "agent": "did:key:z6MkeiBDeo3KRL84h69esRpTYb5jZ8BGC47Yg8BMRwpoNLho",
+    "server": "did:key:z6Mkgqkihigo2vWRRhsikHiyWwwSGdZfKfNNuNy87qB99tWS",
+    "action": "msg.send",
+    "resource": "wa:12025550101@s.whatsapp.net",
+    "resources": [
+      "wa:12025550101@s.whatsapp.net",
+      "wa:184467440737095@lid"
+    ],
+    "args": "verified",
+    "authority": {
+      "chain": [
+        "sha256:5eed588cba0829144d1ee2aa9f0a150e5936e6ef3bb4499dba6fb70f8267fb0a"
+      ],
+      "status_times": [
+        "2026-12-10T09:00:00Z"
+      ]
+    },
+    "delegation_revocation": "fresh",
+    "key_revocation": "unchecked",
+    "identities": [
+      {
+        "identity": "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+        "tip": "sha256:4b346012f9c12075e802e8811989b657c549ad128bb29cfa2f8e30a8e48cff3d",
+        "sequence": 1,
+        "terminal": false,
+        "fork": null,
+        "compromised": []
+      }
+    ],
+    "key_basis": [
+      {
+        "actor": "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+        "key": "did:key:z6MkjSDm18AH9M8X87e2aiAHiP2DgdKq3GzV8v5mpe242duW",
+        "basis": "superseded"
+      }
+    ],
+    "agreement": null
+  }
+}

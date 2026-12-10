@@ -2,23 +2,28 @@
 // Copyright 2026 The Warded Authors
 
 // Delegations, revocation statuses and the VerifyChain sub-procedure
-// (RFC-0003, `warded/0.6`): object schemas (RFC-0004 steps D1, S1),
+// (RFC-0003, `warded/0.7`): object schemas (RFC-0004 steps D1, S1), with
+// the two kinds of delegation (consent and resource, RFC-0003 §4.1, §7.8),
 // revocation and freshness semantics (RFC-0003 §8–§9, with the polarity of
 // RFC-0002 §7.4 for statuses unusable at S8), and steps C10–C15 with C14a
-// (RFC-0003 §10).
+// (RFC-0003 §10). Steps C10, C12, C14 and C15 are exported on their own for
+// RFC-0007 (VerifyRequest, request.ts), which runs them unchanged.
 
 import type { JsonObject, JsonValue } from "./canonical.ts";
-import { fullMatch, secs } from "./identity.ts";
+import { secs } from "./identity.ts";
 import {
   SPEC,
   envelopeOk,
   hasExactMembers,
+  isAction,
   isActor,
+  isAgreementNamespace,
   isHashrefValue,
   isIdentifier,
   isIntegerIn,
   isNonce,
   isObject,
+  isResource,
   isRole,
   isTimestampValue,
   isUniqueStringArray,
@@ -31,18 +36,24 @@ export const TAG_REVOCATION_STATUS = "warded/v1/revocation-status";
 
 export const MAX_CHAIN = 8;
 export const CHECK_NONE_MAX_WINDOW = 86400;
-const ACTION_RE = /^[a-z][a-z0-9-]{0,62}(\.[a-z][a-z0-9-]{0,62}){0,3}$/;
 const ACTION_CONSENT = "agreement.consent";
 
 // ---------------------------------------------------------------------------
 // Objects
 
-/** A delegation payload as read after D1 (RFC-0003 §4.1). */
+/**
+ * A delegation payload as read after D1 (RFC-0003 §4.1). A **resource
+ * delegation** has `servers` and `resources` (both non-null) and no
+ * `roles`; a **consent delegation** has `roles` and neither of the other
+ * two (the kind rule, checked at D1). An absent optional member is `null`.
+ */
 export interface DelegationPayload {
   issuer: string;
   audience: string;
   actions: string[];
-  roles: string[];
+  roles: string[] | null;
+  servers: string[] | null;
+  resources: string[] | null;
   agreements: string[] | null;
   counterparties: string[] | null;
   commitmentsNone: boolean;
@@ -83,7 +94,7 @@ export interface RevocationStatus {
 }
 
 // ---------------------------------------------------------------------------
-// D1: RFC-0003 §4.2 envelope and §4.1 payload.
+// D1: RFC-0003 §4.2 envelope and §4.1 payload, with the kind rule.
 
 export function delegationSchemaOk(e: JsonValue): e is JsonObject {
   if (!envelopeOk(e)) return false;
@@ -91,8 +102,8 @@ export function delegationSchemaOk(e: JsonValue): e is JsonObject {
   if (
     !hasExactMembers(
       p,
-      ["type", "spec", "issuer", "audience", "nonce", "actions", "roles", "delegate", "validity", "revocation"],
-      ["agreements", "counterparties", "commitments", "parent"],
+      ["type", "spec", "issuer", "audience", "nonce", "actions", "delegate", "validity", "revocation"],
+      ["roles", "servers", "resources", "agreements", "counterparties", "commitments", "parent"],
     )
   )
     return false;
@@ -104,17 +115,19 @@ export function delegationSchemaOk(e: JsonValue): e is JsonObject {
   if (!isActor(issuer) || !isIdentifier(audience)) return false;
   if (issuer === audience) return false;
   if (!isNonce(p.get("nonce"), 16, 64)) return false;
-  if (!isUniqueStringArray(p.get("actions"), 1, 16, (s) => typeof s === "string" && fullMatch(ACTION_RE, s))) return false;
-  if (!isUniqueStringArray(p.get("roles"), 1, 16, isRole)) return false;
+  const actions = p.get("actions");
+  if (!isUniqueStringArray(actions, 1, 16, isAction)) return false;
+  if (p.has("roles") && !isUniqueStringArray(p.get("roles"), 1, 16, isRole)) return false;
+  // `servers`: syntax rules only, either form (RFC-0003 §4.1, RFC-0002 §3.3).
+  if (p.has("servers") && !isUniqueStringArray(p.get("servers"), 1, 8, isActor)) return false;
+  if (p.has("resources") && !isUniqueStringArray(p.get("resources"), 1, 64, isResource)) return false;
   if (p.has("agreements") && !isUniqueStringArray(p.get("agreements"), 1, 16, isHashrefValue)) return false;
   // `counterparties`: syntax rules only, either form.
-  if (p.has("counterparties") && !isUniqueStringArray(p.get("counterparties"), 1, 16, isActor)) return false;
+  const counterparties = p.get("counterparties");
+  if (p.has("counterparties") && !isUniqueStringArray(counterparties, 1, 16, isActor)) return false;
   if (p.has("commitments") && p.get("commitments") !== "none") return false;
   if (!isIntegerIn(p.get("delegate"), 0, 7)) return false;
   if (p.has("parent") && !isHashrefValue(p.get("parent"))) return false;
-  // A root (no parent) carries agreements or counterparties, or both
-  // (RFC-0003 §4.1, RFC-0004 §8.5 D1; since warded/0.3).
-  if (!p.has("parent") && !p.has("agreements") && !p.has("counterparties")) return false;
 
   const v = p.get("validity");
   if (!isObject(v) || !hasExactMembers(v, ["not_before", "not_after"])) return false;
@@ -131,6 +144,24 @@ export function delegationSchemaOk(e: JsonValue): e is JsonObject {
   } else {
     return false;
   }
+
+  // Kind rule (RFC-0003 §4.1, `warded/0.7`): `servers` and `resources` both
+  // present (resource delegation) or both absent (consent delegation).
+  if (p.has("servers") !== p.has("resources")) return false;
+  if (p.has("servers")) {
+    // A resource delegation: no `roles`, no `commitments`, no action in the
+    // `agreement` namespace, and `counterparties` (exactly one) if and only
+    // if `agreements`. Its `servers` and `resources` bound every root.
+    if (p.has("roles") || p.has("commitments")) return false;
+    if (actions.some(isAgreementNamespace)) return false;
+    if (p.has("agreements") !== p.has("counterparties")) return false;
+    if (p.has("counterparties") && (counterparties as string[]).length !== 1) return false;
+  } else {
+    // A consent delegation has `roles`; a consent root (no parent) carries
+    // `agreements` or `counterparties`, or both (since `warded/0.3`).
+    if (!p.has("roles")) return false;
+    if (!p.has("parent") && !p.has("agreements") && !p.has("counterparties")) return false;
+  }
   return true;
 }
 
@@ -143,7 +174,9 @@ export function readDelegationPayload(p: JsonObject): DelegationPayload {
     issuer: p.get("issuer") as string,
     audience: p.get("audience") as string,
     actions: p.get("actions") as string[],
-    roles: p.get("roles") as string[],
+    roles: p.has("roles") ? (p.get("roles") as string[]) : null,
+    servers: p.has("servers") ? (p.get("servers") as string[]) : null,
+    resources: p.has("resources") ? (p.get("resources") as string[]) : null,
     agreements: p.has("agreements") ? (p.get("agreements") as string[]) : null,
     counterparties: p.has("counterparties") ? (p.get("counterparties") as string[]) : null,
     commitmentsNone: p.get("commitments") === "none",
@@ -254,7 +287,7 @@ export type ChainOutcome =
   | { kind: "fail"; code: string };
 
 /**
- * VerifyChain's `context` (RFC-0003 §10.1, `warded/0.6`): the consent's
+ * VerifyChain's `context` (RFC-0003 §10.1, `warded/0.7`): the consent's
  * `authority` and `role`, and the agreement's `version_id`, whether it has a
  * `base` or a `resolves` member, its participant actors, its commitment
  * authors, and the op keys of its `did:warded` participants (the union of
@@ -281,18 +314,25 @@ function optionalSubset(c: readonly string[] | null, p: readonly string[] | null
   return c !== null && subset(c, p);
 }
 
-export function verifyChain(
-  participant: string,
-  signer: string,
-  context: ChainContext,
-  delegations: ReadonlyMap<string, Delegation>,
-  statuses: readonly RevocationStatus[],
-  revokedSet: RevokedSet,
-  at: string,
-): ChainOutcome {
-  // C10. Resolve, from leaf to root.
+/** Outcome of step C10 (RFC-0003 §10.2). */
+export type ResolveOutcome =
+  | { kind: "resolved"; chain: Delegation[] }
+  | { kind: "uncounted" }
+  | { kind: "note"; code: string }
+  | { kind: "fail"; code: string };
+
+/**
+ * C10. Resolve, from leaf to root (RFC-0003 §10.2), starting at the leaf
+ * id `authority`: a missing link is noted `E_AUTHORITY_MISSING`; a link
+ * unusable at D9 is noted with its recorded key-state code; a link
+ * unusable at D6 gives `uncounted` (its `E_UNSUPPORTED_ALG` was noted at
+ * D6); an 8th link that still has a `parent` fails `E_AUTHORITY_CHAIN`
+ * without looking that parent up. On success, `chain[0]` is the root and
+ * `chain[n-1]` the leaf.
+ */
+export function resolveChain(authority: string, delegations: ReadonlyMap<string, Delegation>): ResolveOutcome {
   const collected: Delegation[] = [];
-  let id = context.authority;
+  let id = authority;
   for (let k = 1; k <= MAX_CHAIN; k++) {
     const d = delegations.get(id);
     if (d === undefined) return { kind: "note", code: "E_AUTHORITY_MISSING" };
@@ -303,7 +343,83 @@ export function verifyChain(
     if (k === MAX_CHAIN) return { kind: "fail", code: "E_AUTHORITY_CHAIN" };
     id = d.parent;
   }
-  const chain = collected.reverse();
+  return { kind: "resolved", chain: collected.reverse() };
+}
+
+/**
+ * C12. Attenuation between every parent P and child C (RFC-0003 §10.2,
+ * `warded/0.7`), the kind of the chain included: false means
+ * `E_AMPLIFICATION`. A one-link chain always passes.
+ */
+export function attenuationOk(chain: readonly Delegation[]): boolean {
+  for (let i = 1; i < chain.length; i++) {
+    const P = chain[i - 1]!;
+    const C = chain[i]!;
+    const ok =
+      // The kind of a chain is fixed by its root (RFC-0003 §7.8).
+      (P.servers !== null) === (C.servers !== null) &&
+      subset(C.actions, P.actions) &&
+      optionalSubset(C.roles, P.roles) &&
+      optionalSubset(C.servers, P.servers) &&
+      optionalSubset(C.resources, P.resources) &&
+      optionalSubset(C.agreements, P.agreements) &&
+      optionalSubset(C.counterparties, P.counterparties) &&
+      (!P.commitmentsNone || C.commitmentsNone) &&
+      P.delegate >= 1 &&
+      C.delegate <= P.delegate - 1 &&
+      C.notBefore >= P.notBefore &&
+      C.notAfter <= P.notAfter;
+    if (!ok) return false;
+  }
+  return true;
+}
+
+/** C14. True if a link of the chain is revoked by its issuer (RFC-0003 §8). */
+export function chainRevoked(chain: readonly Delegation[], revokedSet: RevokedSet): boolean {
+  return chain.some((l) => revokedSet.has(l.issuer, l.id));
+}
+
+/** Outcome of step C15 (RFC-0003 §10.2). */
+export type TimeOutcome =
+  | { kind: "counted"; chain: string[]; statusTimes: (string | null)[] }
+  | { kind: "note"; code: string };
+
+/**
+ * C15. Time-dependent checks (the only part of VerifyChain that reads
+ * `at`): the leaf window, then the freshness of every `check=status`
+ * link; on success the `chain` and `status_times` of the authority entry
+ * (RFC-0003 §10.3).
+ */
+export function chainTime(chain: readonly Delegation[], statuses: readonly RevocationStatus[], at: string): TimeOutcome {
+  const leaf = chain[chain.length - 1]!;
+  if (at < leaf.notBefore) return { kind: "note", code: "E_AUTHORITY_NOT_YET_VALID" };
+  if (at >= leaf.notAfter) return { kind: "note", code: "E_AUTHORITY_EXPIRED" };
+  const statusTimes: (string | null)[] = [];
+  for (const l of chain) {
+    if (l.check === "none") {
+      statusTimes.push(null);
+      continue;
+    }
+    const t = freshStatusTime(l, statuses, at);
+    if (t === null) return { kind: "note", code: "E_REVOCATION_STALE" };
+    statusTimes.push(t);
+  }
+  return { kind: "counted", chain: chain.map((l) => l.id), statusTimes };
+}
+
+export function verifyChain(
+  participant: string,
+  signer: string,
+  context: ChainContext,
+  delegations: ReadonlyMap<string, Delegation>,
+  statuses: readonly RevocationStatus[],
+  revokedSet: RevokedSet,
+  at: string,
+): ChainOutcome {
+  // C10. Resolve, from leaf to root.
+  const resolved = resolveChain(context.authority, delegations);
+  if (resolved.kind !== "resolved") return resolved;
+  const chain = resolved.chain;
   const n = chain.length;
   const root = chain[0]!;
   const leaf = chain[n - 1]!;
@@ -315,27 +431,16 @@ export function verifyChain(
     if (!ok) return { kind: "fail", code: "E_AUTHORITY_CHAIN" };
   }
 
-  // C12. Attenuation.
-  for (let i = 1; i < n; i++) {
-    const P = chain[i - 1]!;
-    const C = chain[i]!;
-    const ok =
-      subset(C.actions, P.actions) &&
-      subset(C.roles, P.roles) &&
-      optionalSubset(C.agreements, P.agreements) &&
-      optionalSubset(C.counterparties, P.counterparties) &&
-      (!P.commitmentsNone || C.commitmentsNone) &&
-      P.delegate >= 1 &&
-      C.delegate <= P.delegate - 1 &&
-      C.notBefore >= P.notBefore &&
-      C.notAfter <= P.notAfter;
-    if (!ok) return { kind: "fail", code: "E_AMPLIFICATION" };
-  }
+  // C12. Attenuation, the kind of the chain included.
+  if (!attenuationOk(chain)) return { kind: "fail", code: "E_AMPLIFICATION" };
 
   // C13. Leaf scope.
   {
     const actors = new Set(context.participantActors);
-    let ok = leaf.actions.includes(ACTION_CONSENT) && leaf.roles.includes(context.role);
+    // A resource delegation never makes a consent count (RFC-0003 §7.8).
+    let ok = leaf.servers === null;
+    if (!leaf.actions.includes(ACTION_CONSENT)) ok = false;
+    if (leaf.roles === null || !leaf.roles.includes(context.role)) ok = false;
     // `agreements` is matched against the exact `version_id` (RFC-0003 §7.3,
     // ADR-0008 D2).
     if (leaf.agreements !== null && !leaf.agreements.includes(context.versionId)) ok = false;
@@ -355,9 +460,7 @@ export function verifyChain(
   }
 
   // C14. Revocation.
-  for (const l of chain) {
-    if (revokedSet.has(l.issuer, l.id)) return { kind: "fail", code: "E_REVOKED" };
-  }
+  if (chainRevoked(chain, revokedSet)) return { kind: "fail", code: "E_REVOKED" };
 
   // C14a. Party keys: no link audience is an op key of a `did:warded`
   // participant.
@@ -366,20 +469,10 @@ export function verifyChain(
   }
 
   // C15. Time-dependent checks (the only steps that read `at`).
-  if (at < leaf.notBefore) return { kind: "note", code: "E_AUTHORITY_NOT_YET_VALID" };
-  if (at >= leaf.notAfter) return { kind: "note", code: "E_AUTHORITY_EXPIRED" };
-  const statusTimes: (string | null)[] = [];
-  for (const l of chain) {
-    if (l.check === "none") {
-      statusTimes.push(null);
-      continue;
-    }
-    const t = freshStatusTime(l, statuses, at);
-    if (t === null) return { kind: "note", code: "E_REVOCATION_STALE" };
-    statusTimes.push(t);
-  }
+  const t = chainTime(chain, statuses, at);
+  if (t.kind === "note") return t;
   return {
     kind: "counted",
-    entry: { participant, signer, chain: chain.map((l) => l.id), status_times: statusTimes },
+    entry: { participant, signer, chain: t.chain, status_times: t.statusTimes },
   };
 }

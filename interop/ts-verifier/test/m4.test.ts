@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 The Warded Authors
 
-// Unit tests for amendments, dependencies and resolutions (M4, warded/0.6):
+// Unit tests for amendments, dependencies and resolutions (M4, under
+// warded/0.7):
 // RFC-0004 §4, §5, §7, A1, A7, §9.3 and §10.2–§10.4; the version-scoped
 // `agreements` caveat of RFC-0003 §7.3 (C13); and `declare-conflict`,
 // `Structure`, amendment candidates and conflicts of RFC-0005 §6.2, §9.7,

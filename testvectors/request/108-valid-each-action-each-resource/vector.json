@@ -1,0 +1,37 @@
+{
+  "id": "108-valid-each-action-each-resource",
+  "description": "RFC-0003 §7.8, RFC-0007 QS: a leaf with actions [msg.read, msg.send] and resources [R1, R3] and a request to send to R3. A delegation authorizes each of its actions on each of its resources. VALID; resources [R1, R3].",
+  "category": "valid",
+  "invariants": [
+    "NEG-005"
+  ],
+  "verification_time": "2026-12-10T09:03:00Z",
+  "expected": {
+    "verdict": "VALID",
+    "error": null,
+    "request_id": "sha256:c3eea77debb60bff94bf9037f3f9868820262f192df04b734461b5ab0ebe4026",
+    "owner": "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7",
+    "agent": "did:key:z6MkeiBDeo3KRL84h69esRpTYb5jZ8BGC47Yg8BMRwpoNLho",
+    "server": "did:key:z6Mkgqkihigo2vWRRhsikHiyWwwSGdZfKfNNuNy87qB99tWS",
+    "action": "msg.send",
+    "resource": "wa:12025550103@s.whatsapp.net",
+    "resources": [
+      "wa:12025550101@s.whatsapp.net",
+      "wa:12025550103@s.whatsapp.net"
+    ],
+    "args": "verified",
+    "authority": {
+      "chain": [
+        "sha256:b41199807bd9c65be92161c095b4d17a450eba2fa34d8054cecd8386a8ee5b2b"
+      ],
+      "status_times": [
+        "2026-12-10T09:00:00Z"
+      ]
+    },
+    "delegation_revocation": "fresh",
+    "key_revocation": "unsupported",
+    "identities": [],
+    "key_basis": [],
+    "agreement": null
+  }
+}

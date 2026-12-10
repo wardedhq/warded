@@ -1,0 +1,39 @@
+{
+  "id": "163-warded-owner-leaf-expired",
+  "description": "RFC-0007 §9.2, QT2: a root of alice-w (signed by alice-op-1) whose window is 08:00:00Z to 09:03:00Z. INDETERMINATE E_AUTHORITY_EXPIRED; owner alice-w; key_revocation unsupported (the chain was not counted); identities reports alice-w.",
+  "category": "indeterminate",
+  "invariants": [
+    "NEG-010"
+  ],
+  "verification_time": "2026-12-10T09:03:00Z",
+  "expected": {
+    "verdict": "INDETERMINATE",
+    "error": "E_AUTHORITY_EXPIRED",
+    "request_id": "sha256:5d8c5da92e527c723be773f063bb5984f05a12a146d4833814ee0b2bf75df52b",
+    "owner": "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+    "agent": "did:key:z6MkeiBDeo3KRL84h69esRpTYb5jZ8BGC47Yg8BMRwpoNLho",
+    "server": "did:key:z6Mkgqkihigo2vWRRhsikHiyWwwSGdZfKfNNuNy87qB99tWS",
+    "action": "msg.send",
+    "resource": "wa:12025550101@s.whatsapp.net",
+    "resources": [
+      "wa:12025550101@s.whatsapp.net",
+      "wa:184467440737095@lid"
+    ],
+    "args": "verified",
+    "authority": null,
+    "delegation_revocation": null,
+    "key_revocation": "unsupported",
+    "identities": [
+      {
+        "identity": "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+        "tip": "sha256:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+        "sequence": 0,
+        "terminal": false,
+        "fork": null,
+        "compromised": []
+      }
+    ],
+    "key_basis": [],
+    "agreement": null
+  }
+}

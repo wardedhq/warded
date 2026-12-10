@@ -1,0 +1,25 @@
+{
+  "id": "199-order-q5-schema-before-args",
+  "description": "RFC-0007 Q5: a disclosed arguments mismatch and an embedded agreement that the request does not name. Step 1 runs before step 2: INVALID E_SCHEMA.",
+  "category": "adversarial",
+  "invariants": [],
+  "verification_time": "2026-12-10T09:03:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_SCHEMA",
+    "request_id": null,
+    "owner": null,
+    "agent": null,
+    "server": null,
+    "action": null,
+    "resource": null,
+    "resources": null,
+    "args": null,
+    "authority": null,
+    "delegation_revocation": null,
+    "key_revocation": "unsupported",
+    "identities": null,
+    "key_basis": null,
+    "agreement": null
+  }
+}

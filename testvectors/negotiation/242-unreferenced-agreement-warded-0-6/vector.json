@@ -1,0 +1,24 @@
+{
+  "id": "242-unreferenced-agreement-warded-0-6",
+  "description": "RFC-0005 O3, §17 consent smuggling: a well-formed warded/0.6 bundle (agreement and consents warded/0.6) is embedded with no propose or declare-conflict naming its vid (E_UNREFERENCED_AGREEMENT), although its own run would halt at RFC-0004 B1.",
+  "category": "adversarial",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_UNREFERENCED_AGREEMENT",
+    "negotiation_id": null,
+    "state": null,
+    "members": null,
+    "heads": null,
+    "inert": null,
+    "ignored_agreements": null,
+    "candidates": null,
+    "conflicts": null,
+    "key_revocation": "unsupported",
+    "identities": null,
+    "key_basis": null,
+    "conflict_check": "declared",
+    "time": "declared"
+  }
+}

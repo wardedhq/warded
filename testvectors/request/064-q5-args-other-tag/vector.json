@@ -1,0 +1,27 @@
+{
+  "id": "064-q5-args-other-tag",
+  "description": "RFC-0007 Q5 step 2, §6: the request's args is the digest of the disclosed object under the tag \"warded/v1/request-id\" instead of \"warded/v1/request-args\"; E_REQUEST_ARGS.",
+  "category": "adversarial",
+  "invariants": [
+    "NEG-009"
+  ],
+  "verification_time": "2026-12-10T09:03:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_REQUEST_ARGS",
+    "request_id": null,
+    "owner": null,
+    "agent": null,
+    "server": null,
+    "action": null,
+    "resource": null,
+    "resources": null,
+    "args": null,
+    "authority": null,
+    "delegation_revocation": null,
+    "key_revocation": "unsupported",
+    "identities": null,
+    "key_basis": null,
+    "agreement": null
+  }
+}

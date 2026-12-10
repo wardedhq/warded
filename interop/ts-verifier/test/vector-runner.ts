@@ -12,6 +12,7 @@ import type { JsonObject } from "../src/canonical.ts";
 import { isTimestamp } from "../src/identity.ts";
 import { keyEventsResultToJson, verifyKeyEvents } from "../src/keylog.ts";
 import { negotiationResultToJson, verifyNegotiation } from "../src/negotiation.ts";
+import { requestResultToJson, verifyRequest } from "../src/request.ts";
 import { resultToJson, TAG_AGREEMENT_VERSION, verifyBundle } from "../src/verify.ts";
 
 function readText(path: string): string {
@@ -54,7 +55,7 @@ function show(b: Uint8Array): string {
   return s + (b.length > max ? `... (${b.length} bytes)` : "");
 }
 
-// RFC-0004 §9.3 result keys (`warded/0.6`).
+// RFC-0004 §9.3 result keys (`warded/0.7`).
 export const FIELDS = [
   "verdict",
   "error",
@@ -95,7 +96,7 @@ export function sameJson(a: unknown, b: unknown): boolean {
 }
 
 // RFC-0005 §11.3 result keys, §10.1 candidate keys and §10.4.2 / §10.4.3
-// conflict, subject and resolution keys (`warded/0.6`).
+// conflict, subject and resolution keys (`warded/0.7`).
 export const NEG_FIELDS = [
   "verdict",
   "error",
@@ -136,6 +137,28 @@ export const RESOLUTION_FIELDS = ["version_id", "outcome", "missing_affected", "
 export const KEYS_FIELDS = ["verdict", "error", "identities"] as const;
 export const IDENTITY_FIELDS = ["identity", "tip", "sequence", "terminal", "fork", "compromised"];
 export const BASIS_FIELDS = ["actor", "key", "basis"];
+// RFC-0007 §9.2 result keys, `authority` keys and `agreement` summary keys
+// (`warded/0.7`).
+export const REQ_FIELDS = [
+  "verdict",
+  "error",
+  "request_id",
+  "owner",
+  "agent",
+  "server",
+  "action",
+  "resource",
+  "resources",
+  "args",
+  "authority",
+  "delegation_revocation",
+  "key_revocation",
+  "identities",
+  "key_basis",
+  "agreement",
+] as const;
+export const REQ_AUTHORITY_FIELDS = ["chain", "status_times"];
+export const AGREEMENT_SUMMARY_FIELDS = ["verdict", "error", "version_id", "window"];
 
 /** True if `o` is an object with exactly the keys `want`. */
 function hasKeys(o: unknown, want: readonly string[]): boolean {
@@ -167,8 +190,8 @@ function withoutDetail(r: unknown): unknown {
   return rest;
 }
 
-export type Category = "canonical" | "agreement" | "negotiation" | "keys";
-export const CATEGORIES: Category[] = ["canonical", "agreement", "negotiation", "keys"];
+export type Category = "canonical" | "agreement" | "negotiation" | "keys" | "request";
+export const CATEGORIES: Category[] = ["canonical", "agreement", "negotiation", "keys", "request"];
 
 /** The vector ids of each category listed in `<root>/index.json`. */
 export function loadIndex(root: string): Record<Category, string[]> {
@@ -179,13 +202,17 @@ export function loadIndex(root: string): Record<Category, string[]> {
     agreement: (index.agreement ?? []) as string[],
     negotiation: (index.negotiation ?? []) as string[],
     keys: (index.keys ?? []) as string[],
+    request: (index.request ?? []) as string[],
   };
 }
 
 /** Outcome of one vector: `null` when it passed, else a failure message. */
 export interface Outcome {
   failure: string | null;
-  /** Standalone versus embedded comparisons made (negotiation only). */
+  /**
+   * Standalone versus embedded comparisons made (negotiation candidates,
+   * and the `agreement` summary of a request whose run reached QA step 2).
+   */
   embeddedChecks: number;
 }
 
@@ -194,6 +221,7 @@ export function checkVector(root: string, category: Category, id: string): Outco
     if (category === "canonical") return { failure: checkCanonical(root, id), embeddedChecks: 0 };
     if (category === "agreement") return { failure: checkAgreementVector(root, id), embeddedChecks: 0 };
     if (category === "keys") return { failure: checkKeysVector(root, id), embeddedChecks: 0 };
+    if (category === "request") return checkRequestVector(root, id);
     return checkNegotiationVector(root, id);
   } catch (e) {
     return { failure: `${id}: malformed vector or runner error: ${String(e)}`, embeddedChecks: 0 };
@@ -327,6 +355,68 @@ function checkNegotiationVector(root: string, id: string): Outcome {
       embeddedChecks++;
       if (!sameJson(withoutDetail(alone), withoutDetail(c.result))) {
         diffs.push(`candidate ${c.version_id}: standalone result ${JSON.stringify(alone)} differs from the expected embedded result`);
+      }
+    }
+  }
+  return { failure: diffs.length > 0 ? `${id}:\n    ` + diffs.join("\n    ") : null, embeddedChecks };
+}
+
+/**
+ * A request vector (RFC-0007, testvectors/README.md "Request vector
+ * descriptor"): the exact result of VerifyRequest, its key sets, and the
+ * standalone versus embedded equivalence of the `agreement` summary
+ * (RFC-0007 §8.7): for a run that reached QA step 2, the embedded bundle
+ * verified alone on its canonical bytes with the RFC-0004 entry point, at
+ * the same time, gives the `verdict`, `error`, `version_id` and `window`
+ * of the summary.
+ */
+function checkRequestVector(root: string, id: string): Outcome {
+  const dir = join(root, id);
+  const desc = readJson(join(dir, "vector.json"));
+  const at = verificationTime(desc);
+  const input = readFileSync(join(dir, "request-bundle.json"));
+  const got = JSON.parse(requestResultToJson(verifyRequest(input, at)));
+  const expected = desc.expected;
+  const diffs = diffFields(expected, got, REQ_FIELDS);
+  for (const [side, r] of [
+    ["descriptor", expected],
+    ["result", got],
+  ] as const) {
+    if (!hasKeys(withoutDetail(r), REQ_FIELDS)) diffs.push(`${side}: key set is not the RFC-0007 §9.2 key set`);
+    diffs.push(...keyReportShapeErrors(side, r));
+    if (r.authority !== null && !hasKeys(r.authority, REQ_AUTHORITY_FIELDS)) {
+      diffs.push(`${side}: authority key set is not the RFC-0007 §9.2 key set`);
+    }
+    if (r.agreement !== null && !hasKeys(r.agreement, AGREEMENT_SUMMARY_FIELDS)) {
+      diffs.push(`${side}: agreement summary key set is not the RFC-0007 §9.2 key set`);
+    }
+  }
+  // A summary with a non-null verdict comes from QA step 2 (step 1 gives
+  // four nulls; a run that failed at QA is INVALID, without a summary). The
+  // expected summary is checked, and this implementation's own summary too
+  // when it differs from it.
+  let embeddedChecks = 0;
+  const fromQA = (r: any): boolean => r.agreement !== null && typeof r.agreement === "object" && r.agreement.verdict !== null;
+  if (fromQA(expected) || fromQA(got)) {
+    const parsed = parse(input);
+    if (!parsed.ok) throw new Error("an agreement summary for an unparsable request bundle");
+    const embedded = (parsed.value as JsonObject).get("agreement");
+    if (embedded === undefined) {
+      diffs.push("agreement summary from QA step 2 without an embedded bundle");
+    } else {
+      const alone = JSON.parse(resultToJson(verifyBundle(serialize(embedded), at)));
+      embeddedChecks++;
+      const fromAlone = { verdict: alone.verdict, error: alone.error, version_id: alone.version_id, window: alone.window };
+      for (const [side, r] of [
+        ["expected", expected],
+        ["result", got],
+      ] as const) {
+        if (!fromQA(r) || (side === "result" && sameJson(got.agreement, expected.agreement))) continue;
+        if (!sameJson(fromAlone, r.agreement)) {
+          diffs.push(
+            `${side}: agreement summary ${JSON.stringify(r.agreement)} differs from the standalone RFC-0004 result ${JSON.stringify(fromAlone)}`,
+          );
+        }
       }
     }
   }

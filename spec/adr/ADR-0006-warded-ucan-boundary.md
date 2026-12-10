@@ -5,6 +5,12 @@
   capabilities use an existing system). Section 2 names UCAN as the
   reference candidate for M5; the M5 ADR confirms it, or switches to
   Biscuit, against the criteria listed there.
+- Amended on 2026-12-09 by ADR-0010 (still Accepted): section 2 is
+  superseded and section 3 amended; resource authority is Warded-native
+  in `warded/0.7` (RFC-0003 resource delegations, RFC-0007 requests). See
+  the section "Amendment (2026-12-09, ADR-0010)" at the end. The text
+  before that section keeps its wording of 2026-12-08, apart from the
+  earlier note of ADR-0009 in section 2.
 - Depends on: ADR-0004 (*Proposed*) and ADR-0005 (*Accepted* on
   2026-12-08). If ADR-0005's
   freshness model or its `check: "none"` cap changes, the revocation
@@ -255,6 +261,104 @@ each backed by test vectors:
   says so; a future mapping or adapter needs its own ADR and vectors.
 - Revisiting section 1 needs a new `spec` value; sections 2 and 3 are
   confirmed or amended by the M5 ADR.
+
+## Amendment (2026-12-09, ADR-0010)
+
+On 2026-12-09 the maintainer rejected every external capability format for
+M5 (no UCAN, no Biscuit), then chose to extend the specification
+(ADR-0010, decision MD1). **In M5, resource operations no longer use an
+external capability system: Warded defines resource delegations and
+requests natively, in `warded/0.7`.** A resource delegation is an RFC-0003
+delegation with the members `servers` and `resources` (RFC-0003 §4.1,
+§7.8); each operation is asked by a `warded.request` signed by the agent
+and checked by VerifyRequest (RFC-0007), in both independent verifiers.
+The sections above keep their wording of 2026-12-08, apart from the
+earlier note of ADR-0009 (2026-12-09) in section 2; this section says
+what still holds and what is superseded.
+
+### What still holds
+
+- **Section 1, unchanged.** Consent authority stays native (RFC-0003) for
+  the reasons given there. The deciding reason, one verification surface,
+  now also covers resource authority: requests and resource delegations
+  are canonical JSON signed under domain tags, so no verifier needs
+  DAG-CBOR, CIDs, multibase or varsig.
+- **Necessary, never sufficient.** A VALID VerifyRequest result is
+  necessary and never sufficient: the resource server keeps its own
+  policy, human confirmations and limits, and still counts confirmations
+  (RFC-0007 §11.2; the "Composition" criterion of section 2).
+- **The separation of consent and access** (section 3, first bullet). A
+  VALID agreement never grants authority over a resource (RFC-0004 §9.2);
+  a resource delegation never makes a consent count (RFC-0003 C13), a
+  consent delegation never authorizes a request (RFC-0007 step QS), and a
+  VALID request result proves neither consent nor that a commitment was
+  fulfilled.
+- **The binding criteria** (section 3, second bullet), with the mechanism
+  renamed. The binding is an optional restriction that an issuer of the
+  chain chooses, the owner or a delegate narrowing its grant (ADR-0010,
+  D5): the caveats `agreements` and `counterparties` of the resource
+  delegation chain whose root the subject issued. When a chain carries
+  them, the subject (the owner, `chain[0].issuer`) and the counterparty
+  MUST be participants of the agreement; the embedded agreement bundle is
+  verified at the server's time; only VALID permits the operation, and
+  anything INDETERMINATE fails closed. This is step QA of RFC-0007, with
+  vectors. A server whose own policy requires a binding for an operation
+  refuses a request that is unbound, or bound to another version or
+  counterparty (RFC-0007 §11.2). The sentence on UCAN `meta` is moot.
+- **One identity in both layers** (section 3, third bullet). The same
+  `did:key` may act in both layers, and one key may sign in both: there
+  is now a single signature construction, and the domain tags of RFC-0006
+  keep the signing inputs of requests, delegations and consents apart.
+- **Precise interoperability claims.** Warded is not UCAN-compatible and
+  says so; ADR-0005's conceptual mapping stays documentation only; a
+  future mapping or adapter needs its own ADR and vectors.
+
+### What is superseded
+
+- **Section 2 as a whole**: the commitment not to extend RFC-0003 with
+  resource caveats and not to design a capability token, UCAN as the
+  reference candidate, Biscuit as the alternative, and the criteria as
+  conditions on an external system. Resource authority is native in
+  `warded/0.7`; no external capability format is accepted in M5;
+  adapters, if ever wanted, are deferred, each with its own ADR and
+  vectors.
+- **In section 3**, the mechanism of the binding (`pol` over `args`, or
+  the Biscuit equivalent), as above.
+- **In the Consequences**: ADR-0005's deferred item "resource caveats
+  (M5), reusing VerifyChain" is reinstated in a narrower form (exact-match
+  `servers` and `resources` caveats, used through requests), while the
+  standalone authority check stays deferred for consent authority;
+  ADR-0002's `capability/` package stays dropped, since requests live in
+  `protocol/request` and VerifyRequest in `protocol/verifier`; the M5
+  milestone is the gateway verifying requests under resource delegations
+  (RFC-0007), on top of its local policy and human confirmation; and
+  **"Two revocation paths" becomes one mechanism**: RFC-0003 statuses
+  revoke delegations of both kinds, so one owner status revokes an
+  agent's consent and resource authority together (ADR-0010, MD3).
+
+### The criteria of section 2, answered natively
+
+| Criterion | Answer in `warded/0.7` |
+|---|---|
+| Pinned revision | `warded/0.7` itself: RFC-0003 and RFC-0007, with `request/` vectors that the Go and the clean-room TypeScript verifiers both pass |
+| Subject and revocation | The owner is `chain[0].issuer`, and the server checks it is the owner it recognizes (RFC-0007 §11.2). Revocation uses RFC-0003 statuses, which the server stores and always includes (§11.1). Positive bound: `max_age` freshness and the validity window; in warded-mcp, enrollment by the owner's CLI only and window caps (ADR-0010). Vectors: unknown, expired and stale chains are refused |
+| Replay | `request_id` is single-use, a server obligation (RFC-0007 §11.4), with a lifetime of at most 300 seconds fixed by the specification. Replay is tested by the server's tests, since a verifier holds no state |
+| Clock and limits | The server's time is `at`, with a 60-second allowance on `issued_at`; chains of at most 8 links (the gateway enrolls one); bundles of at most 1 MiB; no powerlines, since every resource delegation names its `servers` and `resources` |
+| Binding | `request.server` must be in the leaf's `servers` (QS), and the server checks that `result.server` is itself (§11.2); the agent is the leaf's audience and signs the request (C11, Q2) |
+| Composition | Unchanged: necessary, never sufficient (§11.2) |
+| Audit | Records keep `request_id`, the chain's `delegation_id` values and the exact request bundle (RFC-0007 §11.8) |
+| Key compromise | An agent key: revoke its delegations, one status for both kinds. An owner: delegations of a `did:warded` owner are judged against its key events (RFC-0004 D9 and S8), which answers how authority follows a rotation; a `did:key` owner still cannot rotate (ADR-0010) |
+| Policy subset | Exact-match caveats only: `actions`, `servers`, `resources`, `agreements`, `counterparties`; no policy language |
+| Commands | Actions defined by each server profile (warded-mcp: `msg.read`, `msg.send`); the `agreement` namespace is reserved for consent authority |
+| Dependency placement | `protocol/` stays standard-library only (ADR-0002); the gateway depends on the protocol module and on no capability library |
+
+The cost recorded against "Native for both" in the table of alternatives
+stands: Warded now maintains a capability format of its own, with no
+ecosystem. ADR-0010 keeps it small (two members, one object, exact
+matching, steps shared with consent verification) and obtains the
+advantage that row named: one revocation path for an agent's consent
+authority and its resource access. Handoff §18, question 5, is decided
+for resources: native Warded objects.
 
 [ucan-wg/spec]: https://github.com/ucan-wg/spec
 [ucan-wg/delegation]: https://github.com/ucan-wg/delegation

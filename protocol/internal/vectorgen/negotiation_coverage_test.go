@@ -172,15 +172,24 @@ func TestNegotiationCoverage(t *testing.T) {
 		t.Errorf("%d M2b permutation twins, want at least 5", m2bTwins)
 	}
 
-	// Spec version: every bundle declares warded/0.6 unless its point is
+	// Spec version: every bundle declares warded/0.7 unless its point is
 	// another spec; INVALID vectors are exempt.
 	for _, v := range vs {
 		if v.exp.Verdict == "INVALID" || (v.exp.Error != nil && *v.exp.Error == "E_UNSUPPORTED_SPEC") {
 			continue
 		}
-		if !bytes.Contains(v.bundle, []byte(`"spec": "warded/0.6"`)) {
-			t.Errorf("%s: not a warded/0.6 negotiation bundle", v.name)
+		if !bytes.Contains(v.bundle, []byte(`"spec": "warded/0.7"`)) {
+			t.Errorf("%s: not a warded/0.7 negotiation bundle", v.name)
 		}
+	}
+	// M5 (testvectors/README.md, "Required coverage for M5",
+	// negotiations): an embedded bundle with an unused resource
+	// delegation; its candidate result is its standalone result.
+	m5 := g.m5NegotiationVectors()
+	if len(m5) != 1 || m5[0].name != "embedded-resource-delegation-unused" || m5[0].exp.Verdict != "VALID" {
+		t.Errorf("M5 negotiation vectors: %v", m5)
+	} else if _, ok := byName[m5[0].name]; !ok {
+		t.Error("M5 negotiation vector not in negotiationVectors")
 	}
 }
 
@@ -452,7 +461,10 @@ var m3Checklist = map[string]string{
 	"unsupported-spec-warded-0-5":         "INDETERMINATE E_UNSUPPORTED_SPEC",
 	"unreferenced-agreement-warded-0-5":   "INVALID E_UNREFERENCED_AGREEMENT",
 	"proposed-warded-0-5-bundle":          "VALID",
-	"unsupported-spec-warded-0-7":         "INDETERMINATE E_UNSUPPORTED_SPEC",
+	"unsupported-spec-warded-0-8":         "INDETERMINATE E_UNSUPPORTED_SPEC",
+	"unsupported-spec-warded-0-6":         "INDETERMINATE E_UNSUPPORTED_SPEC",
+	"unreferenced-agreement-warded-0-6":   "INVALID E_UNREFERENCED_AGREEMENT",
+	"proposed-warded-0-6-bundle":          "VALID",
 	"unreferenced-agreement-warded-0-4":   "INVALID E_UNREFERENCED_AGREEMENT",
 	"proposed-warded-0-4-bundle":          "VALID",
 	"unsupported-admission-policy":        "INDETERMINATE E_UNSUPPORTED_ADMISSION_POLICY",
@@ -481,6 +493,7 @@ var m3Checklist = map[string]string{
 	"schema-event-spec-0-3":         "INVALID E_SCHEMA",
 	"schema-event-spec-0-4":         "INVALID E_SCHEMA",
 	"schema-event-spec-0-5":         "INVALID E_SCHEMA",
+	"schema-event-spec-0-6":         "INVALID E_SCHEMA",
 	// Inert codes.
 	"inert-not-invited-no-invite":           "VALID",
 	"inert-not-invited-founder-with-invite": "VALID",

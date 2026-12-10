@@ -1,0 +1,46 @@
+{
+  "id": "193-code-s8-key-unknown",
+  "description": "RFC-0004 S8, RFC-0002 §9.5: warded-owner plus a status naming alice-w as issuer, signed by mallory-op, that lists the root in revoked. mallory-op is in no chain of alice-w: S8 notes E_KEY_UNKNOWN and the status revokes nothing. INDETERMINATE E_KEY_UNKNOWN; the chain counted; key_revocation unchecked.",
+  "category": "adversarial",
+  "invariants": [
+    "NEG-003"
+  ],
+  "verification_time": "2026-12-10T09:03:00Z",
+  "expected": {
+    "verdict": "INDETERMINATE",
+    "error": "E_KEY_UNKNOWN",
+    "request_id": "sha256:40a8f2987fdd799594df3a8722a0ffcb10713ca31031ff7caa7cd7ab643f1b6f",
+    "owner": "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+    "agent": "did:key:z6MkeiBDeo3KRL84h69esRpTYb5jZ8BGC47Yg8BMRwpoNLho",
+    "server": "did:key:z6Mkgqkihigo2vWRRhsikHiyWwwSGdZfKfNNuNy87qB99tWS",
+    "action": "msg.send",
+    "resource": "wa:12025550101@s.whatsapp.net",
+    "resources": [
+      "wa:12025550101@s.whatsapp.net",
+      "wa:184467440737095@lid"
+    ],
+    "args": "verified",
+    "authority": {
+      "chain": [
+        "sha256:2f3c8cdcce344e35e745fbd498ff6da4dd902d9e7652def1f309b4116ac34fd1"
+      ],
+      "status_times": [
+        "2026-12-10T09:00:00Z"
+      ]
+    },
+    "delegation_revocation": "fresh",
+    "key_revocation": "unchecked",
+    "identities": [
+      {
+        "identity": "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+        "tip": "sha256:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+        "sequence": 0,
+        "terminal": false,
+        "fork": null,
+        "compromised": []
+      }
+    ],
+    "key_basis": [],
+    "agreement": null
+  }
+}

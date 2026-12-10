@@ -1,11 +1,11 @@
 # Warded TypeScript verifier (clean-room second implementation)
 
 An independent implementation of the Warded verifier for protocol version
-`warded/0.6` (milestones M1 to M4 and M2b: signed agreements, delegated
+`warded/0.7` (milestones M1 to M5 and M2b: signed agreements, delegated
 consent, verifiable revocation, negotiation, amendments, dependencies and
-declared conflicts, and rotatable `did:warded` identities with key
-rotation, recovery and declared key compromise), written only from the
-specification documents:
+declared conflicts, rotatable `did:warded` identities with key rotation,
+recovery and declared key compromise, and resource delegations with
+signed resource requests), written only from the specification documents:
 
 - `spec/RFC-0006-canonical-json-and-signatures.md` (warded-json-v1 parser,
   warded-jcs-v1 canonical serialization, encodings, integer time arithmetic
@@ -13,28 +13,33 @@ specification documents:
 - `spec/RFC-0002-identity.md` (`did:key` Ed25519 identifiers; `did:warded`
   identifiers, key events, steps K1–K9, derived state, KeyState, InChain,
   identity reports and `key_basis`, VerifyKeyEvents)
-- `spec/RFC-0003-delegation-and-revocation.md` (delegations, revocation
-  statuses, caveats and attenuation, revocation and freshness semantics,
-  the `RevokedSet` polarity, VerifyChain)
+- `spec/RFC-0003-delegation-and-revocation.md` (delegations of both kinds,
+  consent and resource, §4.1 and §7.8; revocation statuses, caveats and
+  attenuation, revocation and freshness semantics, the `RevokedSet`
+  polarity, VerifyChain)
 - `spec/RFC-0004-agreements.md` (bundle validation algorithm P1, B, A, K,
   D, S, C, R and the result object; lineage, dependencies and resolution
-  declarations, §10; §14.1 for the move to `warded/0.6`, §14.2 for
-  `warded/0.5`)
+  declarations, §10; §14.1 for the move to `warded/0.7`, §14.2 for
+  `warded/0.6`, §14.3 for `warded/0.5`)
 - `spec/RFC-0005-negotiation.md` (negotiation genesis, signed events, the
   validation algorithm VerifyNegotiation P1, B, N, K, V, G, O, Z,
   candidates, state, declared conflicts and the result object; §21.1 for
-  the move to `warded/0.6`)
-- `spec/adr/` (ADR-0009 for M2b)
+  the move to `warded/0.7`, §21.2 for `warded/0.6`)
+- `spec/RFC-0007-resource-requests.md` (requests and request bundles,
+  `request_id` and the arguments digest, the validation algorithm
+  VerifyRequest P1, QB, Q, K, D, S, C10, C11, C12, QS, C14, QA, QT, and
+  the result object)
+- `spec/adr/` (ADR-0009 for M2b, ADR-0010 for M5)
 - `testvectors/README.md` (vector format)
 
 It was written without reading the Go implementation in `protocol/` (the
-negotiation module, the M4 changes and the M2b changes included: only the
-Go CLI binary was run, through `interop/conformance.mjs` and for its usage
-text). Its
-purpose is to check that the specification is precise enough for two
-independent implementations to produce identical canonical bytes,
-identifiers and verification results on the shared vectors in
-`testvectors/` (ADR-0003).
+negotiation module and the M4, M2b and M5 changes included: only the Go
+CLI binary was run, through `interop/conformance.mjs`, for its usage text
+and its `verify-request` labels on stderr, and by differential fuzzing
+kept outside the repository). Its purpose is to check that the
+specification is precise enough for two independent implementations to
+produce identical canonical bytes, identifiers and verification results
+on the shared vectors in `testvectors/` (ADR-0003).
 
 ## Requirements
 
@@ -56,6 +61,18 @@ node src/cli.ts verify --at 2026-12-08T12:00:00Z bundle.json
 # state, members, heads, inert, ignored_agreements, candidates, conflicts,
 # key_revocation, identities, key_basis, conflict_check, time.
 node src/cli.ts verify-negotiation --at 2026-12-08T12:00:00Z negotiation.json
+
+# Verify a request bundle (RFC-0007). Same exit status; prints one line of
+# JSON (RFC-0007 §9.2): verdict, error, request_id, owner, agent, server,
+# action, resource, resources, args, authority, delegation_revocation,
+# key_revocation, identities, key_basis, agreement. With --owner and
+# --server (each optional, either form of actor identifier), it compares
+# the result's owner and server with the expected ones and reports on
+# stderr, for each, whether it matches or was not compared (RFC-0007
+# §11.9); it exits 3 when the result is VALID but names another owner or
+# server. The comparison never changes the result printed.
+node src/cli.ts verify-request --at 2026-12-10T09:03:00Z \
+  --owner did:key:z6Mk... --server did:key:z6Mk... request-bundle.json
 
 # Verify a key event log (RFC-0002 §8). Takes exactly one input and no
 # option (no verification time); same exit status. Prints one line of
@@ -80,26 +97,40 @@ file named `merge` is given as `./merge`, as for the Go CLI.
 with the Go CLI and verifies the merged bundle with both CLIs, and
 `test/cli.test.ts` checks the usage error.
 
+`verify-request` prints its two labels on stderr as `cli.ts: owner: ...`
+and `cli.ts: server: ...`, with the same text after the program name as
+`warded-verify verify-request`: `not compared with any expected owner (no
+--owner)`, `matches the expected owner`, `MISMATCH: the result names <X>,
+expected <Y>`, or `not compared (the result names no owner)`, and the
+same for the server. `--owner` and `--server` accept a `did:key` that
+satisfies RFC-0002 §3.1 rules 1–4 or a `did:warded` that satisfies W1;
+anything else is a usage error (exit 64), as are a repeated option, a
+missing value and the options on any other command.
+`interop/conformance.mjs` compares the labels and exit codes of both
+CLIs.
+
 ## Layout
 
 | File | Content |
 |---|---|
 | `src/canonical.ts` | byte-level parser, canonical serializer, hash helpers |
 | `src/identity.ts` | base58btc, did:key, the `did:warded` syntax (W1), b64url, timestamps, `secs()` (integer arithmetic, no `Date`), strict Ed25519 verification |
-| `src/schema.ts` | shared closed-schema helpers, actor identifiers of either form, and the signed-envelope shape |
+| `src/schema.ts` | shared closed-schema helpers, actor identifiers of either form, action and resource patterns, the `agreement` action namespace, and the signed-envelope shape |
 | `src/keylog.ts` | RFC-0002 §5–§8: `event_id`, `nextdigest` and `seal`, K1–K9, the derived state (§6.4), KeyState, InChain, identity reports and `key_basis` (§7.5), VerifyKeyEvents (§8) |
-| `src/authority.ts` | RFC-0003: delegation (D1) and status (S1) schemas, D3 window rules, `RevokedSet` (with the own-key polarity), freshness, VerifyChain (C10–C15, C14a) |
-| `src/verify.ts` | RFC-0004 §8 algorithm in step order, §9.3 result; `checkAgreement` (A1–A5 on an agreement alone) and `checkLineage` (A7.1–A7.5) |
+| `src/authority.ts` | RFC-0003: delegation (D1, with the kind rule) and status (S1) schemas, D3 window rules, `RevokedSet` (with the own-key polarity), freshness, VerifyChain (C10–C15, C14a), with C10, C12, C14 and C15 exported for VerifyRequest |
+| `src/verify.ts` | RFC-0004 §8 algorithm in step order, §9.3 result; `checkAgreement` (A1–A5 on an agreement alone), `checkLineage` (A7.1–A7.5), and `checkDelegationsAndStatuses` (D1–D9, S1–S8, `RevokedSet`), shared with VerifyRequest |
 | `src/negotiation.ts` | RFC-0005 §9 VerifyNegotiation in step order, `Structure` (§9.8.1), candidates, state and conflicts (§10), §11.3 result |
-| `src/cli.ts` | command-line interface (no `keys merge`: Go-only assembler tooling) |
-| `test/unit.test.ts` | M1 unit tests derived from the RFC examples (under `warded/0.6`) |
+| `src/request.ts` | RFC-0007 §8 VerifyRequest in step order, `request_id` and the arguments digest (§6), §9.2 result |
+| `src/cli.ts` | command-line interface, `verify-request` with `--owner` and `--server` included (no `keys merge`: Go-only assembler tooling) |
+| `test/unit.test.ts` | M1 unit tests derived from the RFC examples (under `warded/0.7`) |
 | `test/m2.test.ts` | M2 unit tests: bundles with delegations and statuses signed with `node:crypto` Ed25519 keys |
 | `test/m2b.test.ts` | M2b unit tests: key event logs built and signed with `node:crypto` (checked against constants of the `keys/` vectors), K1–K9 (no promotion included), KeyState, and `did:warded` actors in RFC-0003, RFC-0004 and RFC-0005 bundles |
-| `test/cli.test.ts` | the `keys merge` command line, a usage error here, which `interop/conformance.mjs` never runs on this CLI |
+| `test/cli.test.ts` | the `keys merge` command line, a usage error here, which `interop/conformance.mjs` never runs on this CLI; the `verify-request` labels, exit 3 and the usage errors of `--owner` and `--server` |
 | `test/helpers.ts` | test identities and builders for agreements, consents, delegations, chains, statuses and key events |
 | `test/negotiation.test.ts` | M3 unit tests: negotiation bundles signed with `node:crypto`; permutation (`events`, `key_events`, `agreements`) and `at` invariance over the shared negotiation vectors |
 | `test/m4.test.ts` | M4 unit tests: amendments and lineage (A7), `depends_on` and `resolves`, the version-scoped `agreements` caveat (C13), `declare-conflict`, amendment candidates and conflicts |
-| `test/vector-runner.ts` | checks one shared vector (canonical, agreement, negotiation, with the standalone versus embedded check of RFC-0005 §9.8, or keys) |
+| `test/request.test.ts` | M5 unit tests: the kinds of delegation (D1), C12 and C13 across kinds, and VerifyRequest step by step (QB, Q1–Q5, C10–C14, QS, QA, QT, result population), with requests, delegations, statuses and agreement bundles signed with `node:crypto` |
+| `test/vector-runner.ts` | checks one shared vector (canonical, agreement, negotiation, with the standalone versus embedded check of RFC-0005 §9.8, keys, or request, with the standalone versus embedded check of the `agreement` summary, RFC-0007 §8.7) |
 | `test/vectors.test.ts` | every vector of `testvectors/index.json` as a `node:test` test |
 | `test/vectors.ts` | command-line runner for `testvectors/index.json` |
 | `types/node-shim.d.ts` | minimal declarations of the Node built-ins used |
@@ -108,10 +139,11 @@ with the Go CLI and verifies the merged bundle with both CLIs, and
 
 - Only steps C15 and R4 read `at`; every INVALID code depends on the bundle
   bytes alone.
-- D1 (since `warded/0.3`): a root delegation (no `parent`) without `agreements`
-  and without `counterparties` is `E_SCHEMA`, whether or not a consent uses
-  it. A non-root link is not subject to this rule; dropping a restricted
-  parent's caveat is `E_AMPLIFICATION` at C12.
+- D1 (since `warded/0.3`): a consent root delegation (no `parent`) without
+  `agreements` and without `counterparties` is `E_SCHEMA`, whether or not
+  a consent uses it. A non-root link is not subject to this rule; dropping
+  a restricted parent's caveat is `E_AMPLIFICATION` at C12. Since
+  `warded/0.7` the rule applies to consent delegations only (M5 below).
 - Every delegation and status is fully validated in array order whether or
   not a consent uses it. A delegation or status with `alg` other than
   `Ed25519` is noted (`E_UNSUPPORTED_ALG`) and unusable.
@@ -128,7 +160,7 @@ with the Go CLI and verifies the merged bundle with both CLIs, and
 
 ## Implementation notes (M3)
 
-- `warded/0.4` (RFC-0004 §14.3): every object carried `spec: "warded/0.4"`;
+- `warded/0.4` (RFC-0004 §14.4): every object carried `spec: "warded/0.4"`;
   bundles, delegations and statuses of any other `spec` are handled as
   before (halt at B1, or `E_SCHEMA` at D1/S1). No other rule changed.
 - VerifyNegotiation runs P1, B1–B2, N1–N5, V1–V8 per event in array order,
@@ -148,7 +180,7 @@ with the Go CLI and verifies the merged bundle with both CLIs, and
 
 ## Implementation notes (M4)
 
-- `warded/0.5` (RFC-0004 §14.2): `E_UNSUPPORTED_VERSION` is retired; A1
+- `warded/0.5` (RFC-0004 §14.3): `E_UNSUPPORTED_VERSION` is retired; A1
   accepts `version` 1–32, with `base` present if and only if `version` ≥ 2,
   and checks the closed schemas of `depends_on` and `resolves` (lengths,
   outcome values, strict ascending order).
@@ -177,7 +209,7 @@ with the Go CLI and verifies the merged bundle with both CLIs, and
 
 ## Implementation notes (M2b)
 
-- `warded/0.6` (RFC-0004 §14.1, RFC-0005 §21.1): every bundle, agreement,
+- `warded/0.6` (RFC-0004 §14.2, RFC-0005 §21.2): every bundle, agreement,
   consent, delegation, status, genesis and event carries
   `spec: "warded/0.6"`; key events carry no `spec`. `signature.key`,
   delegation `audience`, key event `key` and `compromised` entries stay
@@ -228,6 +260,57 @@ with the Go CLI and verifies the merged bundle with both CLIs, and
   makes it inert, and O3 still counts its `propose`. Notes are ordered K1,
   K4, V6, V9, G1, O4. `key_revocation` is computed over the established
   events. The outer `key_events` are never applied to embedded bundles.
+
+## Implementation notes (M5)
+
+- `warded/0.7` (RFC-0004 §14.1, RFC-0005 §21.1): every bundle, agreement,
+  consent, delegation, status, genesis, event, request and request bundle
+  carries `spec: "warded/0.7"`; every other value halts at B1 (or QB1), or
+  is `E_SCHEMA` inside a bundle. Key events are unchanged.
+- D1 (RFC-0003 §4.1): `servers` (1–8 unique actor identifiers of either
+  form, syntax only: no key validity rule) and `resources` (1–64 unique
+  strings matching `^[a-z][a-z0-9-]{0,15}:[!-~]{1,256}$`) are both present
+  (a resource delegation) or both absent (a consent delegation, which must
+  have `roles`). A resource delegation has no `roles`, no `commitments`,
+  no action whose first segment (before the first `.`, or the whole
+  action) is `agreement`, and `agreements` and `counterparties` both or
+  neither, with exactly one counterparty. The root rule (`agreements` or
+  `counterparties` on a root) applies to consent roots only. D2–D9 are
+  unchanged for both kinds.
+- C12 compares kinds first (a child has `servers` if and only if its
+  parent has), then subsets of `actions`, and of `roles`, `servers`,
+  `resources`, `agreements` and `counterparties` whenever the parent has
+  them. C13 fails `E_SCOPE` first if the leaf has `servers`: a resource
+  delegation never makes a consent count.
+- VerifyRequest runs P1, QB1–QB2, Q1–Q5, K1–K9, D1–D9, S1–S8,
+  `RevokedSet`, C10, C11, C12, QS, C14, QA, QT. K, D and S are the code of
+  RFC-0002 and RFC-0004 (`runKeyEvents`, `checkDelegationsAndStatuses`),
+  and C10, C12, C14 and C15 the functions VerifyChain uses, so a
+  delegation or status gets the same code in both algorithms. C11 has no
+  participant clause: the root's issuer is reported as `owner`. Q3 notes
+  `E_UNSUPPORTED_ALG` and skips Q4 only; every later step runs. A chain
+  that C10 leaves unresolved (a note, or a link unusable at D6) skips
+  C11 to QT.
+- QA verifies `bundle.agreement` with `verifyBundle` on its canonical bytes
+  (`serialize`) at the same `at`; the request bundle's key events,
+  delegations and statuses take no part in it. The participants of step 5
+  are read from `bundle.agreement.agreement`. INVALID (step 3) and a
+  version or participant mismatch (step 5) fail `E_AGREEMENT`; a missing
+  bundle, a run halted at B1, an INDETERMINATE run or a window other than
+  `WITHIN_VALIDITY` note `E_AGREEMENT_UNCONFIRMED`.
+- QT runs both parts when the chain was resolved: the request lifetime
+  (`secs(issued_at) - 60 <= secs(at) < secs(expires_at)`, one code at
+  most) and C15 on the chain, which counts it.
+- Result population (RFC-0007 §9.2): INVALID and halted results are `null`
+  everywhere but `verdict`, `error` and `key_revocation`
+  (`"unsupported"`); otherwise the request fields, `args`, `identities`
+  and `key_basis` are set, `owner` and `resources` only if the chain was
+  resolved, `authority` and `delegation_revocation` only if it was
+  counted, and `key_revocation` is `"unchecked"` only if the chain was
+  counted and the owner is a `did:warded`. `identities` and `key_basis`
+  come from the KeyState calls of D9 and S8 of this run only. The
+  `agreement` summary is set whenever QA ran, with four `null` values if
+  it ended at its step 1.
 
 ## Tests
 

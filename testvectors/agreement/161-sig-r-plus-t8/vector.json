@@ -1,6 +1,6 @@
 {
   "id": "161-sig-r-plus-t8",
-  "description": "RFC-0006 §6.4 step 5: Bob's signature uses R' = [r]B + T8 and S = r + k'a with k' = H(R'||A||M), k' mod 8 = 1: cofactored verifiers accept, the cofactorless equation gives [r]B != R' (E_SIGNATURE).",
+  "description": "RFC-0006 §6.4 step 5: Bob's signature uses R' = [r]B + T8 and S = r + k'a with k' = H(R'||A||M), k' mod 8 = 7: cofactored verifiers accept, the cofactorless equation gives [r]B != R' (E_SIGNATURE).",
   "category": "adversarial",
   "invariants": [],
   "verification_time": "2026-12-08T12:00:00Z",

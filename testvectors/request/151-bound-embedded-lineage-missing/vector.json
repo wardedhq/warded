@@ -1,0 +1,42 @@
+{
+  "id": "151-bound-embedded-lineage-missing",
+  "description": "RFC-0007 QA steps 4 to 6, RFC-0004 A7.1, §9.3: the leaf and the request are bound to V2 (sha256:cbffd745ac3207e71536236c6f1856254087e39c9a257de3cde5d3ba2768c0e0), a version 2 of V (base V), and the bundle embeds V2 with both consents but without its lineage. The embedded run halts at RFC-0004 A7.1 (E_LINEAGE_MISSING) with version_id V2 set: only a run halted at B1 ends QA at step 4, so step 5 runs and passes (same version; alice and bob are participants) and step 6 notes. INDETERMINATE E_AGREEMENT_UNCONFIRMED; agreement {INDETERMINATE, E_LINEAGE_MISSING, V2, null}, copied from the embedded result; QT still runs, so authority is set.",
+  "category": "indeterminate",
+  "invariants": [
+    "NEG-002"
+  ],
+  "verification_time": "2026-12-10T09:03:00Z",
+  "expected": {
+    "verdict": "INDETERMINATE",
+    "error": "E_AGREEMENT_UNCONFIRMED",
+    "request_id": "sha256:ae14a0b143cdf15f685af505936662e14760bdc7d153dc7649e7bdc491ebe940",
+    "owner": "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7",
+    "agent": "did:key:z6MkeiBDeo3KRL84h69esRpTYb5jZ8BGC47Yg8BMRwpoNLho",
+    "server": "did:key:z6Mkgqkihigo2vWRRhsikHiyWwwSGdZfKfNNuNy87qB99tWS",
+    "action": "msg.send",
+    "resource": "wa:12025550101@s.whatsapp.net",
+    "resources": [
+      "wa:12025550101@s.whatsapp.net",
+      "wa:184467440737095@lid"
+    ],
+    "args": "verified",
+    "authority": {
+      "chain": [
+        "sha256:f02e2e2303ce2e7b76d5d633b8b1aa6bc54c4370cb9eda7ae502f4ca20d34ca8"
+      ],
+      "status_times": [
+        "2026-12-10T09:00:00Z"
+      ]
+    },
+    "delegation_revocation": "fresh",
+    "key_revocation": "unsupported",
+    "identities": [],
+    "key_basis": [],
+    "agreement": {
+      "verdict": "INDETERMINATE",
+      "error": "E_LINEAGE_MISSING",
+      "version_id": "sha256:cbffd745ac3207e71536236c6f1856254087e39c9a257de3cde5d3ba2768c0e0",
+      "window": null
+    }
+  }
+}

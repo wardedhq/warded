@@ -1,0 +1,27 @@
+{
+  "id": "095-scope-consent-leaf",
+  "description": "RFC-0007 QS, RFC-0003 §7.8: the leaf is a consent delegation from alice to agent-a (roles [resource-owner], counterparties [bob], actions [msg.send], which D1 allows on a consent delegation), listed as active. A consent delegation never authorizes a request: E_SCOPE.",
+  "category": "adversarial",
+  "invariants": [
+    "NEG-005"
+  ],
+  "verification_time": "2026-12-10T09:03:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_SCOPE",
+    "request_id": null,
+    "owner": null,
+    "agent": null,
+    "server": null,
+    "action": null,
+    "resource": null,
+    "resources": null,
+    "args": null,
+    "authority": null,
+    "delegation_revocation": null,
+    "key_revocation": "unsupported",
+    "identities": null,
+    "key_basis": null,
+    "agreement": null
+  }
+}

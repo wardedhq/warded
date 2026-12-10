@@ -25,7 +25,8 @@ var keyNames = []string{"alice", "agent-a", "agent-b", "agent-c", "bob", "charli
 // order, then the mixed-order key, then the identities added by M4, so
 // that adding an identity never changes an existing vector. The
 // did:warded identities of M2b (wardedNames) continue the sequence, and
-// the did:key identities of M2b (wardedKeyNames) follow them.
+// the did:key identities of M2b (wardedKeyNames) follow them, then the
+// servers of M5 (m5Names), which sign nothing.
 var signerOrder = []string{"alice", "agent-a", "agent-b", "bob", "charlie", "mallory", "mixed-order", "agent-c", "dave"}
 
 // Fixed times used by the vectors.
@@ -82,6 +83,9 @@ func newGen() *gen {
 	}
 	for i, w := range wardedNames {
 		g.addWarded(w, len(signerOrder)+i)
+	}
+	for i, name := range m5Names {
+		add(name, len(signerOrder)+len(wardedNames)+len(wardedKeyNames)+i)
 	}
 	return g
 }

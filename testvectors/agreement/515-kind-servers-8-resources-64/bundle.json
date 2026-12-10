@@ -1,0 +1,230 @@
+{
+  "type": "warded.bundle",
+  "spec": "warded/0.7",
+  "agreement": {
+    "type": "warded.agreement",
+    "spec": "warded/0.7",
+    "version": 1,
+    "nonce": "2kLZseGKoQMqQrg4VucdQQ",
+    "created_at": "2026-12-08T10:00:00Z",
+    "title": "Calendar coordination",
+    "intent": "Alice and Bob coordinate meeting slots.",
+    "participants": [
+      {
+        "actor": "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7",
+        "role": "resource-owner"
+      },
+      {
+        "actor": "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp",
+        "role": "counterparty"
+      }
+    ],
+    "commitments": [
+      {
+        "id": "c1",
+        "by": "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp",
+        "text": "Bob answers scheduling requests within 2 business days."
+      }
+    ],
+    "consent": {
+      "rule": "unanimous"
+    },
+    "validity": {
+      "not_before": "2026-12-08T00:00:00Z",
+      "not_after": "2027-12-08T00:00:00Z"
+    }
+  },
+  "consents": [
+    {
+      "payload": {
+        "type": "warded.consent",
+        "spec": "warded/0.7",
+        "agreement_id": "sha256:9b43854323271d220a7fdbe5b0c637facc956801bfac1946846ab00908c23dd9",
+        "version_id": "sha256:9b43854323271d220a7fdbe5b0c637facc956801bfac1946846ab00908c23dd9",
+        "participant": "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7",
+        "role": "resource-owner",
+        "decision": "accept",
+        "signed_at": "2026-12-08T10:06:00Z",
+        "authority": "sha256:241ac58fa58896b6e2cf469121c3cfe13cbe81f5ee1cd7495e3c4a80dfa9972c"
+      },
+      "signature": {
+        "alg": "Ed25519",
+        "key": "did:key:z6MkeiBDeo3KRL84h69esRpTYb5jZ8BGC47Yg8BMRwpoNLho",
+        "value": "9EPHglwZb-3KwzRfdEWbP6Vb9rP5xzIP2PKI9py7emIv7aSAMkfMEkIZqhr_H1vS_bk9FVc1SuovTdXKI7lnDQ"
+      }
+    },
+    {
+      "payload": {
+        "type": "warded.consent",
+        "spec": "warded/0.7",
+        "agreement_id": "sha256:9b43854323271d220a7fdbe5b0c637facc956801bfac1946846ab00908c23dd9",
+        "version_id": "sha256:9b43854323271d220a7fdbe5b0c637facc956801bfac1946846ab00908c23dd9",
+        "participant": "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp",
+        "role": "counterparty",
+        "decision": "accept",
+        "signed_at": "2026-12-08T10:08:00Z"
+      },
+      "signature": {
+        "alg": "Ed25519",
+        "key": "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp",
+        "value": "SEjTwl-8bqHjObVEXYy_3ScfnJIg6rXC-bRAZ1tWaTxZGyI3AzQaCXdOdTQzsfPi-ndF10n4_L22RzF0PE5MAw"
+      }
+    }
+  ],
+  "delegations": [
+    {
+      "payload": {
+        "type": "warded.delegation",
+        "spec": "warded/0.7",
+        "issuer": "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7",
+        "audience": "did:key:z6MkeiBDeo3KRL84h69esRpTYb5jZ8BGC47Yg8BMRwpoNLho",
+        "nonce": "iK927er38ixRkd4YLVsNiQ",
+        "actions": [
+          "agreement.consent"
+        ],
+        "roles": [
+          "resource-owner"
+        ],
+        "counterparties": [
+          "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp"
+        ],
+        "delegate": 0,
+        "validity": {
+          "not_before": "2026-12-08T00:00:00Z",
+          "not_after": "2027-01-08T00:00:00Z"
+        },
+        "revocation": {
+          "check": "status",
+          "max_age": 86400
+        }
+      },
+      "signature": {
+        "alg": "Ed25519",
+        "key": "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7",
+        "value": "K5q93uhrKumtpg7HAP7efSPvBXo5PzAZVsxZxKV28ljOu3C2iOuOAv4BIDwzjjYR_1BkJsEgTnNcb5pCDeQ8BA"
+      }
+    },
+    {
+      "payload": {
+        "type": "warded.delegation",
+        "spec": "warded/0.7",
+        "issuer": "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7",
+        "audience": "did:key:z6MkgJWfme8e1S61vNjKFn9H38QRB6QvjMS8nEJif69kLWga",
+        "nonce": "YygBkT6crq_rhHVcp1kqnQ",
+        "actions": [
+          "msg.read",
+          "msg.send"
+        ],
+        "servers": [
+          "did:key:z6Mkgqkihigo2vWRRhsikHiyWwwSGdZfKfNNuNy87qB99tWS",
+          "did:key:z6MkfHJigu8JSHJu21CCDFMN5F8eSHrzwikZfzQfRLaYydo3",
+          "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7",
+          "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp",
+          "did:key:z6MkgWu8FzVU3VdKyakFy1ggFHTqeQYKKAJMg1P5YzDBuVWe",
+          "did:key:z6MktwfQAW4aw3JCUwXNX4zV9APohgQz5Mup1BSh6EHWz9vB",
+          "did:key:z6MkiKarPzEewfVXmh7yNSZctb3AxmsmsceaTFCWu9SJhD6w",
+          "did:key:z6MkwRz9yamDjxYYz341ZVEKY8r3JZgafkbfexk2MpS5TEdo"
+        ],
+        "resources": [
+          "wa:12025550100@s.whatsapp.net",
+          "wa:12025550101@s.whatsapp.net",
+          "wa:12025550102@s.whatsapp.net",
+          "wa:12025550103@s.whatsapp.net",
+          "wa:12025550104@s.whatsapp.net",
+          "wa:12025550105@s.whatsapp.net",
+          "wa:12025550106@s.whatsapp.net",
+          "wa:12025550107@s.whatsapp.net",
+          "wa:12025550108@s.whatsapp.net",
+          "wa:12025550109@s.whatsapp.net",
+          "wa:12025550110@s.whatsapp.net",
+          "wa:12025550111@s.whatsapp.net",
+          "wa:12025550112@s.whatsapp.net",
+          "wa:12025550113@s.whatsapp.net",
+          "wa:12025550114@s.whatsapp.net",
+          "wa:12025550115@s.whatsapp.net",
+          "wa:12025550116@s.whatsapp.net",
+          "wa:12025550117@s.whatsapp.net",
+          "wa:12025550118@s.whatsapp.net",
+          "wa:12025550119@s.whatsapp.net",
+          "wa:12025550120@s.whatsapp.net",
+          "wa:12025550121@s.whatsapp.net",
+          "wa:12025550122@s.whatsapp.net",
+          "wa:12025550123@s.whatsapp.net",
+          "wa:12025550124@s.whatsapp.net",
+          "wa:12025550125@s.whatsapp.net",
+          "wa:12025550126@s.whatsapp.net",
+          "wa:12025550127@s.whatsapp.net",
+          "wa:12025550128@s.whatsapp.net",
+          "wa:12025550129@s.whatsapp.net",
+          "wa:12025550130@s.whatsapp.net",
+          "wa:12025550131@s.whatsapp.net",
+          "wa:12025550132@s.whatsapp.net",
+          "wa:12025550133@s.whatsapp.net",
+          "wa:12025550134@s.whatsapp.net",
+          "wa:12025550135@s.whatsapp.net",
+          "wa:12025550136@s.whatsapp.net",
+          "wa:12025550137@s.whatsapp.net",
+          "wa:12025550138@s.whatsapp.net",
+          "wa:12025550139@s.whatsapp.net",
+          "wa:12025550140@s.whatsapp.net",
+          "wa:12025550141@s.whatsapp.net",
+          "wa:12025550142@s.whatsapp.net",
+          "wa:12025550143@s.whatsapp.net",
+          "wa:12025550144@s.whatsapp.net",
+          "wa:12025550145@s.whatsapp.net",
+          "wa:12025550146@s.whatsapp.net",
+          "wa:12025550147@s.whatsapp.net",
+          "wa:12025550148@s.whatsapp.net",
+          "wa:12025550149@s.whatsapp.net",
+          "wa:12025550150@s.whatsapp.net",
+          "wa:12025550151@s.whatsapp.net",
+          "wa:12025550152@s.whatsapp.net",
+          "wa:12025550153@s.whatsapp.net",
+          "wa:12025550154@s.whatsapp.net",
+          "wa:12025550155@s.whatsapp.net",
+          "wa:12025550156@s.whatsapp.net",
+          "wa:12025550157@s.whatsapp.net",
+          "wa:12025550158@s.whatsapp.net",
+          "wa:12025550159@s.whatsapp.net",
+          "wa:12025550160@s.whatsapp.net",
+          "wa:12025550161@s.whatsapp.net",
+          "wa:12025550162@s.whatsapp.net",
+          "wa:12025550163@s.whatsapp.net"
+        ],
+        "delegate": 0,
+        "validity": {
+          "not_before": "2026-12-10T09:00:00Z",
+          "not_after": "2026-12-10T10:00:00Z"
+        },
+        "revocation": {
+          "check": "status",
+          "max_age": 3600
+        }
+      },
+      "signature": {
+        "alg": "Ed25519",
+        "key": "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7",
+        "value": "Vxwatk5xdyKT7U5dWeM_5OzbWN-TWjQ0ihJLg5mhlVg9gpAWIj8w_v3MhnEZKJBshGrTTzrjyzdDGPtJ74AzAw"
+      }
+    }
+  ],
+  "revocations": [
+    {
+      "payload": {
+        "type": "warded.revocation-status",
+        "spec": "warded/0.7",
+        "issuer": "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7",
+        "issued_at": "2026-12-08T09:00:00Z",
+        "active": [
+          "sha256:241ac58fa58896b6e2cf469121c3cfe13cbe81f5ee1cd7495e3c4a80dfa9972c"
+        ],
+        "revoked": []
+      },
+      "signature": {
+        "alg": "Ed25519",
+        "key": "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7",
+        "value": "HIwxYhEY7dKxEUYCGiekCBee-BOh_oCzBdtLCujFCLFrIjDM4xQCO_hhIUfeb4xYc1TJ2P7X2bF89c027QU3CQ"
+      }
+    }
+  ]
+}

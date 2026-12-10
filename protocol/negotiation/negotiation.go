@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 The Warded Authors
 
-// Package negotiation builds the warded/0.6 objects of RFC-0005: the
+// Package negotiation builds the warded/0.7 objects of RFC-0005: the
 // negotiation genesis, signed negotiation events (including conflict
 // declarations) and negotiation bundles, and computes negotiation_id and
 // event_id.
@@ -30,7 +30,7 @@ const (
 	TypeEvent       = "warded.negotiation-event"
 	TypeBundle      = "warded.negotiation-bundle"
 
-	PolicyMemberInvite = "member-invite" // the only admission policy of warded/0.6
+	PolicyMemberInvite = "member-invite" // the only admission policy of warded/0.7
 
 	KindJoin            = "join"
 	KindPropose         = "propose"
@@ -39,7 +39,7 @@ const (
 	KindWithdraw        = "withdraw"
 	KindDeclareConflict = "declare-conflict"
 
-	// KindResolve is reserved and unused (RFC-0005 §6.5): under warded/0.6
+	// KindResolve is reserved and unused (RFC-0005 §6.5): under warded/0.7
 	// it is an unknown kind (E_SCHEMA at V1).
 	KindResolve = "resolve"
 
@@ -57,7 +57,7 @@ const (
 	TagEvent         = "warded/v1/negotiation-event"    // signature, RFC-0006 §6.2
 )
 
-// Kinds lists the six event kinds of warded/0.6 (RFC-0005 §6.1).
+// Kinds lists the six event kinds of warded/0.7 (RFC-0005 §6.1).
 var Kinds = []string{KindJoin, KindPropose, KindInvite, KindReject, KindWithdraw, KindDeclareConflict}
 
 // Genesis is the negotiation genesis (RFC-0005 §5.1). Optional members are

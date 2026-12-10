@@ -2,10 +2,10 @@
 
 | | |
 |---|---|
-| Status | Draft (normative for milestones M1 to M4 and M2b) |
-| Protocol version | `warded/0.6` (pre-release). The `did:key` rules (§2.1, §3.1) are unchanged since `warded/0.1`; `did:warded` and key events are new in `warded/0.6`. Key events carry no `spec` member (§5.8). See §12. |
+| Status | Draft (normative for milestones M1 to M5 and M2b) |
+| Protocol version | `warded/0.7` (pre-release). The `did:key` rules (§2.1, §3.1) are unchanged since `warded/0.1`; `did:warded` and key events are new in `warded/0.6` and unchanged in `warded/0.7`. Key events carry no `spec` member (§5.8). See §12. |
 | License | CC-BY-4.0 (see `spec/LICENSE`) |
-| Related | RFC-0006 (encodings, hashing, signatures, domain tags), RFC-0004 (agreements, validation algorithm), RFC-0003 (delegation, revocation), RFC-0005 (negotiation), ADR-0004 (signature profile), ADR-0009 (identity rotation and recovery, decisions D1–D6) |
+| Related | RFC-0006 (encodings, hashing, signatures, domain tags), RFC-0004 (agreements, validation algorithm), RFC-0003 (delegation, revocation), RFC-0005 (negotiation), RFC-0007 (resource requests), ADR-0004 (signature profile), ADR-0009 (identity rotation and recovery, decisions D1–D6), ADR-0010 (resource requests) |
 
 Key words as in RFC 2119 / RFC 8174.
 
@@ -76,11 +76,13 @@ resolution of any kind.
   rotation-key commitments, and the compromise declarations and seals it
   carries.
 - **Statement**: a consent (RFC-0004 §6), a delegation (RFC-0003 §4), a
-  revocation status (RFC-0003 §5) or a negotiation event (RFC-0005 §6),
-  each signed under its own signature tag (RFC-0006 §6.2).
+  revocation status (RFC-0003 §5), a negotiation event (RFC-0005 §6) or a
+  request (RFC-0007 §4), each signed under its own signature tag (RFC-0006
+  §6.2). A request is always signed by its `did:key` issuer, so it is
+  never judged against key events.
 - **Presented key events**: the `key_events` of the bundle being verified
-  (RFC-0004 §7, RFC-0005 §7.1), or of the key event log given to
-  VerifyKeyEvents (§8).
+  (RFC-0004 §7, RFC-0005 §7.1, RFC-0007 §5.1), or of the key event log
+  given to VerifyKeyEvents (§8).
 
 ## 2. Syntax
 
@@ -132,7 +134,7 @@ commitments to it without a SHA-256 second preimage. The random `nonce` of
 every key event (§5.4) makes two identities created with the same keys
 distinct.
 
-**Method note.** `did:warded` is written as a DID, but `warded/0.6`
+**Method note.** `did:warded` is written as a DID, but `warded/0.7`
 defines no DID document, no registry and no network resolution.
 "Resolving" a `did:warded` identifier means verifying, by §6 and §7, the
 key events carried with the evidence. A DID document representation,
@@ -193,23 +195,25 @@ value that satisfies rules 1–4 or W1 (the prefixes `did:key:` and
 validity rules** (rules 5–6) apply to `did:key` values only: a step that
 checks them skips a `did:warded` value.
 
-| Position | Forms allowed in `warded/0.6` | Defined in |
+| Position | Forms allowed in `warded/0.7` | Defined in |
 |---|---|---|
 | agreement `participants[].actor`, `commitments[].by` | `did:key` or `did:warded` | RFC-0004 §4 |
 | consent `participant` | `did:key` or `did:warded` | RFC-0004 §6.1 |
 | delegation `issuer` | `did:key` or `did:warded` | RFC-0003 §4.1 |
-| delegation `counterparties` entries | `did:key` or `did:warded` (syntax only) | RFC-0003 §4.1 |
+| delegation `counterparties` and `servers` entries | `did:key` or `did:warded` (syntax only) | RFC-0003 §4.1 |
 | delegation `audience` | `did:key` only | RFC-0003 §4.1 |
 | revocation status `issuer` | `did:key` or `did:warded` | RFC-0003 §5.1 |
 | negotiation `founders` entries, event `actor`, `invitee` | `did:key` or `did:warded` | RFC-0005 §5.1, §6.1, §6.2 |
-| `signature.key` of every consent, delegation, revocation status and negotiation event; `key` of every signature of a key event | `did:key` only | RFC-0004 §6.2; §5.6 of this document |
+| request `issuer` | `did:key` only | RFC-0007 §4.1 |
+| request `server` | `did:key` or `did:warded` (syntax only) | RFC-0007 §4.1 |
+| `signature.key` of every consent, delegation, revocation status, negotiation event and request; `key` of every signature of a key event | `did:key` only | RFC-0004 §6.2; RFC-0007 §4.2; §5.6 of this document |
 | key event `key` and `compromised` entries | `did:key` only | §5.4 |
 | key event `identity` | `did:warded` only | §5.4 |
 
 A `did:warded` value in a position that accepts only `did:key`, and a
 `did:key` value in the `identity` member of a key event, are `E_SCHEMA`.
 `signature.key` names the physical key that signed. A delegation audience
-stays a `did:key` in `warded/0.6` because VerifyChain compares audiences
+stays a `did:key` in `warded/0.7` because VerifyChain compares audiences
 with signer keys as strings (RFC-0003 §10); a `did:warded` audience, and
 therefore a `did:warded` delegated signer, are deferred (ADR-0009).
 
@@ -442,7 +446,7 @@ protocol version (RFC-0006 §5). Consequently:
   version that needs another key event format (for example witness
   configuration for M2b.1, or a new key type) defines a new `type` value
   in the reserved family `warded.key-event.*` (K1), and new tags. A
-  `warded/0.6` verifier notes an element of a reserved type
+  `warded/0.6` or `warded/0.7` verifier notes an element of a reserved type
   `E_UNSUPPORTED_KEY_EVENT` and never uses it, so key events that mix
   formats are INDETERMINATE for it, never INVALID;
 - how the signature of a statement is judged against valid key events
@@ -459,14 +463,16 @@ continuity debt recorded in ADR-0008 (decision D4).
 ### 5.9 Transport and assembly
 
 Key events travel in the optional `key_events` member of an RFC-0004
-bundle (RFC-0004 §7) and of an RFC-0005 negotiation bundle (RFC-0005
-§7.1): an array of 0–256 envelopes, absent being equivalent to `[]`. They
-also travel in a key event log (§8).
+bundle (RFC-0004 §7), of an RFC-0005 negotiation bundle (RFC-0005 §7.1)
+and of an RFC-0007 request bundle (RFC-0007 §5.1): an array of 0–256
+envelopes, absent being equivalent to `[]`. They also travel in a key
+event log (§8).
 
 - The list is flat: the events of any number of identities, in any order.
   The order affects only which error is reported first (§6).
 - Each embedded RFC-0004 bundle carries its own `key_events`. The key
-  events of a negotiation bundle are never used for its embedded bundles,
+  events of a negotiation bundle, or of a request bundle (RFC-0007 §5.1),
+  are never used for its embedded bundles,
   so an embedded result always equals the standalone result (RFC-0005
   §9.8). A compromise declaration present only in the outer `key_events`
   therefore affects no candidate: to apply it to a candidate, add it, with
@@ -497,8 +503,9 @@ also travel in a key event log (§8).
 ## 6. Validation of key events (K1–K9)
 
 The steps below run once on the presented key events: in RFC-0004 after
-step A8 and before D1, in RFC-0005 after N5 and before V1, and in
-VerifyKeyEvents (§8) after the container check. "**Fail X**" and "**Note
+step A8 and before D1, in RFC-0005 after N5 and before V1, in RFC-0007
+after Q5 and before D1, and in VerifyKeyEvents (§8) after the container
+check. "**Fail X**" and "**Note
 X**" have the meaning of RFC-0004 §8.1. No step reads `at`: the outcome
 depends only on the bytes.
 
@@ -670,7 +677,9 @@ introduced after a fork can be declared only on its own branch, and is
 then reported as duplicity, not as a compromise.
 
 The callers are RFC-0004 steps D9 (delegations), S8 (revocation statuses)
-and C9a (self-signed consents), and RFC-0005 step V9 (negotiation events).
+and C9a (self-signed consents), RFC-0005 step V9 (negotiation events), and
+RFC-0007 steps D9 and S8, which are those of RFC-0004 run on a request
+bundle.
 Before calling KeyState, each caller checks that `signature.key`
 satisfies rules 5–6 (`E_KEY` otherwise) and that the signature verifies
 under it (`E_SIGNATURE` otherwise). D9 and S8 do not note every result:
@@ -721,7 +730,8 @@ some point, on some branch.
 
 ### 7.5 Reporting
 
-The callers report two lists (RFC-0004 §9.3, RFC-0005 §11.3).
+The callers report two lists (RFC-0004 §9.3, RFC-0005 §11.3, RFC-0007
+§9.2).
 
 `identities`: one **identity report** per `did:warded` actor on which
 KeyState was called during the run, sorted by identifier:
@@ -893,7 +903,7 @@ INDETERMINATE:
   (confirmation 12): no rule that lets a `did:warded` status revoke
   anything can judge its key without the key events presented.
 
-Mitigations in `warded/0.6`: results report, in `identities`, the tip,
+Mitigations in `warded/0.7`: results report, in `identities`, the tip,
 fork and compromised keys of each judged identity; VerifyKeyEvents (§8)
 verifies a key event log obtained elsewhere; and `key_revocation` says
 `"unchecked"` (§9.4). A relying party making a current decision SHOULD
@@ -908,7 +918,8 @@ withholding, as `max_age` bounds withheld delegation revocations
 
 ### 9.4 `key_revocation`
 
-The `key_revocation` value of a result (RFC-0004 §9.3, RFC-0005 §11.3) is:
+The `key_revocation` value of a result (RFC-0004 §9.3, RFC-0005 §11.3,
+RFC-0007 §9.2) is:
 
 - `"unsupported"` if at least one actor whose signature the result relies
   on is a `did:key`, whose compromise cannot be expressed, or if the run
@@ -921,7 +932,7 @@ The `key_revocation` value of a result (RFC-0004 §9.3, RFC-0005 §11.3) is:
   from the bundle are unbounded. It is the identity-key counterpart of a
   `check=none` delegation link (RFC-0003 §4.1);
 - `"fresh"`: reserved for witness checkpoints with a maximum age (M2b.1,
-  ADR-0009). A `warded/0.6` verifier never produces it.
+  ADR-0009). A `warded/0.6` or `warded/0.7` verifier never produces it.
 
 The **actors a result relies on** are:
 
@@ -932,7 +943,12 @@ The **actors a result relies on** are:
   participant;
 - for the outer result of RFC-0005 (VerifyNegotiation), the actors of the
   established events (RFC-0005 §8): the usable events that V9 did not
-  note.
+  note;
+- for an RFC-0007 result (VerifyRequest), the owner, the issuer of the
+  root of the request's chain, if the chain was counted (RFC-0007 step
+  QT); otherwise none. The agent that signed the request is a delegate.
+  The bound agreement, if any, is verified by its own RFC-0004 run, whose
+  `key_revocation` is not merged into the request's result.
 
 Delegates are not relied-on actors: the audiences of delegation links,
 hence the issuers of non-root links and the signers of delegated
@@ -940,8 +956,8 @@ consents, are `did:key` keys whose compromise is handled by delegation
 revocation, reported by `delegation_revocation` (RFC-0003 §11.4). A
 consent of a `did:warded` participant signed by its delegate therefore
 leaves `key_revocation` at `"unchecked"` if every other counted
-participant is a `did:warded`. RFC-0004 §9.3 and RFC-0005 §11.3 apply this
-definition.
+participant is a `did:warded`. RFC-0004 §9.3, RFC-0005 §11.3 and RFC-0007
+§9.2 apply this definition.
 
 ### 9.5 Forged signatures are INDETERMINATE for `did:warded`
 
@@ -1247,6 +1263,13 @@ send it to counterparties; destroy the remaining rotation keys.
 
 ## 12. Version history
 
+- `warded/0.7` (milestone M5, ADR-0010): no change to identifiers, key
+  events, steps K1–K9, KeyState or InChain. New positions in §3.3: the
+  `servers` entries of a resource delegation (either form, syntax only),
+  and the `issuer` (`did:key` only) and `server` (either form, syntax
+  only) of a request (RFC-0007). RFC-0007 runs K1–K9 on the key events of
+  a request bundle and calls KeyState at its steps D9 and S8; its result
+  reports `key_revocation`, `identities` and `key_basis` (§7.5, §9.4).
 - `warded/0.6` (milestone M2b, ADR-0009, maintainer decisions D1–D6 of
   2026-12-09): new identifier form `did:warded` (§2.2, rule W1 in §3.2);
   the positions that accept it (§3.3); key events, commitments, seals and

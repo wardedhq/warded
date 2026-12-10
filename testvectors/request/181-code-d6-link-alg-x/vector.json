@@ -1,0 +1,25 @@
+{
+  "id": "181-code-d6-link-alg-x",
+  "description": "RFC-0007 §8.5, RFC-0004 §8.5: the leaf's signature has alg \"X\": D6 notes E_UNSUPPORTED_ALG and C10 reaches a link unusable at D6, so the chain is not resolved; owner, resources, authority, delegation_revocation and agreement null, the request fields set (E_UNSUPPORTED_ALG).",
+  "category": "indeterminate",
+  "invariants": [],
+  "verification_time": "2026-12-10T09:03:00Z",
+  "expected": {
+    "verdict": "INDETERMINATE",
+    "error": "E_UNSUPPORTED_ALG",
+    "request_id": "sha256:123a090c84bdc06af2b2641b0dd988dbc73a882a7689bdfb53f60b68c08067d0",
+    "owner": null,
+    "agent": "did:key:z6MkeiBDeo3KRL84h69esRpTYb5jZ8BGC47Yg8BMRwpoNLho",
+    "server": "did:key:z6Mkgqkihigo2vWRRhsikHiyWwwSGdZfKfNNuNy87qB99tWS",
+    "action": "msg.send",
+    "resource": "wa:12025550101@s.whatsapp.net",
+    "resources": null,
+    "args": "verified",
+    "authority": null,
+    "delegation_revocation": null,
+    "key_revocation": "unsupported",
+    "identities": [],
+    "key_basis": [],
+    "agreement": null
+  }
+}

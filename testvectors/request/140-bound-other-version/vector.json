@@ -1,0 +1,27 @@
+{
+  "id": "140-bound-other-version",
+  "description": "RFC-0007 QA step 5: the embedded bundle is the VALID bundle of another version V' (sha256:1887436a208d44d80c66ed10e3695cac512234fe9aa072e8ec15f03df4312991) between alice and bob, while the leaf and the request name V. INVALID E_AGREEMENT.",
+  "category": "adversarial",
+  "invariants": [
+    "NEG-002"
+  ],
+  "verification_time": "2026-12-10T09:03:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_AGREEMENT",
+    "request_id": null,
+    "owner": null,
+    "agent": null,
+    "server": null,
+    "action": null,
+    "resource": null,
+    "resources": null,
+    "args": null,
+    "authority": null,
+    "delegation_revocation": null,
+    "key_revocation": "unsupported",
+    "identities": null,
+    "key_basis": null,
+    "agreement": null
+  }
+}

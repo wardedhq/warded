@@ -73,7 +73,7 @@ principle 3.4, NEG-005, NEG-010). Constraints inherited from M1:
    the `issued_at` used per link.
 9. **Spec bump.** Everything moves to `warded/0.2`; `warded/0.1` bundles
    halt with `E_UNSUPPORTED_SPEC`. The protocol is pre-release. (Superseded
-   by `warded/0.3`, RFC-0004 §14.4.)
+   by `warded/0.3`, RFC-0004 §14.5.)
 10. **Acceptance with notes (R4 and the result table).** The consolidated M2
    decisions kept R1–R4 unchanged from `warded/0.1`. Review found that this
    left the specification non-deterministic: under `warded/0.1` every note
@@ -101,7 +101,8 @@ principle 3.4, NEG-005, NEG-010). Constraints inherited from M1:
 - **Con:** not wire-compatible with UCAN, Biscuit, ZCAP-LD or VC
   ecosystems; the caveat language is deliberately tiny and will need a
   spec bump to grow (resource capabilities are not part of it, see
-  ADR-0006); delegated consents are
+  ADR-0006; *ADR-0010 adds resource delegations in `warded/0.7`*);
+  delegated consents are
   retroactively revocable and time-bounded, hence weaker than self-signed
   consents until time evidence exists; issuers must produce statuses
   regularly (every `max_age`) for `check=status` links to stay usable;
@@ -163,7 +164,7 @@ Conceptual alignment only; **no wire compatibility is claimed**.
   in several `authority` entries. The other options were not adopted: (a) a
   bundle-level rule against dual agency (no key may be an audience in the
   chains of two counted consents of different participants), and (c)
-  documentation only. This change is `warded/0.3` (RFC-0004 §14.4).
+  documentation only. This change is `warded/0.3` (RFC-0004 §14.5).
 - **2026-12-08 — Status: Accepted.**
 - **2026-12-08 — Milestone references updated by ADR-0007 (M3).**
   Amendments, called "M3 amendments" above, are M4 (RFC-0003 §7.3,
@@ -193,7 +194,11 @@ Each needs a later spec value:
   `version_id` since `warded/0.5`*);
 - a standalone authority check and result object for consent authority,
   reusing VerifyChain (resource caveats are no longer planned here:
-  ADR-0006 assigns resource capabilities to an existing system);
+  ADR-0006 assigns resource capabilities to an existing system) (*resource
+  caveats are reinstated in a narrower form by ADR-0010, `warded/0.7`: the
+  exact-match members `servers` and `resources` of a resource delegation,
+  used only through RFC-0007 requests; the standalone result for consent
+  authority stays deferred*);
 - identity key revocation, rotation and recovery (M2b) (*decided by
   ADR-0009 for `did:warded` identities, `warded/0.6`; a `did:key` stays
   non-transferable*);

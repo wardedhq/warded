@@ -1,0 +1,25 @@
+{
+  "id": "514-kind-schema-server-syntax",
+  "description": "RFC-0003 §4.1, RFC-0004 D1: the M2 baseline plus an unused delegation from alice to agent-b that lists the server did:key:z6LSe4fqdnFDnqjhQbQnbNH5zSbvJCpvcPJB6Lmsn1rex3Vp, a did:key whose decoded bytes start with 0xEC 0x01 (RFC-0002 §3.1 rule 3) (E_SCHEMA).",
+  "category": "invalid",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_SCHEMA",
+    "agreement_id": null,
+    "version_id": null,
+    "lineage": null,
+    "depends_on": null,
+    "state": null,
+    "missing_consents": null,
+    "window": null,
+    "key_revocation": "unsupported",
+    "identities": null,
+    "key_basis": null,
+    "delegation_revocation": null,
+    "authority": null,
+    "dependency_check": "unsupported",
+    "supersession": "unchecked"
+  }
+}

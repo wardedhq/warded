@@ -1,0 +1,27 @@
+{
+  "id": "103-amp-delegate-not-smaller",
+  "description": "RFC-0007 C12, RFC-0003 §10.2: in the two-link chain of valid-two-link, the root has delegate 1 and the leaf delegate 1; E_AMPLIFICATION.",
+  "category": "adversarial",
+  "invariants": [
+    "NEG-005"
+  ],
+  "verification_time": "2026-12-10T09:03:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_AMPLIFICATION",
+    "request_id": null,
+    "owner": null,
+    "agent": null,
+    "server": null,
+    "action": null,
+    "resource": null,
+    "resources": null,
+    "args": null,
+    "authority": null,
+    "delegation_revocation": null,
+    "key_revocation": "unsupported",
+    "identities": null,
+    "key_basis": null,
+    "agreement": null
+  }
+}

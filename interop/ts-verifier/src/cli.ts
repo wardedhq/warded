@@ -8,6 +8,14 @@
 //       0 VALID, 1 INVALID, 2 INDETERMINATE, 64 usage error.
 //   node src/cli.ts verify-negotiation --at <timestamp> <file|->
 //       same arguments and exit codes; prints the RFC-0005 §11.3 result.
+//   node src/cli.ts verify-request --at <timestamp> [--owner <actor>]
+//                   [--server <actor>] <file|->
+//       prints the RFC-0007 §9.2 result, same exit codes. It compares the
+//       `owner` and `server` of the result with --owner and --server, if
+//       given (RFC-0007 §11.9), and reports on stderr, for each, whether it
+//       matches or was not compared; it exits 3 when the result is VALID
+//       but names another owner or server. The comparison is outside
+//       VerifyRequest and never changes the result printed.
 //   node src/cli.ts keys <file|->
 //       verifies a key event log (RFC-0002 §8, VerifyKeyEvents, which takes
 //       no `at`: any option, `--at` included, is a usage error); prints
@@ -30,17 +38,27 @@ import process from "node:process";
 import { canonicalize, MAX_INPUT_BYTES } from "./canonical.ts";
 import { keyEventsResultToJson, verifyKeyEvents } from "./keylog.ts";
 import { negotiationResultToJson, verifyNegotiation } from "./negotiation.ts";
+import { requestResultToJson, verifyRequest } from "./request.ts";
+import { isActor } from "./schema.ts";
 import { resultToJson, UsageError, verifyBundle } from "./verify.ts";
 
 const EXIT_USAGE = 64;
+/** verify-request: a VALID result that names another owner or server. */
+const EXIT_MISMATCH = 3;
+const PROGRAM = "cli.ts";
 
 const USAGE =
   "usage:\n" +
   "  node src/cli.ts verify --at <timestamp> <file|->\n" +
   "  node src/cli.ts verify-negotiation --at <timestamp> <file|->\n" +
+  "  node src/cli.ts verify-request --at <timestamp> [--owner <actor>] [--server <actor>] <file|->\n" +
   "  node src/cli.ts keys <file|->\n" +
   "  node src/cli.ts canonicalize <file|->\n" +
-  'A file of "-" reads standard input. There is no "keys merge" here: it is\n' +
+  'A file of "-" reads standard input. verify-request compares the owner and\n' +
+  "the server of its result with --owner and --server, if given, and reports\n" +
+  "on stderr whether each matches or was not compared; it exits 3 when the\n" +
+  "result is VALID but names another owner or server (RFC-0007 §11.9).\n" +
+  'There is no "keys merge" here: it is\n' +
   "assembler tooling of the Go CLI (warded-verify) only, not a verification\n" +
   "command (RFC-0002 §5.9); a log file named merge is given as ./merge.\n";
 
@@ -88,42 +106,96 @@ function readInput(path: string): Uint8Array {
   return buf.subarray(0, n);
 }
 
-// Argument grammar shared with the Go CLI by "verify" and
-// "verify-negotiation": "--at <ts>" or "--at=<ts>" exactly once, in any
-// position; exactly one positional file ("-" is stdin); any other argument
-// starting with "-" is a usage error.
-function parseVerifyArgs(rest: string[]): { at: string; file: string } {
-  let at: string | undefined;
+// Argument grammar shared with the Go CLI by "verify", "verify-negotiation"
+// and "verify-request": "--at <ts>" or "--at=<ts>" exactly once, in any
+// position; for "verify-request" only, "--owner <actor>" and
+// "--server <actor>" (or "--owner=<actor>", "--server=<actor>") at most
+// once each, in any position. An option given as a separate argument takes
+// the next argument as its value, whatever it is ("-" included). Exactly
+// one positional file ("-" is stdin); any other argument starting with "-"
+// is a usage error. Then, in this order: "--at" is present, there is
+// exactly one file, and each expected actor satisfies the syntax rules of
+// RFC-0002 §3.3 (a did:key, rules 1–4, or a did:warded, W1); the value of
+// "--at" is checked by the verifier (RFC-0004 §8.1, RFC-0007 §8.1).
+interface VerifyArgs {
+  at: string;
+  file: string;
+  owner: string | undefined;
+  server: string | undefined;
+}
+
+function parseVerifyArgs(rest: string[], withExpected: boolean): VerifyArgs {
+  const names = withExpected ? ["at", "owner", "server"] : ["at"];
+  const values = new Map<string, string>();
   const positional: string[] = [];
   for (let i = 0; i < rest.length; i++) {
     const a = rest[i]!;
+    let name: string | undefined;
     let value: string | undefined;
-    if (a === "--at") {
-      if (i + 1 >= rest.length) usage("--at requires a value");
-      value = rest[++i]!;
-    } else if (a.startsWith("--at=")) {
-      value = a.slice(5);
+    for (const n of names) {
+      if (a === "--" + n) {
+        if (i + 1 >= rest.length) usage("--" + n + " requires a value");
+        [name, value] = [n, rest[++i]!];
+      } else if (a.startsWith("--" + n + "=")) {
+        [name, value] = [n, a.slice(n.length + 3)];
+      }
+      if (name !== undefined) break;
+    }
+    if (name !== undefined) {
+      if (values.has(name)) usage("--" + name + " given more than once");
+      values.set(name, value!);
     } else if (a !== "-" && a.startsWith("-")) {
       usage("unknown option " + a);
     } else {
       positional.push(a);
     }
-    if (value !== undefined) {
-      if (at !== undefined) usage("--at given more than once");
-      at = value;
-    }
   }
+  const at = values.get("at");
   if (at === undefined) usage("missing --at <timestamp>");
   if (positional.length !== 1) usage("expected exactly one input file");
-  return { at, file: positional[0]! };
+  for (const n of ["owner", "server"]) {
+    const v = values.get(n);
+    if (v !== undefined && !isActor(v)) usage("--" + n + " " + JSON.stringify(v) + " is not an actor identifier (did:key or did:warded)");
+  }
+  return { at, file: positional[0]!, owner: values.get("owner"), server: values.get("server") };
+}
+
+/**
+ * RFC-0007 §11.9: compares one actor of a request result with the expected
+ * one. Returns the label reported on stderr and whether it is a mismatch.
+ */
+function compareActor(what: "owner" | "server", got: string | null, expected: string | undefined): { label: string; mismatch: boolean } {
+  if (expected === undefined) {
+    return { label: `${what}: not compared with any expected ${what} (no --${what})`, mismatch: false };
+  }
+  if (got === null) return { label: `${what}: not compared (the result names no ${what})`, mismatch: false };
+  if (got === expected) return { label: `${what}: matches the expected ${what}`, mismatch: false };
+  return { label: `${what}: MISMATCH: the result names ${got}, expected ${expected}`, mismatch: true };
 }
 
 const EXIT: Record<string, number> = { VALID: 0, INVALID: 1, INDETERMINATE: 2 };
 
 function main(argv: string[]): number {
   const [command, ...rest] = argv;
+  if (command === "verify-request") {
+    const { at, file, owner, server } = parseVerifyArgs(rest, true);
+    const input = readInput(file);
+    let r;
+    try {
+      r = verifyRequest(input, at);
+    } catch (e) {
+      if (e instanceof UsageError) usage(e.message);
+      throw e;
+    }
+    process.stdout.write(requestResultToJson(r) + "\n");
+    const o = compareActor("owner", r.owner, owner);
+    const s = compareActor("server", r.server, server);
+    process.stderr.write(`${PROGRAM}: ${o.label}\n${PROGRAM}: ${s.label}\n`);
+    if (r.verdict === "VALID" && (o.mismatch || s.mismatch)) return EXIT_MISMATCH;
+    return EXIT[r.verdict]!;
+  }
   if (command === "verify" || command === "verify-negotiation") {
-    const { at, file } = parseVerifyArgs(rest);
+    const { at, file } = parseVerifyArgs(rest, false);
     const input = readInput(file);
     let line: string;
     let verdict: string;

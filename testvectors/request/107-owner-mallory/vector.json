@@ -1,0 +1,37 @@
+{
+  "id": "107-owner-mallory",
+  "description": "RFC-0007 C11, §9.1, §11.2, §11.9: a root issued by mallory to agent-a with the baseline caveats, listed as active by mallory. VALID with owner mallory: VerifyRequest names the owner, and the server, or any other relying party, refuses an owner it does not recognize. The refusal is outside VerifyRequest; the --owner option of warded-verify verify-request, pinned to alice, reports the mismatch on this bundle.",
+  "category": "adversarial",
+  "invariants": [
+    "NEG-003"
+  ],
+  "verification_time": "2026-12-10T09:03:00Z",
+  "expected": {
+    "verdict": "VALID",
+    "error": null,
+    "request_id": "sha256:5e04a3a804b4f547d308b2f96e7dee59e8a2ae752edbc21f84d04c9a79fc704a",
+    "owner": "did:key:z6MkiKarPzEewfVXmh7yNSZctb3AxmsmsceaTFCWu9SJhD6w",
+    "agent": "did:key:z6MkeiBDeo3KRL84h69esRpTYb5jZ8BGC47Yg8BMRwpoNLho",
+    "server": "did:key:z6Mkgqkihigo2vWRRhsikHiyWwwSGdZfKfNNuNy87qB99tWS",
+    "action": "msg.send",
+    "resource": "wa:12025550101@s.whatsapp.net",
+    "resources": [
+      "wa:12025550101@s.whatsapp.net",
+      "wa:184467440737095@lid"
+    ],
+    "args": "verified",
+    "authority": {
+      "chain": [
+        "sha256:0ee46386317d226252c70698aa73a5b07d9b2e3ba6eb4c95256c4983846c98cf"
+      ],
+      "status_times": [
+        "2026-12-10T09:00:00Z"
+      ]
+    },
+    "delegation_revocation": "fresh",
+    "key_revocation": "unsupported",
+    "identities": [],
+    "key_basis": [],
+    "agreement": null
+  }
+}

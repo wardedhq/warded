@@ -1,0 +1,25 @@
+{
+  "id": "197-code-q1-server-syntax",
+  "description": "RFC-0007 Q1, RFC-0002 §3.1 rule 3: the request's server is did:key:z6LSe4fqdnFDnqjhQbQnbNH5zSbvJCpvcPJB6Lmsn1rex3Vp, a did:key whose decoded bytes start with 0xEC 0x01 instead of 0xED 0x01 (E_SCHEMA).",
+  "category": "invalid",
+  "invariants": [],
+  "verification_time": "2026-12-10T09:03:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_SCHEMA",
+    "request_id": null,
+    "owner": null,
+    "agent": null,
+    "server": null,
+    "action": null,
+    "resource": null,
+    "resources": null,
+    "args": null,
+    "authority": null,
+    "delegation_revocation": null,
+    "key_revocation": "unsupported",
+    "identities": null,
+    "key_basis": null,
+    "agreement": null
+  }
+}
