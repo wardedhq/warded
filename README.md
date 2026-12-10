@@ -275,7 +275,7 @@ The order is deliberate: verify locally first, network last.
 | **M4** | Explicit dependencies and conflicts; resolution only with the consent of affected actors; amendments (agreement versions 2 and later) | Done: specified (`warded/0.5`) and implemented in both verifiers; design ([ADR-0008](spec/adr/ADR-0008-amendments-dependencies-conflicts.md)) Accepted |
 | M3.1 | Agents in negotiations: a negotiation-scoped delegation caveat, so an agent can sign negotiation events for its principal | Planned |
 | M2b.1 | Witness checkpoints for identity key state: a maximum age for the key events a result relies on, bounding withheld rotations and compromise declarations (`key_revocation: "fresh"`, [ADR-0009](spec/adr/ADR-0009-identity-rotation-and-recovery.md) decision D4) | Planned |
-| **M5** | warded-mcp ([wardedhq/warded-mcp](https://github.com/wardedhq/warded-mcp)) as reference resource server: before acting, it checks the request signed by the agent for each operation against the owner's resource delegation (which agent, which chats, which actions, until when; optionally bound to an agreement with the recipient) and its revocation, on top of its local policy and human confirmation ([RFC-0007](spec/RFC-0007-resource-requests.md)) | In progress: specified (`warded/0.7`) and implemented in both verifiers (resource delegations, VerifyRequest, `request/` vectors); design ([ADR-0010](spec/adr/ADR-0010-m5-resource-requests.md)) Accepted, Warded-native with no external capability format, amending [ADR-0006](spec/adr/ADR-0006-warded-ucan-boundary.md); enforcement in warded-mcp next |
+| **M5** | warded-mcp ([wardedhq/warded-mcp](https://github.com/wardedhq/warded-mcp)) as reference resource server: before acting, it checks the request signed by the agent for each operation against the owner's resource delegation (which agent, which chats, which actions, until when; optionally bound to an agreement with the recipient) and its revocation, on top of its local policy and human confirmation ([RFC-0007](spec/RFC-0007-resource-requests.md)) | In progress: specified (`warded/0.7`) and implemented in both verifiers (resource delegations, VerifyRequest, `request/` vectors); design ([ADR-0010](spec/adr/ADR-0010-m5-resource-requests.md)) Accepted, Warded-native with no external capability format, amending [ADR-0006](spec/adr/ADR-0006-warded-ucan-boundary.md); enforcement merged in warded-mcp |
 | Later | Evidence and lifecycle events, HTTP and MCP adapters, full SDKs, then an optional shared registry | Not started |
 
 The end goal of the first MVP: two independent implementations verify a
@@ -315,8 +315,8 @@ Warded:
 - an audit log records sends and policy changes.
 
 Milestone M5 (specified in `warded/0.7` and implemented in both
-verifiers; enforcement in the gateway next) will make warded-mcp check,
-before acting, the request signed by the agent for each
+verifiers; enforcement merged in warded-mcp, off by default) lets
+warded-mcp check, before acting, the request signed by the agent for each
 operation against the owner's Warded resource delegation and its
 revocation ([RFC-0007](spec/RFC-0007-resource-requests.md)): which agent
 may do what, on which chats, and until when, signed by the owner and
