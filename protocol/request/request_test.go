@@ -62,13 +62,13 @@ func TestKnownAnswers(t *testing.T) {
 	if got, want := request.ArgsDigest(args()), "sha256:3635c4ebb090126d6d7f1d78cf5ea19fe3a6219251ebb4300bd6481ba4115dca"; got != want {
 		t.Errorf("ArgsDigest = %s, want %s", got, want)
 	}
-	if got, want := request.RequestID(baseline().Value()), "sha256:01647254f86cc000b7af47a6eaa7601516d112a59e20badaba96eec7d4eb6b58"; got != want {
+	if got, want := request.RequestID(baseline().Value()), "sha256:af7a8a28096c06557e179f994bb31eb06a3b3e906577a3bf6a68a4065b04a78a"; got != want {
 		t.Errorf("RequestID = %s, want %s", got, want)
 	}
 	// Without resource and args, with agreement.
 	q := baseline()
 	q.Resource, q.Args, q.Agreement = "", "", "sha256:"+strings.Repeat("cd", 32)
-	if got, want := request.RequestID(q.Value()), "sha256:8c75be53eba8bf78ef5484354a33eabcbfd8950629f4c6cbbb59c87aa88b0c8c"; got != want {
+	if got, want := request.RequestID(q.Value()), "sha256:678c3c3d89f284bdbbdd0189a90964ba722f591ff8fdf9e0cdec5c2bf228523e"; got != want {
 		t.Errorf("RequestID (bound, no resource) = %s, want %s", got, want)
 	}
 	// hashref(tag, v) = "sha256:" || hex(SHA-256(tag || 0x00 || JCS(v))).
@@ -95,7 +95,7 @@ func TestValueMembers(t *testing.T) {
 	if got := names(q.Value()); got != "type,spec,issuer,server,action,authority,agreement,nonce,issued_at,expires_at" {
 		t.Errorf("members %s", got)
 	}
-	if s, _ := q.Value().Get("spec"); s.Str != "warded/0.7" {
+	if s, _ := q.Value().Get("spec"); s.Str != "warded/0.8" {
 		t.Errorf("spec %q", s.Str)
 	}
 	if n, _ := q.Value().Get("nonce"); n.Str != "AAECAwQFBgcICQoLDA0ODw" {

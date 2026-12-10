@@ -1,0 +1,1129 @@
+{
+  "type": "warded.bundle",
+  "spec": "warded/0.8",
+  "agreement": {
+    "type": "warded.agreement",
+    "spec": "warded/0.8",
+    "version": 32,
+    "base": "sha256:d4b3d040e3abbb08b8451948fd67584d65620089fcf96c9a383921072a0dfb42",
+    "nonce": "8eaF6-beEr0pqJDZ8TI2Cw",
+    "created_at": "2026-12-08T11:30:00Z",
+    "title": "Calendar coordination",
+    "intent": "Alice and Bob coordinate meeting slots.",
+    "participants": [
+      {
+        "actor": "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7",
+        "role": "resource-owner"
+      },
+      {
+        "actor": "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp",
+        "role": "counterparty"
+      }
+    ],
+    "commitments": [
+      {
+        "id": "c1",
+        "by": "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp",
+        "text": "Bob answers scheduling requests within 1 business day."
+      }
+    ],
+    "consent": {
+      "rule": "unanimous"
+    },
+    "validity": {
+      "not_before": "2026-12-08T00:00:00Z",
+      "not_after": "2027-12-08T00:00:00Z"
+    }
+  },
+  "lineage": [
+    {
+      "commitments": [
+        {
+          "by": "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp",
+          "id": "c1",
+          "text": "Bob answers scheduling requests within 2 business days."
+        }
+      ],
+      "consent": {
+        "rule": "unanimous"
+      },
+      "created_at": "2026-12-08T10:00:00Z",
+      "intent": "Alice and Bob coordinate meeting slots.",
+      "nonce": "2kLZseGKoQMqQrg4VucdQQ",
+      "participants": [
+        {
+          "actor": "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7",
+          "role": "resource-owner"
+        },
+        {
+          "actor": "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp",
+          "role": "counterparty"
+        }
+      ],
+      "spec": "warded/0.7",
+      "title": "Calendar coordination",
+      "type": "warded.agreement",
+      "validity": {
+        "not_after": "2027-12-08T00:00:00Z",
+        "not_before": "2026-12-08T00:00:00Z"
+      },
+      "version": 1
+    },
+    {
+      "base": "sha256:9b43854323271d220a7fdbe5b0c637facc956801bfac1946846ab00908c23dd9",
+      "commitments": [
+        {
+          "by": "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp",
+          "id": "c1",
+          "text": "Bob answers scheduling requests within 1 business day."
+        }
+      ],
+      "consent": {
+        "rule": "unanimous"
+      },
+      "created_at": "2026-12-08T11:00:00Z",
+      "intent": "Alice and Bob coordinate meeting slots.",
+      "nonce": "s2zNXiXursZtYLFANp9JSw",
+      "participants": [
+        {
+          "actor": "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7",
+          "role": "resource-owner"
+        },
+        {
+          "actor": "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp",
+          "role": "counterparty"
+        }
+      ],
+      "spec": "warded/0.7",
+      "title": "Calendar coordination",
+      "type": "warded.agreement",
+      "validity": {
+        "not_after": "2027-12-08T00:00:00Z",
+        "not_before": "2026-12-08T00:00:00Z"
+      },
+      "version": 2
+    },
+    {
+      "type": "warded.agreement",
+      "spec": "warded/0.8",
+      "version": 3,
+      "base": "sha256:7c2c4b709d9ef20d22a1eeb25bb01393d6485d08fb307985dc498229b4f27048",
+      "nonce": "QRqXamfI1tAsYW9z0llQEQ",
+      "created_at": "2026-12-08T11:30:00Z",
+      "title": "Calendar coordination",
+      "intent": "Alice and Bob coordinate meeting slots.",
+      "participants": [
+        {
+          "actor": "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7",
+          "role": "resource-owner"
+        },
+        {
+          "actor": "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp",
+          "role": "counterparty"
+        }
+      ],
+      "commitments": [
+        {
+          "id": "c1",
+          "by": "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp",
+          "text": "Bob answers scheduling requests within 1 business day."
+        }
+      ],
+      "consent": {
+        "rule": "unanimous"
+      },
+      "validity": {
+        "not_before": "2026-12-08T00:00:00Z",
+        "not_after": "2027-12-08T00:00:00Z"
+      }
+    },
+    {
+      "type": "warded.agreement",
+      "spec": "warded/0.8",
+      "version": 4,
+      "base": "sha256:682f3cc640c8882b6a95340dcfb3c2d1af1e30ba82cc2f7b9fdb4bb606315486",
+      "nonce": "HmPX_mUvqi9Kot-sNEFAWg",
+      "created_at": "2026-12-08T11:30:00Z",
+      "title": "Calendar coordination",
+      "intent": "Alice and Bob coordinate meeting slots.",
+      "participants": [
+        {
+          "actor": "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7",
+          "role": "resource-owner"
+        },
+        {
+          "actor": "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp",
+          "role": "counterparty"
+        }
+      ],
+      "commitments": [
+        {
+          "id": "c1",
+          "by": "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp",
+          "text": "Bob answers scheduling requests within 1 business day."
+        }
+      ],
+      "consent": {
+        "rule": "unanimous"
+      },
+      "validity": {
+        "not_before": "2026-12-08T00:00:00Z",
+        "not_after": "2027-12-08T00:00:00Z"
+      }
+    },
+    {
+      "type": "warded.agreement",
+      "spec": "warded/0.8",
+      "version": 5,
+      "base": "sha256:4d412a118ff12727a3a4c892b7a7716a784b739c7b3659f1577cbde0481dffb2",
+      "nonce": "HlMKWoHJ_OE6a2RCdDtFkw",
+      "created_at": "2026-12-08T11:30:00Z",
+      "title": "Calendar coordination",
+      "intent": "Alice and Bob coordinate meeting slots.",
+      "participants": [
+        {
+          "actor": "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7",
+          "role": "resource-owner"
+        },
+        {
+          "actor": "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp",
+          "role": "counterparty"
+        }
+      ],
+      "commitments": [
+        {
+          "id": "c1",
+          "by": "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp",
+          "text": "Bob answers scheduling requests within 1 business day."
+        }
+      ],
+      "consent": {
+        "rule": "unanimous"
+      },
+      "validity": {
+        "not_before": "2026-12-08T00:00:00Z",
+        "not_after": "2027-12-08T00:00:00Z"
+      }
+    },
+    {
+      "type": "warded.agreement",
+      "spec": "warded/0.8",
+      "version": 6,
+      "base": "sha256:9ee4f98ecc66f037e2d2d3087f81938dee6b8b17e0c18a5d7676d70443ec51e8",
+      "nonce": "3jwvv2L8QjTt7mxK-MFA3w",
+      "created_at": "2026-12-08T11:30:00Z",
+      "title": "Calendar coordination",
+      "intent": "Alice and Bob coordinate meeting slots.",
+      "participants": [
+        {
+          "actor": "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7",
+          "role": "resource-owner"
+        },
+        {
+          "actor": "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp",
+          "role": "counterparty"
+        }
+      ],
+      "commitments": [
+        {
+          "id": "c1",
+          "by": "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp",
+          "text": "Bob answers scheduling requests within 1 business day."
+        }
+      ],
+      "consent": {
+        "rule": "unanimous"
+      },
+      "validity": {
+        "not_before": "2026-12-08T00:00:00Z",
+        "not_after": "2027-12-08T00:00:00Z"
+      }
+    },
+    {
+      "type": "warded.agreement",
+      "spec": "warded/0.8",
+      "version": 7,
+      "base": "sha256:0c9fc1877f49ec9453059ff7fadb83cf9dd36f42d2d94e7751a653749f902e30",
+      "nonce": "Xc5lGfykt9rGWyxU15aLsg",
+      "created_at": "2026-12-08T11:30:00Z",
+      "title": "Calendar coordination",
+      "intent": "Alice and Bob coordinate meeting slots.",
+      "participants": [
+        {
+          "actor": "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7",
+          "role": "resource-owner"
+        },
+        {
+          "actor": "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp",
+          "role": "counterparty"
+        }
+      ],
+      "commitments": [
+        {
+          "id": "c1",
+          "by": "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp",
+          "text": "Bob answers scheduling requests within 1 business day."
+        }
+      ],
+      "consent": {
+        "rule": "unanimous"
+      },
+      "validity": {
+        "not_before": "2026-12-08T00:00:00Z",
+        "not_after": "2027-12-08T00:00:00Z"
+      }
+    },
+    {
+      "type": "warded.agreement",
+      "spec": "warded/0.8",
+      "version": 8,
+      "base": "sha256:7d809a2f1aa85bf48e0eea3ae747e7ff6271b101db17c2ed5d740552f7b0c7ee",
+      "nonce": "a5779BHt_DIbrOE1D4iHhg",
+      "created_at": "2026-12-08T11:30:00Z",
+      "title": "Calendar coordination",
+      "intent": "Alice and Bob coordinate meeting slots.",
+      "participants": [
+        {
+          "actor": "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7",
+          "role": "resource-owner"
+        },
+        {
+          "actor": "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp",
+          "role": "counterparty"
+        }
+      ],
+      "commitments": [
+        {
+          "id": "c1",
+          "by": "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp",
+          "text": "Bob answers scheduling requests within 1 business day."
+        }
+      ],
+      "consent": {
+        "rule": "unanimous"
+      },
+      "validity": {
+        "not_before": "2026-12-08T00:00:00Z",
+        "not_after": "2027-12-08T00:00:00Z"
+      }
+    },
+    {
+      "type": "warded.agreement",
+      "spec": "warded/0.8",
+      "version": 9,
+      "base": "sha256:b8d5d84d0e0ecb358a94d0fed5cb940f3bf7a73a6811d1a14ac9156adc7852fd",
+      "nonce": "RTNA0-oAqmFVnAO4eaBtIQ",
+      "created_at": "2026-12-08T11:30:00Z",
+      "title": "Calendar coordination",
+      "intent": "Alice and Bob coordinate meeting slots.",
+      "participants": [
+        {
+          "actor": "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7",
+          "role": "resource-owner"
+        },
+        {
+          "actor": "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp",
+          "role": "counterparty"
+        }
+      ],
+      "commitments": [
+        {
+          "id": "c1",
+          "by": "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp",
+          "text": "Bob answers scheduling requests within 1 business day."
+        }
+      ],
+      "consent": {
+        "rule": "unanimous"
+      },
+      "validity": {
+        "not_before": "2026-12-08T00:00:00Z",
+        "not_after": "2027-12-08T00:00:00Z"
+      }
+    },
+    {
+      "type": "warded.agreement",
+      "spec": "warded/0.8",
+      "version": 10,
+      "base": "sha256:805e15240199d7b4357477be767382859f8346cacfa1d0a1e8de17faa809b185",
+      "nonce": "AZQAFU71jyGmcZWjuU2pdQ",
+      "created_at": "2026-12-08T11:30:00Z",
+      "title": "Calendar coordination",
+      "intent": "Alice and Bob coordinate meeting slots.",
+      "participants": [
+        {
+          "actor": "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7",
+          "role": "resource-owner"
+        },
+        {
+          "actor": "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp",
+          "role": "counterparty"
+        }
+      ],
+      "commitments": [
+        {
+          "id": "c1",
+          "by": "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp",
+          "text": "Bob answers scheduling requests within 1 business day."
+        }
+      ],
+      "consent": {
+        "rule": "unanimous"
+      },
+      "validity": {
+        "not_before": "2026-12-08T00:00:00Z",
+        "not_after": "2027-12-08T00:00:00Z"
+      }
+    },
+    {
+      "type": "warded.agreement",
+      "spec": "warded/0.8",
+      "version": 11,
+      "base": "sha256:0c1628229a05569bdc5a4dfabbc97eb7d9c2270f7b70ee636a7711813209efac",
+      "nonce": "c2rSZYuzmCa19D4ysThnbg",
+      "created_at": "2026-12-08T11:30:00Z",
+      "title": "Calendar coordination",
+      "intent": "Alice and Bob coordinate meeting slots.",
+      "participants": [
+        {
+          "actor": "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7",
+          "role": "resource-owner"
+        },
+        {
+          "actor": "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp",
+          "role": "counterparty"
+        }
+      ],
+      "commitments": [
+        {
+          "id": "c1",
+          "by": "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp",
+          "text": "Bob answers scheduling requests within 1 business day."
+        }
+      ],
+      "consent": {
+        "rule": "unanimous"
+      },
+      "validity": {
+        "not_before": "2026-12-08T00:00:00Z",
+        "not_after": "2027-12-08T00:00:00Z"
+      }
+    },
+    {
+      "type": "warded.agreement",
+      "spec": "warded/0.8",
+      "version": 12,
+      "base": "sha256:e45c733ade9df6438145500b050a7f12361e2d38f8f6dc3cdc9c332e1fb7550e",
+      "nonce": "GVttj8tPNa5fPd1U2La9aQ",
+      "created_at": "2026-12-08T11:30:00Z",
+      "title": "Calendar coordination",
+      "intent": "Alice and Bob coordinate meeting slots.",
+      "participants": [
+        {
+          "actor": "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7",
+          "role": "resource-owner"
+        },
+        {
+          "actor": "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp",
+          "role": "counterparty"
+        }
+      ],
+      "commitments": [
+        {
+          "id": "c1",
+          "by": "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp",
+          "text": "Bob answers scheduling requests within 1 business day."
+        }
+      ],
+      "consent": {
+        "rule": "unanimous"
+      },
+      "validity": {
+        "not_before": "2026-12-08T00:00:00Z",
+        "not_after": "2027-12-08T00:00:00Z"
+      }
+    },
+    {
+      "type": "warded.agreement",
+      "spec": "warded/0.8",
+      "version": 13,
+      "base": "sha256:072bb62ba4848a481c5098deba3637f61c51522331e43471ce4ab3c14a28a8b3",
+      "nonce": "rwssEaZ98e-rvmkRYfFTNQ",
+      "created_at": "2026-12-08T11:30:00Z",
+      "title": "Calendar coordination",
+      "intent": "Alice and Bob coordinate meeting slots.",
+      "participants": [
+        {
+          "actor": "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7",
+          "role": "resource-owner"
+        },
+        {
+          "actor": "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp",
+          "role": "counterparty"
+        }
+      ],
+      "commitments": [
+        {
+          "id": "c1",
+          "by": "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp",
+          "text": "Bob answers scheduling requests within 1 business day."
+        }
+      ],
+      "consent": {
+        "rule": "unanimous"
+      },
+      "validity": {
+        "not_before": "2026-12-08T00:00:00Z",
+        "not_after": "2027-12-08T00:00:00Z"
+      }
+    },
+    {
+      "type": "warded.agreement",
+      "spec": "warded/0.8",
+      "version": 14,
+      "base": "sha256:8316240151c636d8a9d93314b23b192c6fcb178c88a5444a6aae8669f3a90061",
+      "nonce": "v2E_QfSD83PIlizbTeQ2ew",
+      "created_at": "2026-12-08T11:30:00Z",
+      "title": "Calendar coordination",
+      "intent": "Alice and Bob coordinate meeting slots.",
+      "participants": [
+        {
+          "actor": "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7",
+          "role": "resource-owner"
+        },
+        {
+          "actor": "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp",
+          "role": "counterparty"
+        }
+      ],
+      "commitments": [
+        {
+          "id": "c1",
+          "by": "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp",
+          "text": "Bob answers scheduling requests within 1 business day."
+        }
+      ],
+      "consent": {
+        "rule": "unanimous"
+      },
+      "validity": {
+        "not_before": "2026-12-08T00:00:00Z",
+        "not_after": "2027-12-08T00:00:00Z"
+      }
+    },
+    {
+      "type": "warded.agreement",
+      "spec": "warded/0.8",
+      "version": 15,
+      "base": "sha256:512c0b8eab884989e6aee19d26ef054d65feff0091e9da7a817e99f2368c6b26",
+      "nonce": "VOhxWHpSR64EsMf0LY3kcA",
+      "created_at": "2026-12-08T11:30:00Z",
+      "title": "Calendar coordination",
+      "intent": "Alice and Bob coordinate meeting slots.",
+      "participants": [
+        {
+          "actor": "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7",
+          "role": "resource-owner"
+        },
+        {
+          "actor": "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp",
+          "role": "counterparty"
+        }
+      ],
+      "commitments": [
+        {
+          "id": "c1",
+          "by": "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp",
+          "text": "Bob answers scheduling requests within 1 business day."
+        }
+      ],
+      "consent": {
+        "rule": "unanimous"
+      },
+      "validity": {
+        "not_before": "2026-12-08T00:00:00Z",
+        "not_after": "2027-12-08T00:00:00Z"
+      }
+    },
+    {
+      "type": "warded.agreement",
+      "spec": "warded/0.8",
+      "version": 16,
+      "base": "sha256:61479f9c4050eb567827e8570eeab8d8c1e63c27e983164bb4090329898d92a3",
+      "nonce": "FQVQd2XFJhiXs8rbLQ1o1Q",
+      "created_at": "2026-12-08T11:30:00Z",
+      "title": "Calendar coordination",
+      "intent": "Alice and Bob coordinate meeting slots.",
+      "participants": [
+        {
+          "actor": "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7",
+          "role": "resource-owner"
+        },
+        {
+          "actor": "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp",
+          "role": "counterparty"
+        }
+      ],
+      "commitments": [
+        {
+          "id": "c1",
+          "by": "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp",
+          "text": "Bob answers scheduling requests within 1 business day."
+        }
+      ],
+      "consent": {
+        "rule": "unanimous"
+      },
+      "validity": {
+        "not_before": "2026-12-08T00:00:00Z",
+        "not_after": "2027-12-08T00:00:00Z"
+      }
+    },
+    {
+      "type": "warded.agreement",
+      "spec": "warded/0.8",
+      "version": 17,
+      "base": "sha256:8f33c0d57777b44c01b426e97d7a423ed43c196f83377376f3c38064b76473e6",
+      "nonce": "PjRGEVHeGIl2HpI2J6SS3w",
+      "created_at": "2026-12-08T11:30:00Z",
+      "title": "Calendar coordination",
+      "intent": "Alice and Bob coordinate meeting slots.",
+      "participants": [
+        {
+          "actor": "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7",
+          "role": "resource-owner"
+        },
+        {
+          "actor": "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp",
+          "role": "counterparty"
+        }
+      ],
+      "commitments": [
+        {
+          "id": "c1",
+          "by": "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp",
+          "text": "Bob answers scheduling requests within 1 business day."
+        }
+      ],
+      "consent": {
+        "rule": "unanimous"
+      },
+      "validity": {
+        "not_before": "2026-12-08T00:00:00Z",
+        "not_after": "2027-12-08T00:00:00Z"
+      }
+    },
+    {
+      "type": "warded.agreement",
+      "spec": "warded/0.8",
+      "version": 18,
+      "base": "sha256:5027e9442f60643e36decd9680e38f07a70be111fc020c4d914d0cd3c20a0461",
+      "nonce": "p5Klzpl_K8GofJDwkt9HOg",
+      "created_at": "2026-12-08T11:30:00Z",
+      "title": "Calendar coordination",
+      "intent": "Alice and Bob coordinate meeting slots.",
+      "participants": [
+        {
+          "actor": "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7",
+          "role": "resource-owner"
+        },
+        {
+          "actor": "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp",
+          "role": "counterparty"
+        }
+      ],
+      "commitments": [
+        {
+          "id": "c1",
+          "by": "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp",
+          "text": "Bob answers scheduling requests within 1 business day."
+        }
+      ],
+      "consent": {
+        "rule": "unanimous"
+      },
+      "validity": {
+        "not_before": "2026-12-08T00:00:00Z",
+        "not_after": "2027-12-08T00:00:00Z"
+      }
+    },
+    {
+      "type": "warded.agreement",
+      "spec": "warded/0.8",
+      "version": 19,
+      "base": "sha256:d500f05982088fc0bc9c0d6895f2f61d0b007c554a162faa01ec8a82f7e8be83",
+      "nonce": "0o8h7Sh5j8VibWOqwCNBKg",
+      "created_at": "2026-12-08T11:30:00Z",
+      "title": "Calendar coordination",
+      "intent": "Alice and Bob coordinate meeting slots.",
+      "participants": [
+        {
+          "actor": "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7",
+          "role": "resource-owner"
+        },
+        {
+          "actor": "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp",
+          "role": "counterparty"
+        }
+      ],
+      "commitments": [
+        {
+          "id": "c1",
+          "by": "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp",
+          "text": "Bob answers scheduling requests within 1 business day."
+        }
+      ],
+      "consent": {
+        "rule": "unanimous"
+      },
+      "validity": {
+        "not_before": "2026-12-08T00:00:00Z",
+        "not_after": "2027-12-08T00:00:00Z"
+      }
+    },
+    {
+      "type": "warded.agreement",
+      "spec": "warded/0.8",
+      "version": 20,
+      "base": "sha256:9469f6bdef8305cf6afbd711643f8e0cc4bb277f6f3cb6f938454c93763c8081",
+      "nonce": "BOOPJxu703pgyQsuLEsIOA",
+      "created_at": "2026-12-08T11:30:00Z",
+      "title": "Calendar coordination",
+      "intent": "Alice and Bob coordinate meeting slots.",
+      "participants": [
+        {
+          "actor": "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7",
+          "role": "resource-owner"
+        },
+        {
+          "actor": "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp",
+          "role": "counterparty"
+        }
+      ],
+      "commitments": [
+        {
+          "id": "c1",
+          "by": "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp",
+          "text": "Bob answers scheduling requests within 1 business day."
+        }
+      ],
+      "consent": {
+        "rule": "unanimous"
+      },
+      "validity": {
+        "not_before": "2026-12-08T00:00:00Z",
+        "not_after": "2027-12-08T00:00:00Z"
+      }
+    },
+    {
+      "type": "warded.agreement",
+      "spec": "warded/0.8",
+      "version": 21,
+      "base": "sha256:6720b60e525d48cd4fcb0f368ebc990ad3703820ef60203338293a0d2958b9c8",
+      "nonce": "YQdxYpHCXU128xeMUfQp9g",
+      "created_at": "2026-12-08T11:30:00Z",
+      "title": "Calendar coordination",
+      "intent": "Alice and Bob coordinate meeting slots.",
+      "participants": [
+        {
+          "actor": "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7",
+          "role": "resource-owner"
+        },
+        {
+          "actor": "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp",
+          "role": "counterparty"
+        }
+      ],
+      "commitments": [
+        {
+          "id": "c1",
+          "by": "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp",
+          "text": "Bob answers scheduling requests within 1 business day."
+        }
+      ],
+      "consent": {
+        "rule": "unanimous"
+      },
+      "validity": {
+        "not_before": "2026-12-08T00:00:00Z",
+        "not_after": "2027-12-08T00:00:00Z"
+      }
+    },
+    {
+      "type": "warded.agreement",
+      "spec": "warded/0.8",
+      "version": 22,
+      "base": "sha256:4ad5f18e4333efeaac6de3676eb5bb980e64d96b964d45b250ec98505aac1c33",
+      "nonce": "vxUzZ2Olomk-YsXKEk56gg",
+      "created_at": "2026-12-08T11:30:00Z",
+      "title": "Calendar coordination",
+      "intent": "Alice and Bob coordinate meeting slots.",
+      "participants": [
+        {
+          "actor": "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7",
+          "role": "resource-owner"
+        },
+        {
+          "actor": "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp",
+          "role": "counterparty"
+        }
+      ],
+      "commitments": [
+        {
+          "id": "c1",
+          "by": "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp",
+          "text": "Bob answers scheduling requests within 1 business day."
+        }
+      ],
+      "consent": {
+        "rule": "unanimous"
+      },
+      "validity": {
+        "not_before": "2026-12-08T00:00:00Z",
+        "not_after": "2027-12-08T00:00:00Z"
+      }
+    },
+    {
+      "type": "warded.agreement",
+      "spec": "warded/0.8",
+      "version": 23,
+      "base": "sha256:9d56c2b972a78495a02e4b9f11f53322e687adea693b8c068fe144a7ef3205a0",
+      "nonce": "MkK8I1ahg-NLZf6IE2bMkA",
+      "created_at": "2026-12-08T11:30:00Z",
+      "title": "Calendar coordination",
+      "intent": "Alice and Bob coordinate meeting slots.",
+      "participants": [
+        {
+          "actor": "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7",
+          "role": "resource-owner"
+        },
+        {
+          "actor": "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp",
+          "role": "counterparty"
+        }
+      ],
+      "commitments": [
+        {
+          "id": "c1",
+          "by": "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp",
+          "text": "Bob answers scheduling requests within 1 business day."
+        }
+      ],
+      "consent": {
+        "rule": "unanimous"
+      },
+      "validity": {
+        "not_before": "2026-12-08T00:00:00Z",
+        "not_after": "2027-12-08T00:00:00Z"
+      }
+    },
+    {
+      "type": "warded.agreement",
+      "spec": "warded/0.8",
+      "version": 24,
+      "base": "sha256:82d5ba68acf407abcf861847636707e2eb3d0fbb8b231e68479e6a65301227da",
+      "nonce": "qdK5WhuJ9QxsegekUUiJVA",
+      "created_at": "2026-12-08T11:30:00Z",
+      "title": "Calendar coordination",
+      "intent": "Alice and Bob coordinate meeting slots.",
+      "participants": [
+        {
+          "actor": "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7",
+          "role": "resource-owner"
+        },
+        {
+          "actor": "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp",
+          "role": "counterparty"
+        }
+      ],
+      "commitments": [
+        {
+          "id": "c1",
+          "by": "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp",
+          "text": "Bob answers scheduling requests within 1 business day."
+        }
+      ],
+      "consent": {
+        "rule": "unanimous"
+      },
+      "validity": {
+        "not_before": "2026-12-08T00:00:00Z",
+        "not_after": "2027-12-08T00:00:00Z"
+      }
+    },
+    {
+      "type": "warded.agreement",
+      "spec": "warded/0.8",
+      "version": 25,
+      "base": "sha256:56170f75f44640f015e7509194f6fb6c7b0b8055362bf6a07a741bf208724edb",
+      "nonce": "a0ZCfznIfAa0nlkGK0aopg",
+      "created_at": "2026-12-08T11:30:00Z",
+      "title": "Calendar coordination",
+      "intent": "Alice and Bob coordinate meeting slots.",
+      "participants": [
+        {
+          "actor": "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7",
+          "role": "resource-owner"
+        },
+        {
+          "actor": "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp",
+          "role": "counterparty"
+        }
+      ],
+      "commitments": [
+        {
+          "id": "c1",
+          "by": "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp",
+          "text": "Bob answers scheduling requests within 1 business day."
+        }
+      ],
+      "consent": {
+        "rule": "unanimous"
+      },
+      "validity": {
+        "not_before": "2026-12-08T00:00:00Z",
+        "not_after": "2027-12-08T00:00:00Z"
+      }
+    },
+    {
+      "type": "warded.agreement",
+      "spec": "warded/0.8",
+      "version": 26,
+      "base": "sha256:5c5edd0a33fb8b82a5e2fde9550b795ecff2f03bcd212d3170f47e934dad3518",
+      "nonce": "0ZyQMYFyHUdKUwPExcoxpw",
+      "created_at": "2026-12-08T11:30:00Z",
+      "title": "Calendar coordination",
+      "intent": "Alice and Bob coordinate meeting slots.",
+      "participants": [
+        {
+          "actor": "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7",
+          "role": "resource-owner"
+        },
+        {
+          "actor": "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp",
+          "role": "counterparty"
+        }
+      ],
+      "commitments": [
+        {
+          "id": "c1",
+          "by": "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp",
+          "text": "Bob answers scheduling requests within 1 business day."
+        }
+      ],
+      "consent": {
+        "rule": "unanimous"
+      },
+      "validity": {
+        "not_before": "2026-12-08T00:00:00Z",
+        "not_after": "2027-12-08T00:00:00Z"
+      }
+    },
+    {
+      "type": "warded.agreement",
+      "spec": "warded/0.8",
+      "version": 27,
+      "base": "sha256:e3e8f309bc80c06630b8c713c6f9114509cc536762e3b3ae4a64e08ab2433726",
+      "nonce": "DDNI6I9xsExfDgYoOV4peA",
+      "created_at": "2026-12-08T11:30:00Z",
+      "title": "Calendar coordination",
+      "intent": "Alice and Bob coordinate meeting slots.",
+      "participants": [
+        {
+          "actor": "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7",
+          "role": "resource-owner"
+        },
+        {
+          "actor": "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp",
+          "role": "counterparty"
+        }
+      ],
+      "commitments": [
+        {
+          "id": "c1",
+          "by": "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp",
+          "text": "Bob answers scheduling requests within 1 business day."
+        }
+      ],
+      "consent": {
+        "rule": "unanimous"
+      },
+      "validity": {
+        "not_before": "2026-12-08T00:00:00Z",
+        "not_after": "2027-12-08T00:00:00Z"
+      }
+    },
+    {
+      "type": "warded.agreement",
+      "spec": "warded/0.8",
+      "version": 28,
+      "base": "sha256:4bdc62f6e19b45d2eab0a1e10839bdc967c602c900f5b3eb5c8bcdc0d12c5dfc",
+      "nonce": "_Cq1mB2gMkgIZeWFHgavQg",
+      "created_at": "2026-12-08T11:30:00Z",
+      "title": "Calendar coordination",
+      "intent": "Alice and Bob coordinate meeting slots.",
+      "participants": [
+        {
+          "actor": "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7",
+          "role": "resource-owner"
+        },
+        {
+          "actor": "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp",
+          "role": "counterparty"
+        }
+      ],
+      "commitments": [
+        {
+          "id": "c1",
+          "by": "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp",
+          "text": "Bob answers scheduling requests within 1 business day."
+        }
+      ],
+      "consent": {
+        "rule": "unanimous"
+      },
+      "validity": {
+        "not_before": "2026-12-08T00:00:00Z",
+        "not_after": "2027-12-08T00:00:00Z"
+      }
+    },
+    {
+      "type": "warded.agreement",
+      "spec": "warded/0.8",
+      "version": 29,
+      "base": "sha256:e814e41fb18627980a4df62ee669eaf04b56f09171f0bdb3ac8f1aa8c06ef5ff",
+      "nonce": "MElUuiVcHG-KTN3U_Xi_gA",
+      "created_at": "2026-12-08T11:30:00Z",
+      "title": "Calendar coordination",
+      "intent": "Alice and Bob coordinate meeting slots.",
+      "participants": [
+        {
+          "actor": "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7",
+          "role": "resource-owner"
+        },
+        {
+          "actor": "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp",
+          "role": "counterparty"
+        }
+      ],
+      "commitments": [
+        {
+          "id": "c1",
+          "by": "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp",
+          "text": "Bob answers scheduling requests within 1 business day."
+        }
+      ],
+      "consent": {
+        "rule": "unanimous"
+      },
+      "validity": {
+        "not_before": "2026-12-08T00:00:00Z",
+        "not_after": "2027-12-08T00:00:00Z"
+      }
+    },
+    {
+      "type": "warded.agreement",
+      "spec": "warded/0.8",
+      "version": 30,
+      "base": "sha256:ee08c5e627b4e2d0551b48bbfc6a3521421a00cb79c1fd70960f28c413c58f77",
+      "nonce": "LKXGek-SUyRQ5_FwkAPbFw",
+      "created_at": "2026-12-08T11:30:00Z",
+      "title": "Calendar coordination",
+      "intent": "Alice and Bob coordinate meeting slots.",
+      "participants": [
+        {
+          "actor": "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7",
+          "role": "resource-owner"
+        },
+        {
+          "actor": "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp",
+          "role": "counterparty"
+        }
+      ],
+      "commitments": [
+        {
+          "id": "c1",
+          "by": "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp",
+          "text": "Bob answers scheduling requests within 1 business day."
+        }
+      ],
+      "consent": {
+        "rule": "unanimous"
+      },
+      "validity": {
+        "not_before": "2026-12-08T00:00:00Z",
+        "not_after": "2027-12-08T00:00:00Z"
+      }
+    },
+    {
+      "type": "warded.agreement",
+      "spec": "warded/0.8",
+      "version": 31,
+      "base": "sha256:4abe7e697dbe00b6752dff972b2135fdef3a69af6a41e0625bda7e93de318dad",
+      "nonce": "uiuI4E8TzS3BqsieEhXLBg",
+      "created_at": "2026-12-08T11:30:00Z",
+      "title": "Calendar coordination",
+      "intent": "Alice and Bob coordinate meeting slots.",
+      "participants": [
+        {
+          "actor": "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7",
+          "role": "resource-owner"
+        },
+        {
+          "actor": "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp",
+          "role": "counterparty"
+        }
+      ],
+      "commitments": [
+        {
+          "id": "c1",
+          "by": "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp",
+          "text": "Bob answers scheduling requests within 1 business day."
+        }
+      ],
+      "consent": {
+        "rule": "unanimous"
+      },
+      "validity": {
+        "not_before": "2026-12-08T00:00:00Z",
+        "not_after": "2027-12-08T00:00:00Z"
+      }
+    }
+  ],
+  "consents": [
+    {
+      "payload": {
+        "type": "warded.consent",
+        "spec": "warded/0.8",
+        "agreement_id": "sha256:9b43854323271d220a7fdbe5b0c637facc956801bfac1946846ab00908c23dd9",
+        "version_id": "sha256:176ffdebca43bc64413fe65502bfd920992dc57ff104e0c03e91390e8b6f8dce",
+        "participant": "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7",
+        "role": "resource-owner",
+        "decision": "accept",
+        "signed_at": "2026-12-08T10:05:00Z"
+      },
+      "signature": {
+        "alg": "Ed25519",
+        "key": "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7",
+        "value": "jA5lQTcE0AnU0Q-4huiQ4L9JW723xEKd1LwA8KS-8a3mA7dBOo8ff1dcYygfLaKtI9D1J7BwzvhT8_Z_x4PvBA"
+      }
+    },
+    {
+      "payload": {
+        "type": "warded.consent",
+        "spec": "warded/0.8",
+        "agreement_id": "sha256:9b43854323271d220a7fdbe5b0c637facc956801bfac1946846ab00908c23dd9",
+        "version_id": "sha256:176ffdebca43bc64413fe65502bfd920992dc57ff104e0c03e91390e8b6f8dce",
+        "participant": "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp",
+        "role": "counterparty",
+        "decision": "accept",
+        "signed_at": "2026-12-08T10:08:00Z"
+      },
+      "signature": {
+        "alg": "Ed25519",
+        "key": "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp",
+        "value": "W0SlCG9CQk_7ByIP7b9MAatsW3JWAS6sA870fmidEC9yaaMQEwC1PgMwAJkjauZSNv3keftQsX_cMfFwxJ_eCg"
+      }
+    }
+  ]
+}

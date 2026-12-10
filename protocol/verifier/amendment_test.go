@@ -227,7 +227,7 @@ func TestCheckAgreementM4Schema(t *testing.T) {
 		{"resolves unknown member", set(v1, "resolves", set(res(hs(1, 2), agreement.OutcomeException), "note", canonical.String("x"))), false},
 		{"resolves missing outcome", set(v1, "resolves", canonical.Object(canonical.M("versions", hs(1, 2)))), false},
 	} {
-		pa, ok := checkAgreement(tc.agr)
+		pa, ok := checkAgreement(tc.agr, false)
 		if ok != tc.want {
 			t.Errorf("%s: checkAgreement ok = %v, want %v", tc.name, ok, tc.want)
 		}
@@ -236,7 +236,7 @@ func TestCheckAgreementM4Schema(t *testing.T) {
 		}
 	}
 	for _, o := range agreement.Outcomes {
-		if _, ok := checkAgreement(set(v1, "resolves", res(hs(1, 2), o))); !ok {
+		if _, ok := checkAgreement(set(v1, "resolves", res(hs(1, 2), o)), false); !ok {
 			t.Errorf("outcome %q rejected", o)
 		}
 	}

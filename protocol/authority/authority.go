@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 The Warded Authors
 
-// Package authority builds the warded/0.7 objects of RFC-0003: delegations
+// Package authority builds the warded/0.8 objects of RFC-0003: delegations
 // of both kinds (consent delegations, and resource delegations with the
 // members servers and resources, RFC-0003 §7.8), which are signed,
 // attenuating links of authority, and revocation statuses, and computes
@@ -23,7 +23,7 @@ import (
 const (
 	TypeDelegation       = "warded.delegation"
 	TypeRevocationStatus = "warded.revocation-status"
-	ActionConsent        = "agreement.consent" // the only action of a consent delegation with a meaning in warded/0.7
+	ActionConsent        = "agreement.consent" // the only action of a consent delegation with a meaning in warded/0.8
 	ActionNamespace      = "agreement"         // the first segment of the actions reserved for consent authority (RFC-0003 §7.1)
 	CommitmentsNone      = "none"
 	CheckStatus          = "status"

@@ -187,11 +187,12 @@ type embedded struct {
 }
 
 // structure is Structure(a) of RFC-0005 §9.8.1, read from the bytes of
-// a.agreement and a.lineage only. Every field is nil (null) when the
-// element is absent; participants and version when a.agreement fails
-// RFC-0004 A1–A5; lineage and agreementID also when a.lineage is not an
-// array of at most 31 elements or A7.1–A7.5 fail or halt. resolves is the
-// agreement's resolves member when participants is not nil.
+// a.agreement and a.lineage only, in continuity mode. Every field is nil
+// (null) when the element is absent; participants and version when
+// a.agreement fails RFC-0004 A1–A5; lineage and agreementID also when
+// a.lineage is not an array of at most 31 elements or A7.1–A7.5 fail or
+// halt. resolves is the agreement's resolves member when participants is
+// not nil and the agreement carries the current spec value (§10.4.2).
 type structure struct {
 	participants []string
 	version      *int64
@@ -200,18 +201,23 @@ type structure struct {
 	resolves     *parsedResolution
 }
 
-// structureOf computes Structure(a) for an element a that passed O1.
+// structureOf computes Structure(a) for an element a that passed O1. The
+// agreement and its lineage are read in continuity mode (RFC-0004 §4.1,
+// RFC-0005 §9.8.1); its resolves member is read only when the agreement
+// carries the current spec value (RFC-0005 §10.4.2).
 func structureOf(a canonical.Value) structure {
 	var st structure
 	agr, _ := a.Get("agreement")
-	pa, _, code := agreementSteps(agr)
+	pa, _, code := agreementSteps(agr, true)
 	if code != "" {
 		return st
 	}
 	st.participants = pa.actors()
 	version := pa.version
 	st.version = &version
-	st.resolves = pa.resolves
+	if pa.spec == agreement.Spec {
+		st.resolves = pa.resolves
+	}
 	var lineage []canonical.Value
 	if l, present := a.Get("lineage"); present {
 		if l.Kind != canonical.KindArray || len(l.Elems) > agreement.MaxLineage {
@@ -241,7 +247,7 @@ func (r *negRun) exec(bundle []byte, at string) {
 		return
 	}
 
-	// B1. An object with a string spec; spec must be warded/0.7.
+	// B1. An object with a string spec; spec must be warded/0.8.
 	if root.Kind != canonical.KindObject {
 		r.fail(ESchema)
 		return

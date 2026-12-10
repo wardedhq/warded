@@ -2,10 +2,10 @@
 
 | | |
 |---|---|
-| Status | Draft (normative for milestone M5) |
-| Protocol version | `warded/0.7` (pre-release; first version of this document, §16) |
+| Status | Draft (normative for milestones M5 and M6) |
+| Protocol version | `warded/0.8` (pre-release; see §16 for changes from `warded/0.7`, the first version of this document) |
 | License | CC-BY-4.0 (see `spec/LICENSE`) |
-| Related | RFC-0003 (delegation, revocation, resource delegations, steps C10–C15), RFC-0004 (bundles, steps K1–K9, D1–D9 and S1–S8, the agreement verification run at step QA), RFC-0002 (identity, key events), RFC-0006 (canonical JSON, time arithmetic, signatures, domain tags), ADR-0006 (as amended), ADR-0010 (M5 decisions, the warded-mcp profile), `testvectors/README.md` |
+| Related | RFC-0003 (delegation, revocation, resource delegations, steps C10–C15), RFC-0004 (bundles, steps K1–K9, D1–D9 and S1–S8, the agreement verification run at step QA), RFC-0002 (identity, key events), RFC-0006 (canonical JSON, time arithmetic, signatures, domain tags), ADR-0006 (as amended), ADR-0010 (M5 decisions, the warded-mcp profile), ADR-0011 (agreement continuity), `testvectors/README.md` |
 
 Key words as in RFC 2119 / RFC 8174.
 
@@ -122,10 +122,14 @@ inside it. Any object that passes P1 is accepted as an arguments object,
 including one that contains `null` values, empty objects or arrays with
 repeated elements; it is only canonicalized and hashed, at Q5.
 
-A `warded/0.7` verifier supports exactly the `spec` value `"warded/0.7"`,
-for the request bundle, the request, every delegation and status, and
-every object of an embedded RFC-0004 bundle. Key events carry no `spec`
-member (RFC-0002 §5.8).
+A `warded/0.8` verifier supports exactly the `spec` value `"warded/0.8"`,
+for the request bundle, the request, every delegation and status, and the
+embedded RFC-0004 bundle and every object in it, except the lineage
+elements of the embedded bundle, which carry a value of the RFC-0004
+continuity set (RFC-0004 §4.1). Key events carry no `spec` member
+(RFC-0002 §5.8). Requests, delegations and statuses made under
+`warded/0.7` are re-issued under `warded/0.8`, never re-minted
+(ADR-0011).
 
 ## 4. Request
 
@@ -134,7 +138,7 @@ member (RFC-0002 §5.8).
 ```json
 {
   "type": "warded.request",
-  "spec": "warded/0.7",
+  "spec": "warded/0.8",
   "issuer": "did:key:z6Mk...agent",
   "server": "did:key:z6Mk...server",
   "action": "msg.send",
@@ -154,7 +158,7 @@ the verifier gives it no meaning.)
 | Member | Req. | Rule |
 |---|---|---|
 | `type` | yes | exactly `"warded.request"` |
-| `spec` | yes | exactly `"warded/0.7"` |
+| `spec` | yes | exactly `"warded/0.8"` |
 | `issuer` | yes | a `did:key` (RFC-0002 §2.1). A `did:warded` is `E_SCHEMA`. The agent. |
 | `server` | yes | actor identifier, either form, checked for syntax only (§3). The server asked to act. |
 | `action` | yes | a string matching the action pattern of RFC-0003 §4.1, whose first segment (the part before the first `.`, or the whole string if it has none) is not `agreement` |
@@ -171,7 +175,7 @@ Schema notes (all checked at Q1, all `E_SCHEMA`):
 - The lifetime `secs(expires_at) - secs(issued_at)` is an integer from 1
   to 300 seconds; 0, a negative value or more than 300 is `E_SCHEMA`. The
   bound and the 60-second allowance of step QT are constants of
-  `warded/0.7` (§8.1).
+  `warded/0.8` (§8.1).
 - A resource identifier is a scheme of 1 to 16 characters (a lowercase
   ASCII letter, then lowercase letters, digits or hyphens), a colon, and 1
   to 256 printable ASCII characters other than space (which may include
@@ -235,7 +239,7 @@ An owner that wants to send requests itself delegates to a key it holds.
 ```json
 {
   "type": "warded.request-bundle",
-  "spec": "warded/0.7",
+  "spec": "warded/0.8",
   "request": { …signed request envelope… },
   "args": { …arguments object… },
   "delegations": [ …signed delegation envelopes (RFC-0003 §4)… ],
@@ -403,7 +407,7 @@ run, in which only C15 and R4 read it; neither ever fails. Every step that
 can fail reads only the bytes. Therefore whether the verdict is INVALID,
 and which INVALID code is reported, depend only on the bundle bytes
 (§9.1). The two time constants, the 300-second maximum lifetime (Q1) and
-the 60-second allowance (QT), are fixed by `warded/0.7`, so a result never
+the 60-second allowance (QT), are fixed by `warded/0.8`, so a result never
 depends on a setting of the server. Changing them requires a new `spec`
 value. A server may be stricter as a relying party (§11.2); that never
 changes a result of VerifyRequest.
@@ -417,7 +421,7 @@ changes a result of VerifyRequest.
 ### 8.3 Bundle
 
 - **QB1.** The value is an object with a member `spec` whose value is a
-  string; otherwise fail `E_SCHEMA`. If `spec` is not `"warded/0.7"`, halt
+  string; otherwise fail `E_SCHEMA`. If `spec` is not `"warded/0.8"`, halt
   `E_UNSUPPORTED_SPEC`.
 - **QB2.** The bundle satisfies §5.1: exactly the listed members, with
   every required member present; `type` is `"warded.request-bundle"`;
@@ -434,7 +438,7 @@ With `q` the value of `request` and `p` its `payload`:
 
 - **Q1. Schema.** `q` satisfies §4.2 (envelope, with `signature.key` a
   `did:key` satisfying RFC-0002 §3.1 rules 1–4) and `p` satisfies §4.1,
-  all of: `type` is `"warded.request"` and `spec` is `"warded/0.7"`;
+  all of: `type` is `"warded.request"` and `spec` is `"warded/0.8"`;
   `issuer` is a `did:key` satisfying RFC-0002 §3.1 rules 1–4; `server`
   satisfies the syntax rules of RFC-0002 §3.3 (either form); `action`
   matches the action pattern of RFC-0003 §4.1 and its first segment is not
@@ -499,8 +503,8 @@ authorizes a request (QS).
   This is RFC-0003 C11 without its participant clause: the root may be
   issued by any actor, reported as `owner`, and the server decides whether
   that actor controls the resource (§11.2).
-- **C12. Attenuation.** As RFC-0003 §10.2 step C12, the `warded/0.7`
-  clauses on kinds, `servers` and `resources` included (RFC-0003 §7.8):
+- **C12. Attenuation.** As RFC-0003 §10.2 step C12, the clauses on
+  kinds, `servers` and `resources` included (RFC-0003 §7.8):
   fail `E_AMPLIFICATION`.
 - **QS. Scope.** If any of the following is false, fail `E_SCOPE`:
   - `leaf` has `servers`: a consent delegation never authorizes a request
@@ -536,8 +540,9 @@ and no participant. Since C10 to C14 depend only on the bytes, so do
   4. If `r.version_id` is `null` (the run halted at RFC-0004 B1): note
      `E_AGREEMENT_UNCONFIRMED`, and QA ends.
   5. With `actors` the `participants[].actor` values of the embedded
-     agreement (`bundle.agreement.agreement`, which passed RFC-0004 A1–A5
-     since `r` is neither INVALID nor halted at B1): if `r.version_id`
+     agreement (`bundle.agreement.agreement`, which passed RFC-0004 A1–A5,
+     with A1 in current mode, since `r` is neither INVALID nor halted at
+     B1): if `r.version_id`
      differs from `p.agreement`, or `owner` is not in `actors`, or
      `leaf.counterparties[0]` is not in `actors`, fail `E_AGREEMENT`.
   6. If `r.verdict` is INDETERMINATE, or `r.window` is not
@@ -624,7 +629,7 @@ delegation, a missing or extra agreement), or contains a link revoked by
 its issuer; an agreement binding whose embedded bundle is INVALID, is
 another version, or lacks the owner or the counterparty as a participant.
 INVALID **depends only on the bundle bytes**, never on `at`, and is
-**permanent under `warded/0.7`**. As in RFC-0004 §9.1, which statuses
+**permanent under `warded/0.8`**. As in RFC-0004 §9.1, which statuses
 revoke what follows the key events presented, so withholding or adding
 authentic key events can turn a result into INVALID `E_REVOKED`, or back
 (RFC-0002 §9.3).
@@ -768,9 +773,9 @@ other field exactly.
 | `E_REVOCATION_STALE` | INDETERMINATE | QT (C15) |
 
 `E_REQUEST_ARGS`, `E_AGREEMENT`, `E_AGREEMENT_UNCONFIRMED`,
-`E_REQUEST_NOT_YET_VALID` and `E_REQUEST_EXPIRED` are new in `warded/0.7`
-and are produced only by VerifyRequest; RFC-0004 and RFC-0005 never
-produce them. The codes of RFC-0004 §11 that concern agreements and
+`E_REQUEST_NOT_YET_VALID` and `E_REQUEST_EXPIRED` were introduced in
+`warded/0.7` and are produced only by VerifyRequest; RFC-0004 and
+RFC-0005 never produce them. The codes of RFC-0004 §11 that concern agreements and
 consents (`E_DUPLICATE_PARTICIPANT`, `E_UNKNOWN_PARTICIPANT`,
 `E_LINEAGE`, `E_PARTICIPANT_DROPPED`, `E_DEPENDENCY`, `E_WRONG_AGREEMENT`,
 `E_NOT_PARTICIPANT`, `E_ROLE_MISMATCH`, `E_DUPLICATE_CONSENT`,
@@ -971,6 +976,13 @@ bundle still passes P1. The record and the outcome it declares (executed,
 refused, declined) are the server's declarations; only the bytes are
 signed.
 
+A verifier supports one bundle `spec` value, so a verifier of a later
+version halts on a recorded bundle at QB1 (INDETERMINATE,
+`E_UNSUPPORTED_SPEC`). That is not a different result. The record is
+reproduced with a verifier of the bundle's own `spec` value (RFC-0004
+§14.1, archival verification). Tools that re-check records SHOULD report a
+bundle of another `spec` value as such, not as a mismatch.
+
 ### 11.9 Other relying parties
 
 Anyone else who uses a result as evidence of authority over a resource,
@@ -1162,6 +1174,17 @@ the same user."
   in the embedded bundle makes it INVALID, and the request INVALID
   `E_AGREEMENT`, once the revoking status is in the embedded bundle; a
   server includes the revoking statuses it holds there too (§11.1).
+- **Agreements across protocol versions.** A request is bound to an
+  exact `version_id` (§8.7). A request bound to a `warded/0.7` version,
+  with that version's own `warded/0.7` bundle embedded, halts the embedded
+  run at RFC-0004 B1: QA notes `E_AGREEMENT_UNCONFIRMED`, and the request
+  is INDETERMINATE, so the server fails closed. Once the participants have
+  carried the agreement forward (RFC-0004 §10.2), the owner re-issues the
+  resource delegation with the `version_id` of the carry-forward, whose
+  bundle may hold the `warded/0.7` versions as lineage elements; the
+  `agreement_id` is unchanged. A resource delegation, status or request
+  made under `warded/0.7` is `E_SCHEMA` (D1, S1, Q1): none is accepted
+  across the bump.
 - **Unsupported features fail safe.** A different `spec` (QB1) and an
   `alg` other than `Ed25519` on the request (Q3), a key event, a
   delegation or a status yield INDETERMINATE when the object otherwise
@@ -1206,6 +1229,23 @@ the same user."
 
 ## 16. Version history
 
+- `warded/0.8` (milestone M6, ADR-0011, maintainer decisions of
+  2026-12-10): `warded/0.7` is superseded; a `warded/0.8` verifier halts
+  on a `warded/0.7` request bundle at QB1 (`E_UNSUPPORTED_SPEC`). `spec` is
+  `"warded/0.8"` in the request bundle, the request, every delegation and
+  status, and the embedded RFC-0004 bundle (RFC-0004 §14.1), whose lineage
+  elements may carry `"warded/0.7"` (§3). Requests, delegations and
+  statuses are re-issued under `warded/0.8`, never re-minted. Objects,
+  steps, result object, error codes and tags: unchanged. §8.7 step 5
+  states that the embedded agreement passed A1 in current mode; §11.8
+  gains the paragraph on records of another `spec` value; §13 gains the
+  item on agreements across protocol versions. Changed outcomes for
+  existing inputs: none, apart from `spec`, the identifiers derived from
+  it (including the `event_id` of a rotation that seals a re-issued
+  statement) and the order of arrays sorted by them. Every `request/`
+  vector is re-minted under `warded/0.8`; vectors that used `warded/0.8`
+  as an unsupported `spec` value now use `warded/0.9`
+  (`testvectors/README.md`).
 - `warded/0.7` (milestone M5, ADR-0010, maintainer decisions of
   2026-12-09): first version of this document: the request and the request
   bundle, the tags `warded/v1/request`, `warded/v1/request-id` and

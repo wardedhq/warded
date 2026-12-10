@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 The Warded Authors
 
-// Package agreement builds warded/0.7 protocol objects of RFC-0004:
+// Package agreement builds warded/0.8 protocol objects of RFC-0004:
 // agreement versions (version 1 and amendments, with their dependencies and
 // resolution declarations), consent payloads (self-signed or delegated),
 // signed envelopes and bundles (with their lineage), and computes their
@@ -23,7 +23,7 @@ import (
 
 // Protocol constants (RFC-0004, RFC-0006).
 const (
-	Spec                = "warded/0.7"
+	Spec                = "warded/0.8"
 	TypeAgreement       = "warded.agreement"
 	TypeConsent         = "warded.consent"
 	TypeBundle          = "warded.bundle"
@@ -50,8 +50,34 @@ const (
 	OutcomeTermination = "termination"
 )
 
-// Outcomes lists the five resolution outcomes of warded/0.7.
+// Outcomes lists the five resolution outcomes of warded/0.8.
 var Outcomes = []string{OutcomeException, OutcomeAmendment, OutcomeReplacement, OutcomeSuspension, OutcomeTermination}
+
+// continuity is the continuity set of RFC-0004 §4.1, in protocol order,
+// Spec last.
+var continuity = [...]string{"warded/0.7", Spec}
+
+// Continuity returns a copy of the continuity set of RFC-0004 §4.1: the
+// spec values that a lineage element may carry, in protocol order, Spec
+// last. The set is append-only (RFC-0004 §4.1.1, S1): a later version
+// appends its own value and never removes, reorders or inserts one. The
+// bundle, the agreement being verified and every statement carry Spec
+// only.
+func Continuity() []string {
+	return append([]string(nil), continuity[:]...)
+}
+
+// ContinuityRank returns the rank of s in the continuity set (its 0-based
+// index, RFC-0004 §4.1), or -1 when s is not a member. Membership is exact
+// string equality.
+func ContinuityRank(s string) int {
+	for i, v := range continuity {
+		if v == s {
+			return i
+		}
+	}
+	return -1
+}
 
 // Participant is one entry of participants (RFC-0004 §4).
 type Participant struct {

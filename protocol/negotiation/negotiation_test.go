@@ -40,7 +40,7 @@ func TestGenesisValue(t *testing.T) {
 	if got, want := names(v), []string{"type", "spec", "nonce", "created_at", "title", "founders", "admission"}; !reflect.DeepEqual(got, want) {
 		t.Fatalf("members %v, want %v", got, want)
 	}
-	if s, _ := v.Get("spec"); s.Str != "warded/0.7" {
+	if s, _ := v.Get("spec"); s.Str != "warded/0.8" {
 		t.Fatalf("spec %q", s.Str)
 	}
 	if a, _ := v.Get("admission"); string(canonical.Encode(a)) != `{"policy":"member-invite"}` {

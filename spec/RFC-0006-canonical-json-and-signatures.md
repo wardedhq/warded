@@ -2,10 +2,10 @@
 
 | | |
 |---|---|
-| Status | Draft (normative for milestones M1 to M5 and M2b) |
-| Protocol version | `warded/0.7` |
+| Status | Draft (normative for milestones M1 to M6 and M2b) |
+| Protocol version | `warded/0.8` |
 | License | CC-BY-4.0 (see `spec/LICENSE`) |
-| Related | ADR-0003 (canonicalization), ADR-0004 (signature profile), ADR-0009 (identity rotation and recovery), ADR-0010 (resource requests), RFC-0002, RFC-0003, RFC-0004, RFC-0005, RFC-0007 |
+| Related | ADR-0003 (canonicalization), ADR-0004 (signature profile), ADR-0009 (identity rotation and recovery), ADR-0010 (resource requests), ADR-0011 (agreement continuity), RFC-0002, RFC-0003, RFC-0004, RFC-0005, RFC-0007 |
 
 The key words MUST, MUST NOT, REQUIRED, SHALL, SHOULD, SHOULD NOT, MAY are to
 be interpreted as described in RFC 2119 and RFC 8174 when, and only when, they
@@ -140,7 +140,7 @@ Examples (input → first error):
 - `[1.]`, `[1.0e]`, `[1e+]`, `[-]`, `[.5]`, `[+1]`, `[-a]` → `E_JSON`
 - `[9007199254740991]`, `[-9007199254740991]`, `[0]` → valid
 
-Rationale: protocol objects (M1 to M5 and M2b) contain no non-integer numbers. Rejecting fractions and
+Rationale: protocol objects (M1 to M6 and M2b) contain no non-integer numbers. Rejecting fractions and
 exponents, even integral ones such as `1.0`, removes the ECMAScript
 number-formatting step of RFC 8785 §3.2.2.3 from the interoperability surface.
 
@@ -268,7 +268,7 @@ H(tag, v) = SHA-256( UTF8(tag) || 0x00 || C(v) )
 hashref(tag, v) = "sha256:" || lowercase-hex( H(tag, v) )
 ```
 
-Hash tags defined for `warded/0.7`:
+Hash tags defined for `warded/0.8`:
 
 | Tag | Used for |
 |---|---|
@@ -292,6 +292,13 @@ construction, not the protocol version; tags do not change when the bundle
 `spec` value changes. A signature tag may appear as data inside a hashed
 object (the `tag` member of a statement seal); that is not a registration
 of the string as a hash tag.
+
+For agreement objects, the tag `warded/v1/agreement-version`, `H` and
+`hashref` with that tag, and the input and canonical forms of §2 and §3
+are frozen for every later protocol version (RFC-0004 §4.1.1, S3): the
+`version_id` and `agreement_id` of an agreement object never change with
+the bundle `spec` value, which lets a later version carry an agreement
+forward (RFC-0004 §4.1, ADR-0011).
 
 Key events (RFC-0002 §5) carry **no `spec` member**: their format is fixed
 by their `type` together with the tags `warded/v1/key-event-id`,
@@ -324,7 +331,7 @@ The signature is `Ed25519-Sign(sk, M(tag, payload))`. The signed bytes are the
 that a Warded signature can never be reinterpreted as a signature over another
 kind of object or another protocol's message (ADR-0004).
 
-Signature tags defined for `warded/0.7`:
+Signature tags defined for `warded/0.8`:
 
 | Tag | Used for |
 |---|---|

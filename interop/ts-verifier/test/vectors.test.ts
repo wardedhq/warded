@@ -6,13 +6,15 @@
 // that `npm test` covers them. Negotiation vectors also check standalone
 // versus embedded equivalence (RFC-0005 §9.8), and request vectors whose
 // run reached QA step 2 the same equivalence for their `agreement` summary
-// (RFC-0007 §8.7).
+// (RFC-0007 §8.7). The continuity fixtures listed under `continuity` (not a
+// category) are checked as testvectors/README.md, "Continuity fixtures",
+// requires.
 
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { CATEGORIES, checkVector, loadIndex } from "./vector-runner.ts";
+import { CATEGORIES, checkContinuity, checkVector, loadIndex } from "./vector-runner.ts";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "testvectors");
 const index = loadIndex(root);
@@ -30,3 +32,13 @@ for (const category of CATEGORIES) {
     }
   });
 }
+
+describe("continuity fixtures (RFC-0004 §4.1.1 S5)", () => {
+  test("manifests, fixture bytes and identifiers, and the vectors that name them", () => {
+    const o = checkContinuity(root);
+    assert.deepEqual(o.failures, []);
+    assert.ok(o.directories > 0, "no continuity directory in index.json");
+    assert.ok(o.fixtures > 0, "no fixture");
+    assert.ok(o.references > 0, "no vector names a fixture");
+  });
+});

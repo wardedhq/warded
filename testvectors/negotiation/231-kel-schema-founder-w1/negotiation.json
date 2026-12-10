@@ -1,9 +1,9 @@
 {
   "type": "warded.negotiation-bundle",
-  "spec": "warded/0.7",
+  "spec": "warded/0.8",
   "negotiation": {
     "type": "warded.negotiation",
-    "spec": "warded/0.7",
+    "spec": "warded/0.8",
     "nonce": "ITCz1hPeWjAoW5ZB7Zrf9A",
     "created_at": "2026-12-08T09:10:00Z",
     "title": "Calendar coordination with Charlie",
@@ -16,15 +16,15 @@
       "policy": "member-invite"
     },
     "origin": [
-      "sha256:60f49df8fb487ca3507ad50853476d2c0b53695d14f2c4704e047c986b8d66f5"
+      "sha256:62f63b2d16bab75d5f79e1640bfbde88b9e8fe4f836dc6342d53d2034fd5e2b6"
     ]
   },
   "events": [
     {
       "payload": {
         "type": "warded.negotiation-event",
-        "spec": "warded/0.7",
-        "negotiation_id": "sha256:ddda862c8ece988fbc7dfa5bd23b21e3315aa890af9ed9e3d4f2fc7a28201a8c",
+        "spec": "warded/0.8",
+        "negotiation_id": "sha256:d84b6f979edad40858d6527bbec072eccfc29045e7f6783625f363fcc8aa031b",
         "actor": "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp",
         "kind": "join",
         "prev": [],
@@ -33,7 +33,7 @@
       "signature": {
         "alg": "Ed25519",
         "key": "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp",
-        "value": "JDd8VqttOFC0oXL1wl5zHS4_1ux7AW3gwvzEGpE7pNDzL50I_AcVTjB0rY-cGoy9peIA9niKQCD5hMEUcfe7AQ"
+        "value": "mli6nkp_z5Iby89fPxGWhR5m8XDwi60iRQW5I_cLDolZQDyVVWmTKkin0_BCyxsP0wASwe4HfMuk8HZVk90OAw"
       }
     }
   ],

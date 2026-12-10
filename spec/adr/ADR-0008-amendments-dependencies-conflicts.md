@@ -3,6 +3,9 @@
 - Status: Accepted (2026-12-08, maintainer decisions D1–D6 and
   confirmations 1–7 below; specified in RFC-0004, RFC-0005 and RFC-0003,
   `warded/0.5`)
+- Follow-up (2026-12-10): ADR-0011 (`warded/0.8`) discharges the debt of
+  decision D4 for agreements (carry-forward amendments over a continuity
+  set); nothing else decided here changes.
 - License of this document: CC-BY-4.0
 - Handoff §18 questions addressed: 4 (agreement identifier derivation, for
   versions 2 and later), 8 (dependency invalidation semantics: declaration
@@ -474,6 +477,16 @@ member, so a `did:warded` identifier survives every later bump
 have to be re-minted at each bump; the rest of this debt remains due
 before 1.0 (ADR-0009, "Debt recorded").*
 
+*Note (`warded/0.8`, M6): discharged by ADR-0011. A `warded/0.8` lineage
+may hold agreement objects labelled `warded/0.7`, read with the current
+schema and for their structure only (RFC-0004 §4.1), so an agreement made
+under `warded/0.7` keeps its `agreement_id` when its participants carry it
+forward with an amendment, and can be named as a conflict subject. A
+stability rule binds every later version (RFC-0004 §4.1.1), so the next
+bump does not orphan identities again. Statements are re-issued under each
+version, never re-minted. Agreements made under `warded/0.6` or earlier
+are below the floor of the set and stay as this section describes.*
+
 ## Consequences
 
 - RFC-0004 is revised in place to `warded/0.5`: new agreement members
@@ -482,13 +495,13 @@ before 1.0 (ADR-0009, "Debt recorded").*
   `version_id`, new result keys (`lineage`, `depends_on`,
   `dependency_check`, `supersession`), new codes `E_LINEAGE`,
   `E_PARTICIPANT_DROPPED`, `E_DEPENDENCY`, `E_LINEAGE_MISSING`, and
-  `E_UNSUPPORTED_VERSION` retired (RFC-0004 §14.3).
+  `E_UNSUPPORTED_VERSION` retired (RFC-0004 §14.4).
 - RFC-0005 is revised in place to `warded/0.5`: the `declare-conflict`
   kind, O3 and the new O5, `Structure()`, the new Z5, candidate members
   `version` and `amends_origin`, the `conflicts` result key,
   `conflict_check: "declared"`, no new verdict code (a missing subject
   adds no note), §12.4 rewritten, the MVP steps 10 and 11 (RFC-0005
-  §21.3).
+  §21.4).
 - RFC-0003 changes the `agreements` scope rule and VerifyChain's context
   (RFC-0003 §15). RFC-0002 and RFC-0006 change only their `spec` value; the
   domain tag registry is unchanged.

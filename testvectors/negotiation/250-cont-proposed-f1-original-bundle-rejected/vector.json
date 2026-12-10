@@ -1,0 +1,72 @@
+{
+  "id": "250-cont-proposed-f1-original-bundle-rejected",
+  "description": "RFC-0005 §10.2 rule 4, §9.8.1: cont-proposed-f1-original-bundle plus alice's rejection of e3. alice is a participant of F1, read from its bytes in continuity mode, so the candidate is REJECTED although its run halts. Outer VALID, NO_AGREEMENT.",
+  "category": "valid",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "fixture": "continuity/warded-0.7/F1",
+  "expected": {
+    "verdict": "VALID",
+    "error": null,
+    "negotiation_id": "sha256:12a5daaea0154b6d1b0aebe358f3406ca06b40aef7eb67a389c1f42499f72f25",
+    "state": "NO_AGREEMENT",
+    "members": [
+      "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7",
+      "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp"
+    ],
+    "heads": [
+      "sha256:b9464f79bfe65ff3afc058c9d059bb47628c5516092cce8e0bb993485b992442"
+    ],
+    "inert": [],
+    "ignored_agreements": [],
+    "candidates": [
+      {
+        "version_id": "sha256:9b43854323271d220a7fdbe5b0c637facc956801bfac1946846ab00908c23dd9",
+        "version": 1,
+        "agreement_id": "sha256:9b43854323271d220a7fdbe5b0c637facc956801bfac1946846ab00908c23dd9",
+        "amends_origin": false,
+        "proposals": [
+          "sha256:a59a06c508ad1a46bdd7bee9600d0b4ad009bd0bd0c319ef8f275a721309003b"
+        ],
+        "proposers": [
+          "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp"
+        ],
+        "counters": [],
+        "participants": [
+          "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7",
+          "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp"
+        ],
+        "unadmitted": [],
+        "rejected_by": [
+          "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7"
+        ],
+        "withdrawn": false,
+        "status": "REJECTED",
+        "result": {
+          "verdict": "INDETERMINATE",
+          "error": "E_UNSUPPORTED_SPEC",
+          "agreement_id": null,
+          "version_id": null,
+          "lineage": null,
+          "depends_on": null,
+          "state": null,
+          "missing_consents": null,
+          "window": null,
+          "key_revocation": "unsupported",
+          "identities": null,
+          "key_basis": null,
+          "delegation_revocation": null,
+          "authority": null,
+          "dependency_check": "unsupported",
+          "supersession": "unchecked"
+        }
+      }
+    ],
+    "conflicts": [],
+    "key_revocation": "unsupported",
+    "identities": [],
+    "key_basis": [],
+    "conflict_check": "declared",
+    "time": "declared"
+  }
+}

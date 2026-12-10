@@ -9,7 +9,30 @@ import { utf8Length } from "./canonical.ts";
 import type { JsonObject, JsonValue } from "./canonical.ts";
 import { b64urlDecode, fullMatch, isDidWarded, isHashref, isTimestamp, parseDidKey } from "./identity.ts";
 
-export const SPEC = "warded/0.7";
+/**
+ * The one supported `spec` value (RFC-0004 §3, B1): every bundle, the
+ * agreement of a bundle, and every consent, delegation, status, genesis,
+ * event, request and request bundle carry exactly this value.
+ */
+export const SPEC = "warded/0.8";
+
+/**
+ * The continuity set of `warded/0.8` (RFC-0004 §4.1, ADR-0011): the `spec`
+ * values an agreement object may carry where it is read in continuity mode
+ * (a lineage element, A7.2, and an agreement read by RFC-0005 `Structure`).
+ * Its last member is the version's own value; `"warded/0.7"` is the floor.
+ */
+export const CONTINUITY: readonly string[] = ["warded/0.7", SPEC];
+
+/**
+ * `rank(s)` (RFC-0004 §4.1): the 0-based index of `s` in `CONTINUITY`, or
+ * -1 if `s` is not a member. Membership is exact string equality (RFC-0002
+ * §4): a near miss such as `"warded/0.70"` or `"Warded/0.7"`, an earlier or
+ * a later value, and any value that is not a string are not members.
+ */
+export function continuityRank(s: JsonValue | undefined): number {
+  return isString(s) ? CONTINUITY.indexOf(s) : -1;
+}
 
 export const ROLE_RE = /^[a-z][a-z0-9-]{0,62}$/;
 /** Action pattern (RFC-0003 §4.1, §7.1). */

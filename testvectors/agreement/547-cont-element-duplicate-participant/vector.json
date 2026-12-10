@@ -1,0 +1,25 @@
+{
+  "id": "547-cont-element-duplicate-participant",
+  "description": "RFC-0004 §4.1, A7.2: a warded/0.8 version 2 of F1 whose only lineage element is F1 with alice listed twice (a second time as agent), its label warded/0.7 (base vid of that element). The element fails A2 in continuity mode. INVALID E_DUPLICATE_PARTICIPANT.",
+  "category": "invalid",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_DUPLICATE_PARTICIPANT",
+    "agreement_id": null,
+    "version_id": null,
+    "lineage": null,
+    "depends_on": null,
+    "state": null,
+    "missing_consents": null,
+    "window": null,
+    "key_revocation": "unsupported",
+    "identities": null,
+    "key_basis": null,
+    "delegation_revocation": null,
+    "authority": null,
+    "dependency_check": "unsupported",
+    "supersession": "unchecked"
+  }
+}

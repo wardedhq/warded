@@ -2,10 +2,10 @@
 
 | | |
 |---|---|
-| Status | Draft (normative for milestones M1 to M5 and M2b; embedded unchanged by RFC-0005 and RFC-0007) |
-| Protocol version | `warded/0.7` (pre-release; see §14 for changes from `warded/0.6`, `warded/0.5`, `warded/0.4`, `warded/0.3`, `warded/0.2` and `warded/0.1`) |
+| Status | Draft (normative for milestones M1 to M5, M2b and M6; embedded unchanged by RFC-0005 and RFC-0007) |
+| Protocol version | `warded/0.8` (pre-release; see §14 for changes from `warded/0.7`, `warded/0.6`, `warded/0.5`, `warded/0.4`, `warded/0.3`, `warded/0.2` and `warded/0.1`) |
 | License | CC-BY-4.0 (see `spec/LICENSE`) |
-| Related | RFC-0002 (identity, key events), RFC-0003 (delegation, revocation), RFC-0005 (negotiation, conflicts), RFC-0006 (canonical JSON, time, signatures), RFC-0007 (resource requests), ADR-0008 (amendments, dependencies, conflicts), ADR-0009 (identity rotation and recovery), ADR-0010 (resource requests), `testvectors/README.md` |
+| Related | RFC-0002 (identity, key events), RFC-0003 (delegation, revocation), RFC-0005 (negotiation, conflicts), RFC-0006 (canonical JSON, time, signatures), RFC-0007 (resource requests), ADR-0008 (amendments, dependencies, conflicts), ADR-0009 (identity rotation and recovery), ADR-0010 (resource requests), ADR-0011 (agreement continuity), `testvectors/README.md` |
 
 Key words as in RFC 2119 / RFC 8174.
 
@@ -36,7 +36,11 @@ sub-procedure used by the algorithm, are defined in RFC-0003 (M2). Since
 `warded/0.7` (M5) a delegation is either a consent delegation or a
 resource delegation (RFC-0003 §4.1, §7.8). Both kinds are validated by the
 same steps D1–D9 and can be revoked by the same statuses; only a consent
-delegation can make a consent count (C13).
+delegation can make a consent count (C13). Since `warded/0.8` (M6) an
+agreement keeps its identity across a protocol version: a lineage element
+may carry an earlier value of the **continuity set** (§4.1), so a version
+made under the current version can amend one made under the previous one
+(a **carry-forward**, §10.2) and keep its `agreement_id`.
 
 Out of scope (later milestones): evaluation of dependencies, detection of
 conflicts, supersession and currency ("which version is in force"),
@@ -97,17 +101,21 @@ and the same result.
   any consent rule that needs parameters, and any signature algorithm whose
   key or signature does not fit the §6.2 syntax MUST be introduced under a new
   bundle `spec` value, on which a verifier of this specification halts at
-  step B1 (`E_UNSUPPORTED_SPEC`). Within `warded/0.7`, steps A8, K4, D6,
+  step B1 (`E_UNSUPPORTED_SPEC`). Within `warded/0.8`, steps A8, K4, D6,
   S5 and C7 apply only to values that otherwise fit the schema exactly; the
   only values outside the schema that are noted rather than failed are key
   events of a reserved type (RFC-0002 §6.1, K1).
-- The protocol is **pre-release**. `warded/0.7` replaces `warded/0.6`
-  (which replaced `warded/0.5`, `warded/0.4`, `warded/0.3`, `warded/0.2`
-  and `warded/0.1`); a `warded/0.7` verifier supports exactly the bundle
-  `spec` value `"warded/0.7"` and no other (§14). Every agreement object it
-  accepts, including every element of a `lineage`, carries `spec`
-  `"warded/0.7"`.
-- **Key events are the one exception to the `spec` rule.** They carry no
+- The protocol is **pre-release**. `warded/0.8` replaces `warded/0.7`
+  (which replaced `warded/0.6`, `warded/0.5`, `warded/0.4`, `warded/0.3`,
+  `warded/0.2` and `warded/0.1`); a `warded/0.8` verifier supports exactly
+  the bundle `spec` value `"warded/0.8"` and no other (§14). The bundle,
+  the agreement of a bundle and every consent, delegation and revocation
+  status it accepts carry `spec` `"warded/0.8"`.
+- **Lineage elements are the first exception to the `spec` rule.** A
+  lineage element carries a value of the continuity set (§4.1):
+  `"warded/0.7"` or `"warded/0.8"`. Nothing else in a bundle may carry an
+  earlier value.
+- **Key events are the second exception to the `spec` rule.** They carry no
   `spec` member: their format is fixed by their `type` and their domain
   tags, and every verifier of `warded/0.6` or of a later version accepts
   them unchanged (RFC-0002 §5.8). A key event that does not fit RFC-0002
@@ -132,7 +140,7 @@ and the same result.
 ```json
 {
   "type": "warded.agreement",
-  "spec": "warded/0.7",
+  "spec": "warded/0.8",
   "version": 1,
   "nonce": "3q2-7wAAAAAAAAAAAAAAAA",
   "created_at": "2026-12-08T10:00:00Z",
@@ -155,7 +163,7 @@ and the same result.
 | Member | Req. | Type / rule |
 |---|---|---|
 | `type` | yes | exactly `"warded.agreement"` |
-| `spec` | yes | exactly `"warded/0.7"` |
+| `spec` | yes | exactly `"warded/0.8"` for the agreement of a bundle (step A1 in current mode); a value of the continuity set (§4.1) for a lineage element and for an agreement read by RFC-0005 `Structure` (step A1 in continuity mode) |
 | `version` | yes | integer from 1 to 32 (checked in step A1). Version 1 starts an agreement; a version n ≥ 2 is an amendment (§10.2). |
 | `base` | iff `version` ≥ 2 | `hashref`: the `version_id` of the immediate predecessor (version n − 1). Required when `version` ≥ 2 and forbidden when `version` is 1 (step A1); its value is checked against the `lineage` in step A7. |
 | `nonce` | yes | `b64url` decoding to 16–64 bytes. Chosen at random (≥ 128 bits of entropy) by the creator, so that two agreements with otherwise identical content get distinct identifiers. |
@@ -188,6 +196,96 @@ The order of `participants` is significant only for reporting
 (`missing_consents` and `authority` are listed in this order). It is part of
 the hashed content.
 
+### 4.1 Continuity set and modes (ADR-0011)
+
+The **continuity set** is a constant of each protocol version: the `spec`
+values that an agreement object may carry where this specification reads
+it in continuity mode. For `warded/0.8`:
+
+```
+CONTINUITY = ["warded/0.7", "warded/0.8"]
+```
+
+Its last member is always the version's own value. **Membership** is exact
+string equality (RFC-0002 §4): `"warded/0.70"`, `"warded/0.07"`,
+`"Warded/0.7"`, `"warded/0.7 "`, `"warded/0.6"`, `"warded/0.9"`, `""` and
+any value that is not a string are not members. The **rank** of a member,
+`rank(s)`, is its 0-based index in `CONTINUITY`
+(`rank("warded/0.7") = 0`, `rank("warded/0.8") = 1`); it is defined for
+members only. `"warded/0.7"` is the floor: it covers every agreement that
+released Warded software could have stored.
+
+Step A1 runs in one of two modes:
+
+- **Current mode**: `spec` is exactly `"warded/0.8"`. It applies to the
+  agreement of a bundle, and wherever a specification says "A1–A5" without
+  naming a mode and without stating otherwise (RFC-0007 step QA reads the
+  agreement of the embedded bundle, which passed A1 in current mode).
+- **Continuity mode**: `spec` is a member of `CONTINUITY`. Every other rule
+  of A1, and steps A2–A5, are unchanged: the object is closed under the
+  **current** schema whatever its label. Continuity mode applies to the
+  elements of a lineage (A7.2) and to the agreements that RFC-0005 reads
+  outside the inner run (`Structure`, RFC-0005 §9.8.1).
+
+Continuity mode accepts a superset of current mode, so every agreement
+object that passes A1–A5 in current mode also passes them in continuity
+mode.
+
+**The label is a declaration**, like `created_at`. The `spec` of a lineage
+element does not show that the element was made, consented to or verified
+under that version: lineage elements carry no consents (§7, ADR-0008 D1).
+It has exactly two effects: membership (A1 in continuity mode) and order
+(A7.2). **An earlier-labelled object contributes structure only**: from an
+agreement object whose `spec` is not `"warded/0.8"`, a verifier reads only
+`type`, `spec` (membership and rank), `version`, `base` and
+`participants[].actor`, and uses its bytes for its `vid`; its other members
+are checked by A1–A5 and have no other effect (A7, whose self-dependency
+check, A7.5, does not read the `depends_on` of such an object; RFC-0005
+§9.8.1 and §10.4.2 apply the same rule to `resolves`).
+
+Statements are not in the continuity set's scope: consents, delegations
+and revocation statuses (C1, D1, S1), negotiation geneses and events
+(RFC-0005) and requests (RFC-0007) carry exactly `"warded/0.8"`. They are
+re-issued under each version, never re-minted, so no signature or seal
+made under an earlier version ever counts under the current rules.
+
+#### 4.1.1 Stability rule (binding on every later version)
+
+- **S1 Append-only.** The continuity set of a later version is the set of
+  the version it replaces, followed by the later version's own value. No
+  value is ever removed or reordered, and none is inserted except at the
+  end. (Removing a value would orphan every agreement whose version 1
+  carries it: `agreement_id = vid(L[0])` depends on that label forever.)
+- **S2 Monotone acceptance.** A later version accepts, within the bundle
+  limits of P1 and B2: every agreement object that this version accepts in
+  continuity mode (A1–A5); and every lineage that this version accepts at
+  A7.2–A7.4, followed by any agreement of the later version that links to
+  its last element (A7.3) and keeps its actors (A7.4). A later version MAY
+  accept more, for example by checking objects labelled with an earlier
+  value against fewer rules than its own objects. It MUST NOT accept less:
+  a later version that narrows the agreement schema narrows it for objects
+  carrying its own value only.
+- **S3 Frozen identity and structure.** The following never change for
+  agreement objects: `warded-json-v1` parsing and `warded-jcs-v1`
+  canonicalization (RFC-0006 §2–§3); `H` and `hashref` with the tag
+  `warded/v1/agreement-version` (RFC-0006 §5); `vid` and the
+  `agreement_id` derivation (§5, A7.5); and the meaning of `type`,
+  `version`, `base` and `participants[].actor`, including the actor
+  identifier forms of RFC-0002 §3.3. A `did:key` or `did:warded` form is
+  never withdrawn from lineage elements, even if a later version stops
+  accepting signatures by its key type.
+- **S4 Escape.** A change that cannot meet S1–S3 defines, by ADR, a new
+  agreement object `type`. It reuses an existing tag where it uses the same
+  construction, because `type` is inside every hashed and signed payload,
+  and defines a new tag only where a construction changes (ADR-0011,
+  decision M6-2). A new type starts new identities and does
+  not continue those of `warded.agreement`; it arrives with a new bundle
+  `spec`, on which older verifiers halt at B1.
+- **S5 Fixtures.** The conformance vectors keep frozen agreement objects
+  carrying every earlier value of the set, byte for byte, and verify
+  carry-forwards over them (`testvectors/README.md`, "Continuity
+  fixtures"). This is a conformance obligation, not a verifier rule.
+
 ## 5. Identifiers
 
 ```
@@ -216,7 +314,7 @@ Delegation and revocation status identifiers are defined in RFC-0003 §6.
 ```json
 {
   "type": "warded.consent",
-  "spec": "warded/0.7",
+  "spec": "warded/0.8",
   "agreement_id": "sha256:…",
   "version_id": "sha256:…",
   "participant": "did:key:z6Mk...alice",
@@ -230,7 +328,7 @@ Delegation and revocation status identifiers are defined in RFC-0003 §6.
 | Member | Req. | Rule |
 |---|---|---|
 | `type` | yes | exactly `"warded.consent"` |
-| `spec` | yes | exactly `"warded/0.7"` |
+| `spec` | yes | exactly `"warded/0.8"` |
 | `agreement_id` | yes | `hashref`: the `agreement_id` of the version consented to (§5). For a version ≥ 2 it is the `version_id` of version 1, not of the version consented to. |
 | `version_id` | yes | `hashref`: the `version_id` of the exact version consented to. A consent to one version never counts for another version of the same agreement (C2). |
 | `participant` | yes | actor identifier (either form). The participant on whose behalf the consent is given. |
@@ -284,7 +382,7 @@ from any other relationship.
 ```json
 {
   "type": "warded.bundle",
-  "spec": "warded/0.7",
+  "spec": "warded/0.8",
   "agreement": { …agreement version… },
   "lineage": [ …agreement versions 1 … n−1, without consents… ],
   "consents": [ …signed consent envelopes… ],
@@ -299,7 +397,7 @@ from any other relationship.
 | `type` | yes | exactly `"warded.bundle"` |
 | `spec` | yes | string; see step B1 |
 | `agreement` | yes | object (validated in steps A1–A8) |
-| `lineage` | no | array of 0–31 values: the agreement objects of versions 1 to n − 1 of the same agreement, in **ascending version order** (`lineage[k]` is version k + 1), where n is `agreement.version` (each validated in step A7). Absent is equivalent to `[]`. |
+| `lineage` | no | array of 0–31 values: the agreement objects of versions 1 to n − 1 of the same agreement, in **ascending version order** (`lineage[k]` is version k + 1), where n is `agreement.version` (each validated in step A7). Each element carries a value of the continuity set (§4.1), in non-decreasing rank (A7.2). Absent is equivalent to `[]`. |
 | `consents` | yes | array of 0–32 values (each validated in steps C1–C15, with C9a and C14a) |
 | `delegations` | no | array of 0–32 values (each validated in steps D1–D9). Absent is equivalent to `[]`. |
 | `revocations` | no | array of 0–32 values (each validated in steps S1–S8). Absent is equivalent to `[]`. |
@@ -393,7 +491,7 @@ reported, depend only on the bundle bytes (§9.1).
 ### 8.3 Bundle
 
 - **B1.** The value is an object with a member `spec` whose value is a
-  string; otherwise fail `E_SCHEMA`. If `spec` is not `"warded/0.7"`, halt
+  string; otherwise fail `E_SCHEMA`. If `spec` is not `"warded/0.8"`, halt
   `E_UNSUPPORTED_SPEC`.
 - **B2.** The bundle satisfies §7: exactly the listed members, with every
   required member present; `type` is `"warded.bundle"`; `agreement` is an
@@ -410,13 +508,17 @@ reported, depend only on the bundle bytes (§9.1).
   later steps (participant uniqueness, A2; key validity, A3; commitment
   authors, A4; validity order, A5; the value of `base` and of the
   `depends_on` targets against the lineage, A7; `consent.rule` equal to
-  `"unanimous"`, A8). Checked here: `spec` being `"warded/0.7"`; `version`
-  being an integer from 1 to 32; `base` present if and only if `version`
+  `"unanimous"`, A8). Checked here: `spec` being `"warded/0.8"` (A1 in
+  **current mode**) or a value of the continuity set (A1 in **continuity
+  mode**, §4.1; for lineage elements, A7.2); `version` being an integer
+  from 1 to 32; `base` present if and only if `version`
   ≥ 2; `consent.rule` matching its pattern; `depends_on` and `resolves`
   having exactly their members, their lengths, their value sets and their
   strict ascending order. The syntax rules of RFC-0002 §3.3 apply to
   `participants[].actor` and `commitments[].by` (a `did:key` satisfying
   rules 1–4, or a `did:warded` satisfying W1). Otherwise fail `E_SCHEMA`.
+  A1 runs in current mode on the agreement of the bundle; every rule other
+  than the `spec` value is the same in both modes.
 - **A2.** The `participants[].actor` values are unique; otherwise fail
   `E_DUPLICATE_PARTICIPANT`.
 - **A3.** For each participant in array order whose actor is a
@@ -435,11 +537,20 @@ reported, depend only on the bundle bytes (§9.1).
     lineage of a version 1), fail `E_LINEAGE`. If `|L| < n − 1`, halt
     `E_LINEAGE_MISSING`.
   - **A7.2 Elements.** For k = 0 … n − 2, in order, `L[k]` is checked
-    completely before `L[k + 1]`: `L[k]` passes steps A1 to A5 as an
-    agreement object of its own, with the same codes (`E_SCHEMA`,
-    `E_DUPLICATE_PARTICIPANT`, `E_KEY`, `E_UNKNOWN_PARTICIPANT`,
-    `E_VALIDITY`); then `L[k].version` equals k + 1, otherwise fail
-    `E_LINEAGE`.
+    completely before `L[k + 1]`:
+    1. `L[k]` passes steps A1 to A5 as an agreement object of its own, A1
+       in continuity mode (§4.1), with the same codes (`E_SCHEMA`,
+       `E_DUPLICATE_PARTICIPANT`, `E_KEY`, `E_UNKNOWN_PARTICIPANT`,
+       `E_VALIDITY`);
+    2. `L[k].version` equals k + 1; otherwise fail `E_LINEAGE`;
+    3. if k ≥ 1, `rank(L[k − 1].spec) ≤ rank(L[k].spec)`; otherwise fail
+       `E_LINEAGE`.
+
+    Then, if n ≥ 2, `rank(L[n − 2].spec) ≤ rank(agreement.spec)`;
+    otherwise fail `E_LINEAGE`. (When A7 runs on a bundle, the agreement
+    passed A1 in current mode and has the highest rank, so this check
+    cannot fail; RFC-0005 `Structure` also runs A7, on agreements read in
+    continuity mode, and there it can fail.)
   - **A7.3 Hash links.** For k = 1 … n − 2, `L[k].base` equals
     `vid(L[k − 1])`; and, if n ≥ 2, `agreement.base` equals
     `vid(L[n − 2])`. Otherwise fail `E_LINEAGE`. (`L[0]` is a version 1 and
@@ -452,19 +563,24 @@ reported, depend only on the bundle bytes (§9.1).
     version to the next; participants may be added, never removed.
   - **A7.5 Identifier.** Set `agreement_id = version_id` if n = 1, else
     `agreement_id = vid(L[0])`; set `lineage_ids = [vid(L[0]), …,
-    vid(L[n − 2])]` (`[]` if n = 1). If an entry of `agreement.depends_on`
-    has `agreement` equal to `agreement_id`, or has `version` in
-    `lineage_ids`, fail `E_DEPENDENCY`.
+    vid(L[n − 2])]` (`[]` if n = 1). If `agreement.spec` is
+    `"warded/0.8"`, and an entry of `agreement.depends_on` has `agreement`
+    equal to `agreement_id` or has `version` in `lineage_ids`, fail
+    `E_DEPENDENCY`. (When A7 runs on a bundle, the agreement passed A1 in
+    current mode, so the check always applies; RFC-0005 `Structure` also
+    runs A7 on agreements read in continuity mode, and the `depends_on` of
+    an earlier-labelled one has no effect, §4.1.)
 
   For n = 1, A7.1 has checked that `L` is empty, the ranges of A7.2–A7.4
   are empty and their "if n ≥ 2" clauses do not apply, so A7.2–A7.4 check
   nothing; no step indexes `L` outside `0 … n − 2`.
 
   A7 reads only the bytes of `agreement` and `lineage`. Lineage elements
-  are checked by A1–A5 only: A8 does not apply to them, self-dependency is
-  checked for the agreement being verified only, and the `depends_on`,
-  `resolves`, `origin` and `consent` members of lineage elements have no
-  other effect.
+  are checked by A1–A5 only, A1 in continuity mode, and by the order rule
+  of A7.2: A8 does not apply to them, and self-dependency is checked for
+  the agreement being verified only. The `spec` of a lineage element is a
+  declaration (§4.1); its `depends_on`, `resolves`, `origin` and `consent`
+  members have no other effect.
 - **A8.** If `consent.rule` is not `"unanimous"`, note
   `E_UNSUPPORTED_CONSENT_RULE`.
 - **K1–K9. Key events.** Run steps K1–K9 of RFC-0002 §6 on `key_events`
@@ -488,7 +604,7 @@ or not any consent uses it. For each element `d`:
 
 - **D1.** `d` satisfies RFC-0003 §4.2 (envelope, with `signature.key` a
   `did:key`) and its `payload` satisfies RFC-0003 §4.1, all of: `type` is
-  `"warded.delegation"` and `spec` is `"warded/0.7"`; `issuer` satisfies
+  `"warded.delegation"` and `spec` is `"warded/0.8"`; `issuer` satisfies
   the syntax rules of RFC-0002 §3.3 (either form); `audience` is a
   `did:key` satisfying RFC-0002 §3.1 rules 1–4 (a `did:warded` audience is
   `E_SCHEMA`); `issuer != audience`; `nonce` decodes to 16–64 bytes;
@@ -554,7 +670,7 @@ or not it concerns any chain. For each element `r`:
 
 - **S1.** `r` satisfies RFC-0003 §5.2 (envelope, with `signature.key` a
   `did:key`) and its `payload` satisfies RFC-0003 §5.1, all of: `type` is
-  `"warded.revocation-status"` and `spec` is `"warded/0.7"`; `issuer`
+  `"warded.revocation-status"` and `spec` is `"warded/0.8"`; `issuer`
   satisfies the syntax rules of RFC-0002 §3.3 (either form); `issued_at`
   is a timestamp; `active` and `revoked` are each arrays of 0–256 unique
   `hashref`; no `hashref` is in both `active` and `revoked`; no other member.
@@ -604,7 +720,7 @@ chain, takes no part in revocation either.
 For each element `e` of `consents`, in array order:
 
 - **C1.** `e` satisfies §6.2 and its `payload` satisfies §6.1 (members,
-  types, syntax including `spec` equal to `"warded/0.7"` and the optional
+  types, syntax including `spec` equal to `"warded/0.8"` and the optional
   `authority` `hashref`; the syntax rules of RFC-0002 §3.3 for
   `participant`, either form; rules 1–4 for `signature.key`, which must be
   a `did:key`); otherwise fail `E_SCHEMA`.
@@ -715,7 +831,7 @@ For each element `e` of `consents`, in array order:
   not_after`; otherwise `WITHIN_VALIDITY`. Otherwise `window` is `null`.
 
 `state = ACCEPTED` does not imply that `indeterminate` is empty. Under
-`warded/0.7` a note can coexist with every required consent being counted:
+`warded/0.8` a note can coexist with every required consent being counted:
 for example an `E_UNSUPPORTED_KEY_EVENT` or `E_UNSUPPORTED_ALG` noted at
 K1, K4, D6 or S5 for a key event, delegation or status that no counted
 consent depends on, or a key-state note at S8 for a status whose key is
@@ -770,8 +886,8 @@ or one that breaks its identity's chain (K1–K9); a delegation chain that is
 malformed, amplifies authority, is out of scope for the consent, or contains
 a link revoked by its issuer. INVALID
 **depends only on the bundle bytes**, never on `at`, and is **permanent under
-`warded/0.7`**: no additional evidence and no other `at` can make this bundle
-valid for a `warded/0.7` verifier; adding or fixing data yields a different
+`warded/0.8`**: no additional evidence and no other `at` can make this bundle
+valid for a `warded/0.8` verifier; adding or fixing data yields a different
 bundle. A signer key that is merely not established for its `did:warded`
 actor (missing, unknown, declared compromised or introduced after a fork)
 never makes a bundle INVALID (RFC-0002 §9.5), with one exception by
@@ -844,7 +960,9 @@ Consumers MUST treat anything other than VALID as "not established".
   retroactive (RFC-0003 §11). A relying party that needs durable acceptance
   SHOULD require self-signed consents.
 - Timestamps (`created_at`, `signed_at`, `issued_at`) are declarations by
-  their authors and are not verified (AN-007).
+  their authors and are not verified (AN-007). So is the `spec` of a
+  lineage element: VALID does not mean that a lineage element was made,
+  consented to or verified under the version its `spec` names (§4.1).
 - It does **not** mean the version is **current**. A VALID version n does
   not show that no version n + 1 exists, nor that it is the only version
   built on its `base`: two different VALID versions on the same `base`
@@ -1030,12 +1148,51 @@ hash-linked lineage (A7). The rules are:
   are both reported VALID; `supersession` is `"unchecked"`. Deciding which
   version is in force is lifecycle work (EPIC 5).
 - **Removal and exit** of a participant through an amendment do not exist
-  in `warded/0.7`. A new, independent agreement among the remaining actors,
+  in `warded/0.8`. A new, independent agreement among the remaining actors,
   listing the old one in `origin`, is the available workaround (§10.1).
   Replacing a participant's identifier, for example a `did:key` by a
   `did:warded` of the same holder, is a removal and is equally impossible
-  (A7.4): an identity created in `warded/0.7` does not take over the
+  (A7.4): an identity created in `warded/0.8` does not take over the
   agreements of an existing `did:key` (RFC-0002 §10).
+
+**Amendments across protocol versions (informative).** A version n made
+under an earlier value of the continuity set (§4.1) is continued under the
+current version by an ordinary amendment, a **carry-forward**:
+
+1. Start from version n, labelled with a value of `CONTINUITY`, and its
+   lineage, using their original bytes.
+2. Build version n + 1 with `spec` the current value (`"warded/0.8"`),
+   `version` n + 1, `base` = `vid(version n)`, a new `nonce` and a new
+   `created_at`. Keep the participants; actors may be added, never removed
+   (A7.4). Keep or change the commitments, `validity`, `title`, `intent`
+   and `origin`. Restate `depends_on` or `resolves` only if they must take
+   effect under the current rules: those members of earlier versions have
+   no effect.
+3. Set `lineage` = the lineage of version n followed by version n itself,
+   byte for byte.
+4. Every participant consents under the current rules: self-signed, or
+   delegated under a chain whose root `agreements` caveat names the new
+   `version_id` (RFC-0003 §7.3). Consents, delegations and statuses of an
+   earlier version are never carried forward: a `warded/0.7` statement is
+   `E_SCHEMA` at C1, D1 or S1.
+5. Verify with the current verifier. The result is VALID with the
+   `agreement_id` recorded under the earlier version.
+6. Re-issue the references to an exact `version_id` that should follow the
+   agreement: `agreements` caveats of delegations, `origin` entries naming
+   a version, `depends_on.version`, `resolves.versions` and
+   `resolves.instruments`.
+
+Nothing in verification distinguishes a carry-forward from any other
+amendment: any amendment of a `warded/0.7` version made under
+`warded/0.8` is a carry-forward. Its guarantees are those of every
+amendment: the `agreement_id` is kept, and no earlier actor can be dropped,
+since every one of them consents again under the current rules. Its
+limits: it uses one version of the 32; any participant can block it, and
+the earlier version then stays what it was; its `version_id` is new, so
+exact-version references do not follow it (step 6); and the earlier
+version's own bundle halts at B1 for a `warded/0.8` verifier
+(`E_UNSUPPORTED_SPEC`): it is verified with the verifier of its own
+version (§14).
 
 ### 10.3 Dependencies (AN-002)
 
@@ -1069,7 +1226,14 @@ one `version_id` of it.
   elsewhere is not detected.)
 - What happens to a dependent agreement when a target fails, ends or is
   superseded (handoff Q8) is lifecycle semantics. It is reserved for EPIC 5
-  and is not defined by `warded/0.7`.
+  and is not defined by `warded/0.8`.
+- A target made under an earlier value of the continuity set stays a
+  meaningful target: its `agreement_id` survives every later version
+  (§4.1, S3), and a carry-forward of it keeps that `agreement_id`
+  (§10.2). An entry pinning `version` names those exact bytes, which a
+  `warded/0.8` verifier no longer verifies on their own bundle (B1): a
+  consumer that relies on the pin verifies the target's bundle with the
+  verifier of the target's own version (§14), or pins the carry-forward.
 
 ### 10.4 Resolution declarations (AN-005)
 
@@ -1086,7 +1250,7 @@ declared `outcome` and, optionally, through the listed `instruments`.
 - `resolves` changes nothing in the agreements it names: their bytes,
   consents and results are unchanged (NEG-006, NEG-008). The outcomes
   `"suspension"` and `"termination"` are consented labels; nothing in
-  `warded/0.7` enforces them.
+  `warded/0.8` enforces them.
 
 ## 11. Error codes
 
@@ -1138,6 +1302,13 @@ declared `outcome` and, optionally, through the listed `instruments`.
 | `E_AUTHORITY_EXPIRED` | INDETERMINATE | C15 |
 | `E_REVOCATION_STALE` | INDETERMINATE | C15 |
 | `E_CONSENT_MISSING` | INDETERMINATE | R3 |
+
+Since `warded/0.8`, A7.2 reports `E_SCHEMA` for a lineage element whose
+`spec` is not a value of the continuity set (A1 in continuity mode, §4.1),
+and `E_LINEAGE` when the ranks of the `spec` values decrease along the
+lineage or from its last element to the agreement. Both are INVALID and
+permanent: no `warded/0.8` verifier accepts that lineage, and by S2 no
+later verifier rejects one that `warded/0.8` accepts.
 
 A statement signed for a `did:warded` actor by a key that does not count
 for it is never `E_SIGNER_MISMATCH`: it is INDETERMINATE, with the code
@@ -1260,7 +1431,9 @@ produces them.
   change the nesting depth, but `key_events` does: a schema-conforming
   bundle has depth at most 6 (bundle → `key_events` → envelope → `payload`
   → `next` → `digests`), and at most 5 without key events (bundle →
-  `lineage` → agreement → `participants` → participant). A key event of a
+  `lineage` → agreement → `participants` → participant). Continuity mode
+  adds one membership test and one rank comparison per lineage element,
+  and no signature verification. A key event of a
   reserved type is bounded only by the depth limit of P1 (RFC-0002 §10).
 - **Unsupported features fail safe.** Nothing a verifier does not understand
   ever yields VALID. A different bundle `spec` (B1), a consent `rule` other
@@ -1310,7 +1483,38 @@ produces them.
   to a child listing a version the principal never saw. A delegation can
   therefore authorize consent to such an agreement only after its exact
   bytes exist, and only if the principal itself named them. A delegation covering "every future version" cannot be
-  expressed in `warded/0.7`.
+  expressed in `warded/0.8`. A carry-forward (§10.2) is such an
+  amendment: a delegation made for the `warded/0.7` version does not reach
+  it, and a `warded/0.7` delegation is `E_SCHEMA` (D1).
+- **Continuity labels.** The `spec` of a lineage element is inside its
+  hashed bytes: relabelling an element changes its `vid`, which breaks the
+  `base` of the next version (A7.3) or the `agreement_id`. A label has two
+  effects only, membership and order, and is a declaration (§4.1): a reader
+  can be misled about when or under which rules an element was made, not
+  about what the participants consented to, since the consents to the
+  agreement cover the exact lineage through the `base` chain. A value
+  outside the set, including a near-miss such as `"warded/0.70"` or
+  `"Warded/0.7"`, is `E_SCHEMA` for good; labels that decrease along a
+  lineage are `E_LINEAGE` (A7.2).
+- **Old versions presented as current.** A whole `warded/0.7` bundle halts
+  at B1 for a `warded/0.8` verifier (INDETERMINATE), and a `warded/0.7`
+  agreement object as the agreement of a `warded/0.8` bundle is
+  `E_SCHEMA`. VALID never means current (§9.2): a relying party verifies
+  the version it relies on with the verifier of that version's own `spec`
+  value, and treats which version is in force as lifecycle work (EPIC 5).
+- **Statement replay across versions.** Consents, delegations and statuses
+  accept the current value only (C1, D1, S1), signatures cover `spec`, and
+  a consent names its `version_id` and `agreement_id` (C2): no statement
+  made under `warded/0.7` counts in a `warded/0.8` bundle. Crossing a
+  version needs the consent of every participant again, under the current
+  rules (§10.2).
+- **Semantic drift.** An earlier-labelled object contributes only the
+  frozen members of S3 (§4.1): its `consent`, `depends_on`, `resolves` and
+  `origin` have no effect under the current rules. Commitment `text` is
+  interpreted by humans, as for any version.
+- **Future narrowing.** A later version that accepted less than this one
+  in continuity mode would orphan agreement identities again. S1 and S2
+  forbid it, and the fixtures of S5 test it at every bump (§4.1.1).
 - **Lineage withholding.** A bundle of version n with fewer than n − 1
   lineage elements halts with `E_LINEAGE_MISSING` (INDETERMINATE, with
   `version_id` set): its `agreement_id` is not established. An assembler
@@ -1326,14 +1530,83 @@ produces them.
 
 ## 14. Version history
 
-### 14.1 Changes from `warded/0.6` to `warded/0.7`
+### 14.1 Changes from `warded/0.7` to `warded/0.8`
 
-`warded/0.6` (milestone M2b) is superseded, without compatibility: a
-`warded/0.7` verifier halts on a `warded/0.6`, `warded/0.5`, `warded/0.4`,
+`warded/0.7` (milestone M5) is superseded: a `warded/0.8` verifier halts on
+a `warded/0.7` bundle, as on a bundle of any earlier version, with
+`E_UNSUPPORTED_SPEC` (B1), so such a bundle is INDETERMINATE. Unlike the
+earlier versions, `warded/0.7` agreement objects are not orphaned: they may
+be lineage elements, so a `warded/0.8` amendment of a `warded/0.7` version
+(a carry-forward) keeps its `agreement_id` (§4.1, §10.2). The change
+records the maintainer decisions of 2026-12-10 on ADR-0011, taken with
+milestone M6 (agreement continuity).
+
+- `spec` is `"warded/0.8"` in the bundle, the agreement and every consent,
+  delegation and revocation status. Because `spec` is hashed, every
+  identifier differs from its `warded/0.7` counterpart and every signature
+  must be made again. Statements made under `warded/0.7` (consents,
+  delegations, statuses, and the negotiation events and requests of
+  RFC-0005 and RFC-0007) are re-issued under `warded/0.8`, never
+  re-minted: no `warded/0.7` signature or seal counts under `warded/0.8`
+  (ADR-0011). Key events carry no `spec` member (RFC-0002 §5.8):
+  inceptions, hence `did:warded` identifiers, do not change, but a
+  rotation that seals a statement re-issued under `warded/0.8` lists the
+  new seal, so it is a different key event, with another `event_id`, and
+  so is every later rotation chained to it by `prev`.
+- New §4.1: the **continuity set** `["warded/0.7", "warded/0.8"]`, the two
+  modes of A1 (current mode for the agreement of a bundle, continuity mode
+  for lineage elements and RFC-0005 `Structure`), the `spec` of a lineage
+  element as a declaration, and the rule that an earlier-labelled object
+  contributes structure only. New §4.1.1: the stability rule S1–S5, binding
+  on every later version. This discharges ADR-0008 decision D4 for
+  agreements.
+- A1 states its two modes. A7.2 checks each lineage element with A1 in
+  continuity mode and adds the order rule: the ranks of the `spec` values
+  never decrease along the lineage, nor from its last element to the
+  agreement (`E_LINEAGE`). The closing paragraph of A7 adds that the `spec`
+  of a lineage element is a declaration. A7.5 reads `depends_on` only from
+  an agreement labelled `"warded/0.8"`, which changes nothing for a bundle
+  and keeps the `depends_on` of an earlier-labelled agreement without
+  effect in RFC-0005 `Structure`. The `spec` rows of §4 and §7, §3,
+  §9.2, §10.2 (amendments across protocol versions), §10.3, §11 and §13
+  are amended accordingly.
+- Bundle, result object and error codes: unchanged. No result key is
+  added; `E_SCHEMA` and `E_LINEAGE` at A7.2 gain the reasons stated in §11.
+- Changed outcomes for existing inputs: none, apart from `spec`, the
+  identifiers derived from it (including the `event_id` of a rotation that
+  seals a re-issued statement, and the `identities[].tip` that names it)
+  and the order of arrays sorted by such identifiers. A lineage element
+  labelled with the previous value, `E_SCHEMA` under every earlier version,
+  is accepted when that value is `"warded/0.7"`; lineage elements labelled
+  `"warded/0.6"` or below keep `E_SCHEMA`.
+- **Archival verification.** A `warded/0.8` verifier never verifies an
+  earlier bundle (B1). A result under an earlier version is obtained with
+  that version's verifier: each version of the Go reference implementation
+  is tagged in the repository as `protocol/vX.Y.Z` (Go module version
+  `vX.Y.Z`); the last `warded/0.7` version is `protocol/v0.7.0`. Tools that
+  re-check records SHOULD report a bundle of another `spec` value as such,
+  not as a different result (RFC-0007 §11.8).
+- Section numbers: §4.1 and §4.1.1 are new; §14.1 is new; the former
+  §14.1–§14.6 are now §14.2–§14.7.
+- Every `agreement/` test vector is re-minted under `warded/0.8`, and its
+  expected result is unchanged apart from the identifiers and the order of
+  arrays sorted by them; `testvectors/README.md` lists the intended
+  differences, including the vectors whose rotations carry seals. Vectors
+  that used `warded/0.8` as an unsupported `spec` value now use
+  `warded/0.9`; vectors whose lineage elements carry a value below the
+  continuity set keep their values and outcomes. New vectors carry
+  forward frozen `warded/0.7` agreement objects (`testvectors/continuity/`,
+  S5) and cover the continuity set, the order rule and what continuity
+  does not cover (`testvectors/README.md`).
+
+### 14.2 Changes from `warded/0.6` to `warded/0.7`
+
+`warded/0.6` (milestone M2b) was superseded, without compatibility: a
+`warded/0.7` verifier halted on a `warded/0.6`, `warded/0.5`, `warded/0.4`,
 `warded/0.3`, `warded/0.2` or `warded/0.1` bundle with
-`E_UNSUPPORTED_SPEC` (B1), so such a bundle is INDETERMINATE. The change
-records the maintainer decisions of 2026-12-09 on ADR-0010, taken with
-milestone M5 (resource delegations and requests), which also adds
+`E_UNSUPPORTED_SPEC` (B1); for the current rule, see §14.1. The change
+recorded the maintainer decisions of 2026-12-09 on ADR-0010, taken with
+milestone M5 (resource delegations and requests), which also added
 RFC-0007.
 
 - `spec` is `"warded/0.7"` in the bundle, the agreement, every lineage
@@ -1385,7 +1658,7 @@ RFC-0007.
   `warded/0.8`; new vectors cover the kind rule and the new clauses of C12
   and C13 (`testvectors/README.md`).
 
-### 14.2 Changes from `warded/0.5` to `warded/0.6`
+### 14.3 Changes from `warded/0.5` to `warded/0.6`
 
 `warded/0.5` (milestone M4) was superseded, without compatibility: a
 `warded/0.6` verifier halted on a `warded/0.5`, `warded/0.4`, `warded/0.3`,
@@ -1451,7 +1724,7 @@ rotation and recovery).
   expected result gains the new keys. Vectors that used `warded/0.6` as an
   unsupported `spec` value now use `warded/0.7` (`testvectors/README.md`).
 
-### 14.3 Changes from `warded/0.4` to `warded/0.5`
+### 14.4 Changes from `warded/0.4` to `warded/0.5`
 
 `warded/0.4` (milestone M3) was superseded, without compatibility: a
 `warded/0.5` verifier halted on a `warded/0.4`, `warded/0.3`, `warded/0.2`
@@ -1507,7 +1780,7 @@ conflicts).
 - Every `agreement/` test vector is re-minted under `warded/0.5`, and its
   expected result gains the new keys with their constant or empty values.
 
-### 14.4 Changes from `warded/0.3` to `warded/0.4`
+### 14.5 Changes from `warded/0.3` to `warded/0.4`
 
 `warded/0.3` (milestone M2 as amended) was superseded, without
 compatibility: a `warded/0.4` verifier halted on a `warded/0.3`,
@@ -1530,7 +1803,7 @@ current rule, see §14.1. The change recorded the maintainer decisions of
 - RFC-0006 §5 and §6.2 register three new tags for RFC-0005; this document
   does not use them.
 
-### 14.5 Changes from `warded/0.2` to `warded/0.3`
+### 14.6 Changes from `warded/0.2` to `warded/0.3`
 
 `warded/0.2` (milestone M2) was superseded, without compatibility: a
 `warded/0.3` verifier halted on a `warded/0.2` or `warded/0.1` bundle with
@@ -1549,7 +1822,7 @@ recorded the maintainer decisions of 2026-12-08 on ADR-0005.
   (RFC-0003 §11.3) and the 24-hour `check=none` cap (step D3) are confirmed, not
   changed.
 
-### 14.6 Changes from `warded/0.1` to `warded/0.2`
+### 14.7 Changes from `warded/0.1` to `warded/0.2`
 
 `warded/0.1` (milestone M1) was superseded by `warded/0.2`. The protocol is
 pre-release: no compatibility with `warded/0.1` bundles is kept, and its

@@ -229,14 +229,14 @@ func TestVerifyNegotiationInvalidTime(t *testing.T) {
 
 // TestEmbeddedDepth31 checks RFC-0005 §7.3: an element of depth 31 makes
 // the negotiation bundle E_DEPTH, while the same element alone (depth 31)
-// halts at RFC-0004 B1 (spec warded/0.8); depth 30 embedded parses.
+// halts at RFC-0004 B1 (spec warded/0.9); depth 30 embedded parses.
 func TestEmbeddedDepth31(t *testing.T) {
 	deep := func(arrays int) canonical.Value {
 		x := canonical.Array()
 		for i := 1; i < arrays; i++ {
 			x = canonical.Array(x)
 		}
-		return canonical.Object(canonical.M("spec", canonical.String("warded/0.8")),
+		return canonical.Object(canonical.M("spec", canonical.String("warded/0.9")),
 			canonical.M("agreement", canonical.Object(canonical.M("x", x))))
 	}
 	alone, err := Verify(canonical.Encode(deep(29)), at)
@@ -427,10 +427,12 @@ func TestNegotiationSteps(t *testing.T) {
 		{"spec only, unsupported", []byte(`{"spec":"warded/1.0"}`), EUnsupportedSpec},
 		{"spec warded/0.5", []byte(`{"type":"warded.negotiation-bundle","spec":"warded/0.5","negotiation":{},"events":[]}`), EUnsupportedSpec},
 		{"spec warded/0.6", []byte(`{"type":"warded.negotiation-bundle","spec":"warded/0.6","negotiation":{},"events":[]}`), EUnsupportedSpec},
-		{"negotiation not an object", []byte(`{"type":"warded.negotiation-bundle","spec":"warded/0.7","negotiation":[],"events":[]}`), ESchema},
-		{"events missing", []byte(`{"type":"warded.negotiation-bundle","spec":"warded/0.7","negotiation":{}}`), ESchema},
-		{"empty genesis", []byte(`{"type":"warded.negotiation-bundle","spec":"warded/0.7","negotiation":{},"events":[]}`), ESchema},
-		{"key_events not an array", []byte(`{"type":"warded.negotiation-bundle","spec":"warded/0.7","negotiation":{},"events":[],"key_events":null}`), ESchema},
+		// The continuity set covers lineage elements only (RFC-0004 §4.1).
+		{"spec warded/0.7", []byte(`{"type":"warded.negotiation-bundle","spec":"warded/0.7","negotiation":{},"events":[]}`), EUnsupportedSpec},
+		{"negotiation not an object", []byte(`{"type":"warded.negotiation-bundle","spec":"warded/0.8","negotiation":[],"events":[]}`), ESchema},
+		{"events missing", []byte(`{"type":"warded.negotiation-bundle","spec":"warded/0.8","negotiation":{}}`), ESchema},
+		{"empty genesis", []byte(`{"type":"warded.negotiation-bundle","spec":"warded/0.8","negotiation":{},"events":[]}`), ESchema},
+		{"key_events not an array", []byte(`{"type":"warded.negotiation-bundle","spec":"warded/0.8","negotiation":{},"events":[],"key_events":null}`), ESchema},
 		{"valid", f.bytes(base, []canonical.Value{b}), ""},
 		{"agreements absent with a proposal", f.bytes(base, nil), EProposalContentMissing},
 		{"agreement member not an object", f.bytes(base, []canonical.Value{canonical.Object(canonical.M("agreement", canonical.String("x")))}), ESchema},
@@ -715,8 +717,8 @@ func checkNegConsistent(t *testing.T, r NegotiationResult) {
 // deterministic, satisfies the §11.3 table, and that INVALID does not
 // depend on the verification time.
 func FuzzVerifyNegotiation(f *testing.F) {
-	f.Add([]byte(`{"spec":"warded/0.8"}`))
-	f.Add([]byte(`{"type":"warded.negotiation-bundle","spec":"warded/0.7","negotiation":{},"events":[],"key_events":[]}`))
+	f.Add([]byte(`{"spec":"warded/0.9"}`))
+	f.Add([]byte(`{"type":"warded.negotiation-bundle","spec":"warded/0.8","negotiation":{},"events":[],"key_events":[]}`))
 	if raw, err := os.ReadFile(filepath.Join(vectorsDir, "index.json")); err == nil {
 		var index struct{ Negotiation []string }
 		if json.Unmarshal(raw, &index) == nil {

@@ -7,7 +7,7 @@
   "expected": {
     "verdict": "VALID",
     "error": null,
-    "request_id": "sha256:6e06eb147b8c084e1974455e8a6ab37a450e46ab68c80746e45f5fea52a9dc92",
+    "request_id": "sha256:d8ff842c564565d86475ef3a6b5521b4f4bb3e288bef1b828f96b04f6fa690f0",
     "owner": "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7",
     "agent": "did:key:z6MkeiBDeo3KRL84h69esRpTYb5jZ8BGC47Yg8BMRwpoNLho",
     "server": "did:key:z6Mkgqkihigo2vWRRhsikHiyWwwSGdZfKfNNuNy87qB99tWS",
@@ -20,14 +20,14 @@
     "args": "verified",
     "authority": {
       "chain": [
-        "sha256:b5d3de18715547c661738192c3d04f1426785b6ec55508c381dc20b123c16201",
-        "sha256:cf994925711bf8dfee0a5f7815e39ef05d1921baeafc6b06878c8da057491ae4",
-        "sha256:908fd2a8bfff3aa92a90c90835cf13dadfef3cc1eeb9468dc8b1383cd1cec9bf",
-        "sha256:0263ff0769f612dc344b4d69fc4fe69bc4d55509da9ff91a0da9ae338ecef468",
-        "sha256:51313c8ff6b355377792f49f017b6b318bad0a82c5049a13ec2e41c42b41d5fb",
-        "sha256:f931fc44dd96cc8f88797ac1ac5a899b45a0a1e8331d5d2d06e3481892271c49",
-        "sha256:0bc4dfa3a1e18bec281852578b883c85570dc80895edbe43e691c15190a8051d",
-        "sha256:5c6b7bf7a99444397de694665e7a20e950d1e5134b82b2ff386ce4af50efdcd2"
+        "sha256:26f2b1b01929dccff675f32e6434e9f893e76d97037f25df00682ab71ad39ec6",
+        "sha256:54519ca1edcf8595e8b90f9301f3d45fdc9d649a30020d6e1d204afb4c3112c6",
+        "sha256:ffe2c7a4163c2f723bb83aaa5084986acc23a846833f5edfb995d68264e1e0c0",
+        "sha256:be13820abbe4a287e99cf3841557ffcf511f9a3d09048b966efb333be1e951ff",
+        "sha256:946a9542a48008ae6d4dbc2cb418d5bf2d2cb84ae17d3c17cb1e4394eccdd7ab",
+        "sha256:7313d1b6a3be428acadb1f9d9eff611b3157f64f6a512a4ff3bb08a1809893cd",
+        "sha256:7018f03cfc23736ca9968fc38d3d0efbad8c37b338f573198806248bfe6499cb",
+        "sha256:fed6a639ff710491a308b11c84e674b775af0a5f2b76ae6ef5b3cc5c48a11101"
       ],
       "status_times": [
         "2026-12-10T09:00:00Z",

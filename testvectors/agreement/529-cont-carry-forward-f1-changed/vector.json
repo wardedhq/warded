@@ -1,0 +1,31 @@
+{
+  "id": "529-cont-carry-forward-f1-changed",
+  "description": "RFC-0004 §4.1, A7.4, §10.2: a warded/0.8 version 2 of F1 that narrows bob's commitment, adds charlie (participant) with a commitment, and extends validity to 2028-12-08; lineage [F1]; alice, bob and charlie consent. Participants may be added, never removed (A7.4). VALID; agreement_id = vid(F1); lineage [vid(F1)].",
+  "category": "valid",
+  "invariants": [
+    "AN-004",
+    "AN-006"
+  ],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "fixture": "continuity/warded-0.7/F1",
+  "expected": {
+    "verdict": "VALID",
+    "error": null,
+    "agreement_id": "sha256:9b43854323271d220a7fdbe5b0c637facc956801bfac1946846ab00908c23dd9",
+    "version_id": "sha256:2aeca3dfcbcc4c34446c665fcdea1c2622b94e9c67b4c2cb039960066275a593",
+    "lineage": [
+      "sha256:9b43854323271d220a7fdbe5b0c637facc956801bfac1946846ab00908c23dd9"
+    ],
+    "depends_on": [],
+    "state": "ACCEPTED",
+    "missing_consents": [],
+    "window": "WITHIN_VALIDITY",
+    "key_revocation": "unsupported",
+    "identities": [],
+    "key_basis": [],
+    "delegation_revocation": "none",
+    "authority": [],
+    "dependency_check": "unsupported",
+    "supersession": "unchecked"
+  }
+}

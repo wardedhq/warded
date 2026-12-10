@@ -110,7 +110,7 @@ func TestRequestResultJSON(t *testing.T) {
 		t.Errorf("got  %s\nwant %s", got, want)
 	}
 	// A halt has the same shape.
-	r, _ = VerifyRequest([]byte(`{"spec":"warded/0.8","anything":[1,2]}`), "2026-12-10T09:03:00Z")
+	r, _ = VerifyRequest([]byte(`{"spec":"warded/0.9","anything":[1,2]}`), "2026-12-10T09:03:00Z")
 	got, _ = json.Marshal(r)
 	if string(got) != strings.Replace(strings.Replace(want, "INVALID", "INDETERMINATE", 1), "E_SCHEMA", "E_UNSUPPORTED_SPEC", 1) {
 		t.Errorf("halt: %s", got)
@@ -289,8 +289,8 @@ func checkRequestConsistent(t testing.TB, r RequestResult) {
 // deterministic, satisfies the §9.2 table, and that INVALID does not
 // depend on the verification time.
 func FuzzVerifyRequest(f *testing.F) {
-	f.Add([]byte(`{"spec":"warded/0.8"}`))
-	f.Add([]byte(`{"type":"warded.request-bundle","spec":"warded/0.7","request":{},"delegations":[]}`))
+	f.Add([]byte(`{"spec":"warded/0.9"}`))
+	f.Add([]byte(`{"type":"warded.request-bundle","spec":"warded/0.8","request":{},"delegations":[]}`))
 	f.Add([]byte(`[]`))
 	for _, v := range requestVectors(f) {
 		if len(v.bundle) < 64<<10 {
@@ -340,12 +340,17 @@ func elements(t testing.TB, b canonical.Value, member string) [][]byte {
 // VerifyRequest on the bundle: a VALID request means a VALID link with
 // the same delegation_revocation, status time, key_revocation,
 // identities and key_basis; an INVALID link means an INVALID request; a
-// counted chain means a counted link.
+// counted chain means a counted link. A bundle that halts at QB1 is
+// skipped: nothing in it is read (a whole warded/0.7 bundle carries a
+// warded/0.7 delegation, an INVALID link under warded/0.8).
 func TestCheckLinkDifferentialRequest(t *testing.T) {
 	valid := 0
 	for _, v := range requestVectors(t) {
 		b, err := canonical.Parse(v.bundle)
 		if err != nil || b.Kind != canonical.KindObject {
+			continue
+		}
+		if v.exp.Error != nil && *v.exp.Error == "E_UNSUPPORTED_SPEC" {
 			continue
 		}
 		dels := elements(t, b, "delegations")

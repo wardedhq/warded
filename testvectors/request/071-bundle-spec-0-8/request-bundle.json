@@ -1,6 +1,0 @@
-{
-  "spec": "warded/0.8",
-  "type": "warded.request-bundle",
-  "request": [1, 2, 3],
-  "future": {"a": null}
-}

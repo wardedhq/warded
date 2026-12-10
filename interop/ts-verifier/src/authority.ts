@@ -2,7 +2,7 @@
 // Copyright 2026 The Warded Authors
 
 // Delegations, revocation statuses and the VerifyChain sub-procedure
-// (RFC-0003, `warded/0.7`): object schemas (RFC-0004 steps D1, S1), with
+// (RFC-0003, `warded/0.8`): object schemas (RFC-0004 steps D1, S1), with
 // the two kinds of delegation (consent and resource, RFC-0003 §4.1, §7.8),
 // revocation and freshness semantics (RFC-0003 §8–§9, with the polarity of
 // RFC-0002 §7.4 for statuses unusable at S8), and steps C10–C15 with C14a
@@ -145,7 +145,7 @@ export function delegationSchemaOk(e: JsonValue): e is JsonObject {
     return false;
   }
 
-  // Kind rule (RFC-0003 §4.1, `warded/0.7`): `servers` and `resources` both
+  // Kind rule (RFC-0003 §4.1, since `warded/0.7`): `servers` and `resources` both
   // present (resource delegation) or both absent (consent delegation).
   if (p.has("servers") !== p.has("resources")) return false;
   if (p.has("servers")) {
@@ -287,7 +287,7 @@ export type ChainOutcome =
   | { kind: "fail"; code: string };
 
 /**
- * VerifyChain's `context` (RFC-0003 §10.1, `warded/0.7`): the consent's
+ * VerifyChain's `context` (RFC-0003 §10.1, `warded/0.8`): the consent's
  * `authority` and `role`, and the agreement's `version_id`, whether it has a
  * `base` or a `resolves` member, its participant actors, its commitment
  * authors, and the op keys of its `did:warded` participants (the union of
@@ -348,7 +348,7 @@ export function resolveChain(authority: string, delegations: ReadonlyMap<string,
 
 /**
  * C12. Attenuation between every parent P and child C (RFC-0003 §10.2,
- * `warded/0.7`), the kind of the chain included: false means
+ * `warded/0.8`), the kind of the chain included: false means
  * `E_AMPLIFICATION`. A one-link chain always passes.
  */
 export function attenuationOk(chain: readonly Delegation[]): boolean {

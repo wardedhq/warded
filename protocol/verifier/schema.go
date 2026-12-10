@@ -134,6 +134,7 @@ func isActorSyntax(s string) bool { return identity.IsActorSyntax(s) }
 type participant struct{ actor, role string }
 
 type parsedAgreement struct {
+	spec         string // a value of the continuity set (RFC-0004 §4.1)
 	version      int64
 	base         string // "" when absent (version 1)
 	participants []participant
@@ -187,17 +188,25 @@ func getHashRef(v canonical.Value, name string) (string, bool) {
 }
 
 // checkAgreement is step A1: every rule of RFC-0004 §4 except those of
-// A2–A5, A7 and A8.
-func checkAgreement(a canonical.Value) (parsedAgreement, bool) {
+// A2–A5, A7 and A8. In current mode (continuity false) spec must be the
+// current value; in continuity mode (a lineage element, or an agreement
+// read by RFC-0005 Structure) it may be any value of the continuity set,
+// and every other rule is the current one (RFC-0004 §4.1).
+func checkAgreement(a canonical.Value, continuity bool) (parsedAgreement, bool) {
 	var pa parsedAgreement
 	if !hasExactly(a,
 		[]string{"type", "spec", "version", "nonce", "created_at", "title", "participants", "commitments", "consent"},
 		[]string{"base", "intent", "validity", "origin", "depends_on", "resolves"}) {
 		return pa, false
 	}
-	if !isExactly(a, "type", agreement.TypeAgreement) || !isExactly(a, "spec", agreement.Spec) {
+	if !isExactly(a, "type", agreement.TypeAgreement) {
 		return pa, false
 	}
+	spec, ok := getString(a, "spec")
+	if !ok || (!continuity && spec != agreement.Spec) || (continuity && agreement.ContinuityRank(spec) < 0) {
+		return pa, false
+	}
+	pa.spec = spec
 	// version: integer from 1 to 32.
 	ver, _ := a.Get("version")
 	if ver.Kind != canonical.KindNumber || ver.Int < 1 || ver.Int > agreement.MaxVersion {
@@ -593,7 +602,7 @@ func checkDelegation(e canonical.Value) (*parsedDelegation, bool) {
 		}
 	}
 	// servers are checked for syntax only (either form), like
-	// counterparties: a server signs nothing in warded/0.7.
+	// counterparties: a server signs nothing in warded/0.8.
 	if v, present := p.Get("servers"); present {
 		if d.servers, ok = stringSet(v, 1, authority.MaxServers, isActorSyntax); !ok {
 			return nil, false

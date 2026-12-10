@@ -54,8 +54,9 @@ func TestRequestCoverage(t *testing.T) {
 			t.Errorf("request checklist: %s expects %q, checklist says %q", name, got, want)
 		}
 	}
+	// The continuity vectors (cont-*) are TestContinuityCoverage's.
 	for _, v := range vs {
-		if _, ok := requestChecklist[v.name]; !ok && !strings.HasPrefix(v.name, "twin-") {
+		if _, ok := requestChecklist[v.name]; !ok && !strings.HasPrefix(v.name, "twin-") && !strings.HasPrefix(v.name, "cont-") {
 			t.Errorf("request vector %s is not in the request checklist", v.name)
 		}
 	}
@@ -218,7 +219,7 @@ func TestRequestCoverage(t *testing.T) {
 	// request bundle, which is E_DEPTH, while the same element verified
 	// alone is INDETERMINATE E_UNSUPPORTED_SPEC.
 	deep := byName["limit-agreement-depth-32"]
-	elem := []byte(`{"spec":"warded/0.8","future":` + strings.Repeat("[", 31) + strings.Repeat("]", 31) + `}`)
+	elem := []byte(`{"spec":"warded/0.9","future":` + strings.Repeat("[", 31) + strings.Repeat("]", 31) + `}`)
 	if !bytes.Contains(bytes.Join(bytes.Fields(deep.bundle), nil), elem) {
 		t.Error("limit-agreement-depth-32: the element is not in the bundle")
 	}
@@ -415,7 +416,7 @@ var requestCodeSteps = []struct{ code, step, vector string }{
 	{"E_SCOPE", "QS", "scope-server-h"},
 	{"E_REVOKED", "C14", "revoked-leaf-revoking-first"},
 	{"E_AGREEMENT", "QA", "bound-embedded-invalid"},
-	{"E_UNSUPPORTED_SPEC", "QB1", "bundle-spec-0-8"},
+	{"E_UNSUPPORTED_SPEC", "QB1", "bundle-spec-0-9"},
 	{"E_UNSUPPORTED_KEY_EVENT", "K1", "code-k1-reserved-type"},
 	{"E_UNSUPPORTED_ALG", "Q3", "q3-alg-x"},
 	{"E_UNSUPPORTED_ALG", "K4", "code-k4-alg"},
@@ -478,7 +479,7 @@ var requestChecklist = map[string]string{
 	"schema-missing-expires-at":        "INVALID E_SCHEMA",
 	"schema-type-wrong":                "INVALID E_SCHEMA",
 	"schema-spec-0-6":                  "INVALID E_SCHEMA",
-	"schema-spec-0-8":                  "INVALID E_SCHEMA",
+	"schema-spec-0-9":                  "INVALID E_SCHEMA",
 	"schema-issuer-did-warded":         "INVALID E_SCHEMA",
 	"schema-signature-key-did-warded":  "INVALID E_SCHEMA",
 	"schema-action-agreement":          "INVALID E_SCHEMA",
@@ -525,8 +526,9 @@ var requestChecklist = map[string]string{
 	"args-empty-object":                "VALID",
 	"args-nested-repeated":             "VALID",
 	// Bundle (QB1, QB2).
-	"bundle-spec-0-8":            "INDETERMINATE E_UNSUPPORTED_SPEC",
+	"bundle-spec-0-9":            "INDETERMINATE E_UNSUPPORTED_SPEC",
 	"bundle-spec-0-6":            "INDETERMINATE E_UNSUPPORTED_SPEC",
+	"bundle-spec-0-7":            "INDETERMINATE E_UNSUPPORTED_SPEC",
 	"bundle-spec-not-string":     "INVALID E_SCHEMA",
 	"bundle-top-level-array":     "INVALID E_SCHEMA",
 	"bundle-type-wrong":          "INVALID E_SCHEMA",
@@ -605,7 +607,7 @@ var requestChecklist = map[string]string{
 	"bound-before-validity":                            "INDETERMINATE E_AGREEMENT_UNCONFIRMED",
 	"bound-after-validity":                             "INDETERMINATE E_AGREEMENT_UNCONFIRMED",
 	"bound-embedded-stale":                             "INDETERMINATE E_AGREEMENT_UNCONFIRMED",
-	"bound-embedded-spec-0-8":                          "INDETERMINATE E_AGREEMENT_UNCONFIRMED",
+	"bound-embedded-spec-0-9":                          "INDETERMINATE E_AGREEMENT_UNCONFIRMED",
 	"bound-order-version-before-window":                "INVALID E_AGREEMENT",
 	"bound-indeterminate-other-version":                "INVALID E_AGREEMENT",
 	"bound-indeterminate-counterparty-not-participant": "INVALID E_AGREEMENT",

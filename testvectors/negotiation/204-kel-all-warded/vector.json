@@ -9,25 +9,25 @@
   "expected": {
     "verdict": "VALID",
     "error": null,
-    "negotiation_id": "sha256:33abb2d26d6d4aeef641a7b2af9b6b00ea20c588e2bbe8c3d81662f1acf7c079",
+    "negotiation_id": "sha256:0b58e2dbd25371daf06610f470eb118e53e1e46133269529bfcc3d89042e98b1",
     "state": "RESOLVED",
     "members": [
       "did:warded:ae5ba34f346856edc509703d0424585453b6645ac8d5e2823319a3fe8d3ca251",
       "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0"
     ],
     "heads": [
-      "sha256:9f7aca7ffa749900ebb612ab90ac86cfe33e0683f2cc7e9d30fed0e73033f1e1"
+      "sha256:75c812df10c762612b525bbb20603332edb1dc6b6173681350d6d00aa9088653"
     ],
     "inert": [],
     "ignored_agreements": [],
     "candidates": [
       {
-        "version_id": "sha256:72830097cf5f4e93f7c54f5eee7c6859e76f7a405bebc52e1fa5c5578b9d2b78",
+        "version_id": "sha256:23bcda828e894d2742124d0d6771431006170f929420384e188cf112c6dc3e5d",
         "version": 1,
-        "agreement_id": "sha256:72830097cf5f4e93f7c54f5eee7c6859e76f7a405bebc52e1fa5c5578b9d2b78",
+        "agreement_id": "sha256:23bcda828e894d2742124d0d6771431006170f929420384e188cf112c6dc3e5d",
         "amends_origin": false,
         "proposals": [
-          "sha256:9f7aca7ffa749900ebb612ab90ac86cfe33e0683f2cc7e9d30fed0e73033f1e1"
+          "sha256:75c812df10c762612b525bbb20603332edb1dc6b6173681350d6d00aa9088653"
         ],
         "proposers": [
           "did:warded:ae5ba34f346856edc509703d0424585453b6645ac8d5e2823319a3fe8d3ca251"
@@ -44,8 +44,8 @@
         "result": {
           "verdict": "VALID",
           "error": null,
-          "agreement_id": "sha256:72830097cf5f4e93f7c54f5eee7c6859e76f7a405bebc52e1fa5c5578b9d2b78",
-          "version_id": "sha256:72830097cf5f4e93f7c54f5eee7c6859e76f7a405bebc52e1fa5c5578b9d2b78",
+          "agreement_id": "sha256:23bcda828e894d2742124d0d6771431006170f929420384e188cf112c6dc3e5d",
+          "version_id": "sha256:23bcda828e894d2742124d0d6771431006170f929420384e188cf112c6dc3e5d",
           "lineage": [],
           "depends_on": [],
           "state": "ACCEPTED",

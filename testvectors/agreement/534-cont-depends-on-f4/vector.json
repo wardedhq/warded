@@ -1,0 +1,31 @@
+{
+  "id": "534-cont-depends-on-f4",
+  "description": "RFC-0004 §10.3, A7.5: a warded/0.8 version 1 (the two-party content) whose depends_on names the agreement_id of the warded/0.7 fixture F4; depends_on is an identifier, never evaluated, whatever the version that minted its target. VALID; depends_on echoed; dependency_check unsupported.",
+  "category": "valid",
+  "invariants": [
+    "AN-002"
+  ],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "VALID",
+    "error": null,
+    "agreement_id": "sha256:6a03c528f765207ba87c15656390af21a1d3fa5ebc9f116059c10e2d3ecd26cd",
+    "version_id": "sha256:6a03c528f765207ba87c15656390af21a1d3fa5ebc9f116059c10e2d3ecd26cd",
+    "lineage": [],
+    "depends_on": [
+      {
+        "agreement": "sha256:eea6c951a116afdc04d97a2f3b72fdff24d5ee20d16d2b7ba1e3879c141d7c18"
+      }
+    ],
+    "state": "ACCEPTED",
+    "missing_consents": [],
+    "window": "WITHIN_VALIDITY",
+    "key_revocation": "unsupported",
+    "identities": [],
+    "key_basis": [],
+    "delegation_revocation": "none",
+    "authority": [],
+    "dependency_check": "unsupported",
+    "supersession": "unchecked"
+  }
+}

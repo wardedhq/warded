@@ -152,7 +152,7 @@ func (g *gen) m4Vectors() ([]agrVector, []agrVector, []agrVector) {
 	}
 	elem("lineage-element-unknown-member", "RFC-0004 A7.2, A1: the only lineage element is V1 with an unknown member extensions; the version 2's base is vid of that element (E_SCHEMA).",
 		set(v1, "extensions", canonical.Object()), "E_SCHEMA")
-	elem("lineage-element-spec-0-4", `RFC-0004 A7.2, A1, §14.3: the only lineage element is V1 with spec "warded/0.4" (a warded/0.4 agreement cannot be named in a lineage, ADR-0008 D4) (E_SCHEMA).`,
+	elem("lineage-element-spec-0-4", `RFC-0004 A7.2, A1, §14.4: the only lineage element is V1 with spec "warded/0.4" (warded/0.4 is not in the continuity set, RFC-0004 §4.1) (E_SCHEMA).`,
 		set(v1, "spec", S("warded/0.4")), "E_SCHEMA")
 	rejectedDID := identity.EncodeDIDKey(mustHex(identity.RejectedEncodings[0]))
 	elem("lineage-element-key-rejected", fmt.Sprintf("RFC-0004 A7.2, A3: the only lineage element is V1 with Alice's key replaced by %s (RFC-0006 §6.5 entry 1) (E_KEY).", identity.RejectedEncodings[0]),
@@ -185,7 +185,7 @@ func (g *gen) m4Vectors() ([]agrVector, []agrVector, []agrVector) {
 	}
 	a1("schema-base-on-version-1", "RFC-0004 A1, §4: a version 1 (V1) with a base member (base is forbidden when version is 1)",
 		full(set(v1, "base", S(mvpID)), nil))
-	a1("schema-version-2-without-base", "RFC-0004 A1, §4, §14.3: V1 relabelled version 2 without a base, with lineage [V1] (base is required when version >= 2)",
+	a1("schema-version-2-without-base", "RFC-0004 A1, §4, §14.4: V1 relabelled version 2 without a base, with lineage [V1] (base is required when version >= 2)",
 		full(set(v1, "version", canonical.Int(2)), L(v1)))
 	a1("schema-version-33", "RFC-0004 A1, §4: version 33 with a base (versions are 1 to 32)",
 		full(set(set(v1, "version", canonical.Int(33)), "base", S(v1ID)), nil))
@@ -496,19 +496,19 @@ func (g *gen) m4Vectors() ([]agrVector, []agrVector, []agrVector) {
 		full(resAgr("instruments duplicate", res(key, agreement.OutcomeAmendment, []string{instrument, instrument})), nil))
 
 	// ------------------------------------------------------------------
-	// Added by warded/0.6 (RFC-0004 §14.2): the lineage element rule for
+	// Added by warded/0.6 (RFC-0004 §14.3): the lineage element rule for
 	// warded/0.5. Returned apart (see m2Vectors).
 	// ------------------------------------------------------------------
 	n := len(vs)
-	elem("lineage-element-spec-0-5", `RFC-0004 A7.2, A1, §14.2: the only lineage element is V1 with spec "warded/0.5" (a warded/0.5 agreement cannot be named in a lineage, ADR-0008 D4) (E_SCHEMA).`,
+	elem("lineage-element-spec-0-5", `RFC-0004 A7.2, A1, §14.3: the only lineage element is V1 with spec "warded/0.5" (warded/0.5 is not in the continuity set, RFC-0004 §4.1) (E_SCHEMA).`,
 		set(v1, "spec", S("warded/0.5")), "E_SCHEMA")
 
 	// ------------------------------------------------------------------
-	// Added by warded/0.7 (RFC-0004 §14.1): the lineage element rule for
-	// warded/0.6, the previous version. Returned apart (see m2Vectors).
+	// Added by warded/0.7 (RFC-0004 §14.2): the lineage element rule for
+	// warded/0.6, then the previous version. Returned apart (see m2Vectors).
 	// ------------------------------------------------------------------
 	n6 := len(vs)
-	elem("lineage-element-spec-0-6", `RFC-0004 A7.2, A1, §14.1: the only lineage element is V1 with spec "warded/0.6" (a warded/0.6 agreement must be re-minted under warded/0.7 to be named in a lineage, ADR-0008 D4) (E_SCHEMA).`,
+	elem("lineage-element-spec-0-6", `RFC-0004 A7.2, A1, §14.2: the only lineage element is V1 with spec "warded/0.6" (warded/0.6 is not in the continuity set, RFC-0004 §4.1) (E_SCHEMA).`,
 		set(v1, "spec", S("warded/0.6")), "E_SCHEMA")
 
 	return vs[:n:n], vs[n:n6:n6], vs[n6:]

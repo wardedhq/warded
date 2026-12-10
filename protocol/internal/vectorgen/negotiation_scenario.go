@@ -22,6 +22,7 @@ type negVector struct {
 	at         string
 	bundle     []byte
 	exp        negExpected
+	fixture    string // a continuity fixture whose agreement_id a candidate or subject carries
 }
 
 // negExpected is the RFC-0005 §11.3 result, without detail, members in

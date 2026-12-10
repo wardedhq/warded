@@ -62,7 +62,7 @@ type LinkResult struct {
 // status envelopes and of at most 256 key event envelopes (the bounds of
 // a request bundle, RFC-0007 §5.1; more is E_SCHEMA). Each input passes
 // P1 on its own, in this order: link, statuses, key events. Objects of a
-// spec other than warded/0.7 are E_SCHEMA, as inside a bundle. CheckLink
+// spec other than warded/0.8 are E_SCHEMA, as inside a bundle. CheckLink
 // returns ErrInvalidTime, and no result, when at is not a valid
 // timestamp. Like Verify, it is pure.
 func CheckLink(link []byte, statuses, keyEvents [][]byte, at string) (LinkResult, error) {

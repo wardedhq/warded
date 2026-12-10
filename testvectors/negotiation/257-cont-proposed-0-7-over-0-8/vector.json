@@ -1,0 +1,69 @@
+{
+  "id": "257-cont-proposed-0-7-over-0-8",
+  "description": "RFC-0005 §9.8.1, RFC-0004 A7.2 (final rank check): bob proposes W2, a version 2 labelled warded/0.7 over a lineage element W1 labelled warded/0.8, in a warded/0.7 bundle. Its run halts at RFC-0004 B1. Structure: participants [alice, bob] and version 2 (A1–A5 pass in continuity mode), but rank(W1) = 1 > rank(W2) = 0, so A7 fails and agreement_id is null. Outer VALID, UNDER_DISCUSSION; the candidate PENDING.",
+  "category": "valid",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "VALID",
+    "error": null,
+    "negotiation_id": "sha256:b5af7386d47158314492b9a9c85183f79f8f0d79f7dfb9af159be0e5d0e92e52",
+    "state": "UNDER_DISCUSSION",
+    "members": [
+      "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7",
+      "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp"
+    ],
+    "heads": [
+      "sha256:b754121e265466f1cf286fcdd8a5fa29cf7c87a1364cad63a40f50ec61e6a09c"
+    ],
+    "inert": [],
+    "ignored_agreements": [],
+    "candidates": [
+      {
+        "version_id": "sha256:6e47addf9cc438c60434e1483290ca905651db5ca5c1044b52ff737585fab5c2",
+        "version": 2,
+        "agreement_id": null,
+        "amends_origin": false,
+        "proposals": [
+          "sha256:b754121e265466f1cf286fcdd8a5fa29cf7c87a1364cad63a40f50ec61e6a09c"
+        ],
+        "proposers": [
+          "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp"
+        ],
+        "counters": [],
+        "participants": [
+          "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7",
+          "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp"
+        ],
+        "unadmitted": [],
+        "rejected_by": [],
+        "withdrawn": false,
+        "status": "PENDING",
+        "result": {
+          "verdict": "INDETERMINATE",
+          "error": "E_UNSUPPORTED_SPEC",
+          "agreement_id": null,
+          "version_id": null,
+          "lineage": null,
+          "depends_on": null,
+          "state": null,
+          "missing_consents": null,
+          "window": null,
+          "key_revocation": "unsupported",
+          "identities": null,
+          "key_basis": null,
+          "delegation_revocation": null,
+          "authority": null,
+          "dependency_check": "unsupported",
+          "supersession": "unchecked"
+        }
+      }
+    ],
+    "conflicts": [],
+    "key_revocation": "unsupported",
+    "identities": [],
+    "key_basis": [],
+    "conflict_check": "declared",
+    "time": "declared"
+  }
+}

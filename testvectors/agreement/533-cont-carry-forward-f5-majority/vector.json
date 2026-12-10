@@ -1,0 +1,30 @@
+{
+  "id": "533-cont-carry-forward-f5-majority",
+  "description": "RFC-0004 §4.1, A7 (closing paragraph), A8: a warded/0.8 version 2 of the warded/0.7 fixture F5 (the lineage element of agreement/376-lineage-element-consent-rule-majority of warded/0.7, whose consent.rule is \"majority\"), consent.rule \"unanimous\", lineage [F5]. A8 does not apply to lineage elements. VALID; agreement_id = vid(F5).",
+  "category": "valid",
+  "invariants": [
+    "AN-006"
+  ],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "fixture": "continuity/warded-0.7/F5",
+  "expected": {
+    "verdict": "VALID",
+    "error": null,
+    "agreement_id": "sha256:9fbd4b98a8822e6f58d0938333c554e1618c99c3a892a038bb514190de2485f6",
+    "version_id": "sha256:c2a99c1fba47a0bc155b2dad6ab89dd67ff6926ca2b4bbc6eb1eba3110dce221",
+    "lineage": [
+      "sha256:9fbd4b98a8822e6f58d0938333c554e1618c99c3a892a038bb514190de2485f6"
+    ],
+    "depends_on": [],
+    "state": "ACCEPTED",
+    "missing_consents": [],
+    "window": "WITHIN_VALIDITY",
+    "key_revocation": "unsupported",
+    "identities": [],
+    "key_basis": [],
+    "delegation_revocation": "none",
+    "authority": [],
+    "dependency_check": "unsupported",
+    "supersession": "unchecked"
+  }
+}

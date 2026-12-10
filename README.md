@@ -13,25 +13,29 @@ and revoke, and anyone can check the result. No common Warded server is
 needed, and no provider owns the protocol.
 
 > **Status: early, pre-release.** The specification is a draft
-> (`warded/0.7`, which supersedes `warded/0.6`, `warded/0.5`, `warded/0.4`,
-> `warded/0.3`, `warded/0.2` and `warded/0.1`; an older bundle is reported
-> as `E_UNSUPPORTED_SPEC`, see [RFC-0004 §14](spec/RFC-0004-agreements.md)).
-> Milestones M1 (signed multi-party agreements), M2 (delegated consent and
-> verifiable revocation), M3 (autonomous negotiation,
+> (`warded/0.8`, which supersedes `warded/0.7`, `warded/0.6`,
+> `warded/0.5`, `warded/0.4`, `warded/0.3`, `warded/0.2` and
+> `warded/0.1`; an older bundle is reported as `E_UNSUPPORTED_SPEC`, see
+> [RFC-0004 §14](spec/RFC-0004-agreements.md)). Milestones M1 (signed
+> multi-party agreements), M2 (delegated consent and verifiable
+> revocation), M3 (autonomous negotiation,
 > [RFC-0005](spec/RFC-0005-negotiation.md)), M4 (dependencies,
 > conflicts and amendments), M2b (identity rotation and recovery,
 > [RFC-0002](spec/RFC-0002-identity.md), added by `warded/0.6`) and the
 > protocol part of M5 (resource delegations and requests,
 > [RFC-0007](spec/RFC-0007-resource-requests.md), added by `warded/0.7`)
-> are implemented, under `warded/0.7`, by two independent verifiers that
-> agree on every shared `warded/0.7` test vector; M5 is complete when
-> warded-mcp checks every operation with them. The M2,
-> M3, M4, M2b and M5 designs
+> are implemented by two independent verifiers that agree on every shared
+> test vector, re-minted under `warded/0.8`; M5 is complete when
+> warded-mcp checks every operation with them. M6 is in progress on a
+> release branch: its first part, agreement continuity across protocol
+> versions (added by `warded/0.8`), is specified and implemented by both
+> verifiers. The M2, M3, M4, M2b, M5 and M6 designs
 > ([ADR-0005](spec/adr/ADR-0005-delegation-and-revocation.md),
 > [ADR-0007](spec/adr/ADR-0007-negotiation-event-graph.md),
 > [ADR-0008](spec/adr/ADR-0008-amendments-dependencies-conflicts.md),
 > [ADR-0009](spec/adr/ADR-0009-identity-rotation-and-recovery.md),
-> [ADR-0010](spec/adr/ADR-0010-m5-resource-requests.md)) are
+> [ADR-0010](spec/adr/ADR-0010-m5-resource-requests.md),
+> [ADR-0011](spec/adr/ADR-0011-agreement-continuity.md)) are
 > *Accepted*. Nothing here is ready for production signatures yet; see
 > [Roadmap](#roadmap) and [Open decisions](#open-decisions).
 
@@ -113,7 +117,7 @@ full in [docs/PROJECT_HANDOFF.md](docs/PROJECT_HANDOFF.md) §3:
 - Constitutional integrity
 - Negotiated cooperation
 
-## What works today (M1 to M4, M2b and M5 requests)
+## What works today (M1 to M4, M2b, M5 requests and M6 continuity)
 
 - **Strict canonical JSON** ([RFC-0006](spec/RFC-0006-canonical-json-and-signatures.md)).
   RFC 8785 (JCS) with a strict input profile: UTF-8 only, duplicate keys
@@ -186,17 +190,29 @@ full in [docs/PROJECT_HANDOFF.md](docs/PROJECT_HANDOFF.md) §3:
   An agent is a key: any program running as the same user can act within
   that agent's grants. Warded gives each agent least authority, expiry and
   revocation, not isolation from other software of the same user.
+- **Agreement continuity across protocol versions** (M6, `warded/0.8`,
+  [RFC-0004 §4.1](spec/RFC-0004-agreements.md),
+  [ADR-0011](spec/adr/ADR-0011-agreement-continuity.md)): an agreement
+  made under `warded/0.7` keeps its `agreement_id` when its participants
+  carry it forward with an amendment consented under the new rules, whose
+  lineage holds the old agreement objects byte for byte; a stability rule
+  binds every later version, so the next bump does not orphan agreements
+  again. Consents, delegations, statuses, negotiations and requests are
+  re-issued under each version, never re-minted. Implemented in both
+  verifiers.
 - **Two independent verifiers.**
   - Go: [`protocol/`](protocol/), standard library only.
   - TypeScript: [`interop/ts-verifier/`](interop/ts-verifier/), written from
     the specification alone, without reading the Go code.
-- **Shared test vectors** ([`testvectors/`](testvectors/)): 1231
-  positive, negative and adversarial cases under `warded/0.7` (117
-  canonicalization; 523 agreement, amendment, delegation, revocation and
-  key rotation; 245 negotiation and declared conflicts; 117 key event
-  logs; 229 resource requests). CI runs both implementations on
-  every vector on every protocol change and fails unless they agree with
-  each other and with the expected results; both pass all of them.
+- **Shared test vectors** ([`testvectors/`](testvectors/)): 1293
+  positive, negative and adversarial cases under `warded/0.8` (117
+  canonicalization; 563 agreement, amendment, delegation, revocation, key
+  rotation and continuity; 261 negotiation and declared conflicts; 117 key
+  event logs; 235 resource requests), and 5 frozen `warded/0.7` agreement
+  objects that continuity vectors carry forward. CI runs both
+  implementations on every vector on every protocol change and fails
+  unless they agree with each other and with the expected results; both
+  pass all of them.
 
 ### Try it
 
@@ -216,7 +232,7 @@ Both print the same result and exit with 0 (VALID), 1 (INVALID) or 2
 (INDETERMINATE):
 
 ```json
-{"verdict":"VALID","error":null,"agreement_id":"sha256:b6a0193a…","version_id":"sha256:b6a0193a…","lineage":[],"depends_on":[],"state":"ACCEPTED","missing_consents":[],"window":"WITHIN_VALIDITY","key_revocation":"unsupported","identities":[],"key_basis":[],"delegation_revocation":"none","authority":[],"dependency_check":"unsupported","supersession":"unchecked"}
+{"verdict":"VALID","error":null,"agreement_id":"sha256:10a63c75…","version_id":"sha256:10a63c75…","lineage":[],"depends_on":[],"state":"ACCEPTED","missing_consents":[],"window":"WITHIN_VALIDITY","key_revocation":"unsupported","identities":[],"key_basis":[],"delegation_revocation":"none","authority":[],"dependency_check":"unsupported","supersession":"unchecked"}
 ```
 
 A negotiation bundle (RFC-0005) is verified with `verify-negotiation`, which
@@ -274,8 +290,9 @@ The order is deliberate: verify locally first, network last.
 | **M3** | Negotiation as an append-only signed event graph with deterministic state; open but consent-based admission; independent new agreements ([RFC-0005](spec/RFC-0005-negotiation.md)) | Done: specified (`warded/0.4`) and implemented in both verifiers; design ([ADR-0007](spec/adr/ADR-0007-negotiation-event-graph.md)) Accepted |
 | **M4** | Explicit dependencies and conflicts; resolution only with the consent of affected actors; amendments (agreement versions 2 and later) | Done: specified (`warded/0.5`) and implemented in both verifiers; design ([ADR-0008](spec/adr/ADR-0008-amendments-dependencies-conflicts.md)) Accepted |
 | M3.1 | Agents in negotiations: a negotiation-scoped delegation caveat, so an agent can sign negotiation events for its principal | Planned |
-| M2b.1 | Witness checkpoints for identity key state: a maximum age for the key events a result relies on, bounding withheld rotations and compromise declarations (`key_revocation: "fresh"`, [ADR-0009](spec/adr/ADR-0009-identity-rotation-and-recovery.md) decision D4) | Planned |
+| M2b.1 | Witness checkpoints for identity key state: a maximum age for the key events a result relies on, bounding withheld rotations and compromise declarations (`key_revocation: "fresh"`, [ADR-0009](spec/adr/ADR-0009-identity-rotation-and-recovery.md) decision D4) | Planned, in the M6 `warded/0.8` bump |
 | **M5** | warded-mcp ([wardedhq/warded-mcp](https://github.com/wardedhq/warded-mcp)) as reference resource server: before acting, it checks the request signed by the agent for each operation against the owner's resource delegation (which agent, which chats, which actions, until when; optionally bound to an agreement with the recipient) and its revocation, on top of its local policy and human confirmation ([RFC-0007](spec/RFC-0007-resource-requests.md)) | In progress: specified (`warded/0.7`) and implemented in both verifiers (resource delegations, VerifyRequest, `request/` vectors); design ([ADR-0010](spec/adr/ADR-0010-m5-resource-requests.md)) Accepted, Warded-native with no external capability format, amending [ADR-0006](spec/adr/ADR-0006-warded-ucan-boundary.md); enforcement merged in warded-mcp |
+| **M6** | One `warded/0.8` bump: agreement continuity across protocol versions (carry-forward amendments that keep `agreement_id`), then witness checkpoints (M2b.1) and compaction of key event logs | In progress on a release branch: continuity specified and implemented in both verifiers, design ([ADR-0011](spec/adr/ADR-0011-agreement-continuity.md)) Accepted; witnesses and compaction next |
 | Later | Evidence and lifecycle events, HTTP and MCP adapters, full SDKs, then an optional shared registry | Not started |
 
 The end goal of the first MVP: two independent implementations verify a
@@ -382,9 +399,16 @@ rather than silently. Among the open ones (full list in
   version of an agreement is in force), deferred to the lifecycle work
   (EPIC 5), since M4 only declares and reports them
   (`"dependency_check": "unsupported"`, `"supersession": "unchecked"`);
-  conflict detection beyond member declarations; and a cross-spec
-  continuity mechanism for agreement identities, required before 1.0
-  (ADR-0008, decision D4).
+  and conflict detection beyond member declarations. The cross-spec
+  continuity mechanism for agreement identities (ADR-0008, decision D4)
+  is decided by ADR-0011 (next item).
+- **Agreement continuity** (M6): decided by
+  [ADR-0011](spec/adr/ADR-0011-agreement-continuity.md) (*Accepted*,
+  2026-12-10): one `warded/0.8` bump on a release branch; an agreement
+  crosses a bump by a carry-forward amendment over a continuity set of
+  `spec` values (`warded/0.7` and `warded/0.8`), keeping its
+  `agreement_id`; statements are re-issued, never re-minted; earlier
+  results are reproduced with the earlier version's tagged verifier.
 - **Later:** closure and finality of negotiations, leave and expiry,
   evidence privacy, and the legal interpretation of agreement types. Partial agreements and
   negotiation concurrency are decided for M3 by

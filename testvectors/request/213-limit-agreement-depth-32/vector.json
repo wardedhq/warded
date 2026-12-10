@@ -1,6 +1,6 @@
 {
   "id": "213-limit-agreement-depth-32",
-  "description": "RFC-0007 §5.3, P1: the bound baseline whose agreement member is a warded/0.8 object of depth 32 (the request bundle reaches depth 33). INVALID E_DEPTH, although the same element verified alone is INDETERMINATE E_UNSUPPORTED_SPEC.",
+  "description": "RFC-0007 §5.3, P1: the bound baseline whose agreement member is a warded/0.9 object of depth 32 (the request bundle reaches depth 33). INVALID E_DEPTH, although the same element verified alone is INDETERMINATE E_UNSUPPORTED_SPEC.",
   "category": "adversarial",
   "invariants": [],
   "verification_time": "2026-12-10T09:03:00Z",

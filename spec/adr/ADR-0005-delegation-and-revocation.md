@@ -73,7 +73,7 @@ principle 3.4, NEG-005, NEG-010). Constraints inherited from M1:
    the `issued_at` used per link.
 9. **Spec bump.** Everything moves to `warded/0.2`; `warded/0.1` bundles
    halt with `E_UNSUPPORTED_SPEC`. The protocol is pre-release. (Superseded
-   by `warded/0.3`, RFC-0004 §14.5.)
+   by `warded/0.3`, RFC-0004 §14.6.)
 10. **Acceptance with notes (R4 and the result table).** The consolidated M2
    decisions kept R1–R4 unchanged from `warded/0.1`. Review found that this
    left the specification non-deterministic: under `warded/0.1` every note
@@ -164,7 +164,7 @@ Conceptual alignment only; **no wire compatibility is claimed**.
   in several `authority` entries. The other options were not adopted: (a) a
   bundle-level rule against dual agency (no key may be an audience in the
   chains of two counted consents of different participants), and (c)
-  documentation only. This change is `warded/0.3` (RFC-0004 §14.5).
+  documentation only. This change is `warded/0.3` (RFC-0004 §14.6).
 - **2026-12-08 — Status: Accepted.**
 - **2026-12-08 — Milestone references updated by ADR-0007 (M3).**
   Amendments, called "M3 amendments" above, are M4 (RFC-0003 §7.3,

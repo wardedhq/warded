@@ -5,16 +5,17 @@ License: CC-BY-4.0 (see `LICENSE`).
 The protocol vision, principles and backlog are in
 `docs/PROJECT_HANDOFF.md`. This directory holds the normative documents.
 
-Current protocol version: **`warded/0.7`** (pre-release; it supersedes
-`warded/0.6`, `warded/0.5`, `warded/0.4`, `warded/0.3`, `warded/0.2` and
-`warded/0.1`, see RFC-0004 §14). The `warded/0.7` bump comes with M5
-(Warded-native resource delegations and requests; ADR-0010). Both
-verifiers, the Go reference verifier (`protocol/`) and the clean-room
-TypeScript verifier (`interop/ts-verifier/`), implement `warded/0.7` (M1
-to M4, M2b and the protocol part of M5) and agree on every shared vector
-(the `agreement/` and `negotiation/` vectors re-minted under
-`warded/0.7`), the `keys/` category of key event logs and the new
-`request/` category of request bundles included.
+Current protocol version: **`warded/0.8`** (pre-release; it supersedes
+`warded/0.7`, `warded/0.6`, `warded/0.5`, `warded/0.4`, `warded/0.3`,
+`warded/0.2` and `warded/0.1`, see RFC-0004 §14). The `warded/0.8` bump
+comes with M6 and is built on a release branch while `main` stays
+`warded/0.7` (ADR-0011, decision M6-1). Its first part, agreement
+continuity (ADR-0011), is specified; the Go reference verifier
+(`protocol/`) and the clean-room TypeScript verifier
+(`interop/ts-verifier/`) implement it, and both reproduce every vector,
+re-minted under `warded/0.8`, with the frozen `warded/0.7` fixtures of
+`testvectors/continuity/`. Witness checkpoints and compaction of key
+event logs follow in the same bump.
 
 ## Milestone M1 — signed agreements, verified independently
 
@@ -23,9 +24,9 @@ TypeScript) verify with identical results, with no server.
 
 | Document | Content | Status |
 |---|---|---|
-| [RFC-0006](RFC-0006-canonical-json-and-signatures.md) | Canonical JSON profile, encodings, integer time arithmetic, hashing, Ed25519 profile, domain tag registry | Draft, normative for M1 to M5 and M2b |
-| [RFC-0002](RFC-0002-identity.md) | `did:key` Ed25519 actor identifiers (M1); rotatable `did:warded` identities and key events since `warded/0.6` (M2b, below) | Draft, normative for M1 to M5 and M2b |
-| [RFC-0004](RFC-0004-agreements.md) | Agreement, consent, bundle, identifiers, validation algorithm, VALID/INVALID/INDETERMINATE | Draft, normative for M1 to M5 and M2b; embedded unchanged by RFC-0005 and RFC-0007 |
+| [RFC-0006](RFC-0006-canonical-json-and-signatures.md) | Canonical JSON profile, encodings, integer time arithmetic, hashing, Ed25519 profile, domain tag registry | Draft, normative for M1 to M6 and M2b |
+| [RFC-0002](RFC-0002-identity.md) | `did:key` Ed25519 actor identifiers (M1); rotatable `did:warded` identities and key events since `warded/0.6` (M2b, below) | Draft, normative for M1 to M6 and M2b |
+| [RFC-0004](RFC-0004-agreements.md) | Agreement, consent, bundle, identifiers, validation algorithm, VALID/INVALID/INDETERMINATE | Draft, normative for M1 to M6 and M2b; embedded unchanged by RFC-0005 and RFC-0007 |
 | [testvectors/README.md](../testvectors/README.md) | Conformance vector format and required coverage | Draft |
 
 ## Milestone M2 — delegated consent and verifiable revocation
@@ -37,15 +38,15 @@ independent verifier sees it, with explicit freshness.
 State: specified (RFC-0003, RFC-0004; `warded/0.3`, carried unchanged into
 `warded/0.4`) and implemented by both verifiers (`protocol/`,
 `interop/ts-verifier/`), which agree on every vector, re-minted under
-`warded/0.7`; the design (ADR-0005) is *Accepted* (maintainer decisions of
+`warded/0.8`; the design (ADR-0005) is *Accepted* (maintainer decisions of
 2026-12-08). `warded/0.5` (M4) matches the `agreements` caveat on exact
 versions (RFC-0003 §7.3).
 
 | Document | Content | Status |
 |---|---|---|
-| [RFC-0003](RFC-0003-delegation-and-revocation.md) | Delegation and revocation status objects, identifiers, caveats and attenuation, revocation (union) and freshness (positive) semantics, VerifyChain (C10–C15), meaning of VALID for delegated consent | Draft, normative for M2 to M5 and M2b (called by RFC-0004, inside RFC-0005, and by RFC-0007) |
-| [RFC-0004](RFC-0004-agreements.md) | Bundle members `delegations` / `revocations`, consent `authority`, full validation order (P1, B1–B2, A1–A8, D1–D8, S1–S7, C1–C15, R1–R4, as of `warded/0.3`; current order in RFC-0004 §8.1), result object, error codes | Draft, normative for M1 to M5 and M2b; embedded unchanged by RFC-0005 and RFC-0007 |
-| [RFC-0006](RFC-0006-canonical-json-and-signatures.md) | `secs()` (§4.2), new hash and signature tags (§5, §6.2) | Draft, normative for M1 to M5 and M2b |
+| [RFC-0003](RFC-0003-delegation-and-revocation.md) | Delegation and revocation status objects, identifiers, caveats and attenuation, revocation (union) and freshness (positive) semantics, VerifyChain (C10–C15), meaning of VALID for delegated consent | Draft, normative for M2 to M6 and M2b (called by RFC-0004, inside RFC-0005, and by RFC-0007) |
+| [RFC-0004](RFC-0004-agreements.md) | Bundle members `delegations` / `revocations`, consent `authority`, full validation order (P1, B1–B2, A1–A8, D1–D8, S1–S7, C1–C15, R1–R4, as of `warded/0.3`; current order in RFC-0004 §8.1), result object, error codes | Draft, normative for M1 to M6 and M2b; embedded unchanged by RFC-0005 and RFC-0007 |
+| [RFC-0006](RFC-0006-canonical-json-and-signatures.md) | `secs()` (§4.2), new hash and signature tags (§5, §6.2) | Draft, normative for M1 to M6 and M2b |
 | [ADR-0005](adr/ADR-0005-delegation-and-revocation.md) | Design choice and alternatives | Accepted |
 | [testvectors/README.md](../testvectors/README.md) | M2 required coverage | Draft |
 
@@ -61,14 +62,14 @@ State: specified (RFC-0005, `warded/0.4`); design and maintainer decisions
 D1–D6 recorded in ADR-0007 (*Accepted*, 2026-12-08). The Go reference
 verifier, the clean-room TypeScript verifier and the `negotiation/` vectors
 implement it; both verifiers reproduce every vector, re-minted under
-`warded/0.7`.
+`warded/0.8`.
 
 | Document | Content | Status |
 |---|---|---|
-| [RFC-0005](RFC-0005-negotiation.md) | Genesis, signed events (`join`, `propose`, `invite`, `reject`, `withdraw`), negotiation bundle, `VerifyNegotiation` (P1, B1–B2, N1–N5, V1–V8, G1, G2, O1–O4, Z1–Z4 in `warded/0.4`), inert events, candidates and status, negotiation state, result object, error codes, security considerations, MVP walkthrough | Draft, normative for M3, M4 and M2b |
-| [RFC-0004](RFC-0004-agreements.md) | Embedded unchanged; `warded/0.4` (§14.4) | Draft, normative for M1 to M5 and M2b; embedded unchanged by RFC-0005 and RFC-0007 |
-| [RFC-0003](RFC-0003-delegation-and-revocation.md) | Called unchanged by each embedded RFC-0004 run; `warded/0.4` | Draft, normative for M2 to M5 and M2b (called by RFC-0004, inside RFC-0005, and by RFC-0007) |
-| [RFC-0006](RFC-0006-canonical-json-and-signatures.md) | New hash tags `warded/v1/negotiation-id`, `warded/v1/negotiation-event-id`; signature tag `warded/v1/negotiation-event` | Draft, normative for M1 to M5 and M2b |
+| [RFC-0005](RFC-0005-negotiation.md) | Genesis, signed events (`join`, `propose`, `invite`, `reject`, `withdraw`), negotiation bundle, `VerifyNegotiation` (P1, B1–B2, N1–N5, V1–V8, G1, G2, O1–O4, Z1–Z4 in `warded/0.4`), inert events, candidates and status, negotiation state, result object, error codes, security considerations, MVP walkthrough | Draft, normative for M3, M4, M2b and M6 |
+| [RFC-0004](RFC-0004-agreements.md) | Embedded unchanged; `warded/0.4` (§14.5) | Draft, normative for M1 to M6 and M2b; embedded unchanged by RFC-0005 and RFC-0007 |
+| [RFC-0003](RFC-0003-delegation-and-revocation.md) | Called unchanged by each embedded RFC-0004 run; `warded/0.4` | Draft, normative for M2 to M6 and M2b (called by RFC-0004, inside RFC-0005, and by RFC-0007) |
+| [RFC-0006](RFC-0006-canonical-json-and-signatures.md) | New hash tags `warded/v1/negotiation-id`, `warded/v1/negotiation-event-id`; signature tag `warded/v1/negotiation-event` | Draft, normative for M1 to M6 and M2b |
 | [ADR-0007](adr/ADR-0007-negotiation-event-graph.md) | Event graph, positive causal rules, inert events, candidates by `version_id`, outer verdict independent of inner results; alternatives; decisions D1–D6 | Accepted |
 | [testvectors/README.md](../testvectors/README.md) | `negotiation/` category and M3 required coverage | Draft |
 
@@ -85,16 +86,17 @@ State: specified (`warded/0.5`); design and maintainer decisions D1–D6
 recorded in ADR-0008 (*Accepted*, 2026-12-08). The Go reference verifier
 and the clean-room TypeScript verifier implement it; both reproduce every
 `agreement/` and `negotiation/` vector, re-minted under `warded/0.5` with
-the M4 coverage added, and again under `warded/0.6` and `warded/0.7`.
+the M4 coverage added, and again under `warded/0.6`, `warded/0.7` and
+`warded/0.8`.
 
 | Document | Content | Status |
 |---|---|---|
-| [RFC-0004](RFC-0004-agreements.md) | Versions 1–32 with `base` and a bundle `lineage`, `agreement_id` derived from the lineage, no removal of an actor (A7), `depends_on` (declared, never evaluated), `resolves`, result keys `lineage`, `depends_on`, `dependency_check`, `supersession`, codes `E_LINEAGE`, `E_PARTICIPANT_DROPPED`, `E_DEPENDENCY`, `E_LINEAGE_MISSING` (`E_UNSUPPORTED_VERSION` retired); §14.3 | Draft, normative for M1 to M5 and M2b; embedded unchanged by RFC-0005 and RFC-0007 |
-| [RFC-0005](RFC-0005-negotiation.md) | `declare-conflict` kind, `Structure()`, steps O5 and Z5, candidate `version`, `agreement_id` from the bytes and `amends_origin`, `conflicts` and `conflict_check: "declared"` (declarations never change the verdict), origin and amendments (§12.4 rewritten), MVP steps 10–11; §21.3 | Draft, normative for M3, M4 and M2b |
-| [RFC-0003](RFC-0003-delegation-and-revocation.md) | `agreements` caveat matched on `version_id`; exact-version scope, on the root of the chain, required for amendments and resolutions (§7.3, C13); §15 | Draft, normative for M2 to M5 and M2b |
-| [RFC-0002](RFC-0002-identity.md), [RFC-0006](RFC-0006-canonical-json-and-signatures.md) | `spec` value only; no new domain tag | Draft, normative for M1 to M5 and M2b |
+| [RFC-0004](RFC-0004-agreements.md) | Versions 1–32 with `base` and a bundle `lineage`, `agreement_id` derived from the lineage, no removal of an actor (A7), `depends_on` (declared, never evaluated), `resolves`, result keys `lineage`, `depends_on`, `dependency_check`, `supersession`, codes `E_LINEAGE`, `E_PARTICIPANT_DROPPED`, `E_DEPENDENCY`, `E_LINEAGE_MISSING` (`E_UNSUPPORTED_VERSION` retired); §14.4 | Draft, normative for M1 to M6 and M2b; embedded unchanged by RFC-0005 and RFC-0007 |
+| [RFC-0005](RFC-0005-negotiation.md) | `declare-conflict` kind, `Structure()`, steps O5 and Z5, candidate `version`, `agreement_id` from the bytes and `amends_origin`, `conflicts` and `conflict_check: "declared"` (declarations never change the verdict), origin and amendments (§12.4 rewritten), MVP steps 10–11; §21.4 | Draft, normative for M3, M4, M2b and M6 |
+| [RFC-0003](RFC-0003-delegation-and-revocation.md) | `agreements` caveat matched on `version_id`; exact-version scope, on the root of the chain, required for amendments and resolutions (§7.3, C13); §15 | Draft, normative for M2 to M6 and M2b |
+| [RFC-0002](RFC-0002-identity.md), [RFC-0006](RFC-0006-canonical-json-and-signatures.md) | `spec` value only; no new domain tag | Draft, normative for M1 to M6 and M2b |
 | [ADR-0008](adr/ADR-0008-amendments-dependencies-conflicts.md) | Design, alternatives, decisions D1–D6, amendment of RFC-0005 §12.4, cross-spec continuity debt | Accepted |
-| [testvectors/README.md](../testvectors/README.md) | M4 required coverage (the `warded/0.5` re-mint is recorded in RFC-0004 §14.3 and RFC-0005 §21.3) | Draft |
+| [testvectors/README.md](../testvectors/README.md) | M4 required coverage (the `warded/0.5` re-mint is recorded in RFC-0004 §14.4 and RFC-0005 §21.4) | Draft |
 
 ## Milestone M2b — identity rotation and recovery
 
@@ -114,16 +116,16 @@ rotation whose new op key an earlier state of its chain committed as a
 rotation key; confirmation 12: withholding or adding authentic key events
 can flip a result to or from `E_REVOKED`). The Go reference verifier and
 the clean-room TypeScript verifier implement it; both reproduce every
-vector, re-minted under `warded/0.7`, and the `keys/` vectors (key event
+vector, re-minted under `warded/0.8`, and the `keys/` vectors (key event
 logs verified alone, RFC-0002 §8).
 
 | Document | Content | Status |
 |---|---|---|
-| [RFC-0002](RFC-0002-identity.md) | Rewritten: `did:key` (unchanged, non-transferable) and `did:warded` (self-certifying); key events (inception, rotation, terminal rotation), salted rotation-key commitments, statement seals, signer rules separating the hot op key from cold m-of-n rotation keys; reserved key event types; K1–K9 and derived key state; KeyState, InChain and polarity; `identities` and `key_basis`; VerifyKeyEvents and its codes; meaning and limits; operations (informative, §11) | Draft, normative for M1 to M5 and M2b |
-| [RFC-0006](RFC-0006-canonical-json-and-signatures.md) | `did:warded` format; hash tags `warded/v1/key-event-id`, `warded/v1/next-key`, `warded/v1/statement-seal`; signature tag `warded/v1/key-event`; key events carry no `spec` | Draft, normative for M1 to M5 and M2b |
-| [RFC-0004](RFC-0004-agreements.md) | Bundle `key_events`; steps K1–K9, D9 (noted at C10 when a chain reaches the delegation), S8 (noted only for a key outside the issuer's chain), C9a and C14a; D5, S4 and C6 by actor form; `RevokedSet` polarity; computed `key_revocation`, `identities`, `key_basis`; codes `E_DUPLICATE_KEY_EVENT`, `E_KEL`, `E_KEL_AUTHORITY`, `E_UNSUPPORTED_KEY_EVENT`, `E_KEL_MISSING`, `E_KEY_UNKNOWN`, `E_KEY_COMPROMISED`, `E_KEL_DUPLICITY`, `E_PARTY_KEY`; §14.2 | Draft, normative for M1 to M5 and M2b; embedded unchanged by RFC-0005 and RFC-0007 |
-| [RFC-0003](RFC-0003-delegation-and-revocation.md) | `did:warded` issuers, `did:key` audiences; revocations by a compromised key still apply to the delegations it signed, freshness does not; step C14a (`E_PARTY_KEY`, a delegate that is a participant's op key); declared key compromise (§11.3); identity keys (§11.4); §15 | Draft, normative for M2 to M5 and M2b |
-| [RFC-0005](RFC-0005-negotiation.md) | Negotiation `key_events`; step V9 (unestablished events: they take part in resolution, are never admitted and are not inert; `event_id` order); outer key events never apply to embedded bundles; outer `key_revocation`, `identities`, `key_basis`; depth 8; §21.2 | Draft, normative for M3, M4 and M2b |
+| [RFC-0002](RFC-0002-identity.md) | Rewritten: `did:key` (unchanged, non-transferable) and `did:warded` (self-certifying); key events (inception, rotation, terminal rotation), salted rotation-key commitments, statement seals, signer rules separating the hot op key from cold m-of-n rotation keys; reserved key event types; K1–K9 and derived key state; KeyState, InChain and polarity; `identities` and `key_basis`; VerifyKeyEvents and its codes; meaning and limits; operations (informative, §11) | Draft, normative for M1 to M6 and M2b |
+| [RFC-0006](RFC-0006-canonical-json-and-signatures.md) | `did:warded` format; hash tags `warded/v1/key-event-id`, `warded/v1/next-key`, `warded/v1/statement-seal`; signature tag `warded/v1/key-event`; key events carry no `spec` | Draft, normative for M1 to M6 and M2b |
+| [RFC-0004](RFC-0004-agreements.md) | Bundle `key_events`; steps K1–K9, D9 (noted at C10 when a chain reaches the delegation), S8 (noted only for a key outside the issuer's chain), C9a and C14a; D5, S4 and C6 by actor form; `RevokedSet` polarity; computed `key_revocation`, `identities`, `key_basis`; codes `E_DUPLICATE_KEY_EVENT`, `E_KEL`, `E_KEL_AUTHORITY`, `E_UNSUPPORTED_KEY_EVENT`, `E_KEL_MISSING`, `E_KEY_UNKNOWN`, `E_KEY_COMPROMISED`, `E_KEL_DUPLICITY`, `E_PARTY_KEY`; §14.3 | Draft, normative for M1 to M6 and M2b; embedded unchanged by RFC-0005 and RFC-0007 |
+| [RFC-0003](RFC-0003-delegation-and-revocation.md) | `did:warded` issuers, `did:key` audiences; revocations by a compromised key still apply to the delegations it signed, freshness does not; step C14a (`E_PARTY_KEY`, a delegate that is a participant's op key); declared key compromise (§11.3); identity keys (§11.4); §15 | Draft, normative for M2 to M6 and M2b |
+| [RFC-0005](RFC-0005-negotiation.md) | Negotiation `key_events`; step V9 (unestablished events: they take part in resolution, are never admitted and are not inert; `event_id` order); outer key events never apply to embedded bundles; outer `key_revocation`, `identities`, `key_basis`; depth 8; §21.3 | Draft, normative for M3, M4, M2b and M6 |
 | [ADR-0009](adr/ADR-0009-identity-rotation-and-recovery.md) | Prior art, four designs and their scores, decisions D1–D6, designer choices, explicit statements, clarifications, maintainer confirmations 1–12, deferred items, debt | Accepted |
 | [testvectors/README.md](../testvectors/README.md) | Re-mint under `warded/0.6`, `keys/` category, M2b required coverage | Draft |
 
@@ -145,21 +147,49 @@ amended: Warded accepts no external capability format. The Go reference
 verifier and the clean-room TypeScript verifier implement it; both
 reproduce every `agreement/` and `negotiation/` vector, re-minted under
 `warded/0.7` with the M5 coverage added, and the new `request/` vectors
-(VerifyRequest). Enforcement is merged in the WhatsApp gateway
+(VerifyRequest); every vector is re-minted again under `warded/0.8` (M6). Enforcement is merged in the WhatsApp gateway
 (wardedhq/warded-mcp), off by default; its profile is summarized in
 ADR-0010 and is not part of the protocol.
 
 | Document | Content | Status |
 |---|---|---|
-| [RFC-0007](RFC-0007-resource-requests.md) | New: `warded.request` (one server, one action, one resource or the granted set, an arguments digest, the leaf `delegation_id`, an optional bound agreement version, a nonce, a lifetime of at most 300 s), `warded.request-bundle`, `request_id`, VerifyRequest (P1, QB1–QB2, Q1–Q5, K1–K9, D1–D9, S1–S8, C10, C11, C12, QS, C14, QA, QT), result object, codes `E_REQUEST_ARGS`, `E_AGREEMENT`, `E_AGREEMENT_UNCONFIRMED`, `E_REQUEST_NOT_YET_VALID`, `E_REQUEST_EXPIRED`; server obligations (assembly from the server's own store, single use, re-verification after a wait); meaning and limits | Draft, normative for M5 |
-| [RFC-0003](RFC-0003-delegation-and-revocation.md) | Resource delegations: members `servers` and `resources`, the kind of a chain fixed by its root (§4.1, §7.8); C12 kind and subset clauses (`E_AMPLIFICATION`); C13 rejects a resource leaf; one status revokes delegations of both kinds; §15 | Draft, normative for M2 to M5 and M2b (called by RFC-0004, inside RFC-0005, and by RFC-0007) |
-| [RFC-0004](RFC-0004-agreements.md) | D1 kind rules; resource delegations are validated in agreement bundles and never make a consent count; verified unchanged inside VerifyRequest at step QA; §14.1 | Draft, normative for M1 to M5 and M2b; embedded unchanged by RFC-0005 and RFC-0007 |
-| [RFC-0005](RFC-0005-negotiation.md) | `spec` value; operations blocked after revocation are specified by RFC-0007 (§18, §19 step 13); §21.1 | Draft, normative for M3, M4 and M2b |
-| [RFC-0006](RFC-0006-canonical-json-and-signatures.md) | Hash tags `warded/v1/request-id`, `warded/v1/request-args`; signature tag `warded/v1/request` | Draft, normative for M1 to M5 and M2b |
-| [RFC-0002](RFC-0002-identity.md) | Actor forms in requests (`issuer` a `did:key`, `server` either form) and in `servers`; request bundles carry key events; `key_revocation` of a request result relies on the owner | Draft, normative for M1 to M5 and M2b |
+| [RFC-0007](RFC-0007-resource-requests.md) | New: `warded.request` (one server, one action, one resource or the granted set, an arguments digest, the leaf `delegation_id`, an optional bound agreement version, a nonce, a lifetime of at most 300 s), `warded.request-bundle`, `request_id`, VerifyRequest (P1, QB1–QB2, Q1–Q5, K1–K9, D1–D9, S1–S8, C10, C11, C12, QS, C14, QA, QT), result object, codes `E_REQUEST_ARGS`, `E_AGREEMENT`, `E_AGREEMENT_UNCONFIRMED`, `E_REQUEST_NOT_YET_VALID`, `E_REQUEST_EXPIRED`; server obligations (assembly from the server's own store, single use, re-verification after a wait); meaning and limits | Draft, normative for M5 and M6 |
+| [RFC-0003](RFC-0003-delegation-and-revocation.md) | Resource delegations: members `servers` and `resources`, the kind of a chain fixed by its root (§4.1, §7.8); C12 kind and subset clauses (`E_AMPLIFICATION`); C13 rejects a resource leaf; one status revokes delegations of both kinds; §15 | Draft, normative for M2 to M6 and M2b (called by RFC-0004, inside RFC-0005, and by RFC-0007) |
+| [RFC-0004](RFC-0004-agreements.md) | D1 kind rules; resource delegations are validated in agreement bundles and never make a consent count; verified unchanged inside VerifyRequest at step QA; §14.2 | Draft, normative for M1 to M6 and M2b; embedded unchanged by RFC-0005 and RFC-0007 |
+| [RFC-0005](RFC-0005-negotiation.md) | `spec` value; operations blocked after revocation are specified by RFC-0007 (§18, §19 step 13); §21.2 | Draft, normative for M3, M4, M2b and M6 |
+| [RFC-0006](RFC-0006-canonical-json-and-signatures.md) | Hash tags `warded/v1/request-id`, `warded/v1/request-args`; signature tag `warded/v1/request` | Draft, normative for M1 to M6 and M2b |
+| [RFC-0002](RFC-0002-identity.md) | Actor forms in requests (`issuer` a `did:key`, `server` either form) and in `servers`; request bundles carry key events; `key_revocation` of a request result relies on the owner | Draft, normative for M1 to M6 and M2b |
 | [ADR-0010](adr/ADR-0010-m5-resource-requests.md) | Context, two design rounds and their scores, decisions MD1–MD4 and D2–D6 as carried, specification-level decisions, the warded-mcp enforcement profile (summary, not normative), explicit statements, clarifications, maintainer confirmations 1–5, deferred items, debt | Accepted |
 | [ADR-0006](adr/ADR-0006-warded-ucan-boundary.md) | Amendment of 2026-12-09: section 2 superseded, section 3 amended, the criteria answered natively | Accepted, amended |
 | [testvectors/README.md](../testvectors/README.md) | Re-mint under `warded/0.7`, `request/` category, M5 required coverage | Draft |
+
+## Milestone M6 — agreement continuity (`warded/0.8`)
+
+Goal: an agreement keeps its identity when the protocol version changes.
+Its participants carry it forward with an ordinary amendment, consented
+under the new rules, whose lineage holds the earlier agreement objects
+byte for byte; no per-version rules, and still one bundle `spec` per
+verifier. The same bump is to carry witness checkpoints and compaction of
+key event logs (decision M6-1).
+
+State: continuity specified (`warded/0.8`); design and maintainer
+decisions M6-1 to M6-3 recorded in ADR-0011 (*Accepted*, 2026-12-10),
+which discharges the cross-spec continuity debt of ADR-0008 (decision D4)
+for agreements and closes its seal part (ADR-0009) by construction. The
+Go reference verifier and the clean-room TypeScript verifier implement
+it; both reproduce every vector. Every `agreement/`, `negotiation/` and
+`request/` vector is re-minted under `warded/0.8`, and the frozen
+`warded/0.7` agreement objects live in
+`testvectors/continuity/warded-0.7/`.
+
+| Document | Content | Status |
+|---|---|---|
+| [RFC-0004](RFC-0004-agreements.md) | Continuity set `["warded/0.7", "warded/0.8"]` and the two modes of A1 (§4.1); stability rule S1–S5 binding on every later version (§4.1.1); A7.2 membership (`E_SCHEMA`) and order (`E_LINEAGE`); the label of a lineage element as a declaration, earlier-labelled objects as structure only; amendments across protocol versions (§10.2); archival verification by release tags; §14.1 | Draft, normative for M1 to M6 and M2b; embedded unchanged by RFC-0005 and RFC-0007 |
+| [RFC-0005](RFC-0005-negotiation.md) | `Structure` in continuity mode for candidates, subjects and instruments; `resolves` read from current-value agreements only; §12.4 item 7; the cross-spec continuity row leaves §18; §21.1 | Draft, normative for M3, M4, M2b and M6 |
+| [RFC-0007](RFC-0007-resource-requests.md) | Lineage elements of the embedded bundle may carry a value of the continuity set (§3); records of another `spec` value (§11.8); requests bound to an old version fail closed (§13); §16 | Draft, normative for M5 and M6 |
+| [RFC-0003](RFC-0003-delegation-and-revocation.md), [RFC-0002](RFC-0002-identity.md), [RFC-0006](RFC-0006-canonical-json-and-signatures.md) | `spec` value; a carry-forward needs an exact-version root caveat (RFC-0003 §7.3); statements are re-issued, never re-minted (RFC-0002 §5.8); the agreement identity constructions are frozen (RFC-0006 §5) | Draft, normative for M1 to M6 and M2b |
+| [ADR-0011](adr/ADR-0011-agreement-continuity.md) | Context, decisions M6-1 to M6-3 and the options rejected, designer choices, explicit statements, clarifications 1–3 made while implementing, deferred items, debt | Accepted |
+| [testvectors/README.md](../testvectors/README.md) | Re-mint under `warded/0.8`, continuity fixtures (S5), M6 required coverage | Draft |
 
 ## Decisions
 
@@ -175,32 +205,53 @@ ADR-0010 and is not part of the protocol.
 | [ADR-0008](adr/ADR-0008-amendments-dependencies-conflicts.md) | Amendments by participant-superset lineage, exact-version delegation scope, declared conflicts resolved by consented agreements, declared-only dependencies, `warded/0.5` | Accepted |
 | [ADR-0009](adr/ADR-0009-identity-rotation-and-recovery.md) | Rotatable `did:warded` identities: self-certifying key event logs carried in bundles, cold m-of-n rotation keys, declared compromise with sealed survivors, tips reported without freshness, spec-free key events, `did:key` static; `warded/0.6` | Accepted |
 | [ADR-0010](adr/ADR-0010-m5-resource-requests.md) | Warded-native resource authority: resource delegations (`servers`, `resources`) whose kind is fixed by the root, per-call requests signed by the agent and checked by VerifyRequest, agreement binding at step QA, single use as a server obligation, one revocation mechanism for both kinds, no external capability format; `warded/0.7` | Accepted |
+| [ADR-0011](adr/ADR-0011-agreement-continuity.md) | Agreement continuity: a continuity set of `spec` values for lineage elements, carry-forward amendments that keep `agreement_id`, earlier-labelled objects as structure only, a stability rule binding every later version, statements re-issued and never re-minted; one `warded/0.8` bump on a release branch; frozen outcomes, not text | Accepted |
 
 ## Planned documents
 
 RFC-0001 Constitution. Lifecycle (EPIC 5: supersession, ending,
 suspension, termination, dependency evaluation) will extend RFC-0004 and
 RFC-0005 under a new `spec` value. Witness checkpoints for identity key
-state (M2b.1, ADR-0009 decision D4) will extend RFC-0002 with a key
-event of a reserved type `warded.key-event.*`, which `warded/0.6` and
-`warded/0.7` verifiers note (`E_UNSUPPORTED_KEY_EVENT`) rather than
-reject. Prospective revocation, durable evidence of past operations and
+state (M2b.1, ADR-0009 decision D4) and compaction of key event logs are
+planned in the same `warded/0.8` bump as continuity, each with its own
+ADR; a topic not ready at the cut moves to `warded/0.9` (decision M6-1).
+Until they land, `warded/0.8` verifiers note a key event of a reserved
+type `warded.key-event.*` (`E_UNSUPPORTED_KEY_EVENT`) rather than reject
+it. Prospective revocation, durable evidence of past operations and
 signed receipts for resource operations belong to the evidence work
 (EPIC 5; ADR-0010). An informative document for the warded-mcp profile
 may follow the gateway's documentation work (ADR-0010).
 
 ## Open questions carried forward
 
-From handoff §18, not decided by M1 to M5 and M2b: freshness of identity
+From handoff §18, not decided by M1 to M6 and M2b: freshness of identity
 key state, bounding withheld key events (Q12, witness checkpoints planned
 as M2b.1); third-party time evidence against backdating and repudiation
 (Q11, Q12, evidence work); dependency invalidation semantics (Q8,
 declared only in M4, evaluation in EPIC 5); conflict detection beyond
 declarations (Q9); evidence retention and privacy (Q10); legal
-interpretation (Q14); a cross-spec continuity mechanism for agreement
-identities, required before 1.0 (ADR-0008, D4); compaction of key event
-logs, required before 1.0 (ADR-0009). The gateway moved to its own
+interpretation (Q14); compaction of key event logs, required before 1.0
+(ADR-0009). The cross-spec continuity mechanism for agreement identities
+(ADR-0008, D4) is decided for M6 (below). The gateway moved to its own
 repository, wardedhq/warded-mcp (ADR-0002, update of 2026-12-08).
+
+Decided for M6 (ADR-0011, Accepted, maintainer decisions M6-1 to M6-3
+of 2026-12-10):
+
+- release (M6-1): continuity, witness checkpoints and compaction share
+  one `warded/0.8` bump, built on a release branch while `main` stays
+  `warded/0.7`; continuity is mandatory in it, a late topic moves to
+  `warded/0.9`, and compaction never ships before witnesses;
+- frozen formats (M6-2): outcomes are frozen, not text; a new format
+  reuses tags where its construction is unchanged, and an agreement
+  change that cannot keep the stability rule defines a new object type;
+- continuity (M6-3): carry-forward amendments over the continuity set
+  `["warded/0.7", "warded/0.8"]`; a lineage label outside the set is
+  INVALID `E_SCHEMA`, and labels never decrease along a lineage
+  (`E_LINEAGE`); earlier-labelled objects contribute structure only;
+  statements, negotiations and requests are re-issued under each
+  version, never re-minted; results under an earlier version come from
+  that version's tagged verifier.
 
 Decided for M5 (ADR-0010, Accepted, decisions MD1–MD4, decisions D2–D6
 of the first M5 round as carried, and maintainer confirmations 1–5):
@@ -259,7 +310,9 @@ confirmations 1–12):
   events can flip a result to or from `E_REVOKED`, accepted by design
   (confirmation 12);
 - versioning (D5): key events carry no `spec`, so identities survive
-  version bumps (seals, which cover a statement's `spec`, do not);
+  version bumps (seals, which cover a statement's `spec`, do not)
+  (*statements are re-issued under each version, never re-minted,
+  ADR-0011*);
 - `did:key` (D6): unchanged, static forever, no link; M2b does not protect
   agreements whose participants are `did:key` identities.
 
@@ -278,7 +331,8 @@ confirmations 1–7):
   never change the verdict: a subject whose content is missing is
   reported with `agreement_id: null`, its conflict with `affected: null`,
   never RESOLVED (confirmation 2);
-- `warded/0.4` agreements must be re-minted to be amended (D4);
+- `warded/0.4` agreements must be re-minted to be amended (D4) (*from
+  `warded/0.7` on, agreements cross a bump by a carry-forward, ADR-0011*);
 - the origin check stays a hash comparison and amendments of an origin
   agreement are flagged (D5);
 - dependencies are declared, consented and reported, never evaluated (D6).

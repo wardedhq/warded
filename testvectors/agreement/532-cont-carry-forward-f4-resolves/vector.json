@@ -1,0 +1,30 @@
+{
+  "id": "532-cont-carry-forward-f4-resolves",
+  "description": "RFC-0004 §4.1, A7 (closing paragraph): a warded/0.8 version 2 of the warded/0.7 fixture F4 (the lineage element of agreement/378-lineage-element-resolves of warded/0.7, a version 1 carrying resolves), lineage [F4]; version 2 does not restate resolves (RFC-0004 §10.2 step 2). The resolves member of the lineage element has no effect. VALID; agreement_id = vid(F4).",
+  "category": "valid",
+  "invariants": [
+    "AN-006"
+  ],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "fixture": "continuity/warded-0.7/F4",
+  "expected": {
+    "verdict": "VALID",
+    "error": null,
+    "agreement_id": "sha256:eea6c951a116afdc04d97a2f3b72fdff24d5ee20d16d2b7ba1e3879c141d7c18",
+    "version_id": "sha256:7cdd78aaae9b8953cf047bf8ca0d8b1027ab81ba9ad054d26276e8e9c6ed5461",
+    "lineage": [
+      "sha256:eea6c951a116afdc04d97a2f3b72fdff24d5ee20d16d2b7ba1e3879c141d7c18"
+    ],
+    "depends_on": [],
+    "state": "ACCEPTED",
+    "missing_consents": [],
+    "window": "WITHIN_VALIDITY",
+    "key_revocation": "unsupported",
+    "identities": [],
+    "key_basis": [],
+    "delegation_revocation": "none",
+    "authority": [],
+    "dependency_check": "unsupported",
+    "supersession": "unchecked"
+  }
+}

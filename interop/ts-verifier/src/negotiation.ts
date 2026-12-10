@@ -2,13 +2,14 @@
 // Copyright 2026 The Warded Authors
 
 // Negotiation validation algorithm VerifyNegotiation (RFC-0005 §9,
-// `warded/0.7`), steps in their exact order (P1, B1–B2, N1–N5, K1–K9, V1–V8
+// `warded/0.8`), steps in their exact order (P1, B1–B2, N1–N5, K1–K9, V1–V8
 // per event, V9, G1, G2, O1–O3 per embedded bundle, O4, O5, Z1–Z5),
-// `Structure` (§9.8.1), candidates and state (§10), declared conflicts
-// (§10.4), and the result object (§11.3). Each embedded RFC-0004 bundle of a
-// candidate is verified by the RFC-0004 entry point (verify.ts) on its
-// canonical bytes, with its own key events (the outer `key_events` never
-// apply to it); subjects are read for their structure only.
+// `Structure` (§9.8.1, with A1 in continuity mode), candidates and state
+// (§10), declared conflicts (§10.4), and the result object (§11.3). Each
+// embedded RFC-0004 bundle of a candidate is verified by the RFC-0004 entry
+// point (verify.ts) on its canonical bytes, with its own key events (the
+// outer `key_events` never apply to it); subjects are read for their
+// structure only.
 
 import { hashref, parse, serialize, taggedInput } from "./canonical.ts";
 import type { JsonObject, JsonValue } from "./canonical.ts";
@@ -275,26 +276,34 @@ interface Structure {
   version: number | null;
   lineage: string[] | null;
   agreementId: string | null;
-  /** `resolves` of an agreement that passes A1–A5, else null (§10.4.2). */
+  /**
+   * `resolves` of an agreement that passes A1–A5 and carries `SPEC`, else
+   * null: an agreement labelled with an earlier value of the continuity set
+   * contributes structure only, and its `resolves` is never read (§10.4.2,
+   * RFC-0004 §4.1).
+   */
   resolves: { versions: string[]; outcome: string; instruments: string[] | null } | null;
 }
 
 const NO_STRUCTURE: Structure = { participants: null, version: null, lineage: null, agreementId: null, resolves: null };
 
 function structureOf(a: JsonObject, vid: string): Structure {
-  // `participants` and `version`: RFC-0004 A1–A5 on `a.agreement` alone.
-  const checked = checkAgreement(a.get("agreement")!);
+  // `participants` and `version`: RFC-0004 A1–A5 on `a.agreement` alone,
+  // A1 in continuity mode (RFC-0004 §4.1): its `spec` may be any value of
+  // the continuity set, although its own bundle halts at B1.
+  const checked = checkAgreement(a.get("agreement")!, "continuity");
   if (!checked.ok) return NO_STRUCTURE;
   const s: Structure = {
     participants: checked.participants.map((p) => p.actor),
     version: checked.version,
     lineage: null,
     agreementId: null,
-    resolves: checked.resolves,
+    resolves: checked.spec === SPEC ? checked.resolves : null,
   };
   // `lineage` and `agreement_id`: `a.lineage` absent or an array of at most
   // 31 elements, and A7.1–A7.5 with no fail and no halt (`vid` is the
-  // agreement's `version_id`, A6).
+  // agreement's `version_id`, A6). A7.2 includes its order rule, so an
+  // agreement whose rank is below its last lineage element's gets null.
   const lineage = a.has("lineage") ? a.get("lineage") : [];
   if (Array.isArray(lineage) && lineage.length <= MAX_LINEAGE) {
     const r = checkLineage(checked, vid, lineage);
@@ -747,6 +756,9 @@ export function verifyNegotiation(input: Uint8Array, at: string): NegotiationRes
     }
     if (affected !== null) affected = sortedUnique(affected);
     const resolutions: ConflictResolution[] = [];
+    // A resolution candidate R: participants(R) not null, its agreement
+    // labelled `SPEC` (Structure gives `resolves` only then) and a `resolves`
+    // whose `versions` equal K (§10.4.2).
     for (const R of candidateIds) {
       const st = structure(R);
       if (st.participants === null || st.resolves === null || !sameKey(st.resolves.versions, K)) continue;

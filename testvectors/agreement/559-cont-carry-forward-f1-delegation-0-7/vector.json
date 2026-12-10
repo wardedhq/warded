@@ -1,0 +1,25 @@
+{
+  "id": "559-cont-carry-forward-f1-delegation-0-7",
+  "description": "RFC-0004 §4.1, D1: cont-carry-forward-f1-delegated with its delegation relabelled \"warded/0.7\" (re-signed; the consent's authority and the status name its new delegation_id). Continuity covers lineage elements only: delegations are re-issued. INVALID E_SCHEMA.",
+  "category": "invalid",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_SCHEMA",
+    "agreement_id": null,
+    "version_id": null,
+    "lineage": null,
+    "depends_on": null,
+    "state": null,
+    "missing_consents": null,
+    "window": null,
+    "key_revocation": "unsupported",
+    "identities": null,
+    "key_basis": null,
+    "delegation_revocation": null,
+    "authority": null,
+    "dependency_check": "unsupported",
+    "supersession": "unchecked"
+  }
+}

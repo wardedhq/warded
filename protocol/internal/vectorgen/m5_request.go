@@ -21,7 +21,7 @@ import (
 // canonicalization breaks the generator (and the fixed request id
 // vector).
 const (
-	fixedRequestID  = "sha256:123a090c84bdc06af2b2641b0dd988dbc73a882a7689bdfb53f60b68c08067d0"
+	fixedRequestID  = "sha256:9cc49c43a15ae5768691b9939afaad13c5bd6fc302315136cad97b14380c686b"
 	fixedArgsDigest = "sha256:4fddee9fd63703a5c067b7e4999e7f3e603aee00fc39eed8d8cb6b69d1de58ce"
 )
 
@@ -208,6 +208,7 @@ func (g *gen) requestVectors() []reqVector {
 	r.limitRules()
 	r.twins()
 	r.gatewayOwners()
+	r.continuity()
 	return r.vs
 }
 
@@ -340,8 +341,8 @@ func (r *reqBuilder) requestRules() {
 		schema("schema-missing-"+strings.ReplaceAll(m, "_", "-"), "the request payload has no "+m+" member", del(r.p, m))
 	}
 	schema("schema-type-wrong", `the request type is "warded.delegation"`, set(r.p, "type", S(authority.TypeDelegation)))
-	schema("schema-spec-0-6", `the request spec is "warded/0.6" inside a warded/0.7 request bundle (not a halt: only the bundle spec halts)`, set(r.p, "spec", S("warded/0.6")))
-	schema("schema-spec-0-8", `the request spec is "warded/0.8" inside a warded/0.7 request bundle (not a halt)`, set(r.p, "spec", S("warded/0.8")))
+	schema("schema-spec-0-6", `the request spec is "warded/0.6" inside a warded/0.8 request bundle (not a halt: only the bundle spec halts)`, set(r.p, "spec", S("warded/0.6")))
+	schema("schema-spec-0-9", `the request spec is "warded/0.9" inside a warded/0.8 request bundle (not a halt)`, set(r.p, "spec", S("warded/0.9")))
 	schema("schema-issuer-did-warded", "the request issuer is a did:warded (alice-w's identifier): the agent is a key", set(r.p, "issuer", S(g.did("alice-w"))))
 	r.add("schema-signature-key-did-warded", "invalid", "RFC-0007 Q1, §4.2: the request's signature.key is a did:warded (bob-w's identifier) (E_SCHEMA).",
 		inv(), r.base.withEnv(set(r.base.env, "signature.key", S(g.did("bob-w")))).bytes(), expReqInvalid("E_SCHEMA"))
@@ -497,11 +498,11 @@ func (g *gen) signWithTag(tag string, p canonical.Value, signer string) canonica
 func (r *reqBuilder) bundleRules() {
 	g := r.g
 	inv := func(ids ...string) []string { return ids }
-	r.add("bundle-spec-0-8", "indeterminate",
-		`RFC-0007 QB1, §9.2: a bundle declaring "warded/0.8" with arbitrary content halts with E_UNSUPPORTED_SPEC: every field null except key_revocation unsupported.`,
-		inv(), []byte("{\n  \"spec\": \"warded/0.8\",\n  \"type\": \"warded.request-bundle\",\n  \"request\": [1, 2, 3],\n  \"future\": {\"a\": null}\n}\n"), expReqHalt())
+	r.add("bundle-spec-0-9", "indeterminate",
+		`RFC-0007 QB1, §9.2: a bundle declaring "warded/0.9" with arbitrary content halts with E_UNSUPPORTED_SPEC: every field null except key_revocation unsupported.`,
+		inv(), []byte("{\n  \"spec\": \"warded/0.9\",\n  \"type\": \"warded.request-bundle\",\n  \"request\": [1, 2, 3],\n  \"future\": {\"a\": null}\n}\n"), expReqHalt())
 	r.add("bundle-spec-0-6", "indeterminate",
-		`RFC-0007 QB1: the baseline bundle with bundle spec "warded/0.6" (the previous version) halts with E_UNSUPPORTED_SPEC.`,
+		`RFC-0007 QB1: the baseline bundle with bundle spec "warded/0.6" (an earlier version) halts with E_UNSUPPORTED_SPEC.`,
 		inv(), pretty(set(r.base.value(), "spec", S("warded/0.6"))), expReqHalt())
 	r.add("bundle-spec-not-string", "invalid", "RFC-0007 QB1: the bundle spec is the number 7 (E_SCHEMA).",
 		inv(), pretty(set(r.base.value(), "spec", canonical.Int(7))), expReqInvalid("E_SCHEMA"))
@@ -515,7 +516,7 @@ func (r *reqBuilder) bundleRules() {
 	qb2("bundle-type-missing", "the bundle has no type member (required)", del(bv, "type"))
 	qb2("bundle-unknown-member", "the bundle has an extra member extra", set(bv, "extra", canonical.Array()))
 	qb2("bundle-request-missing", "the bundle has no request member", del(bv, "request"))
-	qb2("bundle-request-array", `request is an array holding the request envelope, not an object; the bundle spec is "warded/0.7", so QB1 passes and QB2 rejects it`,
+	qb2("bundle-request-array", `request is an array holding the request envelope, not an object; the bundle spec is "warded/0.8", so QB1 passes and QB2 rejects it`,
 		set(bv, "request", canonical.Array(r.base.env)))
 	qb2("bundle-delegations-missing", "the bundle has no delegations member (required, even when empty)", del(bv, "delegations"))
 	nine := make([]canonical.Value, 9)

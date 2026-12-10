@@ -9,7 +9,7 @@
   "expected": {
     "verdict": "INDETERMINATE",
     "error": "E_EVENT_MISSING",
-    "negotiation_id": "sha256:cf8043a1af0ebb0c2a2834a8f5032efed387154c0e580aef90f6ea4ea5731c4d",
+    "negotiation_id": "sha256:18f67ce1ffb38f8461c438e93e9c6b9930cc91effc825d367ba3d150e0fbc0db",
     "state": "RESOLVED",
     "members": [
       "did:key:z6MkgWu8FzVU3VdKyakFy1ggFHTqeQYKKAJMg1P5YzDBuVWe",
@@ -17,18 +17,18 @@
       "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0"
     ],
     "heads": [
-      "sha256:8fd9f2bb97f4daf55a5dbabc95b74638d6b250ac801f693b715931cad6ce1b90"
+      "sha256:37df2d5edec829b203e8a7d527b849528d3e376b9dd51d8bb0edc305c6a2c1e3"
     ],
     "inert": [],
     "ignored_agreements": [],
     "candidates": [
       {
-        "version_id": "sha256:0609dc421bab51cf0d138806001eadda7852bbff656bcd1089680fef656acbdc",
+        "version_id": "sha256:3f8d10e7ecb179ff16f77ba91d434b46fab3ca36648024f81703c146dd1023c2",
         "version": 1,
-        "agreement_id": "sha256:0609dc421bab51cf0d138806001eadda7852bbff656bcd1089680fef656acbdc",
+        "agreement_id": "sha256:3f8d10e7ecb179ff16f77ba91d434b46fab3ca36648024f81703c146dd1023c2",
         "amends_origin": false,
         "proposals": [
-          "sha256:e7e33f3c027dc244b6a065df0e6e10dd87051ba25f1eeefd3491b456e0ee6b38"
+          "sha256:f30dfa68aac5b99357b3032db9d2b2e4e6a39c2800cbeca14f595832ed31fd03"
         ],
         "proposers": [
           "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp"
@@ -46,8 +46,8 @@
         "result": {
           "verdict": "VALID",
           "error": null,
-          "agreement_id": "sha256:0609dc421bab51cf0d138806001eadda7852bbff656bcd1089680fef656acbdc",
-          "version_id": "sha256:0609dc421bab51cf0d138806001eadda7852bbff656bcd1089680fef656acbdc",
+          "agreement_id": "sha256:3f8d10e7ecb179ff16f77ba91d434b46fab3ca36648024f81703c146dd1023c2",
+          "version_id": "sha256:3f8d10e7ecb179ff16f77ba91d434b46fab3ca36648024f81703c146dd1023c2",
           "lineage": [],
           "depends_on": [],
           "state": "ACCEPTED",

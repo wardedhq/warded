@@ -876,7 +876,10 @@ describe("E_SCHEMA for delegations, statuses, bundle members and authority", () 
     ["spec warded/0.4", d({ spec: "warded/0.4" })],
     ["spec warded/0.5", d({ spec: "warded/0.5" })],
     ["spec warded/0.6", d({ spec: "warded/0.6" })],
-    ["spec warded/0.8", d({ spec: "warded/0.8" })],
+    // The previous value: statements are re-issued, never carried forward
+    // (RFC-0004 §4.1, ADR-0011).
+    ["spec warded/0.7", d({ spec: "warded/0.7" })],
+    ["spec warded/0.9", d({ spec: "warded/0.9" })],
     ["wrong type", d({ type: "warded.delegation-status" })],
     ["nonce 15 bytes", d({ nonce: b64urlEncode(new Uint8Array(15)) })],
     ["nonce 65 bytes", d({ nonce: b64urlEncode(new Uint8Array(65)) })],
@@ -904,7 +907,8 @@ describe("E_SCHEMA for delegations, statuses, bundle members and authority", () 
     ["spec warded/0.4", st({ spec: "warded/0.4" })],
     ["spec warded/0.5", st({ spec: "warded/0.5" })],
     ["spec warded/0.6", st({ spec: "warded/0.6" })],
-    ["spec warded/0.8", st({ spec: "warded/0.8" })],
+    ["spec warded/0.7", st({ spec: "warded/0.7" })],
+    ["spec warded/0.9", st({ spec: "warded/0.9" })],
     ["invalid issued_at", st({ issued_at: "2026-12-08T09:00:00+00:00" })],
     ["missing revoked", { ...status, payload: (({ revoked: _r, ...rest }) => rest)(status.payload) }],
     ["non-object element", "x"],
@@ -940,8 +944,10 @@ describe("E_SCHEMA for delegations, statuses, bundle members and authority", () 
 
 // ---------------------------------------------------------------------------
 describe("spec value", () => {
-  // RFC-0004 §14.1: a warded/0.7 verifier halts on every other spec.
-  for (const spec of ["warded/0.6", "warded/0.5", "warded/0.4", "warded/0.3", "warded/0.2", "warded/0.1", "warded/0.8"]) {
+  // RFC-0004 §14.1: a warded/0.8 verifier halts on every other spec,
+  // the previous value included (the continuity set covers agreement
+  // objects read in continuity mode, never a bundle).
+  for (const spec of ["warded/0.7", "warded/0.6", "warded/0.5", "warded/0.4", "warded/0.3", "warded/0.2", "warded/0.1", "warded/0.9"]) {
     test(spec + " bundle → halt E_UNSUPPORTED_SPEC with null authority fields", () => {
       const b = { ...(bundleVia({ links: [root1] }) as { [k: string]: Plain }), spec };
       assert.deepEqual(JSON.parse(resultToJson(run(b))), {
@@ -974,7 +980,7 @@ describe("spec value", () => {
 });
 
 // ---------------------------------------------------------------------------
-// Since warded/0.3 (unchanged in warded/0.7): a consent root (no `parent`) carries
+// Since warded/0.3 (unchanged in warded/0.8): a consent root (no `parent`) carries
 // `agreements` or `counterparties`, or both (RFC-0003 §4.1, RFC-0004 §8.5
 // D1); otherwise E_SCHEMA at D1.
 describe("D1 root caveat (warded/0.3 and later)", () => {

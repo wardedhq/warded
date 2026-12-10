@@ -1,0 +1,24 @@
+{
+  "id": "259-cont-negotiation-warded-0-7",
+  "description": "RFC-0005 B1, RFC-0004 §4.1: a whole warded/0.7 negotiation record (genesis, events and bundle labelled warded/0.7; bob proposes F1, embedded in its warded/0.7 bundle). Continuity covers agreements only: the record halts at B1 and is reproduced with the warded/0.7 verifier. INDETERMINATE E_UNSUPPORTED_SPEC; negotiation_id and everything else null.",
+  "category": "indeterminate",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "INDETERMINATE",
+    "error": "E_UNSUPPORTED_SPEC",
+    "negotiation_id": null,
+    "state": null,
+    "members": null,
+    "heads": null,
+    "inert": null,
+    "ignored_agreements": null,
+    "candidates": null,
+    "conflicts": null,
+    "key_revocation": "unsupported",
+    "identities": null,
+    "key_basis": null,
+    "conflict_check": "declared",
+    "time": "declared"
+  }
+}

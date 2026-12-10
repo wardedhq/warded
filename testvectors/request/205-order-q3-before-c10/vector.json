@@ -7,7 +7,7 @@
   "expected": {
     "verdict": "INDETERMINATE",
     "error": "E_UNSUPPORTED_ALG",
-    "request_id": "sha256:02b798088aae4137c444519e4feac787bf544a9c4044b175e3855a05a873ff64",
+    "request_id": "sha256:159fbe6bb00c9231c594a6230a632a96dac849d3f291c729868927391edfd860",
     "owner": null,
     "agent": "did:key:z6MkeiBDeo3KRL84h69esRpTYb5jZ8BGC47Yg8BMRwpoNLho",
     "server": "did:key:z6Mkgqkihigo2vWRRhsikHiyWwwSGdZfKfNNuNy87qB99tWS",

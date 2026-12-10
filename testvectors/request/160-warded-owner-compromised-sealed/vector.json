@@ -9,7 +9,7 @@
   "expected": {
     "verdict": "VALID",
     "error": null,
-    "request_id": "sha256:40a8f2987fdd799594df3a8722a0ffcb10713ca31031ff7caa7cd7ab643f1b6f",
+    "request_id": "sha256:073e0cef04cd165cde87729a1c712e401f4beb6da7d7d168b3e07671fc163284",
     "owner": "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
     "agent": "did:key:z6MkeiBDeo3KRL84h69esRpTYb5jZ8BGC47Yg8BMRwpoNLho",
     "server": "did:key:z6Mkgqkihigo2vWRRhsikHiyWwwSGdZfKfNNuNy87qB99tWS",
@@ -22,7 +22,7 @@
     "args": "verified",
     "authority": {
       "chain": [
-        "sha256:2f3c8cdcce344e35e745fbd498ff6da4dd902d9e7652def1f309b4116ac34fd1"
+        "sha256:d3a7135d67f4ed249b2c2fe2c00085a389218000fba3fd60cdff822d46124f0b"
       ],
       "status_times": [
         "2026-12-10T09:00:00Z"
@@ -33,7 +33,7 @@
     "identities": [
       {
         "identity": "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
-        "tip": "sha256:b6e9223c844ffca15888d743b1dc6601aa7f8f9a7b8972318ceeb8d57c985071",
+        "tip": "sha256:ce92ce028c3d10753f7ecfc8dfac67f6c6ab4cdf54e9a557a65315ca3cba48a3",
         "sequence": 1,
         "terminal": false,
         "fork": null,

@@ -66,14 +66,30 @@ func (g *gen) kelNegVectors() []negVector {
 	}
 	v2Valid := v2Res(r0)
 
+	// The genesis nonce is chosen so that alice-w's join e1 sorts before
+	// her invite e4: kel-v9-two-codes keeps its first code,
+	// E_KEY_COMPROMISED, at every re-mint (testvectors/README.md, "first
+	// codes"). The first label tried is the one of warded/0.6 and
+	// warded/0.7.
 	gen := g.mvpGenesis(v1)
-	gen.Nonce = nonce("negotiation mvp alice-w")
 	gen.Founders = []string{aw, g.did("bob")}
-	s := g.scenario(gen.Value())
-	e1 := s.join("alice-w", tm(11), nil)
-	e2 := s.join("bob", tm(12), nil)
-	e3 := s.propose("bob", tm(13), v2, nil, e1, e2)
-	e4 := s.invite("alice-w", tm(14), "charlie", e3, e3)
+	var s *negScenario
+	var e1, e2, e3, e4 nev
+	for i := 0; ; i++ {
+		label := "negotiation mvp alice-w"
+		if i > 0 {
+			label = fmt.Sprintf("negotiation mvp alice-w %d", i)
+		}
+		gen.Nonce = nonce(label)
+		s = g.scenario(gen.Value())
+		e1 = s.join("alice-w", tm(11), nil)
+		e2 = s.join("bob", tm(12), nil)
+		e3 = s.propose("bob", tm(13), v2, nil, e1, e2)
+		e4 = s.invite("alice-w", tm(14), "charlie", e3, e3)
+		if e1.id < e4.id {
+			break
+		}
+	}
 	e5 := s.join("charlie", tm(15), &e4, e4)
 	mvp := []nev{e1, e2, e3, e4, e5}
 	// by re-signs an event with another key: same payload, same event_id.
@@ -197,9 +213,11 @@ func (g *gen) kelNegVectors() []negVector {
 		add(name, category, desc, inv(), nb(events, agreements, kes...), exp)
 		add("twin-"+name, category, "Permutation twin of "+name+" (events reordered): the same result.", inv(), nb(permute(events, perm...), agreements, kes...), exp)
 	}
+	// e4mal has e4's payload, so e1 sorts before it (the genesis nonce,
+	// above).
 	first, firstName := "E_KEY_COMPROMISED", "e1 (alice-op-1, declared: E_KEY_COMPROMISED)"
 	if e4mal.id < e1.id {
-		first, firstName = "E_KEY_UNKNOWN", "e4 (mallory-op: E_KEY_UNKNOWN)"
+		panic("vectorgen: kel-v9-two-codes: e4 sorts before e1")
 	}
 	twin("kel-v9-two-codes", "adversarial",
 		fmt.Sprintf("RFC-0005 V9 (event_id order), §13: hard rotation 1 of alice-w declaring alice-op-1 in the outer key_events; her join e1 signed by alice-op-1 (E_KEY_COMPROMISED) and her invite e4 by mallory-op (E_KEY_UNKNOWN). V9 runs in ascending event_id order, so error is the code of the event with the smaller event_id, here %s, in every order of events. Members [bob]; V2 UNATTRIBUTED.", firstName),
@@ -292,9 +310,9 @@ func (g *gen) kelNegVectors() []negVector {
 	// ------------------------------------------------------------------
 	// Halts and limits (RFC-0005 B1, §7.1, §7.3)
 	// ------------------------------------------------------------------
-	halted := agreement.WithKeyEvents(set(s.value(mvp, ags(b2)), "spec", S("warded/0.8")), kenvs(k.inc))
+	halted := agreement.WithKeyEvents(set(s.value(mvp, ags(b2)), "spec", S("warded/0.9")), kenvs(k.inc))
 	add("kel-halt-with-key-events", "indeterminate",
-		`RFC-0005 B1, §11.3: kel-mvp with bundle spec "warded/0.8". INDETERMINATE E_UNSUPPORTED_SPEC; key_revocation unsupported, identities and key_basis null.`,
+		`RFC-0005 B1, §11.3: kel-mvp with bundle spec "warded/0.9". INDETERMINATE E_UNSUPPORTED_SPEC; key_revocation unsupported, identities and key_basis null.`,
 		inv(), pretty(halted), expNegHalt("E_UNSUPPORTED_SPEC", ""))
 	long := g.longChain(256)
 	add("kel-limit-256-key-events", "valid",

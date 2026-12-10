@@ -1,9 +1,9 @@
 {
   "type": "warded.negotiation-bundle",
-  "spec": "warded/0.7",
+  "spec": "warded/0.8",
   "negotiation": {
     "type": "warded.negotiation",
-    "spec": "warded/0.7",
+    "spec": "warded/0.8",
     "nonce": "vdgc5YQrPhtNGN3xxCPQtA",
     "created_at": "2026-12-08T09:10:00Z",
     "title": "Calendar coordination with Charlie",
@@ -16,15 +16,15 @@
       "policy": "unanimous-invite"
     },
     "origin": [
-      "sha256:5e9cfac5abbb2b3579726e5dc53c4489e03b56e6fceb18706474721b666e4967"
+      "sha256:aaa4bd8388237d84dee9d64c42261974265897b5da2ea8971dbb2a1651adb0a1"
     ]
   },
   "events": [
     {
       "payload": {
         "type": "warded.negotiation-event",
-        "spec": "warded/0.7",
-        "negotiation_id": "sha256:7dbfbbffb854f2516a9122a8d2fd54ff907797299f794beb4a18eaea5beeb6fa",
+        "spec": "warded/0.8",
+        "negotiation_id": "sha256:cee49c916e9bd023089c8752da3dd382c877ced295bd20305693e9fbbd01461a",
         "actor": "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7",
         "kind": "join",
         "prev": [],
@@ -33,14 +33,14 @@
       "signature": {
         "alg": "Ed25519",
         "key": "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7",
-        "value": "hBR2oOvvNM5OvVZvwr_vgiveGjsyVbqWCA9gGyysQ20TnetX4dykcSYeLHTL3ssdueY-yuAOB18LExJZROGLBQ"
+        "value": "uao8YgUMa7QZmAk3IpmaJqFkfCe41PMm3fqFP4I4s2il4gYWNdnL5hqxhex60pkqqU4g1JcSvMnYsSfm_o-4Dw"
       }
     },
     {
       "payload": {
         "type": "warded.negotiation-event",
-        "spec": "warded/0.7",
-        "negotiation_id": "sha256:7dbfbbffb854f2516a9122a8d2fd54ff907797299f794beb4a18eaea5beeb6fa",
+        "spec": "warded/0.8",
+        "negotiation_id": "sha256:cee49c916e9bd023089c8752da3dd382c877ced295bd20305693e9fbbd01461a",
         "actor": "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp",
         "kind": "join",
         "prev": [],
@@ -49,7 +49,7 @@
       "signature": {
         "alg": "Ed25519",
         "key": "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp",
-        "value": "oeLDD6_M4dcMAa53Wt5wl6_ay5s7glihMA7sQDB4dyRtA5ss8UKyygrzlIfx4g2v_bHDzeO3QlQxJMRQtUhtDA"
+        "value": "AvM-OILlrHiTROoNVAk2RXDv7FaR9emMycLVfHmCHGmioNTtch62IfT3bUMHAQzYAHUy2bhpH-2no8ZqxAwJAQ"
       }
     }
   ]

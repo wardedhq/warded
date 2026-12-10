@@ -1,9 +1,9 @@
 {
   "type": "warded.bundle",
-  "spec": "warded/0.7",
+  "spec": "warded/0.8",
   "agreement": {
     "type": "warded.agreement",
-    "spec": "warded/0.7",
+    "spec": "warded/0.8",
     "version": 1,
     "nonce": "2kLZseGKoQMqQrg4VucdQQ",
     "created_at": "2026-12-08T10:00:00Z",
@@ -37,9 +37,9 @@
     {
       "payload": {
         "type": "warded.consent",
-        "spec": "warded/0.7",
-        "agreement_id": "sha256:57be97f1dc7be2945871b99f5f43969046294e601e0a07367ed99aefdd2e84fc",
-        "version_id": "sha256:57be97f1dc7be2945871b99f5f43969046294e601e0a07367ed99aefdd2e84fc",
+        "spec": "warded/0.8",
+        "agreement_id": "sha256:bc52a2d81fba783b4e4710d7a469a43c8f7c17187cc88c3ac1d90feacee365e4",
+        "version_id": "sha256:bc52a2d81fba783b4e4710d7a469a43c8f7c17187cc88c3ac1d90feacee365e4",
         "participant": "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7",
         "role": "resource-owner",
         "decision": "accept",
@@ -48,15 +48,15 @@
       "signature": {
         "alg": "Ed25519",
         "key": "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7",
-        "value": "cqjrOrG7jGGqfTgNQgFN02HvlxsWnQMfDlpUxT6Ib0nJwSvBAymQPadZcHiAZhrQestBXtBAPuq00Iks8MttAg"
+        "value": "QUxVshANksCNKBNFVYIExkB7hTEuKvuzINHu-cs140cNiQcbc6YvC7jlRy6i5p0QPlOXyOf6WuKvv05ljiQqDA"
       }
     },
     {
       "payload": {
         "type": "warded.consent",
-        "spec": "warded/0.7",
-        "agreement_id": "sha256:57be97f1dc7be2945871b99f5f43969046294e601e0a07367ed99aefdd2e84fc",
-        "version_id": "sha256:57be97f1dc7be2945871b99f5f43969046294e601e0a07367ed99aefdd2e84fc",
+        "spec": "warded/0.8",
+        "agreement_id": "sha256:bc52a2d81fba783b4e4710d7a469a43c8f7c17187cc88c3ac1d90feacee365e4",
+        "version_id": "sha256:bc52a2d81fba783b4e4710d7a469a43c8f7c17187cc88c3ac1d90feacee365e4",
         "participant": "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp",
         "role": "counterparty",
         "decision": "accept",
@@ -65,7 +65,7 @@
       "signature": {
         "alg": "Ed25519",
         "key": "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp",
-        "value": "nwJHWuqCvkd5wGv2_qUCfcXNbX2vyEhkMIhTA8cj85Iacns6VQ9KD1YSA-Xz5WlC1SUtnq2jlm5Zo3WioJrLDw"
+        "value": "tnWTLunUg1M16MFWxauDythzPSt9rEq2R2D6Fat1ns5A7keYynUbr2YcWmZ8VaQfgLHKRH2eBbRmsRb3rK3JBA"
       }
     }
   ]

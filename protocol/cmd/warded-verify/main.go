@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 The Warded Authors
 
-// Command warded-verify verifies Warded bundles (warded/0.7, including
+// Command warded-verify verifies Warded bundles (warded/0.8, including
 // amendments with their lineage, delegated consents, revocation statuses
 // and the key events of did:warded actors), negotiation bundles (RFC-0005,
 // including declared conflicts), request bundles (RFC-0007, resource
