@@ -36,10 +36,11 @@ const SHOTS = {
   hero: { r: 6.6, az: 24, el: 12, fov: 30, sx: 0.26, sy: 0, e: 1, fade: 1, spin: 1 },
   rule: { r: 3.1, az: 84, el: -8, fov: 44, sx: 0, sy: 0, e: 1.25, fade: 0.62, spin: 0.35 },
   why: { r: 8.4, az: 140, el: 24, fov: 30, sx: 0.22, sy: -0.05, e: 0.9, fade: 0.8, spin: 0.8 },
-  verdicts: { r: 10, az: 182, el: 66, fov: 30, sx: 0, sy: -0.2, e: 0.7, fade: 0.6, spin: 0.8 },
+  verdicts: { r: 11, az: 182, el: 58, fov: 30, sx: 0, sy: -0.15, e: 0.7, fade: 0.42, spin: 0.8 },
   play: { r: 10, az: 214, el: 8, fov: 30, sx: 0.24, sy: 0.2, e: 0, fade: 0.8, spin: 0.45 },
   "how-0": { r: 6.8, az: 252, el: 16, fov: 30, sx: 0.2, sy: 0, e: 0.85, fade: 0.95, spin: 0.7 },
   "how-1": { r: 6.2, az: 276, el: 6, fov: 32, sx: 0.2, sy: 0, e: 0.45, fade: 0.95, spin: 0.7 },
+  "how-4": { r: 6, az: 288, el: 2, fov: 32, sx: 0.2, sy: 0, e: 0.3, fade: 0.95, spin: 0.6 },
   "how-2": { r: 5.6, az: 300, el: -6, fov: 34, sx: 0.2, sy: 0, e: 0.5, fade: 0.95, spin: 0.5, v: "invalid" },
   "how-3": { r: 5.3, az: 332, el: 10, fov: 34, sx: 0.2, sy: 0, e: 0, fade: 0.95, spin: 0.9, v: "valid" },
   built: { r: 15, az: 362, el: 4, fov: 28, sx: 0, sy: 0, e: 0.55, fade: 0.35, spin: 0.6 },
@@ -383,6 +384,7 @@ async function start() {
     if (stage === "intro" || stage === "rule" || stage === "built") for (const k in T) T[k][0] = 0.05;
     if (stage === "how-0") Object.assign(T, { deleg: [1, N0, 0], agent: [0.04, N0, 0], bob: [0.04, N0, 0] });
     if (stage === "how-1") Object.assign(T, { deleg: [0.55, N0, 0], agent: [1, N0, 0], bob: [1, N0, 0] });
+    if (stage === "how-4") Object.assign(T, { deleg: [0.6, N0, 0], agent: [1, COLORS.valid, 0], bob: [0.9, N0, 0] });
     if (stage === "how-2") Object.assign(T, { deleg: [1, COLORS.invalid, 1], agent: [0.4, COLORS.invalid, 0], bob: [0.5, N0, 0] });
     if (stage === "how-3" || stage === "end") {
       const g = COLORS.valid;

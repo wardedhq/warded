@@ -111,68 +111,140 @@
   addEventListener("resize", onScroll);
   onScroll();
 
-  // ---------------------------------------------------------- verdict cards drive the scene
-  document.querySelectorAll("[data-verdict]").forEach((el) => {
-    el.addEventListener("pointerenter", () => (S.hover = el.dataset.verdict));
+  // ---------------------------------------------------------- verdict legend drives the scene
+  for (const [cls, v] of [["v-valid", "valid"], ["v-invalid", "invalid"], ["v-indet", "indet"]]) {
+    const el = document.querySelector(".lg." + cls);
+    if (!el) continue;
+    el.addEventListener("pointerenter", () => (S.hover = v));
     el.addEventListener("pointerleave", () => (S.hover = null));
+  }
+
+  // ---------------------------------------------------------- tabs (examples, scenarios)
+  function tabs(list, onSelect) {
+    const btns = [...list.querySelectorAll('[role="tab"]')];
+    const select = (btn, focus) => {
+      for (const b of btns) {
+        const on = b === btn;
+        b.setAttribute("aria-selected", on);
+        b.tabIndex = on ? 0 : -1;
+        const panel = b.getAttribute("aria-controls") && document.getElementById(b.getAttribute("aria-controls"));
+        if (panel) panel.hidden = !on;
+      }
+      if (focus) btn.focus();
+      onSelect && onSelect(btn);
+    };
+    btns.forEach((b, i) => {
+      b.addEventListener("click", () => select(b));
+      b.addEventListener("keydown", (e) => {
+        const d = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 0;
+        if (!d) return;
+        e.preventDefault();
+        select(btns[(i + d + btns.length) % btns.length], true);
+      });
+    });
+  }
+  const caseTabs = document.querySelector(".case-tabs");
+  if (caseTabs) tabs(caseTabs, (btn) => {
+    const p = document.getElementById(btn.getAttribute("aria-controls"));
+    if (p && !reduce) { p.classList.remove("flash"); void p.offsetWidth; p.classList.add("flash"); }
   });
 
   // ---------------------------------------------------------- playground
-  // A small model of RFC-0004 §8.8–9.3 for one scenario: Alice consents
-  // through her agent (one delegation link, check "status"), Bob consents himself.
-  const A = "did:key:z6Mk…Alice", B = "did:key:z6Mk…Bob", G = "did:key:z6Mk…Agent";
+  // Two small models of the specifications, one scenario each. They follow
+  // the step order of the RFCs; identifiers are shortened.
+  const A = "did:key:z6Mk…Alice", B = "did:key:z6Mk…Bob", G = "did:key:z6Mk…Agent", SRV = "did:key:z6Mk…Server";
   const form = document.getElementById("bundle");
   const $ = (id) => document.getElementById(id);
 
-  function verify(f) {
-    const at = f.late ? "2027-09-01T12:00:00Z" : "2026-12-08T12:00:00Z";
-    const out = {
-      verdict: null, error: null, agreement_id: null, version_id: null, state: null,
-      missing_consents: null, window: null, key_revocation: "unsupported",
-      delegation_revocation: null, authority: null,
-    };
-    let why;
+  const SCENARIOS = {
+    // RFC-0007 §8–9: Alice grants her agent msg.send on the chat with Bob at one server.
+    request: {
+      title: "Alice's agent sends “See you at 3” to Bob",
+      sub: "grant msg.send · chat with Bob · until 2026-12-17 · request lifetime 5 min",
+      cmd: (f) => "warded-verify verify-request --at " + (f.expired ? "2026-12-10T09:09:00Z" : "2026-12-10T09:03:00Z") + " request-bundle.json",
+      toggles: [
+        ["args", "i", "Change the text after the agent signed", "args digest no longer matches"],
+        ["other", "i", "Send to Carol instead of Bob", "resource not in the grant"],
+        ["revoked", "i", "Alice revokes the agent", "signed status lists the grant as revoked"],
+        ["stale", "d", "Revocation status is stale", "older than max_age at --at"],
+        ["expired", "d", "Verify the request 6 minutes later", "past expires_at"],
+      ],
+      verify(f) {
+        const base = { verdict: null, error: null, request_id: null, owner: null, agent: null, server: null, action: null, resource: null, args: null, delegation_revocation: null };
+        const inv = f.args ? ["E_REQUEST_ARGS", "The message text no longer matches the digest the agent signed. The server would send words the agent never asked for, so it refuses."]
+          : f.revoked ? ["E_REVOKED", "Alice revoked the grant. Every request that relies on it is refused, by this server and by any auditor, whatever comes later."]
+          : f.other ? ["E_SCOPE", "The grant names one chat: Bob's. A valid signature from the agent is not authority to write to Carol."]
+          : null;
+        if (inv) return { out: { ...base, verdict: "INVALID", error: inv[0] }, why: inv[1], exit: 1, scene: "invalid" };
+        const out = { ...base, request_id: "sha256:7ac2…19f0", owner: A, agent: G, server: SRV, action: "msg.send", resource: "wa:…Bob", args: "verified" };
+        const notes = [f.expired && "E_REQUEST_EXPIRED", f.stale && "E_REVOCATION_STALE"].filter(Boolean);
+        if (notes.length) {
+          out.verdict = "INDETERMINATE"; out.error = notes[0];
+          const why = f.expired && f.stale ? "Two gaps, no defect. The first noted reason is reported."
+            : f.expired ? "A request lives five minutes at most. Nothing is wrong with it, but it can no longer authorize anything: the agent must ask again."
+            : "No revocation status recent enough to rule out that Alice revoked the agent. Not established until fresher evidence arrives.";
+          return { out, why, exit: 2, scene: "indet" };
+        }
+        out.verdict = "VALID"; out.delegation_revocation = "fresh";
+        return { out, why: "The agent holds a fresh grant from Alice for this action, this chat and this server, and the text is exactly what it signed. The server still applies its own rules and asks Alice to confirm, and refuses the same request twice.", exit: 0, scene: "valid" };
+      },
+      flags: (f) => ({ tamper: f.args, scope: f.other, revoked: f.revoked, stale: f.stale || f.expired }),
+    },
+    // RFC-0004 §8–9: Alice consents through her agent (one link, check "status"), Bob himself.
+    agreement: {
+      title: "“Shared calendar access”, Alice via her agent and Bob",
+      sub: "rule unanimous · not_after 2027-06-30",
+      cmd: (f) => "warded-verify verify --at " + (f.late ? "2027-09-01T12:00:00Z" : "2026-12-08T12:00:00Z") + " bundle.json",
+      toggles: [
+        ["tamper", "i", "Edit the text after signing", "consents name another version"],
+        ["scope", "i", "Agent signs outside its delegation", "leaf scope does not cover the consent"],
+        ["revoked", "i", "Alice revokes the delegation", "signed status lists the link as revoked"],
+        ["stale", "d", "Revocation status is stale", "issued more than max_age before --at"],
+        ["nobob", "d", "Bob has not signed yet", "a required consent is missing"],
+        ["late", "t", "Verify after not_after", "--at 2027-09-01"],
+      ],
+      verify(f) {
+        const out = { verdict: null, error: null, version_id: null, state: null, missing_consents: null, window: null, delegation_revocation: null };
+        const inv = f.tamper ? ["E_WRONG_AGREEMENT", "The text changed, so its content-derived version id changed. Both consents still name the old version: a signature never moves to new text."]
+          : f.scope ? ["E_SCOPE", "The agent consented beyond what Alice delegated. Authority can narrow at each hop, never grow."]
+          : f.revoked ? ["E_REVOKED", "Alice revoked the delegation her agent relied on. The consent is void, and it stays void whatever later evidence arrives."]
+          : null;
+        if (inv) return { out: { ...out, verdict: "INVALID", error: inv[0] }, why: inv[1], exit: 1, scene: "invalid" };
+        const notes = [];
+        const aliceCounted = !f.stale;
+        if (!aliceCounted) notes.push("E_REVOCATION_STALE");
+        const missing = [!aliceCounted && A, f.nobob && B].filter(Boolean);
+        out.version_id = "sha256:4f1c…a07e";
+        out.state = missing.length ? "PROPOSED" : "ACCEPTED";
+        out.missing_consents = missing;
+        if (missing.length) notes.push("E_CONSENT_MISSING");
+        out.delegation_revocation = aliceCounted ? "fresh" : "none";
+        if (notes.length) {
+          out.verdict = "INDETERMINATE"; out.error = notes[0];
+          let why = f.stale
+            ? "No revocation status recent enough to rule out a revocation, so Alice's consent is not counted. Nothing is wrong yet: fresher evidence may settle it."
+            : "Every participant must consent. The agreement stays PROPOSED until Bob signs; nothing is wrong with what is there.";
+          if (f.stale && f.nobob) why = "Two gaps, no defect: Alice's delegation has no fresh status and Bob has not signed. The first noted reason is reported.";
+          return { out, why, exit: 2, scene: "indet" };
+        }
+        out.verdict = "VALID";
+        out.window = f.late ? "AFTER_VALIDITY" : "WITHIN_VALIDITY";
+        const why = f.late
+          ? "Still VALID: the agreement was established. The window says it has ended; whether to act on it now is the resource owner's decision."
+          : "Every required consent is counted, the agent's authority is in scope and fresh, and every signature checks.";
+        return { out, why, exit: 0, scene: "valid" };
+      },
+      flags: (f) => f,
+    },
+  };
+  let scn = SCENARIOS.request;
 
-    // INVALID: the first failing step wins (C2 before C13 before C14).
-    const invalid = f.tamper ? ["E_WRONG_AGREEMENT", "The text changed, so its content-derived version id changed. Both consents still name the old version: a signature never moves to new text."]
-      : f.scope ? ["E_SCOPE", "The agent consented beyond what Alice delegated. Authority can narrow at each hop, never grow."]
-      : f.revoked ? ["E_REVOKED", "Alice revoked the delegation her agent relied on. The consent is void, and it stays void whatever later evidence arrives."]
-      : null;
-    if (invalid) {
-      out.verdict = "INVALID";
-      out.error = invalid[0];
-      return { out, why: invalid[1], at, exit: 1, scene: "invalid" };
-    }
-
-    const notes = [];
-    const aliceCounted = !f.stale;
-    if (!aliceCounted) notes.push("E_REVOCATION_STALE"); // C15, noted while reading the agent's consent
-    const missing = [!aliceCounted && A, f.nobob && B].filter(Boolean);
-    out.agreement_id = out.version_id = "sha256:4f1c…a07e";
-    out.state = missing.length ? "PROPOSED" : "ACCEPTED";
-    out.missing_consents = missing;
-    if (missing.length) notes.push("E_CONSENT_MISSING"); // R3
-    out.delegation_revocation = aliceCounted ? "fresh" : "none";
-    out.authority = aliceCounted
-      ? [{ participant: A, signer: G, chain: ["sha256:d1e9…77c2"], status_times: ["2026-12-08T09:00:00Z"] }]
-      : [];
-
-    if (notes.length) {
-      out.verdict = "INDETERMINATE";
-      out.error = notes[0];
-      why = f.stale
-        ? "No revocation status recent enough to rule out a revocation, so Alice's consent is not counted. Nothing is wrong yet: fresher evidence may settle it."
-        : "Every participant must consent. The agreement stays PROPOSED until Bob signs; nothing is wrong with what is there.";
-      if (f.stale && f.nobob) why = "Two gaps, no defect: Alice's delegation has no fresh status and Bob has not signed. The first noted reason is reported.";
-      return { out, why, at, exit: 2, scene: "indet" };
-    }
-
-    out.verdict = "VALID";
-    out.window = f.late ? "AFTER_VALIDITY" : "WITHIN_VALIDITY";
-    why = f.late
-      ? "Still VALID: the agreement was established. The window says it has ended; whether to act on it now is the resource owner's decision."
-      : "Every required consent is counted, the agent's authority is in scope and fresh, and every signature checks.";
-    return { out, why, at, exit: 0, scene: "valid" };
+  function build() {
+    $("b-title").textContent = scn.title;
+    $("b-sub").textContent = scn.sub;
+    $("toggles").innerHTML = scn.toggles.map(([name, cls, label, hint]) =>
+      `<li><label class="tg ${cls}"><input type="checkbox" name="${name}"><span class="sw"></span><span class="tx"><b>${label}</b><span>${hint}</span></span></label></li>`).join("");
+    render();
   }
 
   const esc = (s) => s.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
@@ -192,53 +264,51 @@
   const COLORS = { VALID: "var(--valid)", INVALID: "var(--invalid)", INDETERMINATE: "var(--indet)" };
   function render() {
     const f = Object.fromEntries([...form.elements].filter((e) => e.type === "checkbox").map((e) => [e.name, e.checked]));
-    const r = verify(f);
+    const r = scn.verify(f);
     const v = $("v");
     v.textContent = r.out.verdict;
     v.style.setProperty("--vc", COLORS[r.out.verdict]);
     $("exit").textContent = "exit " + r.exit;
-    $("cmd").textContent = "warded-verify verify --at " + r.at + " bundle.json";
+    $("cmd").textContent = scn.cmd(f);
     $("why-text").textContent = r.why;
     const j = $("json");
     j.innerHTML = pretty(r.out);
     if (!reduce) { j.classList.remove("flash"); void j.offsetWidth; j.classList.add("flash"); }
     S.verdict = r.scene;
-    S.flags = f;
+    S.flags = scn.flags(f);
   }
   form.addEventListener("change", render);
   form.addEventListener("reset", () => setTimeout(render, 0));
   form.addEventListener("submit", (e) => e.preventDefault());
-  render();
+  tabs(document.querySelector(".lab-tabs"), (btn) => { scn = SCENARIOS[btn.dataset.scn]; build(); });
+  build();
 
-  // ---------------------------------------------------------- HUD: scene, lens, timecode
-  const SCENES = {
-    intro: ["00", "Titles"], hero: ["01", "Opening"], rule: ["02", "The rule"], why: ["03", "The question"],
-    verdicts: ["04", "Three verdicts"], play: ["05", "Break the bundle"], "how-0": ["06", "Delegate"],
-    "how-1": ["06", "Consent"], "how-2": ["06", "Revoke"], "how-3": ["06", "Verify"], built: ["07", "Built twice"],
-    roadmap: ["08", "Roadmap"], principles: ["09", "Principles"], gateway: ["10", "The gateway"], end: ["11", "Fin"],
-  };
-  const sc = document.getElementById("hud-sc"), ti = document.getElementById("hud-title");
-  const lens = document.getElementById("hud-lens"), tc = document.getElementById("hud-tc");
-  const GLYPHS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/<>";
-  let shown = null, scramble = 0, lastMm = 0;
-  const t0 = performance.now();
-  const pad = (n) => String(Math.floor(n)).padStart(2, "0");
-  function hud(now) {
-    const [n, name] = SCENES[S.stage] || SCENES.hero;
-    if (S.stage !== shown) { shown = S.stage; scramble = 0; sc.textContent = "SC " + n; }
-    if (scramble <= name.length + 4) {
-      scramble += reduce ? 99 : 0.6;
-      const k = Math.floor(scramble);
-      ti.textContent = name.split("").map((ch, i) => (i < k - 3 || ch === " " ? ch : GLYPHS[(Math.random() * GLYPHS.length) | 0])).join("");
+  // ---------------------------------------------------------- chapter rail + active nav link
+  const CHAPTERS = { hero: ["00", "Warded"], problem: ["01", "The problem"], examples: ["02", "In practice"], how: ["03", "How it works"],
+    try: ["04", "Try it"], proof: ["05", "Proof"], roadmap: ["06", "Roadmap"], open: ["07", "Open by design"] };
+  const chEls = [...document.querySelectorAll("main [data-ch]")];
+  const navLinks = [...document.querySelectorAll(".nav-links a[data-ch]")];
+  const howIdx = [...document.querySelectorAll(".how-index li")];
+  const railN = $("rail-n"), railT = $("rail-t"), railFill = $("rail-fill");
+  let curCh = null;
+  function chapter() {
+    const mid = innerHeight * 0.5;
+    let ch = "hero";
+    for (const el of chEls) { const r = el.getBoundingClientRect(); if (r.top <= mid && r.bottom >= mid) ch = el.dataset.ch; }
+    if (ch !== curCh) {
+      curCh = ch;
+      const [n, name] = CHAPTERS[ch];
+      railN.textContent = n; railT.textContent = name;
+      document.documentElement.classList.toggle("in-hero", ch === "hero");
+      for (const a of navLinks) a.classList.toggle("on", a.dataset.ch === ch);
     }
-    if (S.lens && S.lens.mm !== lastMm) { lastMm = S.lens.mm; lens.textContent = lastMm + "mm"; }
-    // Film time: the page is a seven-minute reel, plus the seconds you spend in it.
     const max = document.documentElement.scrollHeight - innerHeight || 1;
-    const secs = (scrollY / max) * 420 + (now - t0) / 1000 * 0.25;
-    tc.textContent = `${pad(secs / 3600)}:${pad((secs / 60) % 60)}:${pad(secs % 60)}:${pad((secs * 24) % 24)}`;
-    requestAnimationFrame(hud);
+    railFill.style.transform = `scaleY(${Math.min(1, scrollY / max)})`;
+    for (const li of howIdx) li.classList.toggle("on", li.dataset.step === S.stage);
   }
-  requestAnimationFrame(hud);
+  addEventListener("scroll", chapter, { passive: true });
+  addEventListener("resize", chapter);
+  chapter();
 
   // ---------------------------------------------------------- copy
   document.querySelectorAll("[data-copy]").forEach((b) => {
