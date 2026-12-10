@@ -149,12 +149,58 @@
     if (p && !reduce) { p.classList.remove("flash"); void p.offsetWidth; p.classList.add("flash"); }
   });
 
+  const $ = (id) => document.getElementById(id);
+
+  // ---------------------------------------------------------- use cases by role
+  const roleTabs = document.querySelector(".role-tabs");
+  if (roleTabs) tabs(roleTabs, (btn) => {
+    const p = document.getElementById(btn.getAttribute("aria-controls"));
+    if (p && !reduce) { p.classList.remove("flash"); void p.offsetWidth; p.classList.add("flash"); }
+  });
+
+  // ---------------------------------------------------------- integrations map
+  const NODES = {
+    spec: ["now", "Specification warded/0.7", "Six RFCs and ten recorded design decisions: identity, delegation and revocation, agreements, negotiation, canonical JSON and signatures, resource requests.", "Available now · CC-BY-4.0"],
+    go: ["now", "Go reference verifier", "A library and the warded-verify command, standard library only. Verifies agreements, negotiations, key event logs and agent requests.", "Available now · Apache-2.0"],
+    ts: ["now", "TypeScript verifier", "Written from the specification alone, without reading the Go code. Runs on Node.js 24 with no dependencies.", "Available now · Apache-2.0"],
+    vectors: ["now", "Shared test vectors", "1227 positive, negative and adversarial cases. CI fails unless both verifiers agree with each other and with the expected result.", "Available now · CC0"],
+    mcp: ["prog", "warded-mcp enforcement", "The first resource server: before reading chats or sending a message, it checks the agent's signed request against the owner's grant, on top of its own policy and human confirmation. One command revokes an agent.", "In progress · completes milestone M5"],
+    mcpad: ["plan", "MCP adapter", "The same check, packaged for any MCP server: the request travels in the tool call metadata, the adapter verifies it and hands your server a decision.", "Planned · SDKs and interoperability"],
+    http: ["plan", "HTTP adapter", "Middleware that verifies a signed Warded request carried with an HTTP call, so a web API gets the same per-call authority as an MCP tool.", "Planned · SDKs and interoperability"],
+    "sdk-go": ["plan", "Go SDK", "Create, sign and assemble delegations, consents, requests and statuses, with the reference verifier underneath.", "Planned · SDKs and interoperability"],
+    "sdk-ts": ["plan", "TypeScript SDK", "The same building blocks for Node.js, browsers and agent frameworks, on top of the clean-room verifier.", "Planned · SDKs and interoperability"],
+    evidence: ["plan", "Evidence and receipts", "Signed lifecycle events, receipts of executed operations and agreement history, so the past stays provable after a revocation.", "Planned · evidence and lifecycle"],
+    m31: ["plan", "Agents in negotiations", "A negotiation-scoped delegation, so an agent can propose, invite and reject for its principal, not only consent.", "Planned · milestone M3.1"],
+    m2b1: ["plan", "Witness checkpoints", "Optional witnesses that bound how old the key events behind a result may be, so a withheld rotation cannot hide for long.", "Planned · milestone M2b.1"],
+    registry: ["plan", "Optional shared registries", "Revocation and agreement registries with inclusion proofs, for those who want a common place to publish. The protocol keeps working without them.", "Planned, optional · network integration"],
+  };
+  const STL = { now: "Available", prog: "In progress", plan: "Planned" };
+  const nodes = [...document.querySelectorAll(".node")];
+  function showNode(btn) {
+    const [st, t, d, w] = NODES[btn.dataset.node];
+    for (const n of nodes) n.classList.toggle("sel", n === btn);
+    const stEl = $("nd-st");
+    stEl.className = "st " + st; stEl.textContent = STL[st];
+    $("nd-t").textContent = t; $("nd-d").textContent = d; $("nd-w").textContent = w;
+    const box = document.querySelector(".node-detail");
+    if (!reduce) { box.classList.remove("flash"); void box.offsetWidth; box.classList.add("flash"); }
+  }
+  for (const n of nodes) { n.addEventListener("click", () => showNode(n)); n.addEventListener("pointerenter", () => showNode(n)); n.addEventListener("focus", () => showNode(n)); }
+  const first = document.querySelector('.node[data-node="mcp"]');
+  if (first) showNode(first);
+
+  // ---------------------------------------------------------- the call pipeline plays when seen
+  const fc = document.getElementById("flowcard");
+  if (fc) {
+    if (reduce || !("IntersectionObserver" in window)) fc.classList.add("running", "static");
+    else new IntersectionObserver((es) => { for (const e of es) fc.classList.toggle("running", e.isIntersecting); }, { threshold: 0.35 }).observe(fc);
+  }
+
   // ---------------------------------------------------------- playground
   // Two small models of the specifications, one scenario each. They follow
   // the step order of the RFCs; identifiers are shortened.
   const A = "did:key:z6Mk…Alice", B = "did:key:z6Mk…Bob", G = "did:key:z6Mk…Agent", SRV = "did:key:z6Mk…Server";
   const form = document.getElementById("bundle");
-  const $ = (id) => document.getElementById(id);
 
   const SCENARIOS = {
     // RFC-0007 §8–9: Alice grants her agent msg.send on the chat with Bob at one server.
@@ -284,8 +330,8 @@
   build();
 
   // ---------------------------------------------------------- chapter rail + active nav link
-  const CHAPTERS = { hero: ["00", "Warded"], problem: ["01", "The problem"], examples: ["02", "In practice"], how: ["03", "How it works"],
-    try: ["04", "Try it"], proof: ["05", "Proof"], roadmap: ["06", "Roadmap"], open: ["07", "Open by design"] };
+  const CHAPTERS = { hero: ["00", "Warded"], problem: ["01", "The problem"], uses: ["02", "Use cases"], examples: ["03", "Walkthroughs"],
+    how: ["04", "How it works"], try: ["05", "Try it"], proof: ["06", "Proof"], integrations: ["07", "Integrations"], open: ["08", "Open by design"] };
   const chEls = [...document.querySelectorAll("main [data-ch]")];
   const navLinks = [...document.querySelectorAll(".nav-links a[data-ch]")];
   const howIdx = [...document.querySelectorAll(".how-index li")];

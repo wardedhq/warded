@@ -49,11 +49,11 @@
   </a>
   <nav class="nav-links" aria-label="Chapters">
     <a href="#problem" data-ch="problem">Problem</a>
+    <a href="#use-cases" data-ch="uses">Use cases</a>
     <a href="#examples" data-ch="examples">Examples</a>
     <a href="#how" data-ch="how">How it works</a>
     <a href="#try" data-ch="try">Try it</a>
-    <a href="#proof" data-ch="proof">Proof</a>
-    <a href="#roadmap" data-ch="roadmap">Roadmap</a>
+    <a href="#integrations" data-ch="integrations">Integrations</a>
   </nav>
   <a class="nav-gh" href="https://github.com/wardedhq/warded">
     <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
@@ -77,7 +77,7 @@
       <h1 class="rv d1">Proof of who agreed, and who was <em class="s grad">allowed to act.</em></h1>
       <p class="lede rv d2">Warded is an open protocol for people, organizations and AI agents. They sign agreements, give an agent limited authority, and take it back. Anyone can then check, offline and without trusting a platform, what was agreed and whether each action was allowed.</p>
       <div class="cta rv d3">
-        <a class="btn primary" href="#examples">See it in four examples
+        <a class="btn primary" href="#use-cases">Explore the use cases
           <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 8h10m-4-4 4 4-4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
         <a class="btn" href="#try">Try the verifier</a>
       </div>
@@ -143,11 +143,125 @@
   </div>
 </section>
 
+<!-- ============================================================ 02 use cases -->
+<section id="use-cases" class="chapter" data-stage="principles" data-ch="uses">
+  <div class="wrap">
+    <header class="ch-head">
+      <p class="eyebrow rv"><span class="num">02</span>Use cases</p>
+      <h2 class="rv d1">Built for everyone <em class="s">an agent acts for.</em></h2>
+      <p class="lede rv d2">Pick who you are. Each use case names the signed objects it relies on and whether it works with today's verifiers or needs an integration that is still to come.</p>
+    </header>
+
+    <div class="glass uses rv" id="uses">
+      <div class="role-tabs" role="tablist" aria-label="Who you are">
+        <button role="tab" id="r-people" aria-controls="u-people" aria-selected="true">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="8" r="3.6" stroke="currentColor" stroke-width="1.5"/><path d="M4.5 20c1.4-3.6 4.2-5.4 7.5-5.4s6.1 1.8 7.5 5.4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+          <span><b>People</b><small>you and your assistants</small></span></button>
+        <button role="tab" id="r-org" aria-controls="u-org" aria-selected="false" tabindex="-1">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 20V7l8-3 8 3v13M9 20v-4h6v4M8 10h1M15 10h1M8 13.5h1M15 13.5h1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span><b>Organizations</b><small>teams, partners, auditors</small></span></button>
+        <button role="tab" id="r-builders" aria-controls="u-builders" aria-selected="false" tabindex="-1">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m8 8-4 4 4 4M16 8l4 4-4 4M13.5 5l-3 14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span><b>Agent builders</b><small>assistants and autonomous agents</small></span></button>
+        <button role="tab" id="r-servers" aria-controls="u-servers" aria-selected="false" tabindex="-1">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="4" y="4.5" width="16" height="6" rx="1.6" stroke="currentColor" stroke-width="1.5"/><rect x="4" y="13.5" width="16" height="6" rx="1.6" stroke="currentColor" stroke-width="1.5"/><path d="M7.5 7.5h.01M7.5 16.5h.01" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+          <span><b>Platforms and APIs</b><small>anyone who owns a resource</small></span></button>
+      </div>
+
+      <div class="uses-body">
+        <div class="use-panel" role="tabpanel" id="u-people" aria-labelledby="r-people">
+          <article class="use">
+            <span class="st now">Works today</span>
+            <h3>Let an assistant write for you, to the people you choose.</h3>
+            <p>Grant your assistant one action on named chats for a few days. Every message it sends carries a request it signed, checked before anything leaves.</p>
+            <p class="objs"><span>resource delegation</span><span>request</span><span>revocation</span></p>
+          </article>
+          <article class="use">
+            <span class="st now">Works today</span>
+            <h3>Help a parent without taking over their account.</h3>
+            <p>Your parent delegates you, or an agent you run, a narrow role in their agreements: which actions, with whom, until when. They can take it back at any time.</p>
+            <p class="objs"><span>delegation</span><span>consent</span><span>revocation</span></p>
+          </article>
+          <article class="use">
+            <span class="st now">Works today</span>
+            <h3>Keep proof of what you agreed to.</h3>
+            <p>A freelance brief, a shared calendar, a house rule between roommates: every party signs one exact text, and you keep the evidence, not a platform.</p>
+            <p class="objs"><span>agreement</span><span>consent</span></p>
+          </article>
+        </div>
+
+        <div class="use-panel" role="tabpanel" id="u-org" aria-labelledby="r-org" hidden>
+          <article class="use">
+            <span class="st plan">With the MCP adapter</span>
+            <h3>Give an AI agent bounded access to internal tools.</h3>
+            <p>Each agent gets exactly the tools and resources a manager signed for it, for a limited time. Every call carries a request the tool server verifies before acting.</p>
+            <p class="objs"><span>resource delegation</span><span>request</span></p>
+          </article>
+          <article class="use">
+            <span class="st now">Works today</span>
+            <h3>Share data with a partner under a signed agreement.</h3>
+            <p>Purpose, scope and end date are written once and signed by both sides. Amendments create new versions that keep their history, so audits years later get the same answer.</p>
+            <p class="objs"><span>agreement</span><span>amendment</span><span>lineage</span></p>
+          </article>
+          <article class="use">
+            <span class="st plan">With agents in negotiations</span>
+            <h3>Let procurement agents negotiate within limits.</h3>
+            <p>Buyer and supplier agents exchange proposals as signed events. Only consents within each company's delegation can close a deal; conflicts are settled by those affected.</p>
+            <p class="objs"><span>negotiation</span><span>delegation</span><span>conflict</span></p>
+          </article>
+        </div>
+
+        <div class="use-panel" role="tabpanel" id="u-builders" aria-labelledby="r-builders" hidden>
+          <article class="use">
+            <span class="st now">Works today</span>
+            <h3>Ship agents that can prove their authority.</h3>
+            <p>Instead of a bearer token that works for anyone who holds it, your agent signs each operation and points to the chain of delegations that allows it.</p>
+            <p class="objs"><span>request</span><span>delegation chain</span></p>
+          </article>
+          <article class="use">
+            <span class="st now">Works today</span>
+            <h3>Work across vendors without a shared platform.</h3>
+            <p>Two agents built by different companies verify each other's agreements and authority from bytes alone. No common server, no account on someone else's system.</p>
+            <p class="objs"><span>agreement</span><span>two verifiers</span></p>
+          </article>
+          <article class="use">
+            <span class="st plan">With the SDKs</span>
+            <h3>Create and sign objects in a few lines.</h3>
+            <p>Go and TypeScript SDKs will build, sign and assemble delegations, consents and requests, on top of the same verifiers that pass every shared test vector.</p>
+            <p class="objs"><span>Go SDK</span><span>TypeScript SDK</span></p>
+          </article>
+        </div>
+
+        <div class="use-panel" role="tabpanel" id="u-servers" aria-labelledby="r-servers" hidden>
+          <article class="use">
+            <span class="st now">Works today</span>
+            <h3>Check every agent call before acting.</h3>
+            <p>Run VerifyRequest on the request and its evidence: which owner, which agent, which action, which resource, fresh or not. Offline, with no callback to anyone.</p>
+            <p class="objs"><span>VerifyRequest</span><span>request bundle</span></p>
+          </article>
+          <article class="use">
+            <span class="st now">Works today</span>
+            <h3>Keep your own rules.</h3>
+            <p>A VALID result is necessary, never sufficient. You still apply your policy, your rate limits and your human confirmations, and you refuse a request used twice.</p>
+            <p class="objs"><span>result object</span><span>your policy</span></p>
+          </article>
+          <article class="use">
+            <span class="st plan">With the HTTP adapter</span>
+            <h3>Protect an HTTP API the same way.</h3>
+            <p>The same signed request, carried with an HTTP call, verified by middleware in front of your API. One model of authority for MCP tools and web APIs alike.</p>
+            <p class="objs"><span>request</span><span>HTTP adapter</span></p>
+          </article>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
 <!-- ============================================================ 02 examples -->
 <section id="examples" class="chapter" data-stage="verdicts" data-ch="examples">
   <div class="wrap">
     <header class="ch-head">
-      <p class="eyebrow rv"><span class="num">02</span>In practice</p>
+      <p class="eyebrow rv"><span class="num">03</span>Walkthroughs</p>
       <h2 class="rv d1">Four situations. <em class="s">One way to check them.</em></h2>
       <p class="lede rv d2">The same signed objects cover an assistant acting for one person and a contract between companies. Each example says what is signed, what anyone can verify, and what happens when something goes wrong.</p>
     </header>
@@ -261,7 +375,7 @@
 <section id="how" class="chapter" data-stage="how-0" data-ch="how">
   <div class="wrap how">
     <div class="how-intro">
-      <p class="eyebrow rv"><span class="num">03</span>How it works</p>
+      <p class="eyebrow rv"><span class="num">04</span>How it works</p>
       <h2 class="rv d1">Authority that only ever <em class="s">narrows.</em></h2>
       <p class="lede rv d2">Five signed objects, one rule: a signature proves that a key signed, never that it had authority. Authority comes only from a chain of delegations that starts with the owner and narrows at every link.</p>
       <ol class="how-index rv d3" aria-label="Steps">
@@ -316,7 +430,7 @@
 <section id="try" class="chapter" data-stage="play" data-ch="try">
   <div class="wrap">
     <header class="ch-head">
-      <p class="eyebrow rv"><span class="num">04</span>Try it</p>
+      <p class="eyebrow rv"><span class="num">05</span>Try it</p>
       <h2 class="rv d1">Break the evidence. <em class="s">Watch the verdict.</em></h2>
     </header>
 
@@ -356,7 +470,7 @@
 <section id="proof" class="chapter" data-stage="built" data-ch="proof">
   <div class="wrap">
     <header class="ch-head">
-      <p class="eyebrow rv"><span class="num">05</span>Proof, not promises</p>
+      <p class="eyebrow rv"><span class="num">06</span>Proof, not promises</p>
       <h2 class="rv d1">Specified once. <em class="s">Implemented twice.</em></h2>
       <p class="lede rv d2">A protocol is only as good as the agreement between independent implementations. A Go reference verifier with no dependencies, and a TypeScript verifier written from the specification alone, without reading the Go code. CI fails unless both agree on every shared vector.</p>
     </header>
@@ -397,22 +511,91 @@
   </div>
 </section>
 
-<!-- ============================================================ 06 roadmap -->
-<section id="roadmap" class="chapter" data-stage="roadmap" data-ch="roadmap">
+<!-- ============================================================ 07 integrations + roadmap -->
+<section id="integrations" class="chapter" data-stage="roadmap" data-ch="integrations">
   <div class="wrap">
     <header class="ch-head">
-      <p class="eyebrow rv"><span class="num">06</span>Roadmap</p>
-      <h2 class="rv d1">Verify locally first. <em class="s">Network last.</em></h2>
-      <p class="lede rv d2">The first MVP ends when two implementations verify a complete scenario with no central server, and a real resource server enforces it: Alice, her agent and Bob agree; Charlie joins through a new agreement; a conflict is resolved with the consent of those affected; Alice revokes, and the operations that needed her authority stop.</p>
+      <p class="eyebrow rv"><span class="num">07</span>Integrations and roadmap</p>
+      <h2 class="rv d1">From two verifiers <em class="s">to every agent call.</em></h2>
+      <p class="lede rv d2">The core is done and checked twice. What comes next plugs it into the places agents act: MCP servers, HTTP APIs, SDKs, and an optional shared network. Nothing below is required to verify; each piece only makes Warded easier to adopt.</p>
     </header>
+
+    <div class="glass flowcard rv" id="flowcard">
+      <div class="flow-head">
+        <div>
+          <p class="cp-label">An agent call, end to end</p>
+          <h3>How an MCP tool call will be checked</h3>
+        </div>
+        <span class="st prog">First in warded-mcp · then any MCP server</span>
+      </div>
+      <ol class="pipe" aria-label="Steps of a checked call">
+        <li class="pp" style="--i:0"><span class="pp-n">1</span><b>Agent</b><span>signs a request: action, resource, server, digest of the arguments, 5-minute life</span><code>warded.request</code></li>
+        <li class="pp" style="--i:1"><span class="pp-n">2</span><b>MCP client</b><span>sends the tool call with the request in its metadata</span><code>_meta["dev.warded/request"]</code></li>
+        <li class="pp" style="--i:2"><span class="pp-n">3</span><b>Adapter</b><span>assembles the evidence and runs VerifyRequest, offline</span><code>VALID · owner · fresh</code></li>
+        <li class="pp" style="--i:3"><span class="pp-n">4</span><b>Owner's rules</b><span>local policy, single use, and a human confirmation for sends</span><code>allow</code></li>
+        <li class="pp" style="--i:4"><span class="pp-n">5</span><b>Tool</b><span>runs, and the decision can be checked again later by anyone</span><code>done</code></li>
+      </ol>
+      <span class="packet" aria-hidden="true"></span>
+    </div>
+
+    <div class="glass stack rv" id="stack">
+      <div class="stack-grid">
+        <div class="layer" data-layer="network">
+          <p class="layer-t">Optional network<small>never required</small></p>
+          <div class="nodes">
+            <button class="node plan" data-node="registry"><i></i>Shared registries</button>
+          </div>
+        </div>
+        <div class="layer" data-layer="adapters">
+          <p class="layer-t">Integrations<small>where agents act</small></p>
+          <div class="nodes">
+            <button class="node prog" data-node="mcp"><i></i>warded-mcp</button>
+            <button class="node plan" data-node="mcpad"><i></i>MCP adapter</button>
+            <button class="node plan" data-node="http"><i></i>HTTP adapter</button>
+          </div>
+        </div>
+        <div class="layer" data-layer="tools">
+          <p class="layer-t">Developer tools<small>build and sign</small></p>
+          <div class="nodes">
+            <button class="node plan" data-node="sdk-go"><i></i>Go SDK</button>
+            <button class="node plan" data-node="sdk-ts"><i></i>TypeScript SDK</button>
+            <button class="node plan" data-node="evidence"><i></i>Evidence and receipts</button>
+          </div>
+        </div>
+        <div class="layer" data-layer="protocol">
+          <p class="layer-t">Protocol<small>extensions</small></p>
+          <div class="nodes">
+            <button class="node plan" data-node="m31"><i></i>Agents in negotiations</button>
+            <button class="node plan" data-node="m2b1"><i></i>Witness checkpoints</button>
+          </div>
+        </div>
+        <div class="layer core" data-layer="core">
+          <p class="layer-t">Core<small>done, checked twice</small></p>
+          <div class="nodes">
+            <button class="node now" data-node="spec"><i></i>Specification warded/0.7</button>
+            <button class="node now" data-node="go"><i></i>Go verifier</button>
+            <button class="node now" data-node="ts"><i></i>TypeScript verifier</button>
+            <button class="node now" data-node="vectors"><i></i>1227 test vectors</button>
+          </div>
+        </div>
+      </div>
+      <aside class="node-detail" aria-live="polite">
+        <span class="st" id="nd-st"></span>
+        <h3 id="nd-t"></h3>
+        <p id="nd-d"></p>
+        <p class="nd-when" id="nd-w"></p>
+      </aside>
+      <div class="stack-legend"><span class="lgd now"><i></i>Available</span><span class="lgd prog"><i></i>In progress</span><span class="lgd plan"><i></i>Planned</span></div>
+    </div>
+
     <div class="glass road rv">
       <div class="ms done"><span class="id">M1</span><span class="st">Done</span><p>Canonical JSON, signatures, identities, signed multi-party agreements.</p></div>
       <div class="ms done"><span class="id">M2</span><span class="st">Done</span><p>Delegated consent through narrowing chains, verifiable revocation.</p></div>
       <div class="ms done"><span class="id">M2b</span><span class="st">Done</span><p>Identity key rotation and recovery, declared compromise.</p></div>
       <div class="ms done"><span class="id">M3</span><span class="st">Done</span><p>Negotiation as an append-only signed event graph.</p></div>
       <div class="ms done"><span class="id">M4</span><span class="st">Done</span><p>Amendments, dependencies and conflicts, resolved only with consent.</p></div>
-      <div class="ms dec"><span class="id">M5</span><span class="st">Protocol done</span><p>Resource delegations and signed requests in both verifiers (warded/0.7). Next: warded-mcp checks every operation.</p></div>
-      <div class="ms"><span class="id">Later</span><span class="st">Not started</span><p>Agents in negotiations, witnesses, evidence, HTTP and MCP adapters, SDKs.</p></div>
+      <div class="ms dec"><span class="id">M5</span><span class="st">Protocol done</span><p>Resource delegations and signed requests. Next: warded-mcp checks every operation.</p></div>
+      <div class="ms"><span class="id">Next</span><span class="st">Planned</span><p>M3.1 agents in negotiations, M2b.1 witnesses, evidence, adapters, SDKs.</p></div>
     </div>
   </div>
 </section>
@@ -421,7 +604,7 @@
 <section id="gateway" class="chapter" data-stage="gateway" data-ch="open">
   <div class="wrap">
     <header class="ch-head">
-      <p class="eyebrow rv"><span class="num">07</span>Open by design</p>
+      <p class="eyebrow rv"><span class="num">08</span>Open by design</p>
       <h2 class="rv d1">Not a platform. <em class="s">A common language.</em></h2>
       <p class="lede rv d2">Warded does not decide whom you should trust, and it does not replace the system that owns a resource: a VALID result is an input to that system's decision, never the decision itself. Everything is open, and the protocol must work without any shared service.</p>
     </header>
