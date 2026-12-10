@@ -1,0 +1,27 @@
+{
+  "id": "116-scope-agreement-not-listed",
+  "description": "RFC-0007 QS: the request names the version V', which the bound leaf (agreements [V]) does not list; E_SCOPE.",
+  "category": "adversarial",
+  "invariants": [
+    "NEG-005"
+  ],
+  "verification_time": "2026-12-10T09:03:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_SCOPE",
+    "request_id": null,
+    "owner": null,
+    "agent": null,
+    "server": null,
+    "action": null,
+    "resource": null,
+    "resources": null,
+    "args": null,
+    "authority": null,
+    "delegation_revocation": null,
+    "key_revocation": "unsupported",
+    "identities": null,
+    "key_basis": null,
+    "agreement": null
+  }
+}

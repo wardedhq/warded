@@ -1,0 +1,35 @@
+{
+  "id": "053-bound-lifetime-300",
+  "description": "RFC-0007 §4.1, QT: a lifetime of 300 s (the maximum: issued at 09:01:00Z, expiring at 09:06:00Z), verified at 09:03:00Z. VALID.",
+  "category": "valid",
+  "invariants": [],
+  "verification_time": "2026-12-10T09:03:00Z",
+  "expected": {
+    "verdict": "VALID",
+    "error": null,
+    "request_id": "sha256:e134a3441280480172191335cea97f1be56f46a9393ff35ef7a55be2f26f9279",
+    "owner": "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7",
+    "agent": "did:key:z6MkeiBDeo3KRL84h69esRpTYb5jZ8BGC47Yg8BMRwpoNLho",
+    "server": "did:key:z6Mkgqkihigo2vWRRhsikHiyWwwSGdZfKfNNuNy87qB99tWS",
+    "action": "msg.send",
+    "resource": "wa:12025550101@s.whatsapp.net",
+    "resources": [
+      "wa:12025550101@s.whatsapp.net",
+      "wa:184467440737095@lid"
+    ],
+    "args": "verified",
+    "authority": {
+      "chain": [
+        "sha256:084aabd3f33afbd14762959037e672024986a832eaf319997ed78aadeebfb0ad"
+      ],
+      "status_times": [
+        "2026-12-10T09:00:00Z"
+      ]
+    },
+    "delegation_revocation": "fresh",
+    "key_revocation": "unsupported",
+    "identities": [],
+    "key_basis": [],
+    "agreement": null
+  }
+}

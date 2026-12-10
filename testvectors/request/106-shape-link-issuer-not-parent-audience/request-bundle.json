@@ -1,0 +1,135 @@
+{
+  "type": "warded.request-bundle",
+  "spec": "warded/0.7",
+  "request": {
+    "payload": {
+      "type": "warded.request",
+      "spec": "warded/0.7",
+      "issuer": "did:key:z6MkeiBDeo3KRL84h69esRpTYb5jZ8BGC47Yg8BMRwpoNLho",
+      "server": "did:key:z6Mkgqkihigo2vWRRhsikHiyWwwSGdZfKfNNuNy87qB99tWS",
+      "action": "msg.send",
+      "resource": "wa:12025550101@s.whatsapp.net",
+      "args": "sha256:4fddee9fd63703a5c067b7e4999e7f3e603aee00fc39eed8d8cb6b69d1de58ce",
+      "authority": "sha256:d35f89cb07d159cbadbeb0b70c1dcb8d1cff4bf34b0ba5973b35c3d1836cd604",
+      "nonce": "SvyAp4lBlLuSSFkxIr0jq6hMQEUfcUWWnHW7C7AGVyQ",
+      "issued_at": "2026-12-10T09:02:00Z",
+      "expires_at": "2026-12-10T09:07:00Z"
+    },
+    "signature": {
+      "alg": "Ed25519",
+      "key": "did:key:z6MkeiBDeo3KRL84h69esRpTYb5jZ8BGC47Yg8BMRwpoNLho",
+      "value": "HyS6SrcQee8paFXkwpFmtmL9Zu1EAnsq1A658G9njnHrtu-3o-T7rTlbY2qulbqLyl5mCipk-ZvvRBk74b1NBA"
+    }
+  },
+  "args": {
+    "salt": "tfQOFANQHGiSKK_GMIQPtg",
+    "text": "Hello Bob"
+  },
+  "delegations": [
+    {
+      "payload": {
+        "type": "warded.delegation",
+        "spec": "warded/0.7",
+        "issuer": "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7",
+        "audience": "did:key:z6MkgJWfme8e1S61vNjKFn9H38QRB6QvjMS8nEJif69kLWga",
+        "nonce": "30Gdbpa2RTqINVDnJvhoBg",
+        "actions": [
+          "msg.read",
+          "msg.send"
+        ],
+        "servers": [
+          "did:key:z6Mkgqkihigo2vWRRhsikHiyWwwSGdZfKfNNuNy87qB99tWS"
+        ],
+        "resources": [
+          "wa:12025550101@s.whatsapp.net",
+          "wa:184467440737095@lid"
+        ],
+        "delegate": 1,
+        "validity": {
+          "not_before": "2026-12-10T09:00:00Z",
+          "not_after": "2026-12-10T10:00:00Z"
+        },
+        "revocation": {
+          "check": "status",
+          "max_age": 3600
+        }
+      },
+      "signature": {
+        "alg": "Ed25519",
+        "key": "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7",
+        "value": "Rgr70-K-fhbSmuBzkL8vn1xiNJMXDhv37MQ2jGWEcLuIWPDoPgxb2Lt_2XztS-oRLe7Amlbash_o_fCSQS3lDw"
+      }
+    },
+    {
+      "payload": {
+        "type": "warded.delegation",
+        "spec": "warded/0.7",
+        "issuer": "did:key:z6MkwRz9yamDjxYYz341ZVEKY8r3JZgafkbfexk2MpS5TEdo",
+        "audience": "did:key:z6MkeiBDeo3KRL84h69esRpTYb5jZ8BGC47Yg8BMRwpoNLho",
+        "nonce": "66ZwK_QoF4Bop2sht8-IIw",
+        "actions": [
+          "msg.read",
+          "msg.send"
+        ],
+        "servers": [
+          "did:key:z6Mkgqkihigo2vWRRhsikHiyWwwSGdZfKfNNuNy87qB99tWS"
+        ],
+        "resources": [
+          "wa:12025550101@s.whatsapp.net",
+          "wa:184467440737095@lid"
+        ],
+        "delegate": 0,
+        "parent": "sha256:a160cfb55015c9d9ffb3de16047100faa3776b540f1ba29cef0eb3bd6cd043a6",
+        "validity": {
+          "not_before": "2026-12-10T09:00:00Z",
+          "not_after": "2026-12-10T10:00:00Z"
+        },
+        "revocation": {
+          "check": "status",
+          "max_age": 3600
+        }
+      },
+      "signature": {
+        "alg": "Ed25519",
+        "key": "did:key:z6MkwRz9yamDjxYYz341ZVEKY8r3JZgafkbfexk2MpS5TEdo",
+        "value": "9v4ceXCR2ZyzBFpfiHgzj-17-jGnGuvdFynCKMb4LHfic4EsC9xtcCHH0IHmV77rvUM0RbNhsZsSFVxSNTNfAw"
+      }
+    }
+  ],
+  "revocations": [
+    {
+      "payload": {
+        "type": "warded.revocation-status",
+        "spec": "warded/0.7",
+        "issuer": "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7",
+        "issued_at": "2026-12-10T09:00:00Z",
+        "active": [
+          "sha256:a160cfb55015c9d9ffb3de16047100faa3776b540f1ba29cef0eb3bd6cd043a6"
+        ],
+        "revoked": []
+      },
+      "signature": {
+        "alg": "Ed25519",
+        "key": "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7",
+        "value": "apJsUHU54pljFjJZUbqOnDuF44c2NwVn2S2oMDtGURZ0oqqgmc-U6wbAHsdifFJXtRbLysE1CnffuDNmhtKzCw"
+      }
+    },
+    {
+      "payload": {
+        "type": "warded.revocation-status",
+        "spec": "warded/0.7",
+        "issuer": "did:key:z6MkwRz9yamDjxYYz341ZVEKY8r3JZgafkbfexk2MpS5TEdo",
+        "issued_at": "2026-12-10T09:00:00Z",
+        "active": [
+          "sha256:d35f89cb07d159cbadbeb0b70c1dcb8d1cff4bf34b0ba5973b35c3d1836cd604"
+        ],
+        "revoked": []
+      },
+      "signature": {
+        "alg": "Ed25519",
+        "key": "did:key:z6MkwRz9yamDjxYYz341ZVEKY8r3JZgafkbfexk2MpS5TEdo",
+        "value": "5MmDBv6p6-wpgea2MEvMVPTp4R-Ox0G6RhWqtFnQV2bMa7ZrgfnGz3_pN7XOuDQlqfJjg33Rchzn_98fqol1AQ"
+      }
+    }
+  ]
+}

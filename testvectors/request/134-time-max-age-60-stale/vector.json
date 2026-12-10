@@ -1,0 +1,30 @@
+{
+  "id": "134-time-max-age-60-stale",
+  "description": "RFC-0003 §9: max_age 60 and a status issued at 09:01:59Z, one second before at - max_age. INDETERMINATE E_REVOCATION_STALE.",
+  "category": "indeterminate",
+  "invariants": [
+    "NEG-010"
+  ],
+  "verification_time": "2026-12-10T09:03:00Z",
+  "expected": {
+    "verdict": "INDETERMINATE",
+    "error": "E_REVOCATION_STALE",
+    "request_id": "sha256:d3fa9541efb735a532a1af87dbd8382c0c1ba44e203416c48c8ca5170e1e3006",
+    "owner": "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7",
+    "agent": "did:key:z6MkeiBDeo3KRL84h69esRpTYb5jZ8BGC47Yg8BMRwpoNLho",
+    "server": "did:key:z6Mkgqkihigo2vWRRhsikHiyWwwSGdZfKfNNuNy87qB99tWS",
+    "action": "msg.send",
+    "resource": "wa:12025550101@s.whatsapp.net",
+    "resources": [
+      "wa:12025550101@s.whatsapp.net",
+      "wa:184467440737095@lid"
+    ],
+    "args": "verified",
+    "authority": null,
+    "delegation_revocation": null,
+    "key_revocation": "unsupported",
+    "identities": [],
+    "key_basis": [],
+    "agreement": null
+  }
+}

@@ -9,7 +9,7 @@
   "expected": {
     "verdict": "VALID",
     "error": null,
-    "negotiation_id": "sha256:af4621663f6ea1d2f3ac4d49e8243e9913288d3d4f5363ec65c15aa6b57466c2",
+    "negotiation_id": "sha256:e6c60c746af551405ccc525e2a03bd214f964734b279aea88d48b22202398559",
     "state": "RESOLVED",
     "members": [
       "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7",
@@ -17,25 +17,25 @@
       "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp"
     ],
     "heads": [
-      "sha256:5db60d3006f979216b446adb232d299a2ba37ed3bc1627cc2e56dd111ce4eacf"
+      "sha256:bc38b9f6f9a82b06e3bf4915e364982496a2081bea3033379d026dc37eb31eb4"
     ],
     "inert": [
       {
-        "event": "sha256:5db60d3006f979216b446adb232d299a2ba37ed3bc1627cc2e56dd111ce4eacf",
+        "event": "sha256:bc38b9f6f9a82b06e3bf4915e364982496a2081bea3033379d026dc37eb31eb4",
         "code": "E_ORIGIN_PROPOSED"
       }
     ],
     "ignored_agreements": [
-      "sha256:3f38056a4f69587a145404dba3dddbab10f31a511fa6d42c0bc8f6008209097f"
+      "sha256:27dae89f3b4d88ae02c65cbeb8b16f3b36308b3a6255a319879564980baa329f"
     ],
     "candidates": [
       {
-        "version_id": "sha256:73ab5f4049cc7118b57e9e67678838e74ed563d8a1435507f74d017495aa6ec6",
+        "version_id": "sha256:66436bd55651e2eab23fe404185fd57535dd839a8a2a909ef688e543d9f93e05",
         "version": 1,
-        "agreement_id": "sha256:73ab5f4049cc7118b57e9e67678838e74ed563d8a1435507f74d017495aa6ec6",
+        "agreement_id": "sha256:66436bd55651e2eab23fe404185fd57535dd839a8a2a909ef688e543d9f93e05",
         "amends_origin": false,
         "proposals": [
-          "sha256:0037370b8d08595b13798dc93688b71eced05b60bc8d6b97330189aeb624bdbc"
+          "sha256:0badc96d669971133f5710a7edac87d8cc0b1973c11eeae6058dddfca1f2f35f"
         ],
         "proposers": [
           "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp"
@@ -53,8 +53,8 @@
         "result": {
           "verdict": "VALID",
           "error": null,
-          "agreement_id": "sha256:73ab5f4049cc7118b57e9e67678838e74ed563d8a1435507f74d017495aa6ec6",
-          "version_id": "sha256:73ab5f4049cc7118b57e9e67678838e74ed563d8a1435507f74d017495aa6ec6",
+          "agreement_id": "sha256:66436bd55651e2eab23fe404185fd57535dd839a8a2a909ef688e543d9f93e05",
+          "version_id": "sha256:66436bd55651e2eab23fe404185fd57535dd839a8a2a909ef688e543d9f93e05",
           "lineage": [],
           "depends_on": [],
           "state": "ACCEPTED",

@@ -1,0 +1,27 @@
+{
+  "id": "523-kind-single-revoke",
+  "description": "RFC-0003 §8, ADR-0010 MD3 (the single revoke, MVP steps 12–13): kind-single-revoke-without plus the shared status, one alice status issued at 2026-12-10T09:01:00Z revoking both agent-a's consent delegation and agent-a's resource delegation (sha256:084aabd3f33afbd14762959037e672024986a832eaf319997ed78aadeebfb0ad). E_REVOKED; the request vector single-revoke uses the same status.",
+  "category": "adversarial",
+  "invariants": [
+    "NEG-010"
+  ],
+  "verification_time": "2026-12-10T09:03:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_REVOKED",
+    "agreement_id": null,
+    "version_id": null,
+    "lineage": null,
+    "depends_on": null,
+    "state": null,
+    "missing_consents": null,
+    "window": null,
+    "key_revocation": "unsupported",
+    "identities": null,
+    "key_basis": null,
+    "delegation_revocation": null,
+    "authority": null,
+    "dependency_check": "unsupported",
+    "supersession": "unchecked"
+  }
+}

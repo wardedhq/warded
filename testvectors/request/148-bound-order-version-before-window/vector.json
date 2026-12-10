@@ -1,0 +1,25 @@
+{
+  "id": "148-bound-order-version-before-window",
+  "description": "RFC-0007 QA (order): the embedded bundle is that of bound-after-validity, another version than V and outside its validity period. Step 5 fails before step 6 can note: INVALID E_AGREEMENT (a failure is decided before any note that depends on at).",
+  "category": "adversarial",
+  "invariants": [],
+  "verification_time": "2026-12-10T09:03:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_AGREEMENT",
+    "request_id": null,
+    "owner": null,
+    "agent": null,
+    "server": null,
+    "action": null,
+    "resource": null,
+    "resources": null,
+    "args": null,
+    "authority": null,
+    "delegation_revocation": null,
+    "key_revocation": "unsupported",
+    "identities": null,
+    "key_basis": null,
+    "agreement": null
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "id": "201-order-request-signature-before-missing",
+  "description": "RFC-0007 §8.1: the request names an absent leaf and its payload was changed after signing. Q4 fails before C10 could note: INVALID E_SIGNATURE.",
+  "category": "adversarial",
+  "invariants": [],
+  "verification_time": "2026-12-10T09:03:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_SIGNATURE",
+    "request_id": null,
+    "owner": null,
+    "agent": null,
+    "server": null,
+    "action": null,
+    "resource": null,
+    "resources": null,
+    "args": null,
+    "authority": null,
+    "delegation_revocation": null,
+    "key_revocation": "unsupported",
+    "identities": null,
+    "key_basis": null,
+    "agreement": null
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "id": "205-order-q3-before-c10",
+  "description": "RFC-0007 §8.1: the request's signature has alg \"X\" and its leaf is absent. Both are notes; Q3 comes first: INDETERMINATE E_UNSUPPORTED_ALG, the chain not resolved.",
+  "category": "indeterminate",
+  "invariants": [],
+  "verification_time": "2026-12-10T09:03:00Z",
+  "expected": {
+    "verdict": "INDETERMINATE",
+    "error": "E_UNSUPPORTED_ALG",
+    "request_id": "sha256:02b798088aae4137c444519e4feac787bf544a9c4044b175e3855a05a873ff64",
+    "owner": null,
+    "agent": "did:key:z6MkeiBDeo3KRL84h69esRpTYb5jZ8BGC47Yg8BMRwpoNLho",
+    "server": "did:key:z6Mkgqkihigo2vWRRhsikHiyWwwSGdZfKfNNuNy87qB99tWS",
+    "action": "msg.send",
+    "resource": "wa:12025550101@s.whatsapp.net",
+    "resources": null,
+    "args": "verified",
+    "authority": null,
+    "delegation_revocation": null,
+    "key_revocation": "unsupported",
+    "identities": [],
+    "key_basis": [],
+    "agreement": null
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "id": "094-chain-8-links-parent",
+  "description": "RFC-0007 C10, RFC-0003 C10 step 5: links 2 to 9 of a chain of 9 links (the root, link 1, absent: delegations holds at most 8). C10 reaches the eighth link, which still has a parent, and fails without looking that parent up: E_AUTHORITY_CHAIN, not E_AUTHORITY_MISSING.",
+  "category": "adversarial",
+  "invariants": [],
+  "verification_time": "2026-12-10T09:03:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_AUTHORITY_CHAIN",
+    "request_id": null,
+    "owner": null,
+    "agent": null,
+    "server": null,
+    "action": null,
+    "resource": null,
+    "resources": null,
+    "args": null,
+    "authority": null,
+    "delegation_revocation": null,
+    "key_revocation": "unsupported",
+    "identities": null,
+    "key_basis": null,
+    "agreement": null
+  }
+}

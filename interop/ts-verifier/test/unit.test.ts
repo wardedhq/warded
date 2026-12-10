@@ -2,7 +2,7 @@
 // Copyright 2026 The Warded Authors
 
 // Unit tests derived from the examples and rules of RFC-0006, RFC-0002 and
-// RFC-0004 (M1 behaviour, under warded/0.6). They do not depend on
+// RFC-0004 (M1 behaviour, under warded/0.7). They do not depend on
 // testvectors/. Delegation and revocation tests are in m2.test.ts;
 // amendments, dependencies and resolutions (M4) in m4.test.ts.
 
@@ -463,7 +463,7 @@ describe("RFC-0004 §8 verification", () => {
   test("consents in any order; non-canonical bundle formatting is irrelevant", () => {
     const b = makeBundle(ag, [cB, cA]);
     expectError(run(b), "VALID", null);
-    const pretty = ascii(' {\n "consents": ' + new TextDecoderLite().decode(bytesOf(b.consents!)) + ', "type":"warded.bundle","spec":"warded/0.6","agreement":' + new TextDecoderLite().decode(bytesOf(ag)) + "}\n");
+    const pretty = ascii(' {\n "consents": ' + new TextDecoderLite().decode(bytesOf(b.consents!)) + ', "type":"warded.bundle","spec":"warded/0.7","agreement":' + new TextDecoderLite().decode(bytesOf(ag)) + "}\n");
     expectError(verifyBundle(pretty, AT), "VALID", null);
   });
 
@@ -541,7 +541,9 @@ describe("RFC-0004 §8 verification", () => {
     expectError(r, "INDETERMINATE", "E_CONSENT_MISSING");
     assert.deepEqual(r.missing_consents, [alice.did, bob.did]);
 
-    r = run({ spec: "warded/0.7", anything: [1, 2, { x: null }] });
+    r = run({ spec: "warded/0.8", anything: [1, 2, { x: null }] });
+    expectError(r, "INDETERMINATE", "E_UNSUPPORTED_SPEC");
+    r = run({ spec: "warded/0.6", anything: [1, 2, { x: null }] });
     expectError(r, "INDETERMINATE", "E_UNSUPPORTED_SPEC");
     r = run({ spec: "warded/0.5", anything: [1, 2, { x: null }] });
     expectError(r, "INDETERMINATE", "E_UNSUPPORTED_SPEC");
@@ -560,7 +562,7 @@ describe("RFC-0004 §8 verification", () => {
     assert.equal(r.supersession, "unchecked");
 
     // A version 2 with a valid `base` and no lineage halts at A7.1
-    // (E_UNSUPPORTED_VERSION is retired, RFC-0004 §11, §14.1).
+    // (E_UNSUPPORTED_VERSION is retired, RFC-0004 §11, §14.3).
     const base = "sha256:" + "ab".repeat(32);
     const v2 = { ...ag, version: 2, base, validity: { not_before: "2026-01-01T00:00:00Z", not_after: "2027-01-01T00:00:00Z" } };
     r = run(makeBundle(v2, []));

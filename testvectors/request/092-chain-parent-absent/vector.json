@@ -1,0 +1,25 @@
+{
+  "id": "092-chain-parent-absent",
+  "description": "RFC-0007 C10: the request names the leaf of a two-link chain whose root is absent from the bundle (both statuses present). INDETERMINATE E_AUTHORITY_MISSING; owner and resources null.",
+  "category": "indeterminate",
+  "invariants": [],
+  "verification_time": "2026-12-10T09:03:00Z",
+  "expected": {
+    "verdict": "INDETERMINATE",
+    "error": "E_AUTHORITY_MISSING",
+    "request_id": "sha256:9bae4b7055c50aa76d7a4b674ce492705de2c2cafe5cd4719a3d1dd2a95abe10",
+    "owner": null,
+    "agent": "did:key:z6MkeiBDeo3KRL84h69esRpTYb5jZ8BGC47Yg8BMRwpoNLho",
+    "server": "did:key:z6Mkgqkihigo2vWRRhsikHiyWwwSGdZfKfNNuNy87qB99tWS",
+    "action": "msg.send",
+    "resource": "wa:12025550101@s.whatsapp.net",
+    "resources": null,
+    "args": "verified",
+    "authority": null,
+    "delegation_revocation": null,
+    "key_revocation": "unsupported",
+    "identities": [],
+    "key_basis": [],
+    "agreement": null
+  }
+}

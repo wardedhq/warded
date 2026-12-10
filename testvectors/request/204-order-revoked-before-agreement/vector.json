@@ -1,0 +1,25 @@
+{
+  "id": "204-order-revoked-before-agreement",
+  "description": "RFC-0007 §8.1: a revoked bound leaf and an embedded agreement bundle of another version. C14 runs before QA: INVALID E_REVOKED.",
+  "category": "adversarial",
+  "invariants": [],
+  "verification_time": "2026-12-10T09:03:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_REVOKED",
+    "request_id": null,
+    "owner": null,
+    "agent": null,
+    "server": null,
+    "action": null,
+    "resource": null,
+    "resources": null,
+    "args": null,
+    "authority": null,
+    "delegation_revocation": null,
+    "key_revocation": "unsupported",
+    "identities": null,
+    "key_basis": null,
+    "agreement": null
+  }
+}

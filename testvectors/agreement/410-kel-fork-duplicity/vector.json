@@ -9,8 +9,8 @@
   "expected": {
     "verdict": "INDETERMINATE",
     "error": "E_KEL_DUPLICITY",
-    "agreement_id": "sha256:688c6edcce15f606b784ae31499cb93f70a907b0ca327ecb35b1b7c1ca9f5108",
-    "version_id": "sha256:688c6edcce15f606b784ae31499cb93f70a907b0ca327ecb35b1b7c1ca9f5108",
+    "agreement_id": "sha256:5641ff97cc5718d3eabec0da16e2ff7372c34c81f24ed0239de31d818c096831",
+    "version_id": "sha256:5641ff97cc5718d3eabec0da16e2ff7372c34c81f24ed0239de31d818c096831",
     "lineage": [],
     "depends_on": [],
     "state": "PROPOSED",

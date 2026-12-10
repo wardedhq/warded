@@ -7,29 +7,29 @@
   "expected": {
     "verdict": "INDETERMINATE",
     "error": "E_KEY_COMPROMISED",
-    "negotiation_id": "sha256:f18ce72488c406286ba26594ced19b29e869c65a6e2a5efad3c27088c43b032d",
+    "negotiation_id": "sha256:cf8043a1af0ebb0c2a2834a8f5032efed387154c0e580aef90f6ea4ea5731c4d",
     "state": "UNDER_DISCUSSION",
     "members": [
       "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp"
     ],
     "heads": [
-      "sha256:2b72b8eb2a1aec29052f439b05457a4b58cb6db594fc9d7a0a2ce2cfeb3d2c54"
+      "sha256:8fd9f2bb97f4daf55a5dbabc95b74638d6b250ac801f693b715931cad6ce1b90"
     ],
     "inert": [
       {
-        "event": "sha256:2b72b8eb2a1aec29052f439b05457a4b58cb6db594fc9d7a0a2ce2cfeb3d2c54",
+        "event": "sha256:8fd9f2bb97f4daf55a5dbabc95b74638d6b250ac801f693b715931cad6ce1b90",
         "code": "E_NOT_INVITED"
       }
     ],
     "ignored_agreements": [],
     "candidates": [
       {
-        "version_id": "sha256:a55719b465c01e576c7502ab081a4285a806cc514e6efaa4c92e3b8d8e803325",
+        "version_id": "sha256:0609dc421bab51cf0d138806001eadda7852bbff656bcd1089680fef656acbdc",
         "version": 1,
-        "agreement_id": "sha256:a55719b465c01e576c7502ab081a4285a806cc514e6efaa4c92e3b8d8e803325",
+        "agreement_id": "sha256:0609dc421bab51cf0d138806001eadda7852bbff656bcd1089680fef656acbdc",
         "amends_origin": false,
         "proposals": [
-          "sha256:4e973cfefe365253e49f816346d584b94a7c13f0c1c9dd9749916d9d5b40e152"
+          "sha256:e7e33f3c027dc244b6a065df0e6e10dd87051ba25f1eeefd3491b456e0ee6b38"
         ],
         "proposers": [
           "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp"
@@ -50,8 +50,8 @@
         "result": {
           "verdict": "VALID",
           "error": null,
-          "agreement_id": "sha256:a55719b465c01e576c7502ab081a4285a806cc514e6efaa4c92e3b8d8e803325",
-          "version_id": "sha256:a55719b465c01e576c7502ab081a4285a806cc514e6efaa4c92e3b8d8e803325",
+          "agreement_id": "sha256:0609dc421bab51cf0d138806001eadda7852bbff656bcd1089680fef656acbdc",
+          "version_id": "sha256:0609dc421bab51cf0d138806001eadda7852bbff656bcd1089680fef656acbdc",
           "lineage": [],
           "depends_on": [],
           "state": "ACCEPTED",

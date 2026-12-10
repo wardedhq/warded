@@ -1,0 +1,35 @@
+{
+  "id": "010-valid-server-did-warded",
+  "description": "RFC-0007 §4.1, Q1, QS: the server is the did:warded identifier did:warded:ae5ba34f346856edc509703d0424585453b6645ac8d5e2823319a3fe8d3ca251 (bob-w's), granted in servers. Servers are checked for syntax only and only compared: no key events are needed for it, and it is not judged. VALID; identities [].",
+  "category": "valid",
+  "invariants": [],
+  "verification_time": "2026-12-10T09:03:00Z",
+  "expected": {
+    "verdict": "VALID",
+    "error": null,
+    "request_id": "sha256:9a7d9f9c1e646e6be9a8bddd7f603433b6becc81e9c22c384f0acc1b9d61c025",
+    "owner": "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7",
+    "agent": "did:key:z6MkeiBDeo3KRL84h69esRpTYb5jZ8BGC47Yg8BMRwpoNLho",
+    "server": "did:warded:ae5ba34f346856edc509703d0424585453b6645ac8d5e2823319a3fe8d3ca251",
+    "action": "msg.send",
+    "resource": "wa:12025550101@s.whatsapp.net",
+    "resources": [
+      "wa:12025550101@s.whatsapp.net",
+      "wa:184467440737095@lid"
+    ],
+    "args": "verified",
+    "authority": {
+      "chain": [
+        "sha256:789e2ee7428cbb1aeac5eccd2dcc84d9dc8ac26873fa22d9673676d31f0482a1"
+      ],
+      "status_times": [
+        "2026-12-10T09:00:00Z"
+      ]
+    },
+    "delegation_revocation": "fresh",
+    "key_revocation": "unsupported",
+    "identities": [],
+    "key_basis": [],
+    "agreement": null
+  }
+}

@@ -4,10 +4,13 @@
 // Cross-implementation conformance check: runs the Go and TypeScript
 // verifier CLIs on every shared test vector (canonical: `canonicalize`;
 // agreement: `verify`; negotiation: `verify-negotiation`, RFC-0005; keys:
-// `keys`, RFC-0002 §8) and fails if their outputs or exit codes differ from
-// each other or from the expected results. `keys merge`, assembler tooling
-// of the Go CLI only (RFC-0002 §5.9), is run on the Go CLI only; both CLIs
-// verify what it produces.
+// `keys`, RFC-0002 §8; request: `verify-request`, RFC-0007) and fails if
+// their outputs or exit codes differ from each other or from the expected
+// results. For `verify-request` it also compares the owner and server
+// labels that both CLIs print on stderr (RFC-0007 §11.9) and the exit code
+// 3 of a VALID result that names another owner or server. `keys merge`,
+// assembler tooling of the Go CLI only (RFC-0002 §5.9), is run on the Go
+// CLI only; both CLIs verify what it produces.
 //
 // Usage: node interop/conformance.mjs <go-warded-verify-binary> [testvectors-dir]
 
@@ -33,13 +36,13 @@ if (!goBin) {
 const run = (cmd, args) => {
   const r = spawnSync(cmd, args, { maxBuffer: 8 << 20 });
   if (r.error) throw r.error;
-  return { code: r.status, out: r.stdout };
+  return { code: r.status, out: r.stdout, err: r.stderr };
 };
 const impls = {
   go: (args) => run(goBin, args),
   ts: (args) => run(process.execPath, [tsCli, ...args]),
 };
-// RFC-0004 §9.3 (warded/0.6): the result object has exactly these keys,
+// RFC-0004 §9.3 (warded/0.7): the result object has exactly these keys,
 // plus an optional free-form `detail` that is never compared.
 const FIELDS = [
   'verdict', 'error', 'agreement_id', 'version_id', 'lineage', 'depends_on', 'state',
@@ -88,7 +91,7 @@ const keyReportShapeError = (r) => {
 const index = JSON.parse(readFileSync(join(vecDir, 'index.json'), 'utf8'));
 // Every category must be present and non-empty, as the Go vector tests
 // require: a missing or misspelled key must fail the gate, not skip it.
-for (const cat of ['canonical', 'agreement', 'negotiation', 'keys']) {
+for (const cat of ['canonical', 'agreement', 'negotiation', 'keys', 'request']) {
   if (!Array.isArray(index[cat]) || index[cat].length === 0) {
     console.error(`FAIL index: no ${cat} vectors in index.json`);
     process.exit(1);
@@ -149,7 +152,7 @@ for (const id of index.agreement) {
   }
 }
 
-// RFC-0005 §11.3 (warded/0.6): the negotiation result object has exactly
+// RFC-0005 §11.3 (warded/0.7): the negotiation result object has exactly
 // these keys (plus an optional top-level `detail`, never compared); each
 // candidate has exactly the keys of §10.1, each conflict those of §10.4.2,
 // each conflict subject `version_id`, `agreement_id` and `later_versions`,
@@ -264,6 +267,150 @@ for (const id of index.keys) {
   }
 }
 
+// RFC-0007 §9.2 (warded/0.7): the request result object has exactly these
+// keys (plus an optional top-level `detail`, never compared); `authority`,
+// when set, has exactly `chain` and `status_times`; the `agreement`
+// summary, when set, exactly `verdict`, `error`, `version_id` and `window`;
+// every `identities` and `key_basis` element has the keys of RFC-0002 §7.5.
+const REQ_FIELDS = [
+  'verdict', 'error', 'request_id', 'owner', 'agent', 'server', 'action', 'resource', 'resources',
+  'args', 'authority', 'delegation_revocation', 'key_revocation', 'identities', 'key_basis', 'agreement',
+];
+const REQ_AUTHORITY_FIELDS = ['chain', 'status_times'];
+const AGREEMENT_SUMMARY_FIELDS = ['verdict', 'error', 'version_id', 'window'];
+const requestShapeError = (r) => {
+  const keys = keyReportShapeError(r);
+  if (keys !== null) return keys;
+  if (r.authority !== null && (!isObj(r.authority) || !sameKeys(r.authority, REQ_AUTHORITY_FIELDS))) {
+    return 'authority key set is not the RFC-0007 §9.2 key set';
+  }
+  if (r.agreement !== null && (!isObj(r.agreement) || !sameKeys(r.agreement, AGREEMENT_SUMMARY_FIELDS))) {
+    return 'agreement summary key set is not the RFC-0007 §9.2 key set';
+  }
+  return null;
+};
+const withoutDetail = (r) => Object.fromEntries(Object.entries(r).filter(([k]) => k !== 'detail'));
+// The owner and server labels of `verify-request` on stderr, without the
+// program name that prefixes each line (`warded-verify: `, `cli.ts: `):
+// exactly one `owner: ...` line, then one `server: ...` line.
+const labelsOf = (stderr) =>
+  Buffer.from(stderr).toString('utf8').split('\n')
+    .map((l) => /^[^:]+: ((?:owner|server): .*)$/.exec(l)?.[1])
+    .filter((l) => l !== undefined);
+// Runs `verify-request` on both CLIs; checks the result against `want`
+// (a vector's expected result), the exit code against `wantCode`, the
+// labels against the predicates `wantLabels` (owner, server), and the two
+// CLIs against each other, labels included. Returns the Go result.
+const checkRequestRun = (id, args, want, wantCode, wantLabels) => {
+  const results = {};
+  const labels = {};
+  for (const [name, impl] of Object.entries(impls)) {
+    const r = impl(['verify-request', ...args]);
+    let got;
+    try { got = JSON.parse(Buffer.from(r.out).toString('utf8')); } catch { fail(id, `${name}: unparsable output (exit ${r.code})`); continue; }
+    if (!isObj(got)) { fail(id, `${name}: result is not an object`); continue; }
+    if (!sameKeys(got, REQ_FIELDS, OPTIONAL)) fail(id, `${name}: result key set is not the RFC-0007 §9.2 key set: ${Object.keys(got)}`);
+    const shape = requestShapeError(got);
+    if (shape !== null) fail(id, `${name}: ${shape}`);
+    results[name] = withoutDetail(got);
+    if (r.code !== wantCode) fail(id, `${name}: exit ${r.code}, want ${wantCode}`);
+    for (const f of REQ_FIELDS) {
+      if (canon(got[f]) !== canon(want[f])) fail(id, `${name}: ${f} = ${JSON.stringify(got[f])}, want ${JSON.stringify(want[f])}`);
+    }
+    labels[name] = labelsOf(r.err);
+    const [ownerLabel, serverLabel] = labels[name];
+    if (labels[name].length !== 2 || !ownerLabel.startsWith('owner: ') || !serverLabel.startsWith('server: ')) {
+      fail(id, `${name}: stderr labels ${JSON.stringify(labels[name])}, want one owner and one server label`);
+    } else if (!wantLabels[0].test(ownerLabel) || !wantLabels[1].test(serverLabel)) {
+      fail(id, `${name}: stderr labels ${JSON.stringify(labels[name])}, want ${wantLabels.map(String).join(' and ')}`);
+    }
+  }
+  if (results.go && results.ts) {
+    for (const f of REQ_FIELDS) {
+      if (canon(results.go[f]) !== canon(results.ts[f])) fail(id, `go/ts disagree on ${f}`);
+    }
+    if (canon(labels.go) !== canon(labels.ts)) fail(id, `go/ts disagree on the stderr labels: ${JSON.stringify(labels.go)} vs ${JSON.stringify(labels.ts)}`);
+  }
+  return results.go;
+};
+const NOT_COMPARED = (what) => new RegExp(`^${what}: not compared with any expected ${what} \\(no --${what}\\)$`);
+const NAMES_NONE = (what) => new RegExp(`^${what}: not compared \\(the result names no ${what}\\)$`);
+const MATCHES = (what) => new RegExp(`^${what}: matches the expected ${what}$`);
+const MISMATCH = (what, got, expected) => new RegExp(`^${what}: MISMATCH: the result names ${got}, expected ${expected}$`);
+// Test identities (testvectors/keys.json): `alice`, the owner of the
+// baseline chains, and `server-g`, the server of the baseline requests.
+const testKeys = JSON.parse(readFileSync(join(vecDir, 'keys.json'), 'utf8'));
+const didOf = (name) => {
+  const k = Array.isArray(testKeys) ? testKeys.find((x) => x.name === name) : testKeys[name];
+  const did = typeof k === 'string' ? k : k?.did;
+  if (typeof did !== 'string') throw new Error(`keys.json: no did for ${name}`);
+  return did;
+};
+const ALICE = didOf('alice');
+const SERVER_G = didOf('server-g');
+const MALLORY = didOf('mallory');
+
+// Every request vector, twice on each CLI: without --owner and --server
+// (both labelled "not compared"), and with the expected owner and server of
+// the result, or alice and server-g where the result names none (labelled
+// "matches", or "not compared" because the result names none). The options
+// never change the result or, since they match, the exit code.
+for (const id of index.request) {
+  total++;
+  const dir = join(vecDir, id);
+  const v = JSON.parse(readFileSync(join(dir, 'vector.json'), 'utf8'));
+  if (!isObj(v.expected) || !sameKeys(v.expected, REQ_FIELDS)) fail(id, 'descriptor: expected key set is not the RFC-0007 §9.2 key set');
+  const descriptorShape = isObj(v.expected) ? requestShapeError(v.expected) : null;
+  if (descriptorShape !== null) fail(id, `descriptor: ${descriptorShape}`);
+  const file = join(dir, 'request-bundle.json');
+  const code = EXIT[v.expected.verdict];
+  checkRequestRun(id, ['--at', v.verification_time, file], v.expected, code, [NOT_COMPARED('owner'), NOT_COMPARED('server')]);
+  const owner = v.expected.owner ?? ALICE;
+  const server = v.expected.server ?? SERVER_G;
+  checkRequestRun(`${id} (--owner, --server)`, ['--at', v.verification_time, '--owner', owner, '--server', server, file], v.expected, code, [
+    v.expected.owner === null ? NAMES_NONE('owner') : MATCHES('owner'),
+    v.expected.server === null ? NAMES_NONE('server') : MATCHES('server'),
+  ]);
+}
+
+// A result compared with another owner or server: exit 3 if it is VALID,
+// else the exit code of its verdict, with a MISMATCH label for each actor
+// that the result names and that differs. Every VALID request vector, the
+// first INDETERMINATE one that names an owner, the first that names a
+// server but no owner, and the first INVALID one, with mallory as the
+// expected owner, then as the expected server, then as both.
+{
+  const expectedOf = (id) => JSON.parse(readFileSync(join(vecDir, id, 'vector.json'), 'utf8')).expected;
+  const firstWhere = (pred) => index.request.find((id) => pred(expectedOf(id)));
+  const ids = [...new Set([
+    ...index.request.filter((id) => expectedOf(id).verdict === 'VALID'),
+    firstWhere((e) => e.verdict === 'INDETERMINATE' && e.owner !== null),
+    firstWhere((e) => e.verdict === 'INDETERMINATE' && e.owner === null && e.server !== null),
+    firstWhere((e) => e.verdict === 'INVALID'),
+  ].filter((x) => x !== undefined))];
+  if (!index.request.some((id) => expectedOf(id).verdict === 'INDETERMINATE' && expectedOf(id).owner !== null)) {
+    total++;
+    fail('verify-request', 'no INDETERMINATE request vector that names an owner');
+  }
+  for (const id of ids) {
+    const dir = join(vecDir, id);
+    const v = JSON.parse(readFileSync(join(dir, 'vector.json'), 'utf8'));
+    const file = join(dir, 'request-bundle.json');
+    const label = (what, expected) => {
+      const got = v.expected[what];
+      if (got === null) return NAMES_NONE(what);
+      return got === expected ? MATCHES(what) : MISMATCH(what, got, expected);
+    };
+    for (const [owner, server] of [[MALLORY, v.expected.server ?? SERVER_G], [v.expected.owner ?? ALICE, MALLORY], [MALLORY, MALLORY]]) {
+      total++;
+      const mismatch = (v.expected.owner !== null && v.expected.owner !== owner) || (v.expected.server !== null && v.expected.server !== server);
+      const code = v.expected.verdict === 'VALID' && mismatch ? 3 : EXIT[v.expected.verdict];
+      checkRequestRun(`${id} (--owner ${owner === MALLORY ? 'mallory' : 'expected'}, --server ${server === MALLORY ? 'mallory' : 'expected'})`,
+        ['--at', v.verification_time, '--owner', owner, '--server', server, file], v.expected, code, [label('owner', owner), label('server', server)]);
+    }
+  }
+}
+
 // CLI argument grammar: both tools must accept or reject the same command
 // lines (exit codes compared; 64 is a usage error).
 const sample = join(vecDir, 'agreement', '001-valid-two-party', 'bundle.json');
@@ -280,6 +427,9 @@ const grammar = [
   [[sample], 64],
   [['--at=', sample], 64],
   [['--at', '2026-12-08T12:00:00+01:00', sample], 64],
+  // --owner and --server belong to verify-request only.
+  [['--at', AT, '--owner', ALICE, sample], 64],
+  [['--at', AT, '--server=' + SERVER_G, sample], 64],
 ];
 const negSample = join(vecDir, 'negotiation', '001-mvp-resolved-self-signed', 'negotiation.json');
 for (const [command, file] of [['verify', sample], ['verify-negotiation', negSample]]) {
@@ -290,6 +440,76 @@ for (const [command, file] of [['verify', sample], ['verify-negotiation', negSam
     for (const [name, impl] of Object.entries(impls)) {
       const r = impl([command, ...a]);
       if (r.code !== want) fail(`${command} args ${JSON.stringify(a)}`, `${name}: exit ${r.code}, want ${want}`);
+    }
+  }
+}
+
+// `verify-request`: the grammar of `verify`, plus --owner and --server
+// (separate or `=` form, at most once each, any position; a separate option
+// takes the next argument as its value). After parsing: --at present, then
+// exactly one file, then each expected actor passes the syntax rules of
+// RFC-0002 §3.3 (did:key rules 1–4 or did:warded W1; key validity rules are
+// not applied, so a small-order did:key is accepted). The sample is VALID
+// at its time (exit 0), names alice and server-g, and exits 3 with another
+// owner or server.
+const reqSampleId = index.request.find((id) => JSON.parse(readFileSync(join(vecDir, id, 'vector.json'), 'utf8')).expected.verdict === 'VALID');
+const reqSample = reqSampleId === undefined ? undefined : join(vecDir, reqSampleId, 'request-bundle.json');
+const reqAt = reqSampleId === undefined ? undefined : JSON.parse(readFileSync(join(vecDir, reqSampleId, 'vector.json'), 'utf8')).verification_time;
+// A did:key that satisfies rules 1–4 but names a small-order point, which
+// rules 5–6 reject (RFC-0002 §3.1): accepted as an expected actor.
+const SMALL_ORDER = 'did:key:z6MkeXATEjyXENzBXBxgC5EHk2JE5aqd7qMGGtDpLUH1e2Sj';
+if (reqSample === undefined) {
+  total++;
+  fail('verify-request', 'no VALID request vector for the grammar checks');
+} else {
+  const sampleReq = JSON.parse(readFileSync(join(vecDir, reqSampleId, 'vector.json'), 'utf8')).expected;
+  const O = sampleReq.owner;
+  const S = sampleReq.server;
+  const requestGrammar = [
+    [['--at', reqAt, reqSample], 0],
+    [['--at=' + reqAt, reqSample], 0],
+    [[reqSample, '--at', reqAt], 0],
+    [['-at', reqAt, reqSample], 64],
+    [['--at', reqAt, '--', reqSample], 64],
+    [['--at', reqAt, '--at', reqAt, reqSample], 64],
+    [['--at', reqAt], 64],
+    [['--at', reqAt, reqSample, reqSample], 64],
+    [[reqSample], 64],
+    [['--at=', reqSample], 64],
+    [['--at', '2026-12-10T09:03:00+01:00', reqSample], 64],
+    [['--at', reqAt, '--owner', O, reqSample], 0],
+    [['--owner=' + O, '--at', reqAt, reqSample], 0],
+    [[reqSample, '--server', S, '--at', reqAt, '--owner', O], 0],
+    [['--at', reqAt, '--server=' + S, reqSample], 0],
+    [['--at', reqAt, '--owner', MALLORY, reqSample], 3],
+    [['--at', reqAt, '--server', MALLORY, reqSample], 3],
+    [['--at', reqAt, '--owner', SMALL_ORDER, reqSample], 3],
+    [['--at', reqAt, '--owner', 'did:warded:' + '0'.repeat(64), reqSample], 3],
+    [['--at', reqAt, '--owner', O, '--owner', O, reqSample], 64],
+    [['--at', reqAt, '--server=' + S, '--server', S, reqSample], 64],
+    [['--at', reqAt, reqSample, '--owner'], 64],
+    [['--at', reqAt, reqSample, '--server'], 64],
+    [['--at', reqAt, '--owner', '', reqSample], 64],
+    [['--at', reqAt, '--owner=', reqSample], 64],
+    [['--at', reqAt, '--server=', reqSample], 64],
+    [['--at', reqAt, '--owner', '-', reqSample], 64],
+    [['--at', reqAt, '--owner', O + ' ', reqSample], 64],
+    [['--at', reqAt, '--owner', O.slice(0, -1), reqSample], 64],
+    [['--at', reqAt, '--owner', 'did:warded:abc', reqSample], 64],
+    [['--at', reqAt, '--server', 'did:warded:' + '0'.repeat(63) + 'A', reqSample], 64],
+    [['--at', reqAt, '--Owner', O, reqSample], 64],
+    [['--at', reqAt, '-owner', O, reqSample], 64],
+    [['--at', reqAt, '--owner-x', O, reqSample], 64],
+    [['--owner', O, reqSample], 64],
+    [['--owner', '--at', reqAt, reqSample], 64],
+    [['--at', reqAt, '--owner', O], 64],
+    [['--at', 'x', '--owner', O, reqSample], 64],
+  ];
+  for (const [args, want] of requestGrammar) {
+    total++;
+    for (const [name, impl] of Object.entries(impls)) {
+      const r = impl(['verify-request', ...args]);
+      if (r.code !== want) fail(`verify-request args ${JSON.stringify(args)}`, `${name}: exit ${r.code}, want ${want}`);
     }
   }
 }
@@ -330,9 +550,17 @@ if (!existsSync(keysSample)) {
 
 // Cross-mode inputs: an agreement bundle given to verify-negotiation and a
 // negotiation bundle or a key event log given to verify all fail B2, and an
-// agreement bundle given to keys fails L1 (E_SCHEMA, exit 1); the two tools
-// print the same result.
-for (const [command, file] of [['verify-negotiation', sample], ['verify', negSample], ['verify', keysSample], ['keys', sample]]) {
+// agreement bundle given to keys fails L1 (E_SCHEMA, exit 1); a request
+// bundle fails B2 of verify and verify-negotiation and L1 of keys, and an
+// agreement bundle, a negotiation bundle or a key event log given to
+// verify-request fails QB1 or QB2 (E_SCHEMA, exit 1); the two tools print
+// the same result.
+const crossMode = [['verify-negotiation', sample], ['verify', negSample], ['verify', keysSample], ['keys', sample]];
+if (reqSample !== undefined) {
+  crossMode.push(['verify', reqSample], ['verify-negotiation', reqSample], ['keys', reqSample]);
+  crossMode.push(['verify-request', sample], ['verify-request', negSample], ['verify-request', keysSample]);
+}
+for (const [command, file] of crossMode) {
   total++;
   const outs = {};
   for (const [name, impl] of Object.entries(impls)) {
@@ -352,6 +580,10 @@ for (const [name, cmd] of [['go', shellQuote(goBin)], ['ts', `${shellQuote(proce
   for (const [command, file] of [['verify', sample], ['verify-negotiation', negSample]]) {
     const r = spawnSync('sh', ['-c', `(sleep 0.3; cat ${shellQuote(file)}) | ${cmd} ${command} --at ${AT} -`]);
     if (r.status !== 0) fail(`stdin-pipe ${command}`, `${name}: exit ${r.status}, want 0`);
+  }
+  if (reqSample !== undefined) {
+    const r = spawnSync('sh', ['-c', `(sleep 0.3; cat ${shellQuote(reqSample)}) | ${cmd} verify-request --at ${reqAt} -`]);
+    if (r.status !== 0) fail('stdin-pipe verify-request', `${name}: exit ${r.status}, want 0`);
   }
   const r = spawnSync('sh', ['-c', `(sleep 0.3; cat ${shellQuote(keysSample)}) | ${cmd} keys -`]);
   const want = EXIT[JSON.parse(readFileSync(join(vecDir, keysSampleId, 'vector.json'), 'utf8')).expected.verdict];
@@ -398,5 +630,47 @@ if (outerId === undefined || embeddedId === undefined) {
   }
 }
 
-console.log(`conformance: ${total} cases (canonical ${index.canonical.length}, agreement ${index.agreement.length}, negotiation ${index.negotiation.length}, keys ${index.keys.length}), ${failures} failures (go and ts)`);
+// `keys merge` into a request bundle, run on the Go CLI only (assembler
+// tooling): request/warded-bound-counterparty-key-events holds bob-w's
+// inception in the request bundle's key_events only, so its embedded
+// agreement run is INDETERMINATE E_KEL_MISSING and the request
+// INDETERMINATE E_AGREEMENT_UNCONFIRMED (the request bundle's key events
+// never apply to the embedded bundle, RFC-0007 §5.1). A merge with an empty
+// log pushes the first input's own key events into the embedded bundle that
+// judges bob-w (RFC-0002 §5.9). Both CLIs verify the merged bundle and must
+// agree: the request fields are unchanged, and the bound agreement, now
+// presented with bob-w's key events, is VALID within its validity period,
+// so the request is VALID.
+const boundId = index.request.find((id) => id.endsWith('-warded-bound-counterparty-key-events'));
+total++;
+if (boundId === undefined) {
+  fail('keys merge (request)', 'request vector warded-bound-counterparty-key-events required');
+} else {
+  const id = 'keys merge (request bundle)';
+  const reqFile = join(vecDir, boundId, 'request-bundle.json');
+  const bv = JSON.parse(readFileSync(join(vecDir, boundId, 'vector.json'), 'utf8'));
+  const log = JSON.stringify({ type: 'warded.key-event-log', key_events: [] });
+  const m = spawnSync(goBin, ['keys', 'merge', reqFile, '-'], { input: log, maxBuffer: 8 << 20 });
+  if (m.error || m.status !== 0) {
+    fail(id, `go: exit ${m.status}`);
+  } else {
+    const results = {};
+    for (const [name, cmd, pre] of [['go', goBin, []], ['ts', process.execPath, [tsCli]]]) {
+      const r = spawnSync(cmd, [...pre, 'verify-request', '--at', bv.verification_time, '-'], { input: m.stdout, maxBuffer: 8 << 20 });
+      let got = null;
+      try { got = JSON.parse(Buffer.from(r.stdout).toString('utf8')); } catch { /* reported below */ }
+      if (r.status !== 0 || !isObj(got)) { fail(id, `${name}: exit ${r.status} on the merged bundle`); continue; }
+      results[name] = withoutDetail(got);
+      for (const f of REQ_FIELDS) {
+        if (['verdict', 'error', 'agreement'].includes(f)) continue;
+        if (canon(got[f]) !== canon(bv.expected[f])) fail(id, `${name}: ${f} = ${JSON.stringify(got[f])}, want ${JSON.stringify(bv.expected[f])}`);
+      }
+      const want = { verdict: 'VALID', error: null, version_id: bv.expected.agreement?.version_id, window: 'WITHIN_VALIDITY' };
+      if (canon(got.agreement) !== canon(want)) fail(id, `${name}: agreement = ${JSON.stringify(got.agreement)}, want ${JSON.stringify(want)}`);
+    }
+    if (results.go && results.ts && canon(results.go) !== canon(results.ts)) fail(id, 'go/ts disagree on the merged request bundle');
+  }
+}
+
+console.log(`conformance: ${total} cases (canonical ${index.canonical.length}, agreement ${index.agreement.length}, negotiation ${index.negotiation.length}, keys ${index.keys.length}, request ${index.request.length}), ${failures} failures (go and ts)`);
 process.exit(failures === 0 ? 0 : 1);

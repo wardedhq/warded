@@ -1,23 +1,35 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 The Warded Authors
 
-// Command warded-verify verifies Warded bundles (warded/0.6, including
+// Command warded-verify verifies Warded bundles (warded/0.7, including
 // amendments with their lineage, delegated consents, revocation statuses
 // and the key events of did:warded actors), negotiation bundles (RFC-0005,
-// including declared conflicts) and key event logs (RFC-0002 §8), merges
-// key events, and canonicalizes warded-json-v1 documents.
+// including declared conflicts), request bundles (RFC-0007, resource
+// requests under resource delegations) and key event logs (RFC-0002 §8),
+// merges key events, and canonicalizes warded-json-v1 documents.
 //
 //	warded-verify verify --at <timestamp> <bundle-file>
 //	warded-verify verify-negotiation --at <timestamp> <negotiation-file>
+//	warded-verify verify-request --at <timestamp> [--owner <actor>] [--server <actor>] <request-bundle-file>
 //	warded-verify keys <key-event-log-file>
 //	warded-verify keys merge <file> <file>...
 //	warded-verify canonicalize <file>
 //
 // A file argument of "-" reads standard input (at most once).
 // verify-negotiation takes the same arguments as verify and prints the
-// RFC-0005 §11.3 result object. keys runs VerifyKeyEvents, which takes no
-// verification time, and prints its result object (RFC-0002 §8); a file
-// named "merge" is given as "./merge".
+// RFC-0005 §11.3 result object. verify-request prints the RFC-0007 §9.2
+// result object, and takes in addition the expected owner and server, each
+// an actor identifier (RFC-0002 §3.3), at most once each, in any position,
+// as "--owner <actor>" or "--owner=<actor>": the result names the owner
+// whose authority it establishes, whoever that actor is, so a relying
+// party compares it with the owner and the server it expects (RFC-0007
+// §11.2, §11.9). The comparison is outside VerifyRequest and never changes
+// the printed result: one line on stderr reports, for each of owner and
+// server, whether it matches, mismatches, or was not compared (no
+// expected value given, or no value in the result). keys runs
+// VerifyKeyEvents, which takes no verification time, and prints its
+// result object (RFC-0002 §8); a file named "merge" is given as
+// "./merge".
 //
 // keys merge is assembler tooling of this command only, not a
 // verification entry point: the TypeScript verifier has no such command,
@@ -35,13 +47,18 @@
 // participant or as the issuer of a delegation or status, because outer
 // key events never apply to embedded bundles (RFC-0002 §5.9, RFC-0005
 // §7.2). A compromise declaration in the merged outer list thereby
-// reaches every candidate that judges its identity. It does not verify
-// the result.
+// reaches every candidate that judges its identity. When the first object
+// is a request bundle, the merged list is likewise merged into its
+// embedded agreement bundle, if it names the identity (RFC-0007 §5.1). It
+// does not verify the result.
 //
-// Exit codes: verify, verify-negotiation and keys 0 VALID, 1 INVALID,
-// 2 INDETERMINATE; canonicalize and keys merge 0 success, 1 rejected input
+// Exit codes: verify, verify-negotiation, verify-request and keys 0 VALID,
+// 1 INVALID, 2 INDETERMINATE; verify-request 3 when the result is VALID
+// but names another owner or server than the one given with --owner or
+// --server; canonicalize and keys merge 0 success, 1 rejected input
 // (printed as {"error": code}); 64 usage error (bad arguments, invalid
-// --at, unreadable input).
+// --at, an --owner or --server that is not an actor identifier,
+// unreadable input).
 package main
 
 import (
@@ -54,25 +71,34 @@ import (
 	"strings"
 
 	"github.com/wardedhq/warded/protocol/canonical"
+	"github.com/wardedhq/warded/protocol/identity"
 	"github.com/wardedhq/warded/protocol/keylog"
 	"github.com/wardedhq/warded/protocol/negotiation"
+	"github.com/wardedhq/warded/protocol/request"
 	"github.com/wardedhq/warded/protocol/verifier"
 )
 
-const exitUsage = 64
+const (
+	exitUsage    = 64
+	exitMismatch = 3 // verify-request: VALID, but not for the expected owner or server
+)
 
 const usage = `usage:
   warded-verify verify --at <timestamp> <bundle-file>
   warded-verify verify-negotiation --at <timestamp> <negotiation-file>
+  warded-verify verify-request --at <timestamp> [--owner <actor>] [--server <actor>] <request-bundle-file>
   warded-verify keys <key-event-log-file>
   warded-verify keys merge <file> <file>...
   warded-verify canonicalize <file>
-A file of "-" reads standard input. keys merge is assembler tooling of
-this Go command only, not a verification entry point (the TypeScript
-verifier has no such command): it merges the key events of the files by
-event_id into the first file and, for a negotiation bundle, also into
-each embedded bundle that judges their identity (RFC-0002 §5.9). It does
-not verify its output.
+A file of "-" reads standard input. verify-request compares the owner and
+the server of its result with --owner and --server, if given, and reports
+on stderr whether each matches or was not compared; it exits 3 when the
+result is VALID but names another owner or server. keys merge is
+assembler tooling of this Go command only, not a verification entry point
+(the TypeScript verifier has no such command): it merges the key events of
+the files by event_id into the first file and, for a negotiation bundle or
+a request bundle, also into each embedded bundle that judges their
+identity (RFC-0002 §5.9). It does not verify its output.
 `
 
 func main() {
@@ -89,6 +115,8 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 		return cmdVerify(args[1:], stdin, stdout, stderr, verifyBundle)
 	case "verify-negotiation":
 		return cmdVerify(args[1:], stdin, stdout, stderr, verifyNegotiation)
+	case "verify-request":
+		return cmdVerifyRequest(args[1:], stdin, stdout, stderr)
 	case "keys":
 		if len(args) > 1 && args[1] == "merge" {
 			return cmdKeysMerge(args[2:], stdin, stdout, stderr)
@@ -117,7 +145,7 @@ func verifyNegotiation(data []byte, at string) (any, string, error) {
 }
 
 func cmdVerify(args []string, stdin io.Reader, stdout, stderr io.Writer, verify verifyFunc) int {
-	at, file, err := parseVerifyArgs(args)
+	opts, file, err := parseVerifyArgs(args)
 	if err != nil {
 		warn(stderr, err)
 		printUsage(stderr)
@@ -128,7 +156,7 @@ func cmdVerify(args []string, stdin io.Reader, stdout, stderr io.Writer, verify 
 		warn(stderr, err)
 		return exitUsage
 	}
-	res, verdict, err := verify(data, at)
+	res, verdict, err := verify(data, opts["at"])
 	if err != nil {
 		warn(stderr, err)
 		return exitUsage
@@ -137,6 +165,10 @@ func cmdVerify(args []string, stdin io.Reader, stdout, stderr io.Writer, verify 
 		warn(stderr, err)
 		return exitUsage
 	}
+	return verdictExit(verdict)
+}
+
+func verdictExit(verdict string) int {
 	switch verdict {
 	case verifier.Valid:
 		return 0
@@ -145,6 +177,64 @@ func cmdVerify(args []string, stdin io.Reader, stdout, stderr io.Writer, verify 
 	default:
 		return 2
 	}
+}
+
+// cmdVerifyRequest runs VerifyRequest (RFC-0007 §8) and prints its result
+// object unchanged, then compares the owner and the server of the result
+// with --owner and --server (RFC-0007 §11.9): one line on stderr per
+// field, and exit 3 when a VALID result names another owner or server.
+func cmdVerifyRequest(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
+	opts, file, err := parseVerifyArgs(args, "owner", "server")
+	if err == nil {
+		// The first invalid value is reported, --owner before --server.
+		for _, name := range []string{"owner", "server"} {
+			if v, ok := opts[name]; ok && !identity.IsActorSyntax(v) {
+				err = fmt.Errorf("--%s %q is not an actor identifier (did:key or did:warded)", name, v)
+				break
+			}
+		}
+	}
+	if err != nil {
+		warn(stderr, err)
+		printUsage(stderr)
+		return exitUsage
+	}
+	data, err := readInput(file, stdin)
+	if err != nil {
+		warn(stderr, err)
+		return exitUsage
+	}
+	res, err := verifier.VerifyRequest(data, opts["at"])
+	if err != nil {
+		warn(stderr, err)
+		return exitUsage
+	}
+	if err := writeJSON(stdout, res); err != nil {
+		warn(stderr, err)
+		return exitUsage
+	}
+	mismatch := false
+	for _, c := range []struct {
+		name string
+		got  *string
+	}{{"owner", res.Owner}, {"server", res.Server}} {
+		want, given := opts[c.name]
+		switch {
+		case !given:
+			warn(stderr, c.name+": not compared with any expected "+c.name+" (no --"+c.name+")")
+		case c.got == nil:
+			warn(stderr, c.name+": not compared (the result names no "+c.name+")")
+		case *c.got == want:
+			warn(stderr, c.name+": matches the expected "+c.name)
+		default:
+			mismatch = true
+			warn(stderr, c.name+": MISMATCH: the result names "+*c.got+", expected "+want)
+		}
+	}
+	if res.Verdict == verifier.Valid && mismatch {
+		return exitMismatch
+	}
+	return verdictExit(res.Verdict)
 }
 
 // cmdKeys runs VerifyKeyEvents (RFC-0002 §8) on one key event log. It
@@ -243,8 +333,15 @@ func cmdKeysMerge(args []string, stdin io.Reader, stdout, stderr io.Writer) int 
 		return reject(verifier.ESchema, fmt.Sprintf("%d key events after merging, more than %d", len(merged), keylog.MaxEvents))
 	}
 	first.Set("key_events", canonical.Array(merged...))
-	if t, _ := first.Get("type"); t.Kind == canonical.KindString && t.Str == negotiation.TypeBundle {
-		if code, why := mergeEmbedded(&first, merged); code != "" {
+	if t, _ := first.Get("type"); t.Kind == canonical.KindString {
+		var code, why string
+		switch t.Str {
+		case negotiation.TypeBundle:
+			code, why = mergeEmbedded(&first, merged)
+		case request.TypeBundle:
+			code, why = mergeEmbeddedAgreement(&first, merged)
+		}
+		if code != "" {
 			return reject(code, why)
 		}
 	}
@@ -279,42 +376,68 @@ func mergeEmbedded(nb *canonical.Value, outer []canonical.Value) (code, why stri
 	if ags.Kind != canonical.KindArray {
 		return verifier.ESchema, "agreements is not an array"
 	}
-	ids := make([]string, len(outer)) // "" for an element that is not a key event
-	for i, e := range outer {
-		ids[i], _ = keylog.EventIdentity(e)
-	}
 	elems := append([]canonical.Value{}, ags.Elems...)
 	for i, b := range elems {
-		if b.Kind != canonical.KindObject {
-			continue
+		nb, code, why := mergeInto(b, outer)
+		if code != "" {
+			return code, fmt.Sprintf("agreements[%d]: %s", i, why)
 		}
-		named := judgedActors(b)
-		var mine []canonical.Value
-		for j, e := range outer {
-			if ids[j] != "" && named[ids[j]] {
-				mine = append(mine, e)
-			}
-		}
-		if len(mine) == 0 {
-			continue
-		}
-		var own []canonical.Value
-		if ke, ok := b.Get("key_events"); ok {
-			if ke.Kind != canonical.KindArray {
-				return verifier.ESchema, fmt.Sprintf("agreements[%d]: key_events is not an array", i)
-			}
-			own = ke.Elems
-		}
-		merged := keylog.Merge(append(append([]canonical.Value{}, own...), mine...))
-		if len(merged) > keylog.MaxEvents {
-			return verifier.ESchema, fmt.Sprintf("agreements[%d]: %d key events after merging, more than %d", i, len(merged), keylog.MaxEvents)
-		}
-		b = b.Clone()
-		b.Set("key_events", canonical.Array(merged...))
-		elems[i] = b
+		elems[i] = nb
 	}
 	nb.Set("agreements", canonical.Array(elems...))
 	return "", ""
+}
+
+// mergeEmbeddedAgreement merges outer, the merged key events of the
+// request bundle rb, into its embedded agreement bundle as well, exactly
+// as mergeEmbedded does for each embedded bundle of a negotiation bundle:
+// the key events of a request bundle never apply to its agreement
+// (RFC-0007 §5.1).
+func mergeEmbeddedAgreement(rb *canonical.Value, outer []canonical.Value) (code, why string) {
+	b, ok := rb.Get("agreement")
+	if !ok || len(outer) == 0 {
+		return "", ""
+	}
+	nb, code, why := mergeInto(b, outer)
+	if code != "" {
+		return code, "agreement: " + why
+	}
+	rb.Set("agreement", nb)
+	return "", ""
+}
+
+// mergeInto returns the RFC-0004 bundle b with the key events of outer
+// whose identity b names (judgedActors) merged into its own, its own
+// first; b unchanged if it is not an object or none applies. It returns a
+// code and a reason when it rejects b.
+func mergeInto(b canonical.Value, outer []canonical.Value) (canonical.Value, string, string) {
+	if b.Kind != canonical.KindObject {
+		return b, "", ""
+	}
+	named := judgedActors(b)
+	var mine []canonical.Value
+	for _, e := range outer {
+		if id, _ := keylog.EventIdentity(e); id != "" && named[id] {
+			mine = append(mine, e)
+		}
+	}
+	if len(mine) == 0 {
+		return b, "", ""
+	}
+	var own []canonical.Value
+	if ke, ok := b.Get("key_events"); ok {
+		if ke.Kind != canonical.KindArray {
+			return b, verifier.ESchema, "key_events is not an array"
+		}
+		own = ke.Elems
+	}
+	merged := keylog.Merge(append(append([]canonical.Value{}, own...), mine...))
+	if len(merged) > keylog.MaxEvents {
+		return b, verifier.ESchema, fmt.Sprintf("%d key events after merging, more than %d", len(merged), keylog.MaxEvents)
+	}
+	b = b.Clone()
+	b.Set("key_events", canonical.Array(merged...))
+	return b, "", ""
 }
 
 // judgedActors returns the string values naming actors in an RFC-0004
@@ -383,44 +506,52 @@ func cmdCanonicalize(args []string, stdin io.Reader, stdout, stderr io.Writer) i
 }
 
 // parseVerifyArgs implements the argument grammar shared with the
-// TypeScript CLI: "--at <ts>" or "--at=<ts>" exactly once, in any position;
-// exactly one positional file ("-" is stdin); any other argument starting
-// with "-" (including "-at" and "--") is a usage error.
-func parseVerifyArgs(args []string) (at, file string, err error) {
-	var haveAt bool
+// TypeScript CLI: "--at <ts>" or "--at=<ts>" exactly once, and each of the
+// options named in extra ("--name <value>" or "--name=<value>") at most
+// once, in any position; exactly one positional file ("-" is stdin); any
+// other argument starting with "-" (including "-at" and "--") is a usage
+// error. It returns the option values by name ("at" always present).
+func parseVerifyArgs(args []string, extra ...string) (opts map[string]string, file string, err error) {
+	names := append([]string{"at"}, extra...)
+	opts = map[string]string{}
 	var files []string
 	for i := 0; i < len(args); i++ {
 		a := args[i]
-		var value string
-		isAt := false
-		switch {
-		case a == "--at":
-			if i+1 >= len(args) {
-				return "", "", errors.New("--at requires a value")
+		name, value, isOpt := "", "", false
+		for _, n := range names {
+			switch {
+			case a == "--"+n:
+				if i+1 >= len(args) {
+					return nil, "", fmt.Errorf("--%s requires a value", n)
+				}
+				i++
+				name, value, isOpt = n, args[i], true
+			case strings.HasPrefix(a, "--"+n+"="):
+				name, value, isOpt = n, strings.TrimPrefix(a, "--"+n+"="), true
 			}
-			i++
-			value, isAt = args[i], true
-		case strings.HasPrefix(a, "--at="):
-			value, isAt = strings.TrimPrefix(a, "--at="), true
+			if isOpt {
+				break
+			}
+		}
+		switch {
+		case isOpt:
+			if _, dup := opts[name]; dup {
+				return nil, "", fmt.Errorf("--%s given more than once", name)
+			}
+			opts[name] = value
 		case a != "-" && strings.HasPrefix(a, "-"):
-			return "", "", fmt.Errorf("unknown option %s", a)
+			return nil, "", fmt.Errorf("unknown option %s", a)
 		default:
 			files = append(files, a)
 		}
-		if isAt {
-			if haveAt {
-				return "", "", errors.New("--at given more than once")
-			}
-			at, haveAt = value, true
-		}
 	}
-	if !haveAt {
-		return "", "", errors.New("missing --at <timestamp>")
+	if _, ok := opts["at"]; !ok {
+		return nil, "", errors.New("missing --at <timestamp>")
 	}
 	if len(files) != 1 {
-		return "", "", errors.New("expected exactly one input file")
+		return nil, "", errors.New("expected exactly one input file")
 	}
-	return at, files[0], nil
+	return opts, files[0], nil
 }
 
 // readInput reads a file (or stdin for "-") as raw bytes. At most

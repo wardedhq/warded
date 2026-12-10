@@ -1,0 +1,36 @@
+{
+  "id": "196-code-c10-kel-duplicity",
+  "description": "RFC-0007 C10, RFC-0002 §7.1 KS4: alice-w's key events fork at sequence 1 (rotation 1 naming alice-op-2, and another naming alice-op-4); a check=none root signed by alice-op-2, which only one branch introduces. D9 records E_KEL_DUPLICITY, which C10 notes: INDETERMINATE E_KEL_DUPLICITY, owner null; report fork 1.",
+  "category": "indeterminate",
+  "invariants": [
+    "NEG-003"
+  ],
+  "verification_time": "2026-12-10T09:03:00Z",
+  "expected": {
+    "verdict": "INDETERMINATE",
+    "error": "E_KEL_DUPLICITY",
+    "request_id": "sha256:c0749b77ac7131d3a4b64b0117804b90abcca4b3f5ed0a3adc45c2ed7c49390c",
+    "owner": null,
+    "agent": "did:key:z6MkeiBDeo3KRL84h69esRpTYb5jZ8BGC47Yg8BMRwpoNLho",
+    "server": "did:key:z6Mkgqkihigo2vWRRhsikHiyWwwSGdZfKfNNuNy87qB99tWS",
+    "action": "msg.send",
+    "resource": "wa:12025550101@s.whatsapp.net",
+    "resources": null,
+    "args": "verified",
+    "authority": null,
+    "delegation_revocation": null,
+    "key_revocation": "unsupported",
+    "identities": [
+      {
+        "identity": "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+        "tip": "sha256:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+        "sequence": 0,
+        "terminal": false,
+        "fork": 1,
+        "compromised": []
+      }
+    ],
+    "key_basis": [],
+    "agreement": null
+  }
+}

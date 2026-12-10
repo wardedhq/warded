@@ -1,0 +1,38 @@
+{
+  "id": "522-kind-single-revoke-without",
+  "description": "RFC-0003 §8, ADR-0010 MD3 (the single revoke, baseline): the reference two-party agreement with Alice's consent signed by agent-a under alice's consent delegation of agent-a (sha256:d6695ab3d9d0ca27cb7e1ff5f4e886f3a4c92f163dd9f6bb9194fea7ae87228d, window 2026-12-10 to 2026-12-11, check=status, max_age 3600), listed as active by an alice status issued at 2026-12-10T09:00:00Z, verified at 2026-12-10T09:03:00Z. VALID, one authority entry. The request vector valid-send is the resource side of the same scenario.",
+  "category": "valid",
+  "invariants": [
+    "NEG-010"
+  ],
+  "verification_time": "2026-12-10T09:03:00Z",
+  "expected": {
+    "verdict": "VALID",
+    "error": null,
+    "agreement_id": "sha256:9b43854323271d220a7fdbe5b0c637facc956801bfac1946846ab00908c23dd9",
+    "version_id": "sha256:9b43854323271d220a7fdbe5b0c637facc956801bfac1946846ab00908c23dd9",
+    "lineage": [],
+    "depends_on": [],
+    "state": "ACCEPTED",
+    "missing_consents": [],
+    "window": "WITHIN_VALIDITY",
+    "key_revocation": "unsupported",
+    "identities": [],
+    "key_basis": [],
+    "delegation_revocation": "fresh",
+    "authority": [
+      {
+        "participant": "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7",
+        "signer": "did:key:z6MkeiBDeo3KRL84h69esRpTYb5jZ8BGC47Yg8BMRwpoNLho",
+        "chain": [
+          "sha256:d6695ab3d9d0ca27cb7e1ff5f4e886f3a4c92f163dd9f6bb9194fea7ae87228d"
+        ],
+        "status_times": [
+          "2026-12-10T09:00:00Z"
+        ]
+      }
+    ],
+    "dependency_check": "unsupported",
+    "supersession": "unchecked"
+  }
+}

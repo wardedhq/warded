@@ -7,7 +7,7 @@
   "expected": {
     "verdict": "VALID",
     "error": null,
-    "negotiation_id": "sha256:ab665e2cf48a8cff709d3d98ee8a1efcb6356e3a2907ccd4c68ba2ae2978276b",
+    "negotiation_id": "sha256:d29714e9b4bacf37e9365dde2e740df27c462d2c9efc9fc0c41a19affd78ced8",
     "state": "UNDER_DISCUSSION",
     "members": [
       "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7",
@@ -15,18 +15,18 @@
       "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp"
     ],
     "heads": [
-      "sha256:6f2d41d71ec322f5f2c311ea20070f0c4e18a58131ff1dd4db1618f11f3fd4d1"
+      "sha256:acdb3e702d38ee9b96f7bd67452641211f81571b9e989ee0e28da0380d6af11f"
     ],
     "inert": [],
     "ignored_agreements": [],
     "candidates": [
       {
-        "version_id": "sha256:b21037df68c540d92cd49a5b752a9956423eee213970a1cdfe5ea9413278ba6b",
+        "version_id": "sha256:954b45adf9e90749ec63608765f69af2d0af376d45db49c089b5755313c84c7c",
         "version": null,
         "agreement_id": null,
         "amends_origin": false,
         "proposals": [
-          "sha256:c5218fe9210fb9cf0f88fdcfd5370c251ba6e5b5ccfeec96dd98df466f776b63"
+          "sha256:1e51412c55fe34156fac739f10cc1416619c72e4073edfb9634f26a812b278cc"
         ],
         "proposers": [
           "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp"

@@ -1,0 +1,27 @@
+{
+  "id": "154-bound-independence-both",
+  "description": "RFC-0007 QA step 3: as bound-independence-request-only with the revoking status also in the embedded bundle, whose run is INVALID E_REVOKED. INVALID E_AGREEMENT.",
+  "category": "adversarial",
+  "invariants": [
+    "NEG-010"
+  ],
+  "verification_time": "2026-12-10T09:03:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_AGREEMENT",
+    "request_id": null,
+    "owner": null,
+    "agent": null,
+    "server": null,
+    "action": null,
+    "resource": null,
+    "resources": null,
+    "args": null,
+    "authority": null,
+    "delegation_revocation": null,
+    "key_revocation": "unsupported",
+    "identities": null,
+    "key_basis": null,
+    "agreement": null
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "id": "161-warded-owner-kel-missing",
+  "description": "RFC-0004 S8, RFC-0007 C10, RFC-0002 §7.1 KS1: warded-owner without key_events. S8 notes E_KEL_MISSING for alice-w's status (its key is in no presented chain) and D9 records it for the root: INDETERMINATE E_KEL_MISSING, owner null; alice-w reported with tip, sequence, terminal and fork null.",
+  "category": "indeterminate",
+  "invariants": [
+    "NEG-003"
+  ],
+  "verification_time": "2026-12-10T09:03:00Z",
+  "expected": {
+    "verdict": "INDETERMINATE",
+    "error": "E_KEL_MISSING",
+    "request_id": "sha256:40a8f2987fdd799594df3a8722a0ffcb10713ca31031ff7caa7cd7ab643f1b6f",
+    "owner": null,
+    "agent": "did:key:z6MkeiBDeo3KRL84h69esRpTYb5jZ8BGC47Yg8BMRwpoNLho",
+    "server": "did:key:z6Mkgqkihigo2vWRRhsikHiyWwwSGdZfKfNNuNy87qB99tWS",
+    "action": "msg.send",
+    "resource": "wa:12025550101@s.whatsapp.net",
+    "resources": null,
+    "args": "verified",
+    "authority": null,
+    "delegation_revocation": null,
+    "key_revocation": "unsupported",
+    "identities": [
+      {
+        "identity": "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+        "tip": null,
+        "sequence": null,
+        "terminal": null,
+        "fork": null,
+        "compromised": []
+      }
+    ],
+    "key_basis": [],
+    "agreement": null
+  }
+}

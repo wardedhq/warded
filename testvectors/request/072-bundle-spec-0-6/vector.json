@@ -1,0 +1,25 @@
+{
+  "id": "072-bundle-spec-0-6",
+  "description": "RFC-0007 QB1: the baseline bundle with bundle spec \"warded/0.6\" (the previous version) halts with E_UNSUPPORTED_SPEC.",
+  "category": "indeterminate",
+  "invariants": [],
+  "verification_time": "2026-12-10T09:03:00Z",
+  "expected": {
+    "verdict": "INDETERMINATE",
+    "error": "E_UNSUPPORTED_SPEC",
+    "request_id": null,
+    "owner": null,
+    "agent": null,
+    "server": null,
+    "action": null,
+    "resource": null,
+    "resources": null,
+    "args": null,
+    "authority": null,
+    "delegation_revocation": null,
+    "key_revocation": "unsupported",
+    "identities": null,
+    "key_basis": null,
+    "agreement": null
+  }
+}

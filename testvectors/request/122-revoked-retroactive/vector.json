@@ -1,0 +1,27 @@
+{
+  "id": "122-revoked-retroactive",
+  "description": "RFC-0007 C14, §12.4, RFC-0003 §8: alice's revoking status is issued at 09:30:00Z, after the request's issued_at (09:02:00Z) and after the verification time (09:03:00Z). Revocation does not depend on time: E_REVOKED.",
+  "category": "adversarial",
+  "invariants": [
+    "NEG-010"
+  ],
+  "verification_time": "2026-12-10T09:03:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_REVOKED",
+    "request_id": null,
+    "owner": null,
+    "agent": null,
+    "server": null,
+    "action": null,
+    "resource": null,
+    "resources": null,
+    "args": null,
+    "authority": null,
+    "delegation_revocation": null,
+    "key_revocation": "unsupported",
+    "identities": null,
+    "key_basis": null,
+    "agreement": null
+  }
+}

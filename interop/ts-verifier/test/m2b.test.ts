@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 The Warded Authors
 
-// Unit tests for rotatable `did:warded` identities (M2b, warded/0.6):
+// Unit tests for rotatable `did:warded` identities (M2b, warded/0.6, run
+// under warded/0.7):
 // RFC-0002 §2.2, §3, §5–§8 (constructions, K1–K9, derived state, KeyState,
 // InChain, reports, VerifyKeyEvents), their wiring into RFC-0003 and
 // RFC-0004 (D5, D9, S4, S8, the RevokedSet polarity, C6, C9a, C10, C14a,

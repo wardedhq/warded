@@ -1,6 +1,6 @@
 {
   "id": "092-lineage-missing-unknown-member",
-  "description": "RFC-0004 §3, A1 precedes A7: version 2 with a base, no lineage and an unknown member amends does not fit the warded/0.6 schema (E_SCHEMA).",
+  "description": "RFC-0004 §3, A1 precedes A7: version 2 with a base, no lineage and an unknown member amends does not fit the warded/0.7 schema (E_SCHEMA).",
   "category": "invalid",
   "invariants": [],
   "verification_time": "2026-12-08T12:00:00Z",

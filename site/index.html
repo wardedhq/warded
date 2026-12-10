@@ -73,7 +73,7 @@
 <section class="hero" data-stage="hero">
   <div class="wrap">
     <div>
-      <span class="chip rv"><span class="dot"></span>Spec <span>warded/0.6</span><b>draft · pre-release</b></span>
+      <span class="chip rv"><span class="dot"></span>Spec <span>warded/0.7</span><b>draft · pre-release</b></span>
       <h1 class="rv d1">Cooperate without surrendering your <em class="s grad">sovereignty.</em></h1>
       <p class="lede rv d2">Warded is an open protocol for verifiable cooperation between humans, organizations, applications and AI agents. Agree, delegate bounded authority, revoke, and let anyone check the result offline. No central server, and no provider owns the protocol.</p>
       <div class="cta rv d3">
@@ -214,14 +214,14 @@
 <!-- ============================================================ built twice -->
 <section id="built" data-stage="built">
   <div class="wrap">
-    <p class="eyebrow rv">Milestones M1 to M4 and M2b</p>
+    <p class="eyebrow rv">Milestones M1 to M4, M2b and M5 protocol</p>
     <h2 class="rv d1">Specified once. <em class="s">Implemented twice.</em></h2>
     <p class="lede rv d2">A Go reference verifier with no dependencies, and a TypeScript verifier written from the specification alone, without reading the Go code. CI checks they agree on every shared vector, on every protocol change.</p>
     <div class="stats">
       <div class="glass stat rv"><b class="grad">2</b><span>independent verifiers, one result</span></div>
       <div class="glass stat rv d1"><b>0</b><span>dependencies outside the Go standard library</span></div>
       <div class="glass stat rv d2"><b>8</b><span>delegation links at most, each one narrower</span></div>
-      <div class="glass stat rv d3"><b>959</b><span>shared test vectors, both verifiers agree on every one</span></div>
+      <div class="glass stat rv d3"><b>1227</b><span>shared test vectors, both verifiers agree on every one</span></div>
     </div>
     <div class="twin">
       <div class="glass term rv">
@@ -244,6 +244,7 @@
         <a class="rfc" href="https://github.com/wardedhq/warded/blob/main/spec/RFC-0004-agreements.md"><span class="id">RFC-0004</span><span class="t">Agreements<small>consents, validation, result object</small></span><svg viewBox="0 0 16 16" fill="none"><path d="M5 11 11 5M6 5h5v5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></a>
         <a class="rfc" href="https://github.com/wardedhq/warded/blob/main/spec/RFC-0005-negotiation.md"><span class="id">RFC-0005</span><span class="t">Negotiation<small>signed event graph, conflicts, amendments</small></span><svg viewBox="0 0 16 16" fill="none"><path d="M5 11 11 5M6 5h5v5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></a>
         <a class="rfc" href="https://github.com/wardedhq/warded/blob/main/spec/RFC-0006-canonical-json-and-signatures.md"><span class="id">RFC-0006</span><span class="t">Canonical JSON and signatures<small>strict JCS, strict Ed25519</small></span><svg viewBox="0 0 16 16" fill="none"><path d="M5 11 11 5M6 5h5v5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></a>
+        <a class="rfc" href="https://github.com/wardedhq/warded/blob/main/spec/RFC-0007-resource-requests.md"><span class="id">RFC-0007</span><span class="t">Resource requests<small>signed per-call requests, VerifyRequest</small></span><svg viewBox="0 0 16 16" fill="none"><path d="M5 11 11 5M6 5h5v5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></a>
         <a class="rfc" href="https://github.com/wardedhq/warded/tree/main/testvectors"><span class="id">vectors</span><span class="t">Shared test vectors<small>positive, negative, adversarial · CC0</small></span><svg viewBox="0 0 16 16" fill="none"><path d="M5 11 11 5M6 5h5v5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></a>
       </nav>
     </div>
@@ -262,7 +263,7 @@
       <div class="ms done rv d1"><span class="id">M2b</span><br><span class="st">Done</span><p>Identity key rotation and recovery: rotatable did:warded, declared compromise.</p></div>
       <div class="ms done rv d2"><span class="id">M3</span><br><span class="st">Done</span><p>Negotiation as an append-only signed event graph.</p></div>
       <div class="ms done rv d2"><span class="id">M4</span><br><span class="st">Done</span><p>Amendments, dependencies and conflicts, resolved only with consent.</p></div>
-      <div class="ms dec rv d3"><span class="id">M5</span><br><span class="st">In design</span><p>warded-mcp checks Warded consent and its revocation before each agent action.</p></div>
+      <div class="ms dec rv d3"><span class="id">M5</span><br><span class="st">In progress</span><p>Resource delegations and signed requests (warded/0.7); warded-mcp enforcement next.</p></div>
       <div class="ms rv d4"><span class="id">Later</span><br><span class="st">Not started</span><p>Evidence, HTTP and MCP adapters, SDKs, optional registry.</p></div>
     </div>
   </div>

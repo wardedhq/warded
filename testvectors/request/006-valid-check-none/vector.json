@@ -1,0 +1,37 @@
+{
+  "id": "006-valid-check-none",
+  "description": "RFC-0003 §4.1, C15, RFC-0007 §9.2: the leaf has check=none and a window of 86400 s (09:00:00Z to the next day 09:00:00Z); the bundle has no revocations member. VALID; delegation_revocation unchecked; status_times [null].",
+  "category": "valid",
+  "invariants": [
+    "NEG-010"
+  ],
+  "verification_time": "2026-12-10T09:03:00Z",
+  "expected": {
+    "verdict": "VALID",
+    "error": null,
+    "request_id": "sha256:7dcca6bd7811be540440ee251a3545978a335b64ba1fe9ee662cc785afe2a70f",
+    "owner": "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7",
+    "agent": "did:key:z6MkeiBDeo3KRL84h69esRpTYb5jZ8BGC47Yg8BMRwpoNLho",
+    "server": "did:key:z6Mkgqkihigo2vWRRhsikHiyWwwSGdZfKfNNuNy87qB99tWS",
+    "action": "msg.send",
+    "resource": "wa:12025550101@s.whatsapp.net",
+    "resources": [
+      "wa:12025550101@s.whatsapp.net",
+      "wa:184467440737095@lid"
+    ],
+    "args": "verified",
+    "authority": {
+      "chain": [
+        "sha256:c7500c41d5fa9a0b11d0aaa3a7a3e2b6ca642c10a5a468fca8b62d41c2cbaecd"
+      ],
+      "status_times": [
+        null
+      ]
+    },
+    "delegation_revocation": "unchecked",
+    "key_revocation": "unsupported",
+    "identities": [],
+    "key_basis": [],
+    "agreement": null
+  }
+}

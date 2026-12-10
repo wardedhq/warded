@@ -2,13 +2,14 @@
 // Copyright 2026 The Warded Authors
 
 // Command vectorgen regenerates the Warded conformance vectors (M1, M2, M3,
-// M4 and M2b, protocol version warded/0.6) deterministically:
+// M4, M2b and M5, protocol version warded/0.7) deterministically:
 //
 //	go run ./internal/vectorgen -out ../testvectors
 //
-// It writes canonical/, agreement/, negotiation/, keys/, index.json and
-// keys.json under the output directory, and removes stale NNN-* vector
-// directories under canonical/, agreement/, negotiation/ and keys/ only.
+// It writes canonical/, agreement/, negotiation/, keys/, request/,
+// index.json and keys.json under the output directory, and removes stale
+// NNN-* vector directories under canonical/, agreement/, negotiation/,
+// keys/ and request/ only.
 //
 // Expected results are written by hand in this generator from the
 // specification. They are never obtained by running the verifier or the
@@ -17,9 +18,10 @@
 // expected results are computed with the agreement and authority package
 // hash functions; negotiation_id and event_id with the negotiation package;
 // key event identifiers, did:warded identifiers, commitments and seals
-// with the keylog package. Before writing anything, the generator runs the
-// reference verifier over every agreement, negotiation and key event log
-// vector and fails if any result differs from the hand-written
+// with the keylog package; request_id and arguments digests with the
+// request package. Before writing anything, the generator runs the
+// reference verifier over every agreement, negotiation, key event log and
+// request vector and fails if any result differs from the hand-written
 // expectation.
 package main
 
@@ -239,7 +241,8 @@ func generate(out string) error {
 	avs := g.agreementVectors()
 	nvs := g.negotiationVectors()
 	kvs := g.keyVectors()
-	if err := checkAgainstVerifier(avs, nvs, kvs); err != nil {
+	rvs := g.requestVectors()
+	if err := checkAgainstVerifier(avs, nvs, kvs, rvs...); err != nil {
 		return err
 	}
 
@@ -249,9 +252,10 @@ func generate(out string) error {
 		Agreement   []string `json:"agreement"`
 		Negotiation []string `json:"negotiation"`
 		Keys        []string `json:"keys"`
-	}{Spec: "warded/0.6", Canonical: []string{}, Agreement: []string{}, Negotiation: []string{}, Keys: []string{}}
+		Request     []string `json:"request"`
+	}{Spec: "warded/0.7", Canonical: []string{}, Agreement: []string{}, Negotiation: []string{}, Keys: []string{}, Request: []string{}}
 
-	for _, sub := range []string{"canonical", "agreement", "negotiation", "keys"} {
+	for _, sub := range []string{"canonical", "agreement", "negotiation", "keys", "request"} {
 		if err := clean(filepath.Join(out, sub)); err != nil {
 			return err
 		}
@@ -349,13 +353,38 @@ func generate(out string) error {
 		}
 		index.Keys = append(index.Keys, "keys/"+id)
 	}
+	for i, v := range rvs {
+		id := fmt.Sprintf("%03d-%s", i+1, v.name)
+		dir := filepath.Join(out, "request", id)
+		inv := v.invariants
+		if inv == nil {
+			inv = []string{}
+		}
+		desc := struct {
+			ID               string      `json:"id"`
+			Description      string      `json:"description"`
+			Category         string      `json:"category"`
+			Invariants       []string    `json:"invariants"`
+			VerificationTime string      `json:"verification_time"`
+			Expected         reqExpected `json:"expected"`
+		}{id, v.desc, v.category, inv, v.at, v.exp}
+		if err := writeFile(filepath.Join(dir, "request-bundle.json"), v.bundle); err != nil {
+			return err
+		}
+		if err := writeJSON(filepath.Join(dir, "vector.json"), desc); err != nil {
+			return err
+		}
+		index.Request = append(index.Request, "request/"+id)
+	}
 	if err := writeJSON(filepath.Join(out, "index.json"), index); err != nil {
 		return err
 	}
 	// keys.json, in the order of testvectors/README.md: the M1–M4 names,
-	// then the did:key names of M2b (did:warded identifiers are not
-	// listed: they depend on an inception, not on a name).
-	names := append(append([]string{}, keyNames...), wardedKeyNames...)
+	// the servers of M5, then the did:key names of M2b, whose last
+	// entries (alice-op-5 to alice-op-16) stay last (did:warded
+	// identifiers are not listed: they depend on an inception, not on a
+	// name).
+	names := append(append(append([]string{}, keyNames...), m5Names...), wardedKeyNames...)
 	var kb bytes.Buffer
 	kb.WriteString("{\n")
 	for i, name := range names {

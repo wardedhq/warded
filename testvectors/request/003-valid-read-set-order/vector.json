@@ -1,0 +1,35 @@
+{
+  "id": "003-valid-read-set-order",
+  "description": "RFC-0007 §9.2: as valid-read-set under a leaf listing resources [R2, R1]. VALID; resources [R2, R1]: the result keeps the order of the leaf's bytes.",
+  "category": "valid",
+  "invariants": [],
+  "verification_time": "2026-12-10T09:03:00Z",
+  "expected": {
+    "verdict": "VALID",
+    "error": null,
+    "request_id": "sha256:c562660c1167fe14862173fe99d51444f0eb493d7fe8bf69d397aa8f514aa4ef",
+    "owner": "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7",
+    "agent": "did:key:z6MkeiBDeo3KRL84h69esRpTYb5jZ8BGC47Yg8BMRwpoNLho",
+    "server": "did:key:z6Mkgqkihigo2vWRRhsikHiyWwwSGdZfKfNNuNy87qB99tWS",
+    "action": "msg.read",
+    "resource": null,
+    "resources": [
+      "wa:184467440737095@lid",
+      "wa:12025550101@s.whatsapp.net"
+    ],
+    "args": "verified",
+    "authority": {
+      "chain": [
+        "sha256:587d51344eff5f9ad42e54a0b4af31f0c6335ac839f4a7b1b27a7b351c1cd5c7"
+      ],
+      "status_times": [
+        "2026-12-10T09:00:00Z"
+      ]
+    },
+    "delegation_revocation": "fresh",
+    "key_revocation": "unsupported",
+    "identities": [],
+    "key_basis": [],
+    "agreement": null
+  }
+}

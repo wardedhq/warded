@@ -1,0 +1,25 @@
+{
+  "id": "200-order-d8-before-scope",
+  "description": "RFC-0007 §8.1: the leaf signed under \"warded/v1/consent\" and resource R3. D8 runs before QS: INVALID E_SIGNATURE.",
+  "category": "adversarial",
+  "invariants": [],
+  "verification_time": "2026-12-10T09:03:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_SIGNATURE",
+    "request_id": null,
+    "owner": null,
+    "agent": null,
+    "server": null,
+    "action": null,
+    "resource": null,
+    "resources": null,
+    "args": null,
+    "authority": null,
+    "delegation_revocation": null,
+    "key_revocation": "unsupported",
+    "identities": null,
+    "key_basis": null,
+    "agreement": null
+  }
+}

@@ -1,6 +1,6 @@
 {
   "id": "206-kel-fixed-seal-event",
-  "description": "RFC-0002 §5.5, §7.1 KS5, RFC-0005 V9 (fixed seal): the outer key_events hold hard rotation 1 of alice-w declaring alice-op-1 and listing the seal of e1, her join signed by alice-op-1; her invite e4 is signed by alice-op-2. The payload of e1 is {\"actor\":\"did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0\",\"kind\":\"join\",\"negotiation_id\":\"sha256:f18ce72488c406286ba26594ced19b29e869c65a6e2a5efad3c27088c43b032d\",\"prev\":[],\"signed_at\":\"2026-12-08T09:11:00Z\",\"spec\":\"warded/0.6\",\"type\":\"warded.negotiation-event\"}; its seal, hashref(\"warded/v1/statement-seal\", {\"tag\": \"warded/v1/negotiation-event\", \"payload\": payload}), is sha256:142f09744d0eb8257578654fa859edfeb29fd256adfeeb40d19f4aae09eaa235. VALID, RESOLVED; key_basis [{alice-w, alice-op-1, sealed}]; V2's bundle (her inception only) unchanged.",
+  "description": "RFC-0002 §5.5, §7.1 KS5, RFC-0005 V9 (fixed seal): the outer key_events hold hard rotation 1 of alice-w declaring alice-op-1 and listing the seal of e1, her join signed by alice-op-1; her invite e4 is signed by alice-op-2. The payload of e1 is {\"actor\":\"did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0\",\"kind\":\"join\",\"negotiation_id\":\"sha256:cf8043a1af0ebb0c2a2834a8f5032efed387154c0e580aef90f6ea4ea5731c4d\",\"prev\":[],\"signed_at\":\"2026-12-08T09:11:00Z\",\"spec\":\"warded/0.7\",\"type\":\"warded.negotiation-event\"}; its seal, hashref(\"warded/v1/statement-seal\", {\"tag\": \"warded/v1/negotiation-event\", \"payload\": payload}), is sha256:f981e7bd4c63cd8c8826256a8ba945ffbdab24d7d21db8a3fff32dab2f4cb371. VALID, RESOLVED; key_basis [{alice-w, alice-op-1, sealed}]; V2's bundle (her inception only) unchanged.",
   "category": "valid",
   "invariants": [
     "NEG-012"
@@ -9,7 +9,7 @@
   "expected": {
     "verdict": "VALID",
     "error": null,
-    "negotiation_id": "sha256:f18ce72488c406286ba26594ced19b29e869c65a6e2a5efad3c27088c43b032d",
+    "negotiation_id": "sha256:cf8043a1af0ebb0c2a2834a8f5032efed387154c0e580aef90f6ea4ea5731c4d",
     "state": "RESOLVED",
     "members": [
       "did:key:z6MkgWu8FzVU3VdKyakFy1ggFHTqeQYKKAJMg1P5YzDBuVWe",
@@ -17,18 +17,18 @@
       "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0"
     ],
     "heads": [
-      "sha256:2b72b8eb2a1aec29052f439b05457a4b58cb6db594fc9d7a0a2ce2cfeb3d2c54"
+      "sha256:8fd9f2bb97f4daf55a5dbabc95b74638d6b250ac801f693b715931cad6ce1b90"
     ],
     "inert": [],
     "ignored_agreements": [],
     "candidates": [
       {
-        "version_id": "sha256:a55719b465c01e576c7502ab081a4285a806cc514e6efaa4c92e3b8d8e803325",
+        "version_id": "sha256:0609dc421bab51cf0d138806001eadda7852bbff656bcd1089680fef656acbdc",
         "version": 1,
-        "agreement_id": "sha256:a55719b465c01e576c7502ab081a4285a806cc514e6efaa4c92e3b8d8e803325",
+        "agreement_id": "sha256:0609dc421bab51cf0d138806001eadda7852bbff656bcd1089680fef656acbdc",
         "amends_origin": false,
         "proposals": [
-          "sha256:4e973cfefe365253e49f816346d584b94a7c13f0c1c9dd9749916d9d5b40e152"
+          "sha256:e7e33f3c027dc244b6a065df0e6e10dd87051ba25f1eeefd3491b456e0ee6b38"
         ],
         "proposers": [
           "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp"
@@ -46,8 +46,8 @@
         "result": {
           "verdict": "VALID",
           "error": null,
-          "agreement_id": "sha256:a55719b465c01e576c7502ab081a4285a806cc514e6efaa4c92e3b8d8e803325",
-          "version_id": "sha256:a55719b465c01e576c7502ab081a4285a806cc514e6efaa4c92e3b8d8e803325",
+          "agreement_id": "sha256:0609dc421bab51cf0d138806001eadda7852bbff656bcd1089680fef656acbdc",
+          "version_id": "sha256:0609dc421bab51cf0d138806001eadda7852bbff656bcd1089680fef656acbdc",
           "lineage": [],
           "depends_on": [],
           "state": "ACCEPTED",
@@ -77,7 +77,7 @@
     "identities": [
       {
         "identity": "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
-        "tip": "sha256:4bcaab373a56c6b9e8884fe42871738e069c0dc3a292e66c7c7d125d45ad5946",
+        "tip": "sha256:81c45c2ba1f50b95fafe9cc927fad5630ae47c4f336e72ecdbe312fbec8e142d",
         "sequence": 1,
         "terminal": false,
         "fork": null,

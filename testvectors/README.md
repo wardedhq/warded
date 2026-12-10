@@ -6,12 +6,12 @@ RFC-0003 (delegation, revocation, resource delegations), RFC-0004
 (agreements, verification), RFC-0005 (negotiation), RFC-0007 (resource
 requests). Protocol version: `warded/0.7`.
 
-The vectors committed in this directory are still the `warded/0.6`
-vectors of M2b: 117 `canonical/`, 485 `agreement/`, 240 `negotiation/`
-and 117 `keys/` vectors. They are re-minted under `warded/0.7`, and the M5
-vectors, including the new `request/` category, are added, together with
-the implementation of M5 in both verifiers (ADR-0010); this file states
-the coverage required under `warded/0.7`.
+The vectors committed in this directory are the `warded/0.7` vectors:
+117 `canonical/`, 523 `agreement/`, 245 `negotiation/`, 117 `keys/` and
+225 `request/` vectors. The 485 `agreement/` and 240 `negotiation/`
+vectors of M2b (`warded/0.6`) are re-minted under `warded/0.7`, and the
+M5 vectors, including the new `request/` category, are added (ADR-0010);
+this file states the coverage required under `warded/0.7`.
 
 Under `warded/0.7` every `agreement/` and every `negotiation/` vector is
 **re-minted**: every `spec` value becomes `"warded/0.7"`, so every
@@ -1571,12 +1571,15 @@ A runner verifies `request-bundle.json` at `verification_time` with
 JSON; arrays in order, including `resources`, `chain`, `status_times`,
 `identities` and `key_basis`). A result with a missing or extra key
 (other than `detail`) is a failure. In addition, each implementation's
-test suite MUST check, for every request vector whose run reached step 2
-of QA, that verifying the embedded agreement bundle alone (its canonical
-bytes, with the RFC-0004 entry point, at the same `verification_time`)
-gives the `verdict`, `error`, `version_id` and `window` of the
-`agreement` summary (standalone versus embedded equivalence, RFC-0007
-§8.7).
+test suite MUST check, for every request vector whose `agreement`
+summary has a non-null `verdict` (the run reached step 2 of QA and is not
+INVALID), that verifying the embedded agreement bundle alone (its
+canonical bytes, with the RFC-0004 entry point, at the same
+`verification_time`) gives the `verdict`, `error`, `version_id` and
+`window` of that summary (standalone versus embedded equivalence,
+RFC-0007 §8.7). An INVALID result has `agreement: null` (RFC-0007 §9.2),
+`E_AGREEMENT` at QA steps 3 and 5 included, so it has no summary to
+compare: those vectors are checked through their expected code.
 
 Example `expected` for a VALID request to send to `R1`:
 
@@ -1695,10 +1698,12 @@ Bundle (`request/`; QB1, QB2):
   `spec` `"warded/0.6"` → halt `E_UNSUPPORTED_SPEC`: every field `null`
   except `key_revocation: "unsupported"` (RFC-0007 §9.2);
 - a `spec` that is not a string, and a top-level array → `E_SCHEMA`;
-- a wrong `type`, an unknown member, a missing `request`, a missing
-  `delegations`, `delegations` with 9 elements, not an array or `null`,
-  `revocations` with 33 elements, `key_events` with 257 elements, `args`
-  that is an array, `agreement` that is a string → `E_SCHEMA`;
+- a wrong `type`, a missing `type`, an unknown member, a missing
+  `request`, a `request` that is an array (in a `warded/0.7` bundle, so
+  that QB2 runs), a missing `delegations`, `delegations` with 9 elements,
+  not an array or `null`, `revocations` with 33 elements or that is an
+  object, `key_events` with 257 elements or that is `null`, `args` that is
+  an array, `agreement` that is a string → `E_SCHEMA`;
 - `delegations: []` → INDETERMINATE `E_AUTHORITY_MISSING` with
   `request_id`, `agent`, `server`, `action`, `resource`, `args`,
   `identities: []` and `key_basis: []` set, and `owner`, `resources`,
@@ -1813,6 +1818,20 @@ VALID and within its validity period at `verification_time`:
 - order: the embedded bundle of another version and outside its validity
   period → `E_AGREEMENT` (a failure is decided before any note that
   depends on `at`);
+- order within QA (step 5 runs on every embedded run that is neither
+  INVALID nor halted at RFC-0004 B1, INDETERMINATE ones included): the
+  embedded bundle of another version `V'` without `bob`'s consent
+  (INDETERMINATE `E_CONSENT_MISSING` alone), and an agreement between
+  `alice` and `charlie`, named by the leaf and the request, whose embedded
+  bundle lacks `charlie`'s consent (the counterparty `bob` is not a
+  participant) → `E_AGREEMENT` (two vectors);
+- a run halted at RFC-0004 A7.1 (`E_LINEAGE_MISSING`, `version_id` set)
+  goes on to steps 5 and 6: the leaf and the request bound to a version 2
+  `V2` of `V`, and the bundle of `V2` with both consents but no `lineage`
+  embedded → INDETERMINATE `E_AGREEMENT_UNCONFIRMED`, `agreement:
+  {"verdict": "INDETERMINATE", "error": "E_LINEAGE_MISSING", "version_id":
+  V2, "window": null}` (the summary copied); the same embedded bundle
+  under the bound baseline, which names `V` → `E_AGREEMENT`;
 - independence of the two runs: `alice`'s consent in `V` signed by
   `agent-a` under a consent delegation; a status revoking only that
   consent delegation, in the request bundle only → VALID; the same status

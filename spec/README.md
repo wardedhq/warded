@@ -8,13 +8,13 @@ The protocol vision, principles and backlog are in
 Current protocol version: **`warded/0.7`** (pre-release; it supersedes
 `warded/0.6`, `warded/0.5`, `warded/0.4`, `warded/0.3`, `warded/0.2` and
 `warded/0.1`, see RFC-0004 §14). The `warded/0.7` bump comes with M5
-(Warded-native resource delegations and requests; ADR-0010) and is
-specified but not yet implemented: both verifiers, the Go reference
-verifier (`protocol/`) and the clean-room TypeScript verifier
-(`interop/ts-verifier/`), implement `warded/0.6` (M1 to M4 and M2b) and
-agree on every shared vector, re-minted under `warded/0.6`, the `keys/`
-category of key event logs included. The vectors are re-minted under
-`warded/0.7` together with the implementation.
+(Warded-native resource delegations and requests; ADR-0010). Both
+verifiers, the Go reference verifier (`protocol/`) and the clean-room
+TypeScript verifier (`interop/ts-verifier/`), implement `warded/0.7` (M1
+to M4, M2b and the protocol part of M5) and agree on every shared vector
+(the `agreement/` and `negotiation/` vectors re-minted under
+`warded/0.7`), the `keys/` category of key event logs and the new
+`request/` category of request bundles included.
 
 ## Milestone M1 — signed agreements, verified independently
 
@@ -37,7 +37,7 @@ independent verifier sees it, with explicit freshness.
 State: specified (RFC-0003, RFC-0004; `warded/0.3`, carried unchanged into
 `warded/0.4`) and implemented by both verifiers (`protocol/`,
 `interop/ts-verifier/`), which agree on every vector, re-minted under
-`warded/0.6`; the design (ADR-0005) is *Accepted* (maintainer decisions of
+`warded/0.7`; the design (ADR-0005) is *Accepted* (maintainer decisions of
 2026-12-08). `warded/0.5` (M4) matches the `agreements` caveat on exact
 versions (RFC-0003 §7.3).
 
@@ -61,7 +61,7 @@ State: specified (RFC-0005, `warded/0.4`); design and maintainer decisions
 D1–D6 recorded in ADR-0007 (*Accepted*, 2026-12-08). The Go reference
 verifier, the clean-room TypeScript verifier and the `negotiation/` vectors
 implement it; both verifiers reproduce every vector, re-minted under
-`warded/0.6`.
+`warded/0.7`.
 
 | Document | Content | Status |
 |---|---|---|
@@ -85,7 +85,7 @@ State: specified (`warded/0.5`); design and maintainer decisions D1–D6
 recorded in ADR-0008 (*Accepted*, 2026-12-08). The Go reference verifier
 and the clean-room TypeScript verifier implement it; both reproduce every
 `agreement/` and `negotiation/` vector, re-minted under `warded/0.5` with
-the M4 coverage added, and again under `warded/0.6`.
+the M4 coverage added, and again under `warded/0.6` and `warded/0.7`.
 
 | Document | Content | Status |
 |---|---|---|
@@ -114,8 +114,8 @@ rotation whose new op key an earlier state of its chain committed as a
 rotation key; confirmation 12: withholding or adding authentic key events
 can flip a result to or from `E_REVOKED`). The Go reference verifier and
 the clean-room TypeScript verifier implement it; both reproduce every
-vector, re-minted under `warded/0.6`, and the new `keys/` vectors (key
-event logs verified alone, RFC-0002 §8).
+vector, re-minted under `warded/0.7`, and the `keys/` vectors (key event
+logs verified alone, RFC-0002 §8).
 
 | Document | Content | Status |
 |---|---|---|
@@ -141,12 +141,13 @@ State: specified (`warded/0.7`); design, maintainer decisions MD1–MD4,
 decisions D2–D6 of the first M5 round as carried, and the
 specification-level decisions recorded in ADR-0010 (*Accepted*,
 2026-12-09), with maintainer confirmations 1–5 of 2026-12-10. ADR-0006 is
-amended: Warded accepts no external capability format. Not yet
-implemented: both verifiers implement `warded/0.6`; the implementation,
-the re-mint of every `agreement/` and `negotiation/` vector under
-`warded/0.7` and the new `request/` vectors are the next step. The
-enforcement profile of the WhatsApp gateway (wardedhq/warded-mcp) is
-summarized in ADR-0010 and is not part of the protocol.
+amended: Warded accepts no external capability format. The Go reference
+verifier and the clean-room TypeScript verifier implement it; both
+reproduce every `agreement/` and `negotiation/` vector, re-minted under
+`warded/0.7` with the M5 coverage added, and the new `request/` vectors
+(VerifyRequest). Enforcement by the WhatsApp gateway
+(wardedhq/warded-mcp) is the next step; its profile is summarized in
+ADR-0010 and is not part of the protocol.
 
 | Document | Content | Status |
 |---|---|---|

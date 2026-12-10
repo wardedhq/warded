@@ -1,0 +1,25 @@
+{
+  "id": "135-time-invalid-within",
+  "description": "RFC-0007 §8.1, §9.1: the bundle of scope-resource-r3 verified at 09:03:00Z, within the request's lifetime. INVALID E_SCOPE.",
+  "category": "adversarial",
+  "invariants": [],
+  "verification_time": "2026-12-10T09:03:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_SCOPE",
+    "request_id": null,
+    "owner": null,
+    "agent": null,
+    "server": null,
+    "action": null,
+    "resource": null,
+    "resources": null,
+    "args": null,
+    "authority": null,
+    "delegation_revocation": null,
+    "key_revocation": "unsupported",
+    "identities": null,
+    "key_basis": null,
+    "agreement": null
+  }
+}

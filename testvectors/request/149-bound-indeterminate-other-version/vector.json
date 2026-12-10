@@ -1,0 +1,27 @@
+{
+  "id": "149-bound-indeterminate-other-version",
+  "description": "RFC-0007 QA steps 5 and 6 (order): the embedded bundle is that of another version V' (sha256:1887436a208d44d80c66ed10e3695cac512234fe9aa072e8ec15f03df4312991) between alice and bob, without bob's consent: alone it is INDETERMINATE E_CONSENT_MISSING with version_id V'. The leaf and the request name V. Step 5 runs on the INDETERMINATE run and fails before step 6 can note: INVALID E_AGREEMENT, whatever the verification time.",
+  "category": "adversarial",
+  "invariants": [
+    "NEG-002"
+  ],
+  "verification_time": "2026-12-10T09:03:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_AGREEMENT",
+    "request_id": null,
+    "owner": null,
+    "agent": null,
+    "server": null,
+    "action": null,
+    "resource": null,
+    "resources": null,
+    "args": null,
+    "authority": null,
+    "delegation_revocation": null,
+    "key_revocation": "unsupported",
+    "identities": null,
+    "key_basis": null,
+    "agreement": null
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "id": "186-code-s3-duplicate",
+  "description": "RFC-0007 §8.5, RFC-0004 §8.6: alice's status twice (S3) (E_DUPLICATE_REVOCATION).",
+  "category": "invalid",
+  "invariants": [],
+  "verification_time": "2026-12-10T09:03:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_DUPLICATE_REVOCATION",
+    "request_id": null,
+    "owner": null,
+    "agent": null,
+    "server": null,
+    "action": null,
+    "resource": null,
+    "resources": null,
+    "args": null,
+    "authority": null,
+    "delegation_revocation": null,
+    "key_revocation": "unsupported",
+    "identities": null,
+    "key_basis": null,
+    "agreement": null
+  }
+}

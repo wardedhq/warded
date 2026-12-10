@@ -4,6 +4,8 @@
 package verifier
 
 import (
+	"strings"
+
 	"github.com/wardedhq/warded/protocol/agreement"
 	"github.com/wardedhq/warded/protocol/authority"
 	"github.com/wardedhq/warded/protocol/canonical"
@@ -446,6 +448,35 @@ func isAction(s string) bool {
 	return segs <= 4
 }
 
+// inAgreementNamespace reports whether the first segment of action a (the
+// part before the first ".", or the whole action if it has none) is
+// "agreement": the namespace reserved for consent authority (RFC-0003
+// §7.1, §4.1 kind rule; RFC-0007 §4.1).
+func inAgreementNamespace(a string) bool {
+	first, _, _ := strings.Cut(a, ".")
+	return first == authority.ActionNamespace
+}
+
+// isResource matches the resource identifier pattern
+// ^[a-z][a-z0-9-]{0,15}:[!-~]{1,256}$ (RFC-0007 §4.1): a scheme of 1 to
+// 16 bytes (a lowercase letter, then lowercase letters, digits or
+// hyphens), a colon, and a value of 1 to 256 printable ASCII characters
+// other than space, which may contain further colons. The scheme holds no
+// colon, so the first colon is the separator.
+func isResource(s string) bool {
+	scheme, value, found := strings.Cut(s, ":")
+	if !found || len(scheme) > authority.MaxResourceScheme || !isRole(scheme) ||
+		len(value) < 1 || len(value) > authority.MaxResourceValue {
+		return false
+	}
+	for i := 0; i < len(value); i++ {
+		if value[i] < '!' || value[i] > '~' {
+			return false
+		}
+	}
+	return true
+}
+
 // stringSet checks that v is an array of min..max unique strings each
 // accepted by ok, and returns them in order.
 func stringSet(v canonical.Value, min, max int, ok func(string) bool) ([]string, bool) {
@@ -471,7 +502,9 @@ type parsedDelegation struct {
 	issuer         string
 	audience       string
 	actions        []string
-	roles          []string
+	roles          []string // nil when absent (a resource delegation)
+	servers        []string // nil when absent (a consent delegation)
+	resources      []string // nil when absent (a consent delegation)
 	agreements     []string // nil when absent
 	counterparties []string // nil when absent
 	commitNone     bool
@@ -488,7 +521,41 @@ type parsedDelegation struct {
 	keyCode string // the key-state code recorded at D9 ("" otherwise)
 }
 
-// checkDelegation is step D1: RFC-0003 §4.2 envelope and §4.1 payload.
+// isResource reports whether d is a resource delegation: one with servers
+// (RFC-0003 §4.1, kind rule). Otherwise it is a consent delegation.
+func (d *parsedDelegation) isResource() bool { return d.servers != nil }
+
+// kindRule is the kind rule of RFC-0003 §4.1, with the root rule of each
+// kind: servers and resources are both present (a resource delegation) or
+// both absent (a consent delegation). A resource delegation has no roles
+// and no commitments, no action of the agreement namespace, and
+// agreements if and only if counterparties, then with exactly one
+// counterparty; its servers and resources bound it, root included. A
+// consent delegation has roles, and its root carries agreements or
+// counterparties, or both (warded/0.3): no delegation is open-ended.
+func (d *parsedDelegation) kindRule() bool {
+	if (d.servers == nil) != (d.resources == nil) {
+		return false
+	}
+	if !d.isResource() {
+		return d.roles != nil && (d.parent != "" || d.agreements != nil || d.counterparties != nil)
+	}
+	if d.roles != nil || d.commitNone {
+		return false
+	}
+	for _, a := range d.actions {
+		if inAgreementNamespace(a) {
+			return false
+		}
+	}
+	if (d.agreements == nil) != (d.counterparties == nil) {
+		return false
+	}
+	return d.counterparties == nil || len(d.counterparties) == 1
+}
+
+// checkDelegation is step D1: RFC-0003 §4.2 envelope and §4.1 payload,
+// both kinds, with the kind rule.
 func checkDelegation(e canonical.Value) (*parsedDelegation, bool) {
 	d := &parsedDelegation{}
 	if !hasExactly(e, []string{"payload", "signature"}, nil) {
@@ -496,8 +563,8 @@ func checkDelegation(e canonical.Value) (*parsedDelegation, bool) {
 	}
 	p, _ := e.Get("payload")
 	if !hasExactly(p,
-		[]string{"type", "spec", "issuer", "audience", "nonce", "actions", "roles", "delegate", "validity", "revocation"},
-		[]string{"agreements", "counterparties", "commitments", "parent"}) {
+		[]string{"type", "spec", "issuer", "audience", "nonce", "actions", "delegate", "validity", "revocation"},
+		[]string{"roles", "servers", "resources", "agreements", "counterparties", "commitments", "parent"}) {
 		return nil, false
 	}
 	if !isExactly(p, "type", authority.TypeDelegation) || !isExactly(p, "spec", agreement.Spec) {
@@ -517,20 +584,33 @@ func checkDelegation(e canonical.Value) (*parsedDelegation, bool) {
 		return nil, false
 	}
 	a, _ := p.Get("actions")
-	if d.actions, ok = stringSet(a, 1, 16, isAction); !ok {
+	if d.actions, ok = stringSet(a, 1, authority.MaxActions, isAction); !ok {
 		return nil, false
 	}
-	r, _ := p.Get("roles")
-	if d.roles, ok = stringSet(r, 1, 16, isRole); !ok {
-		return nil, false
+	if v, present := p.Get("roles"); present {
+		if d.roles, ok = stringSet(v, 1, authority.MaxRoles, isRole); !ok {
+			return nil, false
+		}
+	}
+	// servers are checked for syntax only (either form), like
+	// counterparties: a server signs nothing in warded/0.7.
+	if v, present := p.Get("servers"); present {
+		if d.servers, ok = stringSet(v, 1, authority.MaxServers, isActorSyntax); !ok {
+			return nil, false
+		}
+	}
+	if v, present := p.Get("resources"); present {
+		if d.resources, ok = stringSet(v, 1, authority.MaxResources, isResource); !ok {
+			return nil, false
+		}
 	}
 	if v, present := p.Get("agreements"); present {
-		if d.agreements, ok = stringSet(v, 1, 16, canonical.IsHashRef); !ok {
+		if d.agreements, ok = stringSet(v, 1, authority.MaxAgreements, canonical.IsHashRef); !ok {
 			return nil, false
 		}
 	}
 	if v, present := p.Get("counterparties"); present {
-		if d.counterparties, ok = stringSet(v, 1, 16, isActorSyntax); !ok {
+		if d.counterparties, ok = stringSet(v, 1, authority.MaxCounterparties, isActorSyntax); !ok {
 			return nil, false
 		}
 	}
@@ -550,9 +630,8 @@ func checkDelegation(e canonical.Value) (*parsedDelegation, bool) {
 			return nil, false
 		}
 	}
-	// A root (no parent) carries agreements or counterparties, or both
-	// (RFC-0003 §4.1, warded/0.3): no delegation is open-ended.
-	if d.parent == "" && d.agreements == nil && d.counterparties == nil {
+	// The kind rule and the root rule of each kind (RFC-0003 §4.1).
+	if !d.kindRule() {
 		return nil, false
 	}
 	val, _ := p.Get("validity")

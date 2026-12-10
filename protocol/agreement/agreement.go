@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 The Warded Authors
 
-// Package agreement builds warded/0.6 protocol objects of RFC-0004:
+// Package agreement builds warded/0.7 protocol objects of RFC-0004:
 // agreement versions (version 1 and amendments, with their dependencies and
 // resolution declarations), consent payloads (self-signed or delegated),
 // signed envelopes and bundles (with their lineage), and computes their
@@ -23,7 +23,7 @@ import (
 
 // Protocol constants (RFC-0004, RFC-0006).
 const (
-	Spec                = "warded/0.6"
+	Spec                = "warded/0.7"
 	TypeAgreement       = "warded.agreement"
 	TypeConsent         = "warded.consent"
 	TypeBundle          = "warded.bundle"
@@ -50,7 +50,7 @@ const (
 	OutcomeTermination = "termination"
 )
 
-// Outcomes lists the five resolution outcomes of warded/0.6.
+// Outcomes lists the five resolution outcomes of warded/0.7.
 var Outcomes = []string{OutcomeException, OutcomeAmendment, OutcomeReplacement, OutcomeSuspension, OutcomeTermination}
 
 // Participant is one entry of participants (RFC-0004 §4).

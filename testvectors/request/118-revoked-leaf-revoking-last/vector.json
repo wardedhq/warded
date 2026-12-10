@@ -1,0 +1,27 @@
+{
+  "id": "118-revoked-leaf-revoking-last",
+  "description": "RFC-0007 C14, RFC-0003 §8: as revoked-leaf-revoking-first with the revoking status after the status that lists the leaf as active. E_REVOKED (statuses are not ordered).",
+  "category": "adversarial",
+  "invariants": [
+    "NEG-010"
+  ],
+  "verification_time": "2026-12-10T09:03:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_REVOKED",
+    "request_id": null,
+    "owner": null,
+    "agent": null,
+    "server": null,
+    "action": null,
+    "resource": null,
+    "resources": null,
+    "args": null,
+    "authority": null,
+    "delegation_revocation": null,
+    "key_revocation": "unsupported",
+    "identities": null,
+    "key_basis": null,
+    "agreement": null
+  }
+}

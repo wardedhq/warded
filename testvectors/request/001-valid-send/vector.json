@@ -1,0 +1,39 @@
+{
+  "id": "001-valid-send",
+  "description": "RFC-0007 §8, §9.2: the baseline. A one-link chain: a resource delegation from alice to agent-a (a root, delegate 0) with actions [msg.read, msg.send], servers [server-g], resources [R1, R2] (R1 = wa:12025550101@s.whatsapp.net, R2 = wa:184467440737095@lid), a window of one hour from 2026-12-10T09:00:00Z and check=status with max_age 3600, listed as active by an alice status issued at 2026-12-10T09:00:00Z; a request by agent-a to server-g, action msg.send, resource R1, issued at 09:02:00Z, expiring 300 s later, whose arguments object {salt, text} is disclosed. VALID at 09:03:00Z: owner alice, resources [R1, R2], args verified, chain [root], status_times [09:00:00Z], delegation_revocation fresh, key_revocation unsupported, identities and key_basis [], agreement null.",
+  "category": "valid",
+  "invariants": [
+    "NEG-003",
+    "NEG-005",
+    "NEG-010"
+  ],
+  "verification_time": "2026-12-10T09:03:00Z",
+  "expected": {
+    "verdict": "VALID",
+    "error": null,
+    "request_id": "sha256:123a090c84bdc06af2b2641b0dd988dbc73a882a7689bdfb53f60b68c08067d0",
+    "owner": "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7",
+    "agent": "did:key:z6MkeiBDeo3KRL84h69esRpTYb5jZ8BGC47Yg8BMRwpoNLho",
+    "server": "did:key:z6Mkgqkihigo2vWRRhsikHiyWwwSGdZfKfNNuNy87qB99tWS",
+    "action": "msg.send",
+    "resource": "wa:12025550101@s.whatsapp.net",
+    "resources": [
+      "wa:12025550101@s.whatsapp.net",
+      "wa:184467440737095@lid"
+    ],
+    "args": "verified",
+    "authority": {
+      "chain": [
+        "sha256:084aabd3f33afbd14762959037e672024986a832eaf319997ed78aadeebfb0ad"
+      ],
+      "status_times": [
+        "2026-12-10T09:00:00Z"
+      ]
+    },
+    "delegation_revocation": "fresh",
+    "key_revocation": "unsupported",
+    "identities": [],
+    "key_basis": [],
+    "agreement": null
+  }
+}

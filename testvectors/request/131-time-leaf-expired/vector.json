@@ -1,0 +1,28 @@
+{
+  "id": "131-time-leaf-expired",
+  "description": "RFC-0007 QT2, RFC-0003 C15: the request is within its lifetime and the leaf's window is 08:00:00Z to 09:03:00Z (not_after is exclusive). INDETERMINATE E_AUTHORITY_EXPIRED, owner and resources set, authority null.",
+  "category": "indeterminate",
+  "invariants": [],
+  "verification_time": "2026-12-10T09:03:00Z",
+  "expected": {
+    "verdict": "INDETERMINATE",
+    "error": "E_AUTHORITY_EXPIRED",
+    "request_id": "sha256:1ee20077fc20006af14eadedd27ee4ee48d4cb6391c92c798b0e89eb78b76442",
+    "owner": "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7",
+    "agent": "did:key:z6MkeiBDeo3KRL84h69esRpTYb5jZ8BGC47Yg8BMRwpoNLho",
+    "server": "did:key:z6Mkgqkihigo2vWRRhsikHiyWwwSGdZfKfNNuNy87qB99tWS",
+    "action": "msg.send",
+    "resource": "wa:12025550101@s.whatsapp.net",
+    "resources": [
+      "wa:12025550101@s.whatsapp.net",
+      "wa:184467440737095@lid"
+    ],
+    "args": "verified",
+    "authority": null,
+    "delegation_revocation": null,
+    "key_revocation": "unsupported",
+    "identities": [],
+    "key_basis": [],
+    "agreement": null
+  }
+}

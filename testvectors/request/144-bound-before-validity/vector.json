@@ -1,0 +1,42 @@
+{
+  "id": "144-bound-before-validity",
+  "description": "RFC-0007 QA step 6, RFC-0004 R4: the embedded bundle is VALID with validity 2026-12-11 to 2027-12-11: window BEFORE_VALIDITY at 09:03:00Z. INDETERMINATE E_AGREEMENT_UNCONFIRMED; the summary copied.",
+  "category": "indeterminate",
+  "invariants": [
+    "NEG-002"
+  ],
+  "verification_time": "2026-12-10T09:03:00Z",
+  "expected": {
+    "verdict": "INDETERMINATE",
+    "error": "E_AGREEMENT_UNCONFIRMED",
+    "request_id": "sha256:c03d54767c15e381c8d24249de8c5c061968019e91376b5380a2f3cdfffd6160",
+    "owner": "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7",
+    "agent": "did:key:z6MkeiBDeo3KRL84h69esRpTYb5jZ8BGC47Yg8BMRwpoNLho",
+    "server": "did:key:z6Mkgqkihigo2vWRRhsikHiyWwwSGdZfKfNNuNy87qB99tWS",
+    "action": "msg.send",
+    "resource": "wa:12025550101@s.whatsapp.net",
+    "resources": [
+      "wa:12025550101@s.whatsapp.net",
+      "wa:184467440737095@lid"
+    ],
+    "args": "verified",
+    "authority": {
+      "chain": [
+        "sha256:04635ee915e00d641621ef1b3814b71ee6f872c6566741e16333dd16b4bfcfcc"
+      ],
+      "status_times": [
+        "2026-12-10T09:00:00Z"
+      ]
+    },
+    "delegation_revocation": "fresh",
+    "key_revocation": "unsupported",
+    "identities": [],
+    "key_basis": [],
+    "agreement": {
+      "verdict": "VALID",
+      "error": null,
+      "version_id": "sha256:f983cbbde799e435730aebd25a4f72427da38da96a512465a4017c19f84e33e2",
+      "window": "BEFORE_VALIDITY"
+    }
+  }
+}

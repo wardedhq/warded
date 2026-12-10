@@ -7,7 +7,7 @@
   "expected": {
     "verdict": "VALID",
     "error": null,
-    "negotiation_id": "sha256:ab665e2cf48a8cff709d3d98ee8a1efcb6356e3a2907ccd4c68ba2ae2978276b",
+    "negotiation_id": "sha256:d29714e9b4bacf37e9365dde2e740df27c462d2c9efc9fc0c41a19affd78ced8",
     "state": "RESOLVED",
     "members": [
       "did:key:z6MkeiBDeo3KRL84h69esRpTYb5jZ8BGC47Yg8BMRwpoNLho",
@@ -16,59 +16,18 @@
       "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp"
     ],
     "heads": [
-      "sha256:7ea9ed42c8c9e4faadcea95e91a2ab2832fb8edfc77402b395bbbc3f3234fa89"
+      "sha256:93fe0948307b42a07a7009690023b7b0bb5b547d891c9ec1936681e3b23923ab"
     ],
     "inert": [],
     "ignored_agreements": [],
     "candidates": [
       {
-        "version_id": "sha256:32f148b5f3933569d6b96f443196a21c4feee81c96bb7bc367e980c7b3c38004",
+        "version_id": "sha256:66436bd55651e2eab23fe404185fd57535dd839a8a2a909ef688e543d9f93e05",
         "version": 1,
-        "agreement_id": "sha256:32f148b5f3933569d6b96f443196a21c4feee81c96bb7bc367e980c7b3c38004",
+        "agreement_id": "sha256:66436bd55651e2eab23fe404185fd57535dd839a8a2a909ef688e543d9f93e05",
         "amends_origin": false,
         "proposals": [
-          "sha256:01e481ccf096a9fa090a06f1bdef3d96fe77e43aebbcf0038fa0176ccf894b37"
-        ],
-        "proposers": [
-          "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7"
-        ],
-        "counters": [],
-        "participants": [
-          "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7",
-          "did:key:z6MkeiBDeo3KRL84h69esRpTYb5jZ8BGC47Yg8BMRwpoNLho",
-          "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp",
-          "did:key:z6MkgWu8FzVU3VdKyakFy1ggFHTqeQYKKAJMg1P5YzDBuVWe"
-        ],
-        "unadmitted": [],
-        "rejected_by": [],
-        "withdrawn": false,
-        "status": "ACCEPTED",
-        "result": {
-          "verdict": "VALID",
-          "error": null,
-          "agreement_id": "sha256:32f148b5f3933569d6b96f443196a21c4feee81c96bb7bc367e980c7b3c38004",
-          "version_id": "sha256:32f148b5f3933569d6b96f443196a21c4feee81c96bb7bc367e980c7b3c38004",
-          "lineage": [],
-          "depends_on": [],
-          "state": "ACCEPTED",
-          "missing_consents": [],
-          "window": "WITHIN_VALIDITY",
-          "key_revocation": "unsupported",
-          "identities": [],
-          "key_basis": [],
-          "delegation_revocation": "none",
-          "authority": [],
-          "dependency_check": "unsupported",
-          "supersession": "unchecked"
-        }
-      },
-      {
-        "version_id": "sha256:73ab5f4049cc7118b57e9e67678838e74ed563d8a1435507f74d017495aa6ec6",
-        "version": 1,
-        "agreement_id": "sha256:73ab5f4049cc7118b57e9e67678838e74ed563d8a1435507f74d017495aa6ec6",
-        "amends_origin": false,
-        "proposals": [
-          "sha256:bf255272992d085d17575a74d9d8ed84d178298b55c073fc68c034ac9cdc2366"
+          "sha256:7993018cf9a4dd47a9faf4585de00c4359b812e46670d8fcf2fdd9d4bb4640e3"
         ],
         "proposers": [
           "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp"
@@ -86,8 +45,8 @@
         "result": {
           "verdict": "VALID",
           "error": null,
-          "agreement_id": "sha256:73ab5f4049cc7118b57e9e67678838e74ed563d8a1435507f74d017495aa6ec6",
-          "version_id": "sha256:73ab5f4049cc7118b57e9e67678838e74ed563d8a1435507f74d017495aa6ec6",
+          "agreement_id": "sha256:66436bd55651e2eab23fe404185fd57535dd839a8a2a909ef688e543d9f93e05",
+          "version_id": "sha256:66436bd55651e2eab23fe404185fd57535dd839a8a2a909ef688e543d9f93e05",
           "lineage": [],
           "depends_on": [],
           "state": "ACCEPTED",
@@ -103,12 +62,12 @@
         }
       },
       {
-        "version_id": "sha256:b092097210bf5ba0d6cc6ed478ffc66b4d1c3b4cb948ee9547f86548433ac0e5",
+        "version_id": "sha256:8af7cf2f7c0aa5dc8a801962807e0126736a06bd95cb60074d0bc2aabc9d39f5",
         "version": 1,
-        "agreement_id": "sha256:b092097210bf5ba0d6cc6ed478ffc66b4d1c3b4cb948ee9547f86548433ac0e5",
+        "agreement_id": "sha256:8af7cf2f7c0aa5dc8a801962807e0126736a06bd95cb60074d0bc2aabc9d39f5",
         "amends_origin": false,
         "proposals": [
-          "sha256:c24669f2d9395d1ddc903119eccc20e466ebd65d421c66a793ac155dc0b15153"
+          "sha256:b24da674b999604524dff130b50a519552bb1c95ebaf64f7c85b18ac5aea35fb"
         ],
         "proposers": [
           "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7"
@@ -127,8 +86,49 @@
         "result": {
           "verdict": "VALID",
           "error": null,
-          "agreement_id": "sha256:b092097210bf5ba0d6cc6ed478ffc66b4d1c3b4cb948ee9547f86548433ac0e5",
-          "version_id": "sha256:b092097210bf5ba0d6cc6ed478ffc66b4d1c3b4cb948ee9547f86548433ac0e5",
+          "agreement_id": "sha256:8af7cf2f7c0aa5dc8a801962807e0126736a06bd95cb60074d0bc2aabc9d39f5",
+          "version_id": "sha256:8af7cf2f7c0aa5dc8a801962807e0126736a06bd95cb60074d0bc2aabc9d39f5",
+          "lineage": [],
+          "depends_on": [],
+          "state": "ACCEPTED",
+          "missing_consents": [],
+          "window": "WITHIN_VALIDITY",
+          "key_revocation": "unsupported",
+          "identities": [],
+          "key_basis": [],
+          "delegation_revocation": "none",
+          "authority": [],
+          "dependency_check": "unsupported",
+          "supersession": "unchecked"
+        }
+      },
+      {
+        "version_id": "sha256:a105df364e00a6dd9b5a058fd182aa4f181bcf85db3bbf04eac4ddd31fab6d7d",
+        "version": 1,
+        "agreement_id": "sha256:a105df364e00a6dd9b5a058fd182aa4f181bcf85db3bbf04eac4ddd31fab6d7d",
+        "amends_origin": false,
+        "proposals": [
+          "sha256:34f9f6f0c0fb2e742ea79a1917b6b9462da657b50ec1e9469acc57fc2c96b393"
+        ],
+        "proposers": [
+          "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7"
+        ],
+        "counters": [],
+        "participants": [
+          "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7",
+          "did:key:z6MkeiBDeo3KRL84h69esRpTYb5jZ8BGC47Yg8BMRwpoNLho",
+          "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp",
+          "did:key:z6MkgWu8FzVU3VdKyakFy1ggFHTqeQYKKAJMg1P5YzDBuVWe"
+        ],
+        "unadmitted": [],
+        "rejected_by": [],
+        "withdrawn": false,
+        "status": "ACCEPTED",
+        "result": {
+          "verdict": "VALID",
+          "error": null,
+          "agreement_id": "sha256:a105df364e00a6dd9b5a058fd182aa4f181bcf85db3bbf04eac4ddd31fab6d7d",
+          "version_id": "sha256:a105df364e00a6dd9b5a058fd182aa4f181bcf85db3bbf04eac4ddd31fab6d7d",
           "lineage": [],
           "depends_on": [],
           "state": "ACCEPTED",
@@ -147,23 +147,23 @@
     "conflicts": [
       {
         "versions": [
-          "sha256:301624fad14e13a14267a09024290d01d064616b6e9863febbbe1e19d950a534",
-          "sha256:73ab5f4049cc7118b57e9e67678838e74ed563d8a1435507f74d017495aa6ec6"
+          "sha256:5e9cfac5abbb2b3579726e5dc53c4489e03b56e6fceb18706474721b666e4967",
+          "sha256:66436bd55651e2eab23fe404185fd57535dd839a8a2a909ef688e543d9f93e05"
         ],
         "subjects": [
           {
-            "version_id": "sha256:301624fad14e13a14267a09024290d01d064616b6e9863febbbe1e19d950a534",
-            "agreement_id": "sha256:301624fad14e13a14267a09024290d01d064616b6e9863febbbe1e19d950a534",
+            "version_id": "sha256:5e9cfac5abbb2b3579726e5dc53c4489e03b56e6fceb18706474721b666e4967",
+            "agreement_id": "sha256:5e9cfac5abbb2b3579726e5dc53c4489e03b56e6fceb18706474721b666e4967",
             "later_versions": []
           },
           {
-            "version_id": "sha256:73ab5f4049cc7118b57e9e67678838e74ed563d8a1435507f74d017495aa6ec6",
-            "agreement_id": "sha256:73ab5f4049cc7118b57e9e67678838e74ed563d8a1435507f74d017495aa6ec6",
+            "version_id": "sha256:66436bd55651e2eab23fe404185fd57535dd839a8a2a909ef688e543d9f93e05",
+            "agreement_id": "sha256:66436bd55651e2eab23fe404185fd57535dd839a8a2a909ef688e543d9f93e05",
             "later_versions": []
           }
         ],
         "declarations": [
-          "sha256:aba3e7e549a5a9f6e001af7d8e68dc0530a2969b383abff83f4aa3942216fd51"
+          "sha256:3df83bad5ccde52cf1aba099230c21d1426307e67f0bc81a71924b9a4d815cb5"
         ],
         "declared_by": [
           "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp"
@@ -176,7 +176,7 @@
         ],
         "resolutions": [
           {
-            "version_id": "sha256:b092097210bf5ba0d6cc6ed478ffc66b4d1c3b4cb948ee9547f86548433ac0e5",
+            "version_id": "sha256:8af7cf2f7c0aa5dc8a801962807e0126736a06bd95cb60074d0bc2aabc9d39f5",
             "outcome": "exception",
             "missing_affected": [],
             "missing_instruments": [],
@@ -187,29 +187,29 @@
       },
       {
         "versions": [
-          "sha256:301624fad14e13a14267a09024290d01d064616b6e9863febbbe1e19d950a534",
-          "sha256:73ab5f4049cc7118b57e9e67678838e74ed563d8a1435507f74d017495aa6ec6",
-          "sha256:96f5279ae11e0294be783c735e45402364d905a12fbf59652bae205777f724d0"
+          "sha256:5e9cfac5abbb2b3579726e5dc53c4489e03b56e6fceb18706474721b666e4967",
+          "sha256:66436bd55651e2eab23fe404185fd57535dd839a8a2a909ef688e543d9f93e05",
+          "sha256:83ba51cf93cbddca6dd3b40a3725efc4249fde9c70332e40c2f223baaef89dfc"
         ],
         "subjects": [
           {
-            "version_id": "sha256:301624fad14e13a14267a09024290d01d064616b6e9863febbbe1e19d950a534",
-            "agreement_id": "sha256:301624fad14e13a14267a09024290d01d064616b6e9863febbbe1e19d950a534",
+            "version_id": "sha256:5e9cfac5abbb2b3579726e5dc53c4489e03b56e6fceb18706474721b666e4967",
+            "agreement_id": "sha256:5e9cfac5abbb2b3579726e5dc53c4489e03b56e6fceb18706474721b666e4967",
             "later_versions": []
           },
           {
-            "version_id": "sha256:73ab5f4049cc7118b57e9e67678838e74ed563d8a1435507f74d017495aa6ec6",
-            "agreement_id": "sha256:73ab5f4049cc7118b57e9e67678838e74ed563d8a1435507f74d017495aa6ec6",
+            "version_id": "sha256:66436bd55651e2eab23fe404185fd57535dd839a8a2a909ef688e543d9f93e05",
+            "agreement_id": "sha256:66436bd55651e2eab23fe404185fd57535dd839a8a2a909ef688e543d9f93e05",
             "later_versions": []
           },
           {
-            "version_id": "sha256:96f5279ae11e0294be783c735e45402364d905a12fbf59652bae205777f724d0",
-            "agreement_id": "sha256:96f5279ae11e0294be783c735e45402364d905a12fbf59652bae205777f724d0",
+            "version_id": "sha256:83ba51cf93cbddca6dd3b40a3725efc4249fde9c70332e40c2f223baaef89dfc",
+            "agreement_id": "sha256:83ba51cf93cbddca6dd3b40a3725efc4249fde9c70332e40c2f223baaef89dfc",
             "later_versions": []
           }
         ],
         "declarations": [
-          "sha256:6b7b7bfeed42f0ed727b84874f79c0ea0acc79124af78f3b5c3121c575f97dd1"
+          "sha256:b46fc1e3e5204af5d8a3c55dcd82c406911ada761b85218b0b9034746c214b0e"
         ],
         "declared_by": [
           "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7"
@@ -222,7 +222,7 @@
         ],
         "resolutions": [
           {
-            "version_id": "sha256:32f148b5f3933569d6b96f443196a21c4feee81c96bb7bc367e980c7b3c38004",
+            "version_id": "sha256:a105df364e00a6dd9b5a058fd182aa4f181bcf85db3bbf04eac4ddd31fab6d7d",
             "outcome": "exception",
             "missing_affected": [],
             "missing_instruments": [],

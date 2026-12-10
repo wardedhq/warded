@@ -2,16 +2,24 @@
 // Copyright 2026 The Warded Authors
 
 // Schema helpers shared by the agreement, consent, delegation, revocation
-// status, negotiation and key event checks (RFC-0004 §3, RFC-0003 §3,
-// RFC-0002 §3 and §5).
+// status, negotiation, key event and request checks (RFC-0004 §3, RFC-0003
+// §3, RFC-0002 §3 and §5, RFC-0007 §3).
 
 import { utf8Length } from "./canonical.ts";
 import type { JsonObject, JsonValue } from "./canonical.ts";
 import { b64urlDecode, fullMatch, isDidWarded, isHashref, isTimestamp, parseDidKey } from "./identity.ts";
 
-export const SPEC = "warded/0.6";
+export const SPEC = "warded/0.7";
 
 export const ROLE_RE = /^[a-z][a-z0-9-]{0,62}$/;
+/** Action pattern (RFC-0003 §4.1, §7.1). */
+export const ACTION_RE = /^[a-z][a-z0-9-]{0,62}(\.[a-z][a-z0-9-]{0,62}){0,3}$/;
+/**
+ * Resource identifier pattern (RFC-0007 §4.1, RFC-0003 §4.1): a scheme of
+ * 1–16 characters, a colon, and 1–256 printable ASCII characters other than
+ * space (`[!-~]` is U+0021–U+007E), which may include further colons.
+ */
+export const RESOURCE_RE = /^[a-z][a-z0-9-]{0,15}:[!-~]{1,256}$/;
 export const ALG_RE = /^[A-Za-z0-9-]{1,32}$/;
 export const SIG_VALUE_RE = /^[A-Za-z0-9_-]{1,128}$/;
 
@@ -43,6 +51,26 @@ export function isStringBytes(v: JsonValue | undefined, min: number, max: number
 
 export function isRole(v: JsonValue | undefined): v is string {
   return isString(v) && fullMatch(ROLE_RE, v);
+}
+
+export function isAction(v: JsonValue | undefined): v is string {
+  return isString(v) && fullMatch(ACTION_RE, v);
+}
+
+export function isResource(v: JsonValue | undefined): v is string {
+  return isString(v) && fullMatch(RESOURCE_RE, v);
+}
+
+/**
+ * True for an action in the `agreement` namespace, reserved for consent
+ * authority (RFC-0003 §4.1, §7.1; RFC-0007 §4.1): its first segment, the
+ * part before the first `.` or the whole action if it has none, is
+ * `agreement`. Covers `agreement`, `agreement.consent` and every
+ * `agreement.x`.
+ */
+export function isAgreementNamespace(action: string): boolean {
+  const dot = action.indexOf(".");
+  return (dot < 0 ? action : action.slice(0, dot)) === "agreement";
 }
 
 /**
@@ -145,8 +173,9 @@ export function isAscendingStringArray(
 
 /**
  * Signed envelope shape shared by consents (RFC-0004 §6.2), delegations
- * (RFC-0003 §4.2), revocation statuses (RFC-0003 §5.2) and negotiation
- * events (RFC-0005 §6.3), except the payload, which the caller checks.
+ * (RFC-0003 §4.2), revocation statuses (RFC-0003 §5.2), negotiation events
+ * (RFC-0005 §6.3) and requests (RFC-0007 §4.2), except the payload, which
+ * the caller checks.
  * `signature.key` is a `did:key` (rules 1–4): a `did:warded` there is
  * `E_SCHEMA` (RFC-0002 §3.3).
  */

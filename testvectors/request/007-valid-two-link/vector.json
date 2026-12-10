@@ -1,0 +1,38 @@
+{
+  "id": "007-valid-two-link",
+  "description": "RFC-0007 C10–C12, §9.2: a two-link chain alice -> agent-b -> agent-a: the root (delegate 1) grants servers [server-g, server-h], actions [msg.read, msg.send] and resources [R1, R2, R3]; the leaf narrows them to servers [server-g], actions [msg.send] and resources [R1]; alice and agent-b each list their link as active. VALID; owner alice; resources [R1]; authority.chain [root, leaf], status_times both 09:00:00Z.",
+  "category": "valid",
+  "invariants": [
+    "NEG-005"
+  ],
+  "verification_time": "2026-12-10T09:03:00Z",
+  "expected": {
+    "verdict": "VALID",
+    "error": null,
+    "request_id": "sha256:69d806cb86a1f67b0bf6be8ab8d2bbc44f4e185359fba1a466e91225b8cb7900",
+    "owner": "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7",
+    "agent": "did:key:z6MkeiBDeo3KRL84h69esRpTYb5jZ8BGC47Yg8BMRwpoNLho",
+    "server": "did:key:z6Mkgqkihigo2vWRRhsikHiyWwwSGdZfKfNNuNy87qB99tWS",
+    "action": "msg.send",
+    "resource": "wa:12025550101@s.whatsapp.net",
+    "resources": [
+      "wa:12025550101@s.whatsapp.net"
+    ],
+    "args": "verified",
+    "authority": {
+      "chain": [
+        "sha256:697e4b2157032980fff25fae8a1d3f17ce9a61c52100d07160a63b4773bbab74",
+        "sha256:bb3d9ad273200630a7c2882ac5428f8d3264d7eadd646e6d22baea6385a0fa8a"
+      ],
+      "status_times": [
+        "2026-12-10T09:00:00Z",
+        "2026-12-10T09:00:00Z"
+      ]
+    },
+    "delegation_revocation": "fresh",
+    "key_revocation": "unsupported",
+    "identities": [],
+    "key_basis": [],
+    "agreement": null
+  }
+}

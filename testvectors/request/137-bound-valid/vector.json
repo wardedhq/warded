@@ -1,0 +1,43 @@
+{
+  "id": "137-bound-valid",
+  "description": "RFC-0007 QA, §9.2: the bound baseline. The leaf adds agreements [V] and counterparties [bob]; the request names agreement V; the bundle embeds the RFC-0004 bundle of V (sha256:2e9490fab502c9d281ebba1c195461ae5ebc193719bdf7e1e67e5b67fa72179b), an agreement between alice and bob with self-signed consents, VALID and within its validity period at 09:03:00Z. VALID; agreement {VALID, null, V, WITHIN_VALIDITY}.",
+  "category": "valid",
+  "invariants": [
+    "NEG-002",
+    "NEG-005"
+  ],
+  "verification_time": "2026-12-10T09:03:00Z",
+  "expected": {
+    "verdict": "VALID",
+    "error": null,
+    "request_id": "sha256:dd52c407faf9558fcf7ee9425edb8bf1337f33f7c5469bec689ef2439f37c74a",
+    "owner": "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7",
+    "agent": "did:key:z6MkeiBDeo3KRL84h69esRpTYb5jZ8BGC47Yg8BMRwpoNLho",
+    "server": "did:key:z6Mkgqkihigo2vWRRhsikHiyWwwSGdZfKfNNuNy87qB99tWS",
+    "action": "msg.send",
+    "resource": "wa:12025550101@s.whatsapp.net",
+    "resources": [
+      "wa:12025550101@s.whatsapp.net",
+      "wa:184467440737095@lid"
+    ],
+    "args": "verified",
+    "authority": {
+      "chain": [
+        "sha256:32f62222173bf11bdc9a47570eb741a6e3e457869d6e6c37c3ab9dfe2b0dd4e5"
+      ],
+      "status_times": [
+        "2026-12-10T09:00:00Z"
+      ]
+    },
+    "delegation_revocation": "fresh",
+    "key_revocation": "unsupported",
+    "identities": [],
+    "key_basis": [],
+    "agreement": {
+      "verdict": "VALID",
+      "error": null,
+      "version_id": "sha256:2e9490fab502c9d281ebba1c195461ae5ebc193719bdf7e1e67e5b67fa72179b",
+      "window": "WITHIN_VALIDITY"
+    }
+  }
+}

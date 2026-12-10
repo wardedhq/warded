@@ -1,0 +1,28 @@
+{
+  "id": "129-time-request-and-leaf-expired",
+  "description": "RFC-0007 QT: verified at 10:00:00Z, after expires_at and at the leaf's not_after. QT1 notes E_REQUEST_EXPIRED, QT2 notes E_AUTHORITY_EXPIRED: INDETERMINATE E_REQUEST_EXPIRED (the first note), owner and resources set, authority null.",
+  "category": "indeterminate",
+  "invariants": [],
+  "verification_time": "2026-12-10T10:00:00Z",
+  "expected": {
+    "verdict": "INDETERMINATE",
+    "error": "E_REQUEST_EXPIRED",
+    "request_id": "sha256:123a090c84bdc06af2b2641b0dd988dbc73a882a7689bdfb53f60b68c08067d0",
+    "owner": "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7",
+    "agent": "did:key:z6MkeiBDeo3KRL84h69esRpTYb5jZ8BGC47Yg8BMRwpoNLho",
+    "server": "did:key:z6Mkgqkihigo2vWRRhsikHiyWwwSGdZfKfNNuNy87qB99tWS",
+    "action": "msg.send",
+    "resource": "wa:12025550101@s.whatsapp.net",
+    "resources": [
+      "wa:12025550101@s.whatsapp.net",
+      "wa:184467440737095@lid"
+    ],
+    "args": "verified",
+    "authority": null,
+    "delegation_revocation": null,
+    "key_revocation": "unsupported",
+    "identities": [],
+    "key_basis": [],
+    "agreement": null
+  }
+}

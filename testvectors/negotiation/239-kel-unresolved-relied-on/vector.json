@@ -9,25 +9,25 @@
   "expected": {
     "verdict": "INDETERMINATE",
     "error": "E_EVENT_MISSING",
-    "negotiation_id": "sha256:7a190fe422da887f0d616b33bc48f556a2bddb570e489fc34caad6a8e821bf89",
+    "negotiation_id": "sha256:33abb2d26d6d4aeef641a7b2af9b6b00ea20c588e2bbe8c3d81662f1acf7c079",
     "state": "RESOLVED",
     "members": [
       "did:warded:ae5ba34f346856edc509703d0424585453b6645ac8d5e2823319a3fe8d3ca251",
       "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0"
     ],
     "heads": [
-      "sha256:31430ec8d81e717206cb46f599dd24aa03b9dcaca53ff3a0c072a694a6b6eb5b"
+      "sha256:9f7aca7ffa749900ebb612ab90ac86cfe33e0683f2cc7e9d30fed0e73033f1e1"
     ],
     "inert": [],
     "ignored_agreements": [],
     "candidates": [
       {
-        "version_id": "sha256:21ddd57e99ba9ed77f1994c12a3ddda50cd93f9675121b9b157ddafd115dfcf6",
+        "version_id": "sha256:72830097cf5f4e93f7c54f5eee7c6859e76f7a405bebc52e1fa5c5578b9d2b78",
         "version": 1,
-        "agreement_id": "sha256:21ddd57e99ba9ed77f1994c12a3ddda50cd93f9675121b9b157ddafd115dfcf6",
+        "agreement_id": "sha256:72830097cf5f4e93f7c54f5eee7c6859e76f7a405bebc52e1fa5c5578b9d2b78",
         "amends_origin": false,
         "proposals": [
-          "sha256:31430ec8d81e717206cb46f599dd24aa03b9dcaca53ff3a0c072a694a6b6eb5b"
+          "sha256:9f7aca7ffa749900ebb612ab90ac86cfe33e0683f2cc7e9d30fed0e73033f1e1"
         ],
         "proposers": [
           "did:warded:ae5ba34f346856edc509703d0424585453b6645ac8d5e2823319a3fe8d3ca251"
@@ -44,8 +44,8 @@
         "result": {
           "verdict": "VALID",
           "error": null,
-          "agreement_id": "sha256:21ddd57e99ba9ed77f1994c12a3ddda50cd93f9675121b9b157ddafd115dfcf6",
-          "version_id": "sha256:21ddd57e99ba9ed77f1994c12a3ddda50cd93f9675121b9b157ddafd115dfcf6",
+          "agreement_id": "sha256:72830097cf5f4e93f7c54f5eee7c6859e76f7a405bebc52e1fa5c5578b9d2b78",
+          "version_id": "sha256:72830097cf5f4e93f7c54f5eee7c6859e76f7a405bebc52e1fa5c5578b9d2b78",
           "lineage": [],
           "depends_on": [],
           "state": "ACCEPTED",

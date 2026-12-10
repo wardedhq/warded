@@ -1,0 +1,25 @@
+{
+  "id": "059-q4-sig-85-characters",
+  "description": "RFC-0007 Q4, RFC-0006 §6.4 step 1: the request signature value has 85 characters (it does not decode to 64 bytes); E_SIGNATURE_ENCODING.",
+  "category": "adversarial",
+  "invariants": [],
+  "verification_time": "2026-12-10T09:03:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_SIGNATURE_ENCODING",
+    "request_id": null,
+    "owner": null,
+    "agent": null,
+    "server": null,
+    "action": null,
+    "resource": null,
+    "resources": null,
+    "args": null,
+    "authority": null,
+    "delegation_revocation": null,
+    "key_revocation": "unsupported",
+    "identities": null,
+    "key_basis": null,
+    "agreement": null
+  }
+}

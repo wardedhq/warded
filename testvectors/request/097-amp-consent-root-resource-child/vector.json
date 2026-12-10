@@ -1,0 +1,27 @@
+{
+  "id": "097-amp-consent-root-resource-child",
+  "description": "RFC-0007 C12, RFC-0003 §7.8: a consent root (alice -> agent-b, delegate 1, roles [resource-owner], counterparties [bob], actions [msg.read, msg.send]) with a resource child (agent-b -> agent-a, the baseline caveats) used as the request's chain. A child cannot change the kind: E_AMPLIFICATION.",
+  "category": "adversarial",
+  "invariants": [
+    "NEG-005"
+  ],
+  "verification_time": "2026-12-10T09:03:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_AMPLIFICATION",
+    "request_id": null,
+    "owner": null,
+    "agent": null,
+    "server": null,
+    "action": null,
+    "resource": null,
+    "resources": null,
+    "args": null,
+    "authority": null,
+    "delegation_revocation": null,
+    "key_revocation": "unsupported",
+    "identities": null,
+    "key_basis": null,
+    "agreement": null
+  }
+}

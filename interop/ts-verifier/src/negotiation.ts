@@ -2,7 +2,7 @@
 // Copyright 2026 The Warded Authors
 
 // Negotiation validation algorithm VerifyNegotiation (RFC-0005 §9,
-// `warded/0.6`), steps in their exact order (P1, B1–B2, N1–N5, K1–K9, V1–V8
+// `warded/0.7`), steps in their exact order (P1, B1–B2, N1–N5, K1–K9, V1–V8
 // per event, V9, G1, G2, O1–O3 per embedded bundle, O4, O5, Z1–Z5),
 // `Structure` (§9.8.1), candidates and state (§10), declared conflicts
 // (§10.4), and the result object (§11.3). Each embedded RFC-0004 bundle of a

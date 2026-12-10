@@ -1,6 +1,6 @@
 {
   "id": "199-unsupported-spec-warded-0-5",
-  "description": "RFC-0005 B1, §21.1: the MVP negotiation bundle with bundle spec \"warded/0.5\" (the previous version) halts with E_UNSUPPORTED_SPEC; negotiation_id and everything else null.",
+  "description": "RFC-0005 B1, §21.1: the MVP negotiation bundle with bundle spec \"warded/0.5\" (an earlier version) halts with E_UNSUPPORTED_SPEC; negotiation_id and everything else null.",
   "category": "indeterminate",
   "invariants": [],
   "verification_time": "2026-12-08T12:00:00Z",

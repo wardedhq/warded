@@ -501,7 +501,7 @@ func (g *gen) kelVectors() []agrVector {
 		"RFC-0004 §7, B2: key_events is null (absent is [], null is not) (E_SCHEMA).",
 		inv(), pretty(nullKE), expInvalid("E_SCHEMA"))
 	add("kel-limit-deepest-bundle", "valid",
-		"RFC-0004 §7, RFC-0006 §2: the deepest legal warded/0.6 bundle, depth 6 through key_events (bundle, key_events, envelope, payload, next, digests): alice-w's inception and rotation 1, her consent signed by alice-op-2. VALID; key_basis [].",
+		"RFC-0004 §7, RFC-0006 §2: the deepest legal warded/0.7 bundle, depth 6 through key_events (bundle, key_events, envelope, payload, next, digests): alice-w's inception and rotation 1, her consent signed by alice-op-2. VALID; key_basis [].",
 		inv(), kb(vals(awBy("alice-op-2"), bobC), k.inc, k.r1), valid(one(g.report(k.r1, -1))))
 
 	// ------------------------------------------------------------------

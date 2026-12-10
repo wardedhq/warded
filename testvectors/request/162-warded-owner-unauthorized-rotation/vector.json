@@ -1,0 +1,27 @@
+{
+  "id": "162-warded-owner-unauthorized-rotation",
+  "description": "RFC-0002 K9, §9.5: warded-owner plus a rotation 1 chained to alice-w's inception naming mallory-op, signed by mallory-op and mallory-rot-1, keys the inception never committed to. INVALID E_KEL_AUTHORITY, key_revocation unsupported.",
+  "category": "adversarial",
+  "invariants": [
+    "NEG-003"
+  ],
+  "verification_time": "2026-12-10T09:03:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_KEL_AUTHORITY",
+    "request_id": null,
+    "owner": null,
+    "agent": null,
+    "server": null,
+    "action": null,
+    "resource": null,
+    "resources": null,
+    "args": null,
+    "authority": null,
+    "delegation_revocation": null,
+    "key_revocation": "unsupported",
+    "identities": null,
+    "key_basis": null,
+    "agreement": null
+  }
+}

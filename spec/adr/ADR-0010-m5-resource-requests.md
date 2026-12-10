@@ -581,7 +581,8 @@ behaviour is unchanged, and the new checks are off by default.
 ## Clarifications made while specifying
 
 Each resolves an ambiguity of the design conservatively; none changes the
-decisions above.
+decisions above. Clarifications 30 and 31 were made while implementing
+(W3–W5).
 
 1. **Status and sources.** Accepted, because MD1–MD4 and the
    specification-level decisions are final. The maintainer's record of
@@ -789,6 +790,27 @@ decisions above.
     left out revokes no link of the chain, so leaving it out can only
     cost freshness, which fails closed. The gateway's tests include a
     status dated after the gateway's clock.
+30. **The standalone check of the `agreement` summary.** An INVALID
+    result has `agreement: null` (RFC-0007 §9.2), `E_AGREEMENT` at QA
+    steps 3 and 5 included, so a test suite can compare with the
+    standalone RFC-0004 result of the embedded bundle only a summary
+    whose `verdict` is not `null`. `testvectors/README.md` requires the
+    check for exactly those vectors; the `E_AGREEMENT` vectors are
+    checked through their expected code.
+31. **The comparison made by the command-line tools** (RFC-0007 §11.9,
+    point 4, W3, W5). `warded-verify verify-request` and `cli.ts
+    verify-request` share one contract, which their READMEs state and
+    `interop/conformance.mjs` checks. `--owner` and `--server` are each
+    optional, given at most once and checked for syntax only (RFC-0002
+    §3.3); a value that fails those rules, a missing or repeated value,
+    or either option on another command is a usage error (exit 64). The
+    result printed is VerifyRequest's, whatever the options. One line on
+    standard error per field says whether it matches, differs (naming
+    both values) or was not compared (no expected value given, or no
+    value in the result). The exit code is 3 for a VALID result that
+    names another owner or server, so that a mismatch never exits 0, and
+    otherwise that of the verdict. The contract belongs to the tools, not
+    to VerifyRequest: RFC-0007 is unchanged.
 
 ## Maintainer confirmations (2026-12-10)
 

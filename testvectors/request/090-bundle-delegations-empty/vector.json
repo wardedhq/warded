@@ -1,0 +1,25 @@
+{
+  "id": "090-bundle-delegations-empty",
+  "description": "RFC-0007 §5.1, C10, §9.2: delegations is [] (the baseline status kept). C10 notes E_AUTHORITY_MISSING: the chain is not resolved. INDETERMINATE E_AUTHORITY_MISSING with request_id, agent, server, action, resource, args, identities [] and key_basis [] set, and owner, resources, authority, delegation_revocation and agreement null.",
+  "category": "indeterminate",
+  "invariants": [],
+  "verification_time": "2026-12-10T09:03:00Z",
+  "expected": {
+    "verdict": "INDETERMINATE",
+    "error": "E_AUTHORITY_MISSING",
+    "request_id": "sha256:123a090c84bdc06af2b2641b0dd988dbc73a882a7689bdfb53f60b68c08067d0",
+    "owner": null,
+    "agent": "did:key:z6MkeiBDeo3KRL84h69esRpTYb5jZ8BGC47Yg8BMRwpoNLho",
+    "server": "did:key:z6Mkgqkihigo2vWRRhsikHiyWwwSGdZfKfNNuNy87qB99tWS",
+    "action": "msg.send",
+    "resource": "wa:12025550101@s.whatsapp.net",
+    "resources": null,
+    "args": "verified",
+    "authority": null,
+    "delegation_revocation": null,
+    "key_revocation": "unsupported",
+    "identities": [],
+    "key_basis": [],
+    "agreement": null
+  }
+}

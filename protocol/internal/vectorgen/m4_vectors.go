@@ -28,9 +28,10 @@ func (g *gen) dvconsent(agr canonical.Value, lineage []canonical.Value, particip
 // RFC-0004 §4–§10 and RFC-0003 §7.3; only identifiers are computed.
 // They are appended after every earlier vector, so that the numbering of
 // the M1–M3 vectors is unchanged. Like m2Vectors, it returns apart the
-// vectors added by warded/0.6 (the warded/0.5 variants), appended after
-// every earlier vector.
-func (g *gen) m4Vectors() ([]agrVector, []agrVector) {
+// vectors added by warded/0.6 (the warded/0.5 variants) and by
+// warded/0.7 (the warded/0.6 variants), appended after every earlier
+// vector.
+func (g *gen) m4Vectors() ([]agrVector, []agrVector, []agrVector) {
 	var vs []agrVector
 	add := func(name, category, desc string, inv []string, bundle []byte, exp expected) {
 		vs = append(vs, agrVector{name: name, desc: desc, category: category, invariants: inv, at: verifyAt, bundle: bundle, exp: exp})
@@ -151,7 +152,7 @@ func (g *gen) m4Vectors() ([]agrVector, []agrVector) {
 	}
 	elem("lineage-element-unknown-member", "RFC-0004 A7.2, A1: the only lineage element is V1 with an unknown member extensions; the version 2's base is vid of that element (E_SCHEMA).",
 		set(v1, "extensions", canonical.Object()), "E_SCHEMA")
-	elem("lineage-element-spec-0-4", `RFC-0004 A7.2, A1, §14.1: the only lineage element is V1 with spec "warded/0.4" (a warded/0.4 agreement cannot be named in a lineage, ADR-0008 D4) (E_SCHEMA).`,
+	elem("lineage-element-spec-0-4", `RFC-0004 A7.2, A1, §14.3: the only lineage element is V1 with spec "warded/0.4" (a warded/0.4 agreement cannot be named in a lineage, ADR-0008 D4) (E_SCHEMA).`,
 		set(v1, "spec", S("warded/0.4")), "E_SCHEMA")
 	rejectedDID := identity.EncodeDIDKey(mustHex(identity.RejectedEncodings[0]))
 	elem("lineage-element-key-rejected", fmt.Sprintf("RFC-0004 A7.2, A3: the only lineage element is V1 with Alice's key replaced by %s (RFC-0006 §6.5 entry 1) (E_KEY).", identity.RejectedEncodings[0]),
@@ -184,7 +185,7 @@ func (g *gen) m4Vectors() ([]agrVector, []agrVector) {
 	}
 	a1("schema-base-on-version-1", "RFC-0004 A1, §4: a version 1 (V1) with a base member (base is forbidden when version is 1)",
 		full(set(v1, "base", S(mvpID)), nil))
-	a1("schema-version-2-without-base", "RFC-0004 A1, §4, §14.1: V1 relabelled version 2 without a base, with lineage [V1] (base is required when version >= 2)",
+	a1("schema-version-2-without-base", "RFC-0004 A1, §4, §14.3: V1 relabelled version 2 without a base, with lineage [V1] (base is required when version >= 2)",
 		full(set(v1, "version", canonical.Int(2)), L(v1)))
 	a1("schema-version-33", "RFC-0004 A1, §4: version 33 with a base (versions are 1 to 32)",
 		full(set(set(v1, "version", canonical.Int(33)), "base", S(v1ID)), nil))
@@ -495,14 +496,22 @@ func (g *gen) m4Vectors() ([]agrVector, []agrVector) {
 		full(resAgr("instruments duplicate", res(key, agreement.OutcomeAmendment, []string{instrument, instrument})), nil))
 
 	// ------------------------------------------------------------------
-	// Added by warded/0.6 (RFC-0004 §14.1): the lineage element rule for
-	// warded/0.5, the previous version. Returned apart (see m2Vectors).
+	// Added by warded/0.6 (RFC-0004 §14.2): the lineage element rule for
+	// warded/0.5. Returned apart (see m2Vectors).
 	// ------------------------------------------------------------------
 	n := len(vs)
-	elem("lineage-element-spec-0-5", `RFC-0004 A7.2, A1, §14.1: the only lineage element is V1 with spec "warded/0.5" (a warded/0.5 agreement cannot be named in a lineage, ADR-0008 D4) (E_SCHEMA).`,
+	elem("lineage-element-spec-0-5", `RFC-0004 A7.2, A1, §14.2: the only lineage element is V1 with spec "warded/0.5" (a warded/0.5 agreement cannot be named in a lineage, ADR-0008 D4) (E_SCHEMA).`,
 		set(v1, "spec", S("warded/0.5")), "E_SCHEMA")
 
-	return vs[:n:n], vs[n:]
+	// ------------------------------------------------------------------
+	// Added by warded/0.7 (RFC-0004 §14.1): the lineage element rule for
+	// warded/0.6, the previous version. Returned apart (see m2Vectors).
+	// ------------------------------------------------------------------
+	n6 := len(vs)
+	elem("lineage-element-spec-0-6", `RFC-0004 A7.2, A1, §14.1: the only lineage element is V1 with spec "warded/0.6" (a warded/0.6 agreement must be re-minted under warded/0.7 to be named in a lineage, ADR-0008 D4) (E_SCHEMA).`,
+		set(v1, "spec", S("warded/0.6")), "E_SCHEMA")
+
+	return vs[:n:n], vs[n:n6:n6], vs[n6:]
 }
 
 // strVals returns list as a JSON array of strings, in the given order.
