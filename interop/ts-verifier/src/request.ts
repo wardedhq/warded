@@ -2,18 +2,19 @@
 // Copyright 2026 The Warded Authors
 
 // Request validation algorithm VerifyRequest (RFC-0007 §8, `warded/0.8`),
-// steps in their exact order (P1, QB1–QB2, Q1–Q5, K1–K9, D1–D9 per
-// delegation, S1–S8 per status, RevokedSet, C10, C11, C12, QS, C14, QA,
-// QT), the identifiers and tags of §6, and the result object (§9.2).
-// K1–K9 are those of RFC-0002 §6 (keylog.ts), D1–D9 and S1–S8 those of
-// RFC-0004 §8.5–§8.6 (verify.ts), and C10, C12, C14 and C15 those of
-// RFC-0003 §10.2 (authority.ts), run unchanged. The embedded agreement
-// bundle is verified at QA by the RFC-0004 entry point (verify.ts) on its
-// canonical bytes, with its own key events only.
+// steps in their exact order (P1, QB1–QB2, Q1–Q5, K1–K9, CP1–CP7 per
+// witness checkpoint, D1–D9 per delegation, S1–S8 per status, RevokedSet,
+// C10, C11, C12, QS, C14, QA, QT), the identifiers and tags of §6, and the
+// result object (§9.2). K1–K9 are those of RFC-0002 §6 (keylog.ts), CP1–CP7
+// those of RFC-0002 §6.5 (witness.ts), D1–D9 and S1–S8 those of RFC-0004
+// §8.5–§8.6 (verify.ts), and C10, C12, C14 and C15 those of RFC-0003 §10.2
+// (authority.ts), run unchanged. The embedded agreement bundle is verified
+// at QA by the RFC-0004 entry point (verify.ts) on its canonical bytes, with
+// its own key events and witness checkpoints only.
 
 import { hashref, parse, serialize, taggedInput } from "./canonical.ts";
 import type { JsonObject, JsonValue } from "./canonical.ts";
-import { isTimestamp, isValidKey, isWardedActor, parseDidKey, secs } from "./identity.ts";
+import { isTimestamp, isValidKey, parseDidKey, secs } from "./identity.ts";
 import {
   SPEC,
   envelopeOk,
@@ -35,6 +36,8 @@ import { KeyLog, MAX_KEY_EVENTS, basisToPlain, reportToPlain, runKeyEvents } fro
 import type { IdentityReport, KeyBasisEntry } from "./keylog.ts";
 import { UsageError, checkDelegationsAndStatuses, checkSignature, verifyBundle } from "./verify.ts";
 import type { Result, Verdict } from "./verify.ts";
+import { KeyFreshness, MAX_WITNESS_CHECKPOINTS, freshnessToPlain, keyRevocation, runCheckpoints } from "./witness.ts";
+import type { KeyFreshnessEntry, KeyRevocation } from "./witness.ts";
 
 /** Hash tag of `request_id` (RFC-0007 §6, RFC-0006 §5). */
 export const TAG_REQUEST_ID = "warded/v1/request-id";
@@ -85,9 +88,10 @@ export interface RequestResult {
   args: ArgsState | null;
   authority: RequestAuthority | null;
   delegation_revocation: "fresh" | "unchecked" | null;
-  key_revocation: "unsupported" | "unchecked";
+  key_revocation: KeyRevocation;
   identities: IdentityReport[] | null;
   key_basis: KeyBasisEntry[] | null;
+  key_freshness: KeyFreshnessEntry[] | null;
   agreement: AgreementSummary | null;
 }
 
@@ -109,6 +113,7 @@ function emptyResult(verdict: Verdict, error: string): RequestResult {
     key_revocation: "unsupported",
     identities: null,
     key_basis: null,
+    key_freshness: null,
     agreement: null,
   };
 }
@@ -186,6 +191,7 @@ export function verifyRequest(input: Uint8Array, at: string): RequestResult {
   let payload: JsonObject | null = null;
   let argsState: ArgsState | null = null;
   let keyLog = KeyLog.empty();
+  let freshness = new KeyFreshness(keyLog, [], at); // KeyFresh, set after CP1–CP7
   let chain: Delegation[] | null = null; // set when the chain is resolved
   let authority: RequestAuthority | null = null; // set when the chain is counted
   let agreementSummary: AgreementSummary | null = null; // set when QA ran
@@ -194,13 +200,11 @@ export function verifyRequest(input: Uint8Array, at: string): RequestResult {
     const p = payload!;
     const owner = chain === null ? null : chain[0]!.issuer;
     let delegationRevocation: RequestResult["delegation_revocation"] = null;
-    let keyRevocation: RequestResult["key_revocation"] = "unsupported";
-    if (authority !== null) {
-      delegationRevocation = chain!.some((l) => l.check === "none") ? "unchecked" : "fresh";
-      // The one relied-on actor is the owner, only if the chain was counted
-      // (RFC-0002 §9.4).
-      if (isWardedActor(owner!)) keyRevocation = "unchecked";
-    }
+    if (authority !== null) delegationRevocation = chain!.some((l) => l.check === "none") ? "unchecked" : "fresh";
+    // The one relied-on actor is the owner, only if the chain was counted
+    // (RFC-0002 §9.4).
+    const revocation = keyRevocation(authority !== null ? [owner!] : [], keyLog);
+    const identities = keyLog.judgedReports();
     return {
       verdict: indeterminate.length > 0 ? "INDETERMINATE" : "VALID",
       error: indeterminate.length > 0 ? indeterminate[0]! : null,
@@ -214,9 +218,10 @@ export function verifyRequest(input: Uint8Array, at: string): RequestResult {
       args: argsState,
       authority,
       delegation_revocation: delegationRevocation,
-      key_revocation: keyRevocation,
-      identities: keyLog.judgedReports(),
+      key_revocation: revocation,
+      identities,
       key_basis: keyLog.keyBasis(),
+      key_freshness: freshness.entries(identities),
       agreement: agreementSummary,
     };
   };
@@ -236,7 +241,7 @@ export function verifyRequest(input: Uint8Array, at: string): RequestResult {
     !hasExactMembers(
       bundle,
       ["type", "spec", "request", "delegations"],
-      ["args", "revocations", "key_events", "agreement"],
+      ["args", "revocations", "key_events", "witness_checkpoints", "agreement"],
     )
   )
     return invalid("E_SCHEMA");
@@ -247,9 +252,11 @@ export function verifyRequest(input: Uint8Array, at: string): RequestResult {
   if (!Array.isArray(delegationElements) || delegationElements.length > MAX_REQUEST_DELEGATIONS) return invalid("E_SCHEMA");
   if (!isOptionalArray(bundle, "revocations", MAX_REQUEST_REVOCATIONS)) return invalid("E_SCHEMA");
   if (!isOptionalArray(bundle, "key_events", MAX_KEY_EVENTS)) return invalid("E_SCHEMA");
+  if (!isOptionalArray(bundle, "witness_checkpoints", MAX_WITNESS_CHECKPOINTS)) return invalid("E_SCHEMA");
   if (bundle.has("agreement") && !isObject(bundle.get("agreement"))) return invalid("E_SCHEMA");
   const statusElements = (bundle.get("revocations") as JsonValue[] | undefined) ?? [];
   const keyEventElements = (bundle.get("key_events") as JsonValue[] | undefined) ?? [];
+  const checkpointElements = (bundle.get("witness_checkpoints") as JsonValue[] | undefined) ?? [];
 
   // Q1. Schema, then `request_id`.
   const q = bundle.get("request");
@@ -284,6 +291,13 @@ export function verifyRequest(input: Uint8Array, at: string): RequestResult {
   if (!kel.ok) return invalid(kel.code);
   indeterminate.push(...kel.notes);
   keyLog = kel.log;
+
+  // CP1–CP7 (RFC-0002 §6.5) on the request bundle's own checkpoints, which
+  // only QT and `key_freshness` read.
+  const checkpoints = runCheckpoints(checkpointElements);
+  if (!checkpoints.ok) return invalid(checkpoints.code);
+  indeterminate.push(...checkpoints.notes);
+  freshness = new KeyFreshness(keyLog, checkpoints.usable, at);
 
   // D1–D9 for each delegation, S1–S8 for each status, then RevokedSet
   // (RFC-0004 §8.5–§8.6, with the same codes).
@@ -333,7 +347,8 @@ export function verifyRequest(input: Uint8Array, at: string): RequestResult {
       indeterminate.push("E_AGREEMENT_UNCONFIRMED");
       agreementSummary = { verdict: null, error: null, version_id: null, window: null };
     } else {
-      // 2. An independent RFC-0004 run on the canonical bytes, at `at`.
+      // 2. An independent RFC-0004 run on the canonical bytes, at `at`: the
+      // key events and checkpoints of the request bundle take no part in it.
       const r = verifyBundle(serialize(embedded), at);
       // 3.
       if (r.verdict === "INVALID") return invalid("E_AGREEMENT");
@@ -358,11 +373,12 @@ export function verifyRequest(input: Uint8Array, at: string): RequestResult {
     }
   }
 
-  // QT. Time: both parts run, each notes at most one code.
+  // QT. Time: both parts run, each notes at most one code. Part 2 is C15,
+  // with the key-state freshness of a witnessed owner at `at`.
   const atSecs = secs(at);
   if (secs(p.get("issued_at") as string) > atSecs + ISSUED_AT_ALLOWANCE) indeterminate.push("E_REQUEST_NOT_YET_VALID");
   else if (atSecs >= secs(p.get("expires_at") as string)) indeterminate.push("E_REQUEST_EXPIRED");
-  const t = chainTime(chain, statuses, at);
+  const t = chainTime(chain, statuses, freshness, at);
   if (t.kind === "note") indeterminate.push(t.code);
   else authority = { chain: t.chain, status_times: t.statusTimes };
 
@@ -387,6 +403,7 @@ export function requestResultToPlain(r: RequestResult): Record<string, unknown> 
     key_revocation: r.key_revocation,
     identities: r.identities === null ? null : r.identities.map(reportToPlain),
     key_basis: r.key_basis === null ? null : r.key_basis.map(basisToPlain),
+    key_freshness: r.key_freshness === null ? null : r.key_freshness.map(freshnessToPlain),
     agreement:
       r.agreement === null
         ? null

@@ -1,0 +1,26 @@
+{
+  "id": "629-witness-step-order-delegation",
+  "description": "RFC-0004 §8.1 (step order): the forged checkpoint of witness-cp-signature (E_SIGNATURE at CP7) and a delegation of alice-x with an unknown payload member (E_SCHEMA at D1). CP1 to CP7 run before D1 to D9: INVALID E_SIGNATURE.",
+  "category": "invalid",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_SIGNATURE",
+    "agreement_id": null,
+    "version_id": null,
+    "lineage": null,
+    "depends_on": null,
+    "state": null,
+    "missing_consents": null,
+    "window": null,
+    "key_revocation": "unsupported",
+    "identities": null,
+    "key_basis": null,
+    "key_freshness": null,
+    "delegation_revocation": null,
+    "authority": null,
+    "dependency_check": "unsupported",
+    "supersession": "unchecked"
+  }
+}

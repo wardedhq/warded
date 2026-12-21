@@ -126,6 +126,7 @@ type expected struct {
 	KeyRevocation        string       `json:"key_revocation"`
 	Identities           []idReport   `json:"identities"`
 	KeyBasis             []basisEntry `json:"key_basis"`
+	KeyFreshness         []freshEntry `json:"key_freshness"`
 	DelegationRevocation *string      `json:"delegation_revocation"`
 	Authority            []authEntry  `json:"authority"`
 	DependencyCheck      string       `json:"dependency_check"`
@@ -404,11 +405,11 @@ func generate(out string) error {
 		return err
 	}
 	// keys.json, in the order of testvectors/README.md: the M1–M4 names,
-	// the servers of M5, then the did:key names of M2b, whose last
-	// entries (alice-op-5 to alice-op-16) stay last (did:warded
-	// identifiers are not listed: they depend on an inception, not on a
-	// name).
-	names := append(append(append([]string{}, keyNames...), m5Names...), wardedKeyNames...)
+	// the servers of M5, the did:key names of M2b (alice-op-5 to
+	// alice-op-16 last among them), then the witness keys of M6
+	// (did:warded identifiers are not listed: they depend on an
+	// inception, not on a name).
+	names := append(append(append(append([]string{}, keyNames...), m5Names...), wardedKeyNames...), witnessNames...)
 	var kb bytes.Buffer
 	kb.WriteString("{\n")
 	for i, name := range names {

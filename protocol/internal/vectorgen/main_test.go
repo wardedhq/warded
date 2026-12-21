@@ -111,7 +111,9 @@ func TestCoverage(t *testing.T) {
 		"E_REVOKED", "E_AUTHORITY_MISSING", "E_AUTHORITY_NOT_YET_VALID", "E_AUTHORITY_EXPIRED", "E_REVOCATION_STALE",
 		// M2b (RFC-0004 §11, RFC-0002 §6–§7).
 		"E_DUPLICATE_KEY_EVENT", "E_KEL", "E_KEL_AUTHORITY", "E_UNSUPPORTED_KEY_EVENT", "E_KEL_MISSING",
-		"E_KEY_UNKNOWN", "E_KEY_COMPROMISED", "E_KEL_DUPLICITY", "E_PARTY_KEY"} {
+		"E_KEY_UNKNOWN", "E_KEY_COMPROMISED", "E_KEL_DUPLICITY", "E_PARTY_KEY",
+		// M6 witnesses (RFC-0004 §11, RFC-0002 §6.5, §7.6).
+		"E_DUPLICATE_CHECKPOINT", "E_KEY_STATE_STALE", "E_KEY_STATE_CONFLICT"} {
 		if !codes[c] {
 			t.Errorf("no agreement vector for %s", c)
 		}
@@ -237,14 +239,20 @@ func checkExpectedShape(t *testing.T, v agrVector) {
 	if e.DependencyCheck != "unsupported" || e.Supersession != "unchecked" {
 		t.Errorf("%s: fixed members %q %q", v.name, e.DependencyCheck, e.Supersession)
 	}
-	// key_revocation is computed, "unchecked" only on a run that did not
-	// halt; identities and key_basis are null exactly when agreement_id
-	// is (INVALID or halted, RFC-0004 §9.3), each sorted.
-	if e.KeyRevocation != "unsupported" && (e.KeyRevocation != "unchecked" || e.AgreementID == nil) {
+	// key_revocation is computed, "unchecked" or "fresh" only on a run
+	// that did not halt; identities, key_basis and key_freshness are null
+	// exactly when agreement_id is (INVALID or halted, RFC-0004 §9.3),
+	// each sorted. "fresh" needs a witnessed identity, so at least one
+	// key_freshness entry.
+	if e.KeyRevocation != "unsupported" && ((e.KeyRevocation != "unchecked" && e.KeyRevocation != "fresh") || e.AgreementID == nil) {
 		t.Errorf("%s: key_revocation %q", v.name, e.KeyRevocation)
 	}
-	if (e.Identities == nil) != (e.AgreementID == nil) || (e.KeyBasis == nil) != (e.AgreementID == nil) {
-		t.Errorf("%s: identities and key_basis must be null exactly when agreement_id is", v.name)
+	if e.KeyRevocation == "fresh" && len(e.KeyFreshness) == 0 {
+		t.Errorf("%s: key_revocation fresh without a key_freshness entry", v.name)
+	}
+	if (e.Identities == nil) != (e.AgreementID == nil) || (e.KeyBasis == nil) != (e.AgreementID == nil) ||
+		(e.KeyFreshness == nil) != (e.AgreementID == nil) {
+		t.Errorf("%s: identities, key_basis and key_freshness must be null exactly when agreement_id is", v.name)
 	}
 	checkKeyReports(t, v.name, e.Identities, e.KeyBasis)
 	if (e.DelegationRevocation == nil) != (e.Authority == nil) {

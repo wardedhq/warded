@@ -565,7 +565,8 @@ behaviour is unchanged, and the new checks are off by default.
   and consent authority, and statuses, for both kinds, and nothing detects
   it; the way out is a new owner, or a `did:warded` owner (DID-only mode
   in M5, CLI in M5.1). Withheld key events stay unbounded until witness
-  checkpoints (M2b.1).
+  checkpoints (M2b.1). *Note (`warded/0.8`, M6): ADR-0012 bounds them for
+  an owner that designates witnesses.*
 - **A binding is not the counterparty's consent to an operation.** It
   shows that a VALID agreement version, which the server does not
   interpret, has the owner and the counterparty as participants, nothing
@@ -967,7 +968,7 @@ each point is kept below as it was put to the maintainer.
 | Wildcard or "every allowlisted chat" resources | Not planned; grants list resources explicitly (at most 64) |
 | Agent sub-delegation at the gateway (chains longer than one link) | Later; the specification already allows 8 links |
 | Creating and rotating `did:warded` owners from the gateway CLI (rotation-key ceremony) | M5.1 |
-| Witness checkpoints, bounding withheld key events | M2b.1 |
+| Witness checkpoints, bounding withheld key events | M2b.1; *answered by ADR-0012 (`warded/0.8`): a request counts only while the key state of a witnessed owner is fresh (RFC-0007 QT.2); support in warded-mcp follows its move to `warded/0.8`* |
 | A scheduled status renewer (launchd, systemd) | A product decision: it creates persistent system configuration |
 | The owner key in hardware or a wallet, or in a keychain item that is not backed up | Later; DID-only mode is the bridge |
 | Keyed digests of resource identifiers, keeping phone numbers out of evidence packs | Later, with selective disclosure |

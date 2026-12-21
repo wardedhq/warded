@@ -1,0 +1,43 @@
+{
+  "id": "604-witness-dropped",
+  "description": "RFC-0002 §5.10, §6.4: participants alice-x and bob-w; alice-x's plain rotation 1 (alice-op-2) drops her witnesses, and alice-op-2 signs her consent; no checkpoints. Witnesses(alice-x) is none: C9b passes. VALID; key_revocation unchecked; key_freshness [].",
+  "category": "valid",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "VALID",
+    "error": null,
+    "agreement_id": "sha256:6f78adca0bdcc8a638d18450e94201563fe59e559e3ae4e50a27b09f4fab5bf4",
+    "version_id": "sha256:6f78adca0bdcc8a638d18450e94201563fe59e559e3ae4e50a27b09f4fab5bf4",
+    "lineage": [],
+    "depends_on": [],
+    "state": "ACCEPTED",
+    "missing_consents": [],
+    "window": "WITHIN_VALIDITY",
+    "key_revocation": "unchecked",
+    "identities": [
+      {
+        "identity": "did:warded:7667a13ac2a43d188c7c2482a3c50d0eb86cc0e529652afe75492adfdd46f67a",
+        "tip": "sha256:69d0399dfc5f80a6f5984c295bd9ff16bb7799aa0217129f272fbc14776b63e4",
+        "sequence": 1,
+        "terminal": false,
+        "fork": null,
+        "compromised": []
+      },
+      {
+        "identity": "did:warded:ae5ba34f346856edc509703d0424585453b6645ac8d5e2823319a3fe8d3ca251",
+        "tip": "sha256:ae5ba34f346856edc509703d0424585453b6645ac8d5e2823319a3fe8d3ca251",
+        "sequence": 0,
+        "terminal": false,
+        "fork": null,
+        "compromised": []
+      }
+    ],
+    "key_basis": [],
+    "key_freshness": [],
+    "delegation_revocation": "none",
+    "authority": [],
+    "dependency_check": "unsupported",
+    "supersession": "unchecked"
+  }
+}

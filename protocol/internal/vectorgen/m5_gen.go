@@ -81,6 +81,7 @@ type reqExpected struct {
 	KeyRevocation        string        `json:"key_revocation"`
 	Identities           []idReport    `json:"identities"`
 	KeyBasis             []basisEntry  `json:"key_basis"`
+	KeyFreshness         []freshEntry  `json:"key_freshness"`
 	Agreement            *agrSummary   `json:"agreement"`
 }
 
@@ -244,11 +245,13 @@ type rqSpec struct {
 	dels  []canonical.Value
 	stats []canonical.Value
 	kes   []canonical.Value
+	cps   []canonical.Value // witness_checkpoints; nil omits the member
 	agr   *canonical.Value
 }
 
 func (s rqSpec) value() canonical.Value {
-	return request.Bundle{Request: s.env, Args: s.args, Delegations: s.dels, Revocations: s.stats, KeyEvents: s.kes, Agreement: s.agr}.Value()
+	return request.Bundle{Request: s.env, Args: s.args, Delegations: s.dels, Revocations: s.stats, KeyEvents: s.kes,
+		WitnessCheckpoints: s.cps, Agreement: s.agr}.Value()
 }
 
 func (s rqSpec) bytes() []byte { return pretty(s.value()) }

@@ -1,0 +1,51 @@
+{
+  "id": "247-witness-request-cp-alg-unsupported",
+  "description": "RFC-0007 §8.5 CP steps (RFC-0002 CP5): witness-owner plus witness-3's checkpoint of the inception at 2026-12-10T08:45:00Z with signature.alg \"X\". CP5 notes E_UNSUPPORTED_ALG and the element is unusable; witness-1 and witness-2 still make alice-x fresh, so the chain is counted. INDETERMINATE E_UNSUPPORTED_ALG; authority set; delegation_revocation fresh; key_revocation fresh; key_freshness [{alice-x, fresh, 2026-12-10T08:00:00Z}].",
+  "category": "indeterminate",
+  "invariants": [],
+  "verification_time": "2026-12-10T09:03:00Z",
+  "expected": {
+    "verdict": "INDETERMINATE",
+    "error": "E_UNSUPPORTED_ALG",
+    "request_id": "sha256:a6437dec59b6a2bc5658cda5f39cfed75b22fb95d8d3a41350a15a1e32174dda",
+    "owner": "did:warded:7667a13ac2a43d188c7c2482a3c50d0eb86cc0e529652afe75492adfdd46f67a",
+    "agent": "did:key:z6MkeiBDeo3KRL84h69esRpTYb5jZ8BGC47Yg8BMRwpoNLho",
+    "server": "did:key:z6Mkgqkihigo2vWRRhsikHiyWwwSGdZfKfNNuNy87qB99tWS",
+    "action": "msg.send",
+    "resource": "wa:12025550101@s.whatsapp.net",
+    "resources": [
+      "wa:12025550101@s.whatsapp.net",
+      "wa:184467440737095@lid"
+    ],
+    "args": "verified",
+    "authority": {
+      "chain": [
+        "sha256:f74f9885fcf4acaba446c6505ede88c83cc8a952ded861cccb8efadeff8a2be9"
+      ],
+      "status_times": [
+        "2026-12-10T09:00:00Z"
+      ]
+    },
+    "delegation_revocation": "fresh",
+    "key_revocation": "fresh",
+    "identities": [
+      {
+        "identity": "did:warded:7667a13ac2a43d188c7c2482a3c50d0eb86cc0e529652afe75492adfdd46f67a",
+        "tip": "sha256:7667a13ac2a43d188c7c2482a3c50d0eb86cc0e529652afe75492adfdd46f67a",
+        "sequence": 0,
+        "terminal": false,
+        "fork": null,
+        "compromised": []
+      }
+    ],
+    "key_basis": [],
+    "key_freshness": [
+      {
+        "identity": "did:warded:7667a13ac2a43d188c7c2482a3c50d0eb86cc0e529652afe75492adfdd46f67a",
+        "freshness": "fresh",
+        "witnessed_at": "2026-12-10T08:00:00Z"
+      }
+    ],
+    "agreement": null
+  }
+}

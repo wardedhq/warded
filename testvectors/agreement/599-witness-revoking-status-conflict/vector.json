@@ -1,0 +1,26 @@
+{
+  "id": "599-witness-revoking-status-conflict",
+  "description": "RFC-0003 C14 before C15, ADR-0012 (polarity): witness-revoking-status-fresh plus witness-3's checkpoint at 2026-12-08T10:30:00Z naming at sequence 1 a head that no key event has, so that alice-x conflicts. A conflict never weakens a revocation either: INVALID E_REVOKED.",
+  "category": "invalid",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_REVOKED",
+    "agreement_id": null,
+    "version_id": null,
+    "lineage": null,
+    "depends_on": null,
+    "state": null,
+    "missing_consents": null,
+    "window": null,
+    "key_revocation": "unsupported",
+    "identities": null,
+    "key_basis": null,
+    "key_freshness": null,
+    "delegation_revocation": null,
+    "authority": null,
+    "dependency_check": "unsupported",
+    "supersession": "unchecked"
+  }
+}

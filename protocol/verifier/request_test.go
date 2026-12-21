@@ -14,6 +14,7 @@ import (
 	"testing"
 
 	"github.com/wardedhq/warded/protocol/canonical"
+	"github.com/wardedhq/warded/protocol/keylog"
 )
 
 // reqVector is one request/ vector of testvectors.
@@ -105,7 +106,7 @@ func TestRequestResultJSON(t *testing.T) {
 		t.Fatal(err)
 	}
 	got, _ := json.Marshal(r)
-	const want = `{"verdict":"INVALID","error":"E_SCHEMA","request_id":null,"owner":null,"agent":null,"server":null,"action":null,"resource":null,"resources":null,"args":null,"authority":null,"delegation_revocation":null,"key_revocation":"unsupported","identities":null,"key_basis":null,"agreement":null}`
+	const want = `{"verdict":"INVALID","error":"E_SCHEMA","request_id":null,"owner":null,"agent":null,"server":null,"action":null,"resource":null,"resources":null,"args":null,"authority":null,"delegation_revocation":null,"key_revocation":"unsupported","identities":null,"key_basis":null,"key_freshness":null,"agreement":null}`
 	if string(got) != want {
 		t.Errorf("got  %s\nwant %s", got, want)
 	}
@@ -143,8 +144,8 @@ func deref(s *string) string {
 }
 
 // TestRequestPermutations checks RFC-0007 §5.1 on every VALID vector: the
-// order of delegations, revocations and key_events changes nothing, nor
-// does the formatting of the bytes.
+// order of delegations, revocations, key_events and witness_checkpoints
+// changes nothing, nor does the formatting of the bytes.
 func TestRequestPermutations(t *testing.T) {
 	n := 0
 	for _, v := range requestVectors(t) {
@@ -156,7 +157,7 @@ func TestRequestPermutations(t *testing.T) {
 			t.Fatal(err)
 		}
 		changed := false
-		for _, m := range []string{"delegations", "revocations", "key_events"} {
+		for _, m := range []string{"delegations", "revocations", "key_events", "witness_checkpoints"} {
 			if a, ok := b.Get(m); ok && len(a.Elems) > 1 {
 				rev := make([]canonical.Value, len(a.Elems))
 				for i, e := range a.Elems {
@@ -267,9 +268,11 @@ func checkRequestConsistent(t testing.TB, r RequestResult) {
 	default:
 		fail("verdict")
 	}
-	if r.RequestID == nil || r.Agent == nil || r.Server == nil || r.Action == nil || r.Args == nil || r.Identities == nil || r.KeyBasis == nil {
-		fail("request fields, identities or key_basis null")
+	if r.RequestID == nil || r.Agent == nil || r.Server == nil || r.Action == nil || r.Args == nil || r.Identities == nil ||
+		r.KeyBasis == nil || r.KeyFreshness == nil {
+		fail("request fields, identities, key_basis or key_freshness null")
 	}
+	checkFreshness(t, r.Identities, r.KeyFreshness)
 	if r.Owner == nil && (r.Resources != nil || r.Authority != nil || r.DelegationRevocation != nil || r.Agreement != nil) {
 		fail("chain not resolved, but chain fields set")
 	}
@@ -280,8 +283,17 @@ func checkRequestConsistent(t testing.TB, r RequestResult) {
 		fail("authority shape")
 	}
 	warded := r.Owner != nil && strings.HasPrefix(*r.Owner, "did:warded:")
-	if (r.KeyRevocation == KeyRevocationUnchecked) != (r.Authority != nil && warded) {
+	if (r.KeyRevocation == KeyRevocationUnchecked || r.KeyRevocation == KeyRevocationFresh) != (r.Authority != nil && warded) {
 		fail("key_revocation")
+	}
+	if r.KeyRevocation == KeyRevocationFresh {
+		found := false
+		for _, e := range r.KeyFreshness {
+			found = found || (e.Identity == *r.Owner && e.Freshness == "fresh")
+		}
+		if !found {
+			fail("key_revocation fresh, owner not fresh in key_freshness")
+		}
 	}
 }
 
@@ -357,11 +369,11 @@ func TestCheckLinkDifferentialRequest(t *testing.T) {
 		if len(dels) != 1 {
 			continue
 		}
-		sts, kes := elements(t, b, "revocations"), elements(t, b, "key_events")
-		if len(sts) > 32 || len(kes) > 256 {
+		sts, kes, cps := elements(t, b, "revocations"), elements(t, b, "key_events"), elements(t, b, "witness_checkpoints")
+		if len(sts) > 32 || len(kes) > 256 || len(cps) > 256 {
 			continue
 		}
-		l, err := CheckLink(dels[0], sts, kes, v.at)
+		l, err := CheckLinkWith(dels[0], sts, kes, LinkInputs{Checkpoints: cps}, v.at)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -420,11 +432,11 @@ func TestCheckLinkDifferentialConsent(t *testing.T) {
 			t.Fatal(err)
 		}
 		dels := elements(t, b, "delegations")
-		sts, kes := elements(t, b, "revocations"), elements(t, b, "key_events")
-		if len(dels) != 1 || len(sts) > 32 || len(kes) > 256 {
+		sts, kes, cps := elements(t, b, "revocations"), elements(t, b, "key_events"), elements(t, b, "witness_checkpoints")
+		if len(dels) != 1 || len(sts) > 32 || len(kes) > 256 || len(cps) > 256 {
 			continue
 		}
-		l, err := CheckLink(dels[0], sts, kes, d.VerificationTime)
+		l, err := CheckLinkWith(dels[0], sts, kes, LinkInputs{Checkpoints: cps}, d.VerificationTime)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -534,9 +546,11 @@ func checkLinkConsistent(t testing.TB, l LinkResult) {
 	if (l.Verdict == Valid) != (l.Error == nil) || (l.Verdict != Valid && l.Verdict != Indeterminate) {
 		fail("verdict")
 	}
-	if l.DelegationID == nil || l.Issuer == nil || l.Audience == nil || l.Kind == nil || l.Identities == nil || l.KeyBasis == nil {
+	if l.DelegationID == nil || l.Issuer == nil || l.Audience == nil || l.Kind == nil || l.Identities == nil ||
+		l.KeyBasis == nil || l.KeyFreshness == nil {
 		fail("link fields")
 	}
+	checkFreshness(t, l.Identities, l.KeyFreshness)
 	if l.Verdict == Valid && l.DelegationRevocation == nil {
 		fail("VALID but not counted")
 	}
@@ -617,4 +631,124 @@ func splitKeyEvents(b []byte) [][]byte {
 		out = append(out, canonical.Encode(e))
 	}
 	return out
+}
+
+// TestCheckLinkWith checks the witness checkpoints of CheckLinkWith: the
+// root of request/witness-owner, issued by alice-x (a witnessed
+// did:warded), is stale for CheckLink, which reads no checkpoints, and
+// fresh with the bundle's checkpoints, which make key_revocation "fresh";
+// a conflicting checkpoint gives E_KEY_STATE_CONFLICT; more than 256
+// checkpoints are INVALID E_SCHEMA.
+func TestCheckLinkWith(t *testing.T) {
+	var owner, conflict *reqVector
+	vs := requestVectors(t)
+	for i := range vs {
+		switch {
+		case strings.HasSuffix(vs[i].id, "-witness-owner"):
+			owner = &vs[i]
+		case strings.HasSuffix(vs[i].id, "-witness-owner-conflict"):
+			conflict = &vs[i]
+		}
+	}
+	if owner == nil || conflict == nil {
+		t.Fatal("request/witness-owner or witness-owner-conflict missing")
+	}
+	parts := func(v *reqVector) (link []byte, sts, kes, cps [][]byte) {
+		b, err := canonical.Parse(v.bundle)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return elements(t, b, "delegations")[0], elements(t, b, "revocations"), elements(t, b, "key_events"), elements(t, b, "witness_checkpoints")
+	}
+	link, sts, kes, cps := parts(owner)
+	r, err := CheckLink(link, sts, kes, owner.at)
+	if err != nil {
+		t.Fatal(err)
+	}
+	checkLinkConsistent(t, r)
+	if r.Verdict != Indeterminate || *r.Error != EKeyStateStale || r.DelegationRevocation != nil ||
+		len(r.KeyFreshness) != 1 || r.KeyFreshness[0].Freshness != keylog.FreshnessStale {
+		j, _ := json.Marshal(r)
+		t.Fatalf("CheckLink without checkpoints: %s", j)
+	}
+	r, err = CheckLinkWith(link, sts, kes, LinkInputs{Checkpoints: cps}, owner.at)
+	if err != nil {
+		t.Fatal(err)
+	}
+	checkLinkConsistent(t, r)
+	if r.Verdict != Valid || r.KeyRevocation != KeyRevocationFresh || !reflect.DeepEqual(r.KeyFreshness, owner.exp.KeyFreshness) ||
+		!reflect.DeepEqual(r.Identities, owner.exp.Identities) {
+		j, _ := json.Marshal(r)
+		t.Fatalf("CheckLinkWith: %s", j)
+	}
+	_, _, _, ccps := parts(conflict)
+	r, err = CheckLinkWith(link, sts, kes, LinkInputs{Checkpoints: ccps}, conflict.at)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if r.Verdict != Indeterminate || *r.Error != EKeyStateConflict || r.KeyRevocation != KeyRevocationUnsupported {
+		j, _ := json.Marshal(r)
+		t.Fatalf("CheckLinkWith, conflict: %s", j)
+	}
+	many := make([][]byte, keylog.MaxCheckpoints+1)
+	for i := range many {
+		many[i] = cps[0]
+	}
+	if r, err := CheckLinkWith(link, sts, kes, LinkInputs{Checkpoints: many}, owner.at); err != nil || r.Verdict != Invalid || *r.Error != ESchema {
+		t.Fatalf("257 checkpoints: %+v, %v", r, err)
+	}
+}
+
+// FuzzCheckLinkWith is FuzzCheckLink with a fourth input, the witness
+// checkpoints (split as the key events are), so that mutations reach
+// CP1–CP7 and KeyFresh; the seeds carry the checkpoints of the request
+// vectors of M6.
+func FuzzCheckLinkWith(f *testing.F) {
+	seeded := 0
+	for _, v := range requestVectors(f) {
+		b, err := canonical.Parse(v.bundle)
+		if err != nil || b.Kind != canonical.KindObject {
+			continue
+		}
+		dels, sts := elements(f, b, "delegations"), elements(f, b, "revocations")
+		if len(dels) == 0 {
+			continue
+		}
+		st := []byte(`[]`)
+		if len(sts) > 0 {
+			st = sts[0]
+		}
+		kes, cps := []byte(`[]`), []byte(`[]`)
+		if a, ok := b.Get("key_events"); ok {
+			kes = canonical.Encode(a)
+		}
+		if a, ok := b.Get("witness_checkpoints"); ok && a.Kind == canonical.KindArray && len(a.Elems) <= keylog.MaxCheckpoints {
+			cps = canonical.Encode(a)
+			seeded++
+		}
+		f.Add(dels[0], st, kes, cps)
+	}
+	if seeded == 0 {
+		f.Fatal("no seed with witness checkpoints")
+	}
+	const at = "2026-12-10T09:03:00Z"
+	f.Fuzz(func(t *testing.T, link, status, kes, cps []byte) {
+		keyEvents, checkpoints := splitKeyEvents(kes), splitKeyEvents(cps)
+		check := func(at string) LinkResult {
+			r, err := CheckLinkWith(link, [][]byte{status}, keyEvents, LinkInputs{Checkpoints: checkpoints}, at)
+			if err != nil {
+				t.Fatalf("unexpected error %v", err)
+			}
+			checkLinkConsistent(t, r)
+			return r
+		}
+		r := check(at)
+		if r2 := check(at); !reflect.DeepEqual(r, r2) {
+			t.Fatal("non-deterministic result")
+		}
+		r3 := check("1970-01-01T00:00:00Z")
+		if (r.Verdict == Invalid) != (r3.Verdict == Invalid) || (r.Verdict == Invalid && *r.Error != *r3.Error) {
+			t.Fatalf("INVALID depends on at: %+v vs %+v", r, r3)
+		}
+	})
 }

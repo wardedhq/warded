@@ -328,8 +328,10 @@ func (r *negRun) exec(bundle []byte, at string) {
 	}
 
 	// K1–K9. The bundle's own key events (RFC-0002 §6), used by V9 only;
-	// embedded bundles carry and validate their own.
-	judge, keyNotes, code := keySteps(keyElems)
+	// embedded bundles carry and validate their own. The outer record
+	// carries no witness checkpoints and reads no at: KeyFresh never runs
+	// on this state (RFC-0005 §9.1), so it gets no verification time.
+	judge, keyNotes, code := keySteps(keyElems, "")
 	if code != "" {
 		r.fail(code)
 		return

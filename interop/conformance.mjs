@@ -51,15 +51,17 @@ const impls = {
 // plus an optional free-form `detail` that is never compared.
 const FIELDS = [
   'verdict', 'error', 'agreement_id', 'version_id', 'lineage', 'depends_on', 'state',
-  'missing_consents', 'window', 'key_revocation', 'identities', 'key_basis',
+  'missing_consents', 'window', 'key_revocation', 'identities', 'key_basis', 'key_freshness',
   'delegation_revocation', 'authority', 'dependency_check', 'supersession',
 ];
 const OPTIONAL = new Set(['detail']);
-// RFC-0002 §7.5: an identity report and a `key_basis` element have exactly
-// these keys; RFC-0002 §8: a key event log result has exactly KEYS_FIELDS
-// (plus an optional `detail`, never compared).
+// RFC-0002 §7.5: an identity report, a `key_basis` element and a
+// `key_freshness` element have exactly these keys; RFC-0002 §8: a key event
+// log result has exactly KEYS_FIELDS (plus an optional `detail`, never
+// compared).
 const IDENTITY_FIELDS = ['identity', 'tip', 'sequence', 'terminal', 'fork', 'compromised'];
 const BASIS_FIELDS = ['actor', 'key', 'basis'];
+const KEY_FRESHNESS_FIELDS = ['identity', 'freshness', 'witnessed_at'];
 const KEYS_FIELDS = ['verdict', 'error', 'identities'];
 // Canonical form for comparison: object members sorted by key, so member
 // order inside `authority` entries does not matter.
@@ -74,9 +76,10 @@ const sameKeys = (o, want, optional = new Set()) => {
   const ks = Object.keys(o).filter((k) => !optional.has(k));
   return ks.length === want.length && want.every((k) => ks.includes(k));
 };
-// Key sets of the `identities` and `key_basis` elements of a result (either
-// list may be null, and a key event log result has no `key_basis`): returns
-// the first mismatch, or null.
+// Key sets of the `identities`, `key_basis` and `key_freshness` elements of
+// a result (each list may be null; a key event log result has neither
+// `key_basis` nor `key_freshness`, and a negotiation result has no
+// `key_freshness`): returns the first mismatch, or null.
 const keyReportShapeError = (r) => {
   if (r.identities !== null) {
     if (!Array.isArray(r.identities)) return 'identities is neither null nor an array';
@@ -88,6 +91,12 @@ const keyReportShapeError = (r) => {
     if (!Array.isArray(r.key_basis)) return 'key_basis is neither null nor an array';
     for (const x of r.key_basis) {
       if (!isObj(x) || !sameKeys(x, BASIS_FIELDS)) return 'key_basis element key set is not the RFC-0002 §7.5 key set';
+    }
+  }
+  if ('key_freshness' in r && r.key_freshness !== null) {
+    if (!Array.isArray(r.key_freshness)) return 'key_freshness is neither null nor an array';
+    for (const x of r.key_freshness) {
+      if (!isObj(x) || !sameKeys(x, KEY_FRESHNESS_FIELDS)) return 'key_freshness element key set is not the RFC-0002 §7.5 key set';
     }
   }
   return null;
@@ -276,10 +285,12 @@ for (const id of index.keys) {
 // keys (plus an optional top-level `detail`, never compared); `authority`,
 // when set, has exactly `chain` and `status_times`; the `agreement`
 // summary, when set, exactly `verdict`, `error`, `version_id` and `window`;
-// every `identities` and `key_basis` element has the keys of RFC-0002 §7.5.
+// every `identities`, `key_basis` and `key_freshness` element has the keys
+// of RFC-0002 §7.5.
 const REQ_FIELDS = [
   'verdict', 'error', 'request_id', 'owner', 'agent', 'server', 'action', 'resource', 'resources',
-  'args', 'authority', 'delegation_revocation', 'key_revocation', 'identities', 'key_basis', 'agreement',
+  'args', 'authority', 'delegation_revocation', 'key_revocation', 'identities', 'key_basis', 'key_freshness',
+  'agreement',
 ];
 const REQ_AUTHORITY_FIELDS = ['chain', 'status_times'];
 const AGREEMENT_SUMMARY_FIELDS = ['verdict', 'error', 'version_id', 'window'];
@@ -674,6 +685,48 @@ if (boundId === undefined) {
       if (canon(got.agreement) !== canon(want)) fail(id, `${name}: agreement = ${JSON.stringify(got.agreement)}, want ${JSON.stringify(want)}`);
     }
     if (results.go && results.ts && canon(results.go) !== canon(results.ts)) fail(id, 'go/ts disagree on the merged request bundle');
+  }
+}
+
+// `keys merge` of witness checkpoints, run on the Go CLI only (assembler
+// tooling): negotiation/witness-negotiation-stale embeds a bundle of Vx
+// without witness_checkpoints, so its candidate is PENDING with inner
+// E_KEY_STATE_STALE. The second input, on standard input, is an object
+// whose witness_checkpoints are those of the embedded bundle of
+// negotiation/witness-negotiation-fresh. The merge pushes them, by the
+// identity they name, into the embedded bundle that judges alice-x and
+// bob-x, never into the outer record (RFC-0002 §5.9, RFC-0005 §7.1). Both
+// CLIs verify the merged bundle, must agree, and must give the candidates
+// of witness-negotiation-fresh (ACCEPTED, inner key_revocation fresh).
+const wStaleId = index.negotiation.find((id) => id.endsWith('-witness-negotiation-stale'));
+const wFreshId = index.negotiation.find((id) => id.endsWith('-witness-negotiation-fresh'));
+total++;
+if (wStaleId === undefined || wFreshId === undefined) {
+  fail('keys merge (checkpoints)', 'negotiation vectors witness-negotiation-stale and witness-negotiation-fresh required');
+} else {
+  const id = 'keys merge (checkpoints)';
+  const negFile = join(vecDir, wStaleId, 'negotiation.json');
+  const freshBundle = JSON.parse(readFileSync(join(vecDir, wFreshId, 'negotiation.json'), 'utf8'));
+  const fv = JSON.parse(readFileSync(join(vecDir, wFreshId, 'vector.json'), 'utf8'));
+  const input = JSON.stringify({ witness_checkpoints: freshBundle.agreements[0].witness_checkpoints });
+  const m = spawnSync(goBin, ['keys', 'merge', negFile, '-'], { input, maxBuffer: 8 << 20 });
+  let merged = null;
+  try { merged = JSON.parse(Buffer.from(m.stdout).toString('utf8')); } catch { /* reported below */ }
+  if (m.error || m.status !== 0 || !isObj(merged)) {
+    fail(id, `go: exit ${m.status}`);
+  } else if ('witness_checkpoints' in merged) {
+    fail(id, 'go: the merged negotiation bundle has an outer witness_checkpoints member');
+  } else {
+    const results = {};
+    for (const [name, cmd, pre] of [['go', goBin, []], ['ts', process.execPath, [tsCli]]]) {
+      const r = spawnSync(cmd, [...pre, 'verify-negotiation', '--at', fv.verification_time, '-'], { input: m.stdout, maxBuffer: 8 << 20 });
+      let got = null;
+      try { got = JSON.parse(Buffer.from(r.stdout).toString('utf8')); } catch { /* reported below */ }
+      if (r.status !== 0 || !isObj(got)) { fail(id, `${name}: exit ${r.status} on the merged bundle`); continue; }
+      results[name] = negView(got);
+      if (canon(results[name].candidates) !== canon(fv.expected.candidates)) fail(id, `${name}: candidates differ from ${wFreshId}`);
+    }
+    if (results.go && results.ts && canon(results.go) !== canon(results.ts)) fail(id, 'go/ts disagree on the merged bundle');
   }
 }
 

@@ -1,0 +1,60 @@
+{
+  "id": "610-witness-terminal-tip",
+  "description": "RFC-0002 §5.3, §7.1 KS6, §7.6: alice-x's witnessed terminal rotation 1; her consent signed by alice-op-1; checkpoints of the terminal rotation by witness-1 at 2026-12-08T11:00:00Z and witness-2 at 2026-12-08T11:30:00Z. VALID; key_revocation fresh; report sequence 1, terminal true; key_basis [{alice-x, alice-op-1, superseded}]; key_freshness alice-x fresh at 2026-12-08T11:00:00Z.",
+  "category": "valid",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "VALID",
+    "error": null,
+    "agreement_id": "sha256:c947c0c226fdc39b5a6b65c7f045583f78c223c6d63fda059aa62d2affd2de3d",
+    "version_id": "sha256:c947c0c226fdc39b5a6b65c7f045583f78c223c6d63fda059aa62d2affd2de3d",
+    "lineage": [],
+    "depends_on": [],
+    "state": "ACCEPTED",
+    "missing_consents": [],
+    "window": "WITHIN_VALIDITY",
+    "key_revocation": "fresh",
+    "identities": [
+      {
+        "identity": "did:warded:6cd10cd0e11893320991f918a700969240bb5219addd26ab34ac1ad129a3a432",
+        "tip": "sha256:6cd10cd0e11893320991f918a700969240bb5219addd26ab34ac1ad129a3a432",
+        "sequence": 0,
+        "terminal": false,
+        "fork": null,
+        "compromised": []
+      },
+      {
+        "identity": "did:warded:7667a13ac2a43d188c7c2482a3c50d0eb86cc0e529652afe75492adfdd46f67a",
+        "tip": "sha256:41d20890803b6e45eb89786c0d9f6c662c6c9d9d5571d890e820983d2180437c",
+        "sequence": 1,
+        "terminal": true,
+        "fork": null,
+        "compromised": []
+      }
+    ],
+    "key_basis": [
+      {
+        "actor": "did:warded:7667a13ac2a43d188c7c2482a3c50d0eb86cc0e529652afe75492adfdd46f67a",
+        "key": "did:key:z6MkjSDm18AH9M8X87e2aiAHiP2DgdKq3GzV8v5mpe242duW",
+        "basis": "superseded"
+      }
+    ],
+    "key_freshness": [
+      {
+        "identity": "did:warded:6cd10cd0e11893320991f918a700969240bb5219addd26ab34ac1ad129a3a432",
+        "freshness": "fresh",
+        "witnessed_at": "2026-12-08T11:00:00Z"
+      },
+      {
+        "identity": "did:warded:7667a13ac2a43d188c7c2482a3c50d0eb86cc0e529652afe75492adfdd46f67a",
+        "freshness": "fresh",
+        "witnessed_at": "2026-12-08T11:00:00Z"
+      }
+    ],
+    "delegation_revocation": "none",
+    "authority": [],
+    "dependency_check": "unsupported",
+    "supersession": "unchecked"
+  }
+}

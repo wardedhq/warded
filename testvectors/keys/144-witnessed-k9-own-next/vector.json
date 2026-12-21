@@ -1,0 +1,11 @@
+{
+  "id": "144-witnessed-k9-own-next",
+  "description": "RFC-0002 K9 clause 4, §5.10: the witnessed inception of alice-x, then a witnessed rotation 1 (alice-op-2, committing to alice-rot-4 to alice-rot-6, signed by alice-rot-1, alice-rot-2 and alice-op-2) whose witnesses are alice-rot-4, witness-1 and witness-2: nextdigest(alice-rot-4, rotation 1) is one of its own next digests (E_KEL).",
+  "category": "invalid",
+  "invariants": [],
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_KEL",
+    "identities": null
+  }
+}

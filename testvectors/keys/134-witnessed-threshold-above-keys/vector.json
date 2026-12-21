@@ -1,0 +1,11 @@
+{
+  "id": "134-witnessed-threshold-above-keys",
+  "description": "RFC-0002 K1, §5.10: the inception of alice-x with witnesses.threshold 4 and three keys (E_SCHEMA).",
+  "category": "invalid",
+  "invariants": [],
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_SCHEMA",
+    "identities": null
+  }
+}

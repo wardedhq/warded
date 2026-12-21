@@ -1,0 +1,20 @@
+{
+  "id": "119-witnessed-adoption",
+  "description": "RFC-0002 §5.10 (mixed chains): the plain inception of alice-w, then a witnessed soft rotation 1 (alice-op-2, committing to alice-rot-4 to alice-rot-6, witnesses witness-1 to witness-3, threshold 2, max_age 86400), signed by alice-rot-1, alice-rot-2 and alice-op-2. An identity adopts witnesses with any rotation. VALID, sequence 1.",
+  "category": "valid",
+  "invariants": [],
+  "expected": {
+    "verdict": "VALID",
+    "error": null,
+    "identities": [
+      {
+        "identity": "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+        "tip": "sha256:66c663c80ca0731e85c84bb1ed19bc224ab9ca4e5193d724563d1cb55571844d",
+        "sequence": 1,
+        "terminal": false,
+        "fork": null,
+        "compromised": []
+      }
+    ]
+  }
+}

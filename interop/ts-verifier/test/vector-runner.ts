@@ -69,6 +69,7 @@ export const FIELDS = [
   "key_revocation",
   "identities",
   "key_basis",
+  "key_freshness",
   "delegation_revocation",
   "authority",
   "dependency_check",
@@ -96,7 +97,8 @@ export function sameJson(a: unknown, b: unknown): boolean {
 }
 
 // RFC-0005 §11.3 result keys, §10.1 candidate keys and §10.4.2 / §10.4.3
-// conflict, subject and resolution keys (`warded/0.8`).
+// conflict, subject and resolution keys (`warded/0.8`). The outer result has
+// no `key_freshness` member (§11.3).
 export const NEG_FIELDS = [
   "verdict",
   "error",
@@ -132,11 +134,12 @@ export const CANDIDATE_FIELDS = [
 export const CONFLICT_FIELDS = ["versions", "subjects", "declarations", "declared_by", "affected", "resolutions", "status"];
 export const SUBJECT_FIELDS = ["version_id", "agreement_id", "later_versions"];
 export const RESOLUTION_FIELDS = ["version_id", "outcome", "missing_affected", "missing_instruments", "effective"];
-// RFC-0002 §8 VerifyKeyEvents result keys, §7.5 identity report and
-// `key_basis` entry keys.
+// RFC-0002 §8 VerifyKeyEvents result keys, §7.5 identity report,
+// `key_basis` entry and `key_freshness` entry keys.
 export const KEYS_FIELDS = ["verdict", "error", "identities"] as const;
 export const IDENTITY_FIELDS = ["identity", "tip", "sequence", "terminal", "fork", "compromised"];
 export const BASIS_FIELDS = ["actor", "key", "basis"];
+export const FRESHNESS_FIELDS = ["identity", "freshness", "witnessed_at"];
 // RFC-0007 §9.2 result keys, `authority` keys and `agreement` summary keys
 // (`warded/0.8`).
 export const REQ_FIELDS = [
@@ -155,6 +158,7 @@ export const REQ_FIELDS = [
   "key_revocation",
   "identities",
   "key_basis",
+  "key_freshness",
   "agreement",
 ] as const;
 export const REQ_AUTHORITY_FIELDS = ["chain", "status_times"];
@@ -168,8 +172,11 @@ function hasKeys(o: unknown, want: readonly string[]): boolean {
 }
 
 /**
- * Key sets of the `identities` and `key_basis` elements of a result (RFC-0002
- * §7.5): returns the mismatches.
+ * Key sets of the `identities`, `key_basis` and `key_freshness` elements of
+ * a result (RFC-0002 §7.5), and the rules that tie a `key_freshness` list to
+ * its result: `null` exactly when `identities` is, identities that have a
+ * report, in the order of the reports, and `witnessed_at` a timestamp for
+ * `"fresh"` only. Returns the mismatches.
  */
 function keyReportShapeErrors(side: string, r: any): string[] {
   const diffs: string[] = [];
@@ -179,6 +186,20 @@ function keyReportShapeErrors(side: string, r: any): string[] {
   }
   for (const x of (Array.isArray(r.key_basis) ? r.key_basis : []) as unknown[]) {
     if (!hasKeys(x, BASIS_FIELDS)) diffs.push(`${side}: key_basis entry key set is not the RFC-0002 §7.5 key set`);
+  }
+  if (r.key_freshness === undefined) return diffs; // an RFC-0005 outer result or a VerifyKeyEvents result
+  if ((r.key_freshness === null) !== (r.identities === null)) diffs.push(`${side}: key_freshness is not null exactly when identities is`);
+  const reported = ((r.identities ?? []) as { identity: string }[]).map((x) => x.identity);
+  let previous = -1;
+  for (const x of (Array.isArray(r.key_freshness) ? r.key_freshness : []) as any[]) {
+    if (!hasKeys(x, FRESHNESS_FIELDS)) diffs.push(`${side}: key_freshness entry key set is not the RFC-0002 §7.5 key set`);
+    const position = reported.indexOf(x.identity);
+    if (position <= previous) diffs.push(`${side}: key_freshness entry of ${String(x.identity)} has no report, or is not in the order of identities`);
+    previous = position;
+    const timed = typeof x.witnessed_at === "string" && isTimestamp(x.witnessed_at);
+    if (x.freshness === "fresh" ? !timed : !["stale", "conflict"].includes(x.freshness) || x.witnessed_at !== null) {
+      diffs.push(`${side}: key_freshness entry of ${String(x.identity)}: freshness ${String(x.freshness)} with witnessed_at ${String(x.witnessed_at)}`);
+    }
   }
   return diffs;
 }

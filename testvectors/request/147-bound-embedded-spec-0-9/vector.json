@@ -30,6 +30,7 @@
     "key_revocation": "unsupported",
     "identities": [],
     "key_basis": [],
+    "key_freshness": [],
     "agreement": {
       "verdict": "INDETERMINATE",
       "error": "E_UNSUPPORTED_SPEC",

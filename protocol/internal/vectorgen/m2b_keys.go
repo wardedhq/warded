@@ -466,6 +466,7 @@ func (g *gen) keyVectors() []keyVector {
 		signers: sig("alice-rot-7", "alice-op-5")})
 	k9("k9-promotion-terminal-ancestor", "E_KEL", "clause 3, no promotion, skips an event of Anc(R) without next and looks past it: the inception, rotation 1, hard rotation 2 (committing to alice-rot-7 to alice-rot-9) and terminal rotation 3 (signed by alice-rot-7 and alice-rot-8) of alice-w, then, in this order: a rotation 5 signed by alice-rot-10 and alice-rot-11, rotation keys of its parent rotation 4, and by its new op key alice-rot-9, which rotation 2 committed and no rotation revealed; a rotation 3 of rotation 2 signed by alice-rot-7 and alice-op-5 only (it fails clause 2); and rotation 4, the child of the terminal rotation 3 (naming alice-op-4, committing to alice-rot-10 to alice-rot-12, signed by alice-rot-7, alice-rot-8 and alice-op-4; it fails clause 1). Rotation 5 is examined first: Anc(rotation 5) holds rotation 4, the terminal rotation 3, which has no next, and rotation 2 above it, which committed alice-rot-9. A verifier that stopped at the terminal rotation would accept rotation 5 and report E_KEL_AUTHORITY for the unauthorized rotation 3",
 		kenvs(a.inc, a.r1, a.r2h, a.r3t, r5PastT, r3Unauth, r4AfterT)...)
+	vs = append(vs, g.witnessKeyVectors()...)
 	return vs
 }
 

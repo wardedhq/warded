@@ -1,19 +1,21 @@
-# Warded conformance test vectors (M1, M2, M3, M4, M2b, M5, M6 continuity)
+# Warded conformance test vectors (M1, M2, M3, M4, M2b, M5, M6 continuity and witnesses)
 
 License: CC0-1.0 (see `LICENSE`). Normative references: RFC-0006 (canonical
-JSON, time arithmetic, signatures), RFC-0002 (identity, key events),
-RFC-0003 (delegation, revocation, resource delegations), RFC-0004
-(agreements, verification, continuity), RFC-0005 (negotiation), RFC-0007
-(resource requests). Protocol version: `warded/0.8`.
+JSON, time arithmetic, signatures), RFC-0002 (identity, key events,
+witness checkpoints), RFC-0003 (delegation, revocation, resource
+delegations), RFC-0004 (agreements, verification, continuity), RFC-0005
+(negotiation), RFC-0007 (resource requests). Protocol version:
+`warded/0.8`.
 
 The vectors committed in this directory are the `warded/0.8` vectors:
-117 `canonical/`, 563 `agreement/`, 261 `negotiation/`, 117 `keys/` and
-235 `request/` vectors, with the five frozen `warded/0.7` agreement
+117 `canonical/`, 646 `agreement/`, 265 `negotiation/`, 153 `keys/` and
+247 `request/` vectors, with the five frozen `warded/0.7` agreement
 objects of `continuity/warded-0.7/` that continuity vectors carry forward
 ("Continuity fixtures"). The 523 `agreement/`, 245 `negotiation/` and 229
 `request/` vectors of M5 (`warded/0.7`) are re-minted under `warded/0.8`,
-and the M6 continuity vectors are added (ADR-0011). This file states the
-coverage required under `warded/0.8`.
+and the M6 continuity vectors (ADR-0011) and the M6 witness vectors
+(ADR-0012) are added. This file states the coverage required under
+`warded/0.8`.
 
 Under `warded/0.8` every `agreement/`, `negotiation/` and `request/`
 vector is **re-minted**: every `spec` value `"warded/0.7"` becomes
@@ -22,20 +24,31 @@ each vector exercises and its expected verdict and error code stay the
 same (RFC-0004 §14.1, RFC-0005 §21.1, RFC-0007 §16: no outcome changes
 for existing inputs). No re-minted vector keeps the value `"warded/0.7"`,
 so the continuity set of RFC-0004 §4.1 changes no existing outcome: only
-the new vectors listed below carry it. No key is added to the result
-objects of RFC-0004, RFC-0005 and RFC-0007. Key events carry no `spec`
-member (RFC-0002 §5.8): inceptions, the `did:warded` identifiers derived
-from them and every key event that seals nothing re-minted do not change,
-nor do the `key_basis` values. A seal, however, covers one version's
-payload, `spec` included (RFC-0002 §5.5, §5.8), so a rotation that seals
-a re-minted statement changes (below). When the vectors are re-minted,
-the re-minted expected results MUST be diffed against the `warded/0.7`
-ones rule by rule (a one-time check against the `warded/0.7` vectors that
-the re-minted ones replace): the only intended differences are:
+the new vectors listed below carry it. One key, `key_freshness` (RFC-0002
+§7.5), is added to the result objects of RFC-0004 and RFC-0007, and so to
+the `result` of each RFC-0005 candidate; the result object of RFC-0005
+itself and that of `VerifyKeyEvents` do not change. Key events carry no
+`spec` member (RFC-0002 §5.8): inceptions, the `did:warded` identifiers
+derived from them and every key event that seals nothing re-minted do not
+change, nor do the `key_basis` values. A seal, however, covers one
+version's payload, `spec` included (RFC-0002 §5.5, §5.8), so a rotation
+that seals a re-minted statement changes (below). When the vectors are
+re-minted, the re-minted expected results MUST be diffed against the
+`warded/0.7` ones rule by rule (a one-time check against the `warded/0.7`
+vectors that the re-minted ones replace): the only intended differences
+are:
 
 - the `spec` value and the identifiers and signatures derived from it,
   including the identifiers that descriptions quote (for example the
   fixed `delegation_id` and `request_id` vectors);
+- `key_freshness`: every expected result of an `agreement/` or `request/`
+  vector and every candidate `result` of a `negotiation/` vector gains
+  the key, `null` where `identities` is `null` and `[]` everywhere else.
+  No re-minted vector holds a witnessed key event or a
+  `witness_checkpoints` member, so no re-minted vector judges a witnessed
+  identity, and none of its other result keys changes. In particular the
+  expected result of a vector whose actors are all `did:key`s is that of
+  its `warded/0.7` twin plus `key_freshness`;
 - sealed statements: in the thirteen vectors whose key events carry seals,
   `agreement/399-kel-fixed-seal-consent`,
   `agreement/412-kel-fork-declaration-sealed`,
@@ -112,7 +125,10 @@ the re-minted ones replace): the only intended differences are:
   RFC-0004 §14 and RFC-0005 §21 (a new §14.1 and §21.1): a reference to
   the history of an earlier bump moves up by one (for example
   `agreement/324` cites §14.4 instead of §14.3), while a reference to the
-  B1 halt of every earlier version keeps §14.1 or §21.1;
+  B1 halt of every earlier version keeps §14.1 or §21.1; and that of
+  RFC-0003 step C15, whose new sub-step C15.2 (key state) makes the
+  freshness of the links C15.3: `agreement/223`, `224` and `225` cite
+  C15.3 instead of C15.2;
 - descriptions that quote a value computed from a re-minted signature:
   `agreement/160-mixed-order-key-k-not-multiple-of-8` and
   `agreement/161-sig-r-plus-t8` quote `k mod 8`, now 3 and 6 (4 and 7
@@ -123,6 +139,17 @@ carry no `spec` semantics, and key event logs have no `spec` member (the
 `keys/` vectors whose log or key event carries a `spec` member, which is
 `E_SCHEMA` whatever its value, keep the value `"warded/0.6"`). The
 fixtures of `continuity/` are never re-minted (RFC-0004 §4.1.1 S5).
+
+**`keys/` outputs are monotone across protocol versions** (RFC-0002
+§5.8): a later version may decide what an earlier one noted, never the
+reverse. The 117 `keys/` vectors of M2b are byte for byte those of
+`warded/0.7`, expected results included, and stay so. The 36 vectors that
+M6 adds hold key events of the witnessed type (RFC-0002 §5.10), a type
+that verifiers of `warded/0.6` and `warded/0.7` do not define and note
+`E_UNSUPPORTED_KEY_EVENT`: `warded/0.8` decides them. The corpus is
+therefore run by verifiers of the current protocol version only; a
+verifier of an earlier version reproduces the vectors that its own
+release carries.
 
 As at every bump, the coverage lists below name the previous protocol
 version, now `warded/0.7`, where they need an older `spec` value for a
@@ -142,8 +169,9 @@ RFC-0004 §14.4 and RFC-0005 §21.4.
 The M4 vectors are listed in "Required coverage for M4", the M2b vectors,
 including the `keys/` category, in "Required coverage for M2b", the M5
 vectors, including the `request/` category, in "Required coverage for
-M5", and the M6 continuity vectors in "Required coverage for M6
-continuity", over the fixtures of "Continuity fixtures".
+M5", the M6 continuity vectors in "Required coverage for M6 continuity",
+over the fixtures of "Continuity fixtures", and the M6 witness vectors in
+"Required coverage for M6 witnesses".
 
 Every conforming implementation MUST reproduce every expected result below
 **exactly**. CI runs the Go and TypeScript implementations over all vectors
@@ -212,6 +240,15 @@ It adds the `continuity/` directory, which holds no vectors but the
 frozen agreement objects that continuity vectors carry forward (RFC-0004
 §4.1.1 S5, "Continuity fixtures").
 
+M6 witnesses add **no new category, no new file and no new entry point**.
+A witnessed key event is a key event (RFC-0002 §5.10), so logs that hold
+one are `keys/` vectors. Witness checkpoints (RFC-0002 §5.11) are members
+of the bundle that is verified, `witness_checkpoints` beside `key_events`
+in an RFC-0004 bundle and in an RFC-0007 request bundle, so every other
+vector is an `agreement/`, a `request/` or, through an embedded bundle, a
+`negotiation/` vector. The result objects of RFC-0004 and RFC-0007 gain
+the key `key_freshness` (below).
+
 `<id>` is `NNN-short-name`. Inputs are stored as raw files, byte for byte;
 tools MUST read them as bytes, never as text with newline or encoding
 conversion. (`.gitattributes` marks the directory `-text`.)
@@ -276,6 +313,7 @@ the error code.
     "key_revocation": "unsupported",
     "identities": null,
     "key_basis": null,
+    "key_freshness": null,
     "delegation_revocation": null,
     "authority": null,
     "dependency_check": "unsupported",
@@ -292,10 +330,20 @@ the error code.
 - `expected`: the exact result object of RFC-0004 §9.3, without `detail`:
   exactly the keys `verdict`, `error`, `agreement_id`, `version_id`,
   `lineage`, `depends_on`, `state`, `missing_consents`, `window`,
-  `key_revocation`, `identities`, `key_basis`, `delegation_revocation`,
-  `authority`, `dependency_check` and `supersession`; each `identities`
-  and `key_basis` element has exactly the keys of RFC-0002 §7.5. The
-  `warded/0.1` key `revocation` no longer exists.
+  `key_revocation`, `identities`, `key_basis`, `key_freshness`,
+  `delegation_revocation`, `authority`, `dependency_check` and
+  `supersession`; each `identities`, `key_basis` and `key_freshness`
+  element has exactly the keys of RFC-0002 §7.5. The `warded/0.1` key
+  `revocation` no longer exists.
+- `key_freshness` (M6): `null` exactly when `identities` is `null`;
+  otherwise one entry, with exactly the keys `identity`, `freshness` and
+  `witnessed_at`, for each element of `identities` that is witnessed (its
+  `Witnesses(X)`, RFC-0002 §6.4, is not none), in the order of
+  `identities`, and `[]` when none is. `freshness` is `"fresh"`,
+  `"stale"` or `"conflict"`; `witnessed_at` is a timestamp for `"fresh"`
+  and `null` otherwise. The entry is `KeyFresh(X, verification_time)`
+  (RFC-0002 §7.6), computed for every such identity whether or not a step
+  needed it.
 - `fixture` (M6): present only on a continuity vector whose bundle
   carries the exact bytes of a frozen fixture as a lineage element and
   whose expected result carries that fixture's `agreement_id`; absent
@@ -309,8 +357,8 @@ the error code.
 A runner verifies `bundle.json` at `verification_time` and compares every
 field of `expected` exactly (parsed JSON; arrays in order, including the
 order of `authority` entries, `chain` and `status_times`, and the order of
-`identities`, their `compromised` lists and `key_basis`). A result with a
-missing or extra key (other than `detail`) is a failure.
+`identities`, their `compromised` lists, `key_basis` and `key_freshness`).
+A result with a missing or extra key (other than `detail`) is a failure.
 
 Example `expected` for a VALID bundle where Alice consented through a
 one-link chain to Agent A and Bob signed himself:
@@ -329,6 +377,7 @@ one-link chain to Agent A and Bob signed himself:
   "key_revocation": "unsupported",
   "identities": [],
   "key_basis": [],
+  "key_freshness": [],
   "delegation_revocation": "fresh",
   "authority": [
     { "participant": "did:key:…alice", "signer": "did:key:…agent-a",
@@ -336,6 +385,27 @@ one-link chain to Agent A and Bob signed himself:
   ],
   "dependency_check": "unsupported",
   "supersession": "unchecked"
+}
+```
+
+The members on identities of a VALID bundle whose two participants,
+`alice-x` and `bob-x`, are witnessed and self-sign ("Required coverage for
+M6 witnesses"):
+
+```json
+{
+  "key_revocation": "fresh",
+  "identities": [
+    { "identity": "did:warded:…", "tip": "sha256:…", "sequence": 0,
+      "terminal": false, "fork": null, "compromised": [] },
+    { "identity": "did:warded:…", "tip": "sha256:…", "sequence": 0,
+      "terminal": false, "fork": null, "compromised": [] }
+  ],
+  "key_basis": [],
+  "key_freshness": [
+    { "identity": "did:warded:…", "freshness": "fresh", "witnessed_at": "2026-12-08T11:00:00Z" },
+    { "identity": "did:warded:…", "freshness": "fresh", "witnessed_at": "2026-12-08T11:00:00Z" }
+  ]
 }
 ```
 
@@ -424,16 +494,16 @@ Each descriptor's `description` names the spec rule it exercises.
 ## Required coverage for M2 (normative)
 
 Every M1 vector above is regenerated under the current value `warded/0.8`
-(all `spec` values `"warded/0.8"`, result objects with the M2, M4 and M2b
-keys). In
-addition, the vector
-set MUST contain at least the following agreement vectors. Unless stated
-otherwise, each is an otherwise valid bundle whose consent for `alice` is
-delegated to `agent-a` by a one-link chain (`check=status`, with a fresh
-status; since `warded/0.3` every link of a principal's chain carries
-`counterparties` listing the other participant, `bob` for `alice` and `alice`
-for `bob`, unless a vector states otherwise), with one change; `agent-a` and `agent-b` are never participants
-except where stated. Each item is one vector unless it lists several.
+(all `spec` values `"warded/0.8"`, result objects with the M2, M4, M2b and
+M6 keys). In addition, the vector set MUST contain at least the following
+agreement vectors. Unless stated otherwise, each is an otherwise valid
+bundle whose consent for `alice` is delegated to `agent-a` by a one-link
+chain (`check=status`, with a fresh status; since `warded/0.3` every link
+of a principal's chain carries `counterparties` listing the other
+participant, `bob` for `alice` and `alice` for `bob`, unless a vector
+states otherwise), with one change; `agent-a` and `agent-b` are never
+participants except where stated. Each item is one vector unless it lists
+several.
 
 Valid baselines:
 
@@ -521,7 +591,7 @@ Revocation and freshness (RFC-0003 §8–§9):
 - two delegations with the same payload → `E_DUPLICATE_DELEGATION`;
 - an unused status with `alg: "X"` (alongside the baseline's fresh
   status, so the consent counts) → exactly:
-  `{"verdict":"INDETERMINATE","error":"E_UNSUPPORTED_ALG","agreement_id":<set>,"version_id":<set>,"lineage":[],"depends_on":[],"state":"ACCEPTED","missing_consents":[],"window":null,"key_revocation":"unsupported","identities":[],"key_basis":[],"delegation_revocation":"fresh","authority":[<the baseline entry>],"dependency_check":"unsupported","supersession":"unchecked"}`
+  `{"verdict":"INDETERMINATE","error":"E_UNSUPPORTED_ALG","agreement_id":<set>,"version_id":<set>,"lineage":[],"depends_on":[],"state":"ACCEPTED","missing_consents":[],"window":null,"key_revocation":"unsupported","identities":[],"key_basis":[],"key_freshness":[],"delegation_revocation":"fresh","authority":[<the baseline entry>],"dependency_check":"unsupported","supersession":"unchecked"}`
   with `agreement_id` and `version_id` set to the baseline's identifiers
   (RFC-0004 §8.8, §9.3);
 - a delegation with `alg: "X"` used by the consent → INDETERMINATE
@@ -550,7 +620,7 @@ Revocation and freshness (RFC-0003 §8–§9):
   listing **both** link ids in `active`, and no status from `agent-a` →
   `E_REVOCATION_STALE` (the leaf is issued by `agent-a`, so `alice`'s status
   does not make it fresh);
-- **freshness of every link, not only the leaf** (C15.2):
+- **freshness of every link, not only the leaf** (C15.3):
   (a) chain `alice → agent-a → agent-b`, root `check=status` whose only
   `alice` status is older than `max_age`, leaf `check=none` inside its
   window → `E_REVOCATION_STALE`; (b) the same with a `check=status` leaf
@@ -646,10 +716,10 @@ Spec and identifiers:
   with a restricted root), and well-formed `warded/0.4`, `warded/0.5`,
   `warded/0.6` and `warded/0.7` bundles (the same under each of these
   versions) → halt `E_UNSUPPORTED_SPEC`, `delegation_revocation: null`,
-  `authority: null`, `lineage: null`, `depends_on: null`, `identities:
-  null`, `key_basis: null` (RFC-0004 §14.1 to §14.4; the `warded/0.7`
-  bundle halts although its agreement is in the continuity set, which
-  covers lineage elements only, §4.1);
+  `authority: null`, `lineage: null`, `depends_on: null`,
+  `identities: null`, `key_basis: null`, `key_freshness: null` (RFC-0004
+  §14.1 to §14.4; the `warded/0.7` bundle halts although its agreement is
+  in the continuity set, which covers lineage elements only, §4.1);
 - a delegation or status with `spec` `"warded/0.1"`, `"warded/0.2"`,
   `"warded/0.3"`, `"warded/0.4"`, `"warded/0.5"`, `"warded/0.6"` or
   `"warded/0.7"` → `E_SCHEMA` (statements are re-issued under each
@@ -689,8 +759,9 @@ Spec and identifiers:
 - `expected`: the exact result object of RFC-0005 §11.3, without `detail`
   (at the top level and inside each candidate `result`), with exactly its
   keys; each candidate has exactly the keys of RFC-0005 §10.1 (never
-  `detail`), each candidate `result` exactly the keys of RFC-0004 §9.3,
-  each conflict, subject and resolution object exactly the keys of
+  `detail`), each candidate `result` exactly the keys of RFC-0004 §9.3
+  (`key_freshness` included, which the negotiation result itself does not
+  have), each conflict, subject and resolution object exactly the keys of
   RFC-0005 §10.4.2 and §10.4.3, and each `identities` and `key_basis`
   element exactly the keys of RFC-0002 §7.5.
   Runners ignore `detail` where RFC-0005 §11.3 allows it, including on both
@@ -1167,7 +1238,9 @@ amendments, whose embedded bundle carries its `lineage`).
   and a `keys/` descriptor has no such member.
 - `expected`: the exact result object of RFC-0002 §8, without `detail`:
   exactly the keys `verdict`, `error` and `identities`, each identity
-  report with exactly the keys of RFC-0002 §7.5.
+  report with exactly the six keys of RFC-0002 §7.5, also for a witnessed
+  identity (M6): a log has no verification time, so it has neither
+  checkpoints nor `key_freshness`.
 
 A runner verifies `key-event-log.json` with `VerifyKeyEvents` and compares
 every field of `expected` exactly (parsed JSON; `identities` and each
@@ -1642,6 +1715,7 @@ reproduces the expected result of every `keys/` vector.
     "key_revocation": "unsupported",
     "identities": null,
     "key_basis": null,
+    "key_freshness": null,
     "agreement": null
   }
 }
@@ -1651,26 +1725,27 @@ reproduces the expected result of every `keys/` vector.
 - `expected`: the exact result object of RFC-0007 §9.2, without `detail`:
   exactly the keys `verdict`, `error`, `request_id`, `owner`, `agent`,
   `server`, `action`, `resource`, `resources`, `args`, `authority`,
-  `delegation_revocation`, `key_revocation`, `identities`, `key_basis`
-  and `agreement`; `authority`, when set, has exactly the keys `chain` and
-  `status_times`; `agreement`, when set, exactly the keys `verdict`,
-  `error`, `version_id` and `window`; each `identities` and `key_basis`
-  element exactly the keys of RFC-0002 §7.5.
+  `delegation_revocation`, `key_revocation`, `identities`, `key_basis`,
+  `key_freshness` (as for agreement vectors) and `agreement`; `authority`,
+  when set, has exactly the keys `chain` and `status_times`; `agreement`,
+  when set, exactly the keys `verdict`, `error`, `version_id` and
+  `window`; each `identities`, `key_basis` and `key_freshness` element
+  exactly the keys of RFC-0002 §7.5.
 - Request vectors carry no `fixture` member: a request result has no
   `agreement_id` (RFC-0007 §9.2).
 
 A runner verifies `request-bundle.json` at `verification_time` with
 `VerifyRequest` and compares every field of `expected` exactly (parsed
 JSON; arrays in order, including `resources`, `chain`, `status_times`,
-`identities` and `key_basis`). A result with a missing or extra key
-(other than `detail`) is a failure. In addition, each implementation's
-test suite MUST check, for every request vector whose `agreement`
-summary has a non-null `verdict` (the run reached step 2 of QA and is not
-INVALID), that verifying the embedded agreement bundle alone (its
-canonical bytes, with the RFC-0004 entry point, at the same
+`identities`, `key_basis` and `key_freshness`). A result with a missing or
+extra key (other than `detail`) is a failure. In addition, each
+implementation's test suite MUST check, for every request vector whose
+`agreement` summary has a non-null `verdict` (the run reached step 2 of QA
+and is not INVALID), that verifying the embedded agreement bundle alone
+(its canonical bytes, with the RFC-0004 entry point, at the same
 `verification_time`) gives the `verdict`, `error`, `version_id` and
-`window` of that summary (standalone versus embedded equivalence,
-RFC-0007 §8.7). An INVALID result has `agreement: null` (RFC-0007 §9.2),
+`window` of that summary (standalone versus embedded equivalence, RFC-0007
+§8.7). An INVALID result has `agreement: null` (RFC-0007 §9.2),
 `E_AGREEMENT` at QA steps 3 and 5 included, so it has no summary to
 compare: those vectors are checked through their expected code.
 
@@ -1693,6 +1768,7 @@ Example `expected` for a VALID request to send to `R1`:
   "key_revocation": "unsupported",
   "identities": [],
   "key_basis": [],
+  "key_freshness": [],
   "agreement": null
 }
 ```
@@ -1801,8 +1877,9 @@ Bundle (`request/`; QB1, QB2):
   an array, `agreement` that is a string → `E_SCHEMA`;
 - `delegations: []` → INDETERMINATE `E_AUTHORITY_MISSING` with
   `request_id`, `agent`, `server`, `action`, `resource`, `args`,
-  `identities: []` and `key_basis: []` set, and `owner`, `resources`,
-  `authority`, `delegation_revocation` and `agreement` `null`.
+  `identities: []`, `key_basis: []` and `key_freshness: []` set, and
+  `owner`, `resources`, `authority`, `delegation_revocation` and
+  `agreement` `null`.
 
 Kinds, chain and scope (`request/`; C10–C12, QS):
 
@@ -2085,8 +2162,8 @@ Result population (`request/`), each asserted by a vector above or a
 dedicated one: on INVALID and on a halt, every field other than `verdict`
 and `error` is `null`, except `key_revocation: "unsupported"`; on
 INDETERMINATE with an unresolved
-chain, the request fields, `identities` and `key_basis` are set and
-`owner`, `resources`, `authority`, `delegation_revocation` and
+chain, the request fields, `identities`, `key_basis` and `key_freshness`
+are set and `owner`, `resources`, `authority`, `delegation_revocation` and
 `agreement` are `null`; on INDETERMINATE with a resolved but uncounted
 chain, `owner` and `resources` are set and `authority` and
 `delegation_revocation` are `null`.
@@ -2394,22 +2471,361 @@ result of its bundle; every `agreement` summary of a request equals the
 corresponding fields of the standalone result of its embedded bundle; and
 the checks of "Continuity fixtures" pass with both command-line tools.
 
+## Required coverage for M6 witnesses (normative)
+
+M6 witnesses (ADR-0012) add one type of key event, the witnessed key event
+`"warded.key-event.witnessed"` (RFC-0002 §5.10); one signed object, the
+witness checkpoint (RFC-0002 §5.11), carried in the optional
+`witness_checkpoints` member of an RFC-0004 bundle and of an RFC-0007
+request bundle; one result key, `key_freshness`; the value `"fresh"` of
+`key_revocation`; and three error codes, `E_KEY_STATE_STALE` and
+`E_KEY_STATE_CONFLICT` (INDETERMINATE) and `E_DUPLICATE_CHECKPOINT`
+(INVALID). They add no verifier input: the vectors below are run like
+those above, and the freshness of a witnessed identity follows from the
+bytes of the bundle and `verification_time` alone.
+
+The vector set MUST contain at least the following. `alice-x` and `bob-x`
+are `did:warded` identities whose inceptions are witnessed key events
+("Test identities"): `alice-x` has the op key `alice-op-1` and commits to
+`alice-rot-1` to `alice-rot-3` with threshold 2, `bob-x` has `bob-op-1`
+and commits to `bob-rot-1` to `bob-rot-3` with threshold 2, and each has
+`witnesses` `{"threshold": 2, "keys": [witness-1, witness-2, witness-3],
+"max_age": 86400}`. Unless stated otherwise, a rotation of `alice-x` is
+built as in "Required coverage for M2b" (rotation 1 names `alice-op-2`),
+is a witnessed key event, and keeps those `witnesses`. The **fresh
+checkpoints** of a key event are two checkpoints that name it (`head` its
+`event_id`, `sequence` its own), one by `witness-1` issued at
+`2026-12-08T11:00:00Z` and one by `witness-2` issued at
+`2026-12-08T11:30:00Z`; at the verification time `2026-12-08T12:00:00Z`
+they make the identity fresh, with `witnessed_at` `2026-12-08T11:00:00Z`.
+An **unknown head** is a `head` that is the `event_id` of no key event of
+the bundle, at `sequence` 1. Each item is one vector unless it lists
+several.
+
+Key event logs (`keys/`; RFC-0002 §5.10, K1, K2, K7, K9), 36 vectors:
+
+- **fixed witnessed identity**: the inception of `alice-x` alone → VALID,
+  one report with `sequence: 0`. The description quotes its payload, its
+  `event_id` and the identifier, derived as for any inception (RFC-0002
+  §2.2), so that any change to the hashing or the encoding breaks it;
+- mixed chains: the plain inception of `alice-w`, then a witnessed soft
+  rotation 1 (an identity adopts witnesses with any rotation) → VALID,
+  `sequence: 1`; the inception of `alice-x`, then a plain rotation 1
+  (which drops her witnesses: nothing is inherited) → VALID, `sequence: 1`
+  (two vectors);
+- a witnessed terminal rotation 1 → VALID, `terminal: true`; a witnessed
+  hard rotation 1 that declares `alice-op-1` and lists one seal → VALID,
+  `compromised: [alice-op-1]` (two vectors);
+- `E_SCHEMA` (K1), one vector each: the witnessed type without
+  `witnesses`; the plain type with `witnesses`; a `witnesses` object with
+  a fourth member, and one without `max_age`; `witnesses.keys` empty, with
+  9 entries, not ascending, with a duplicate, and with a `did:warded`
+  entry; `witnesses.threshold` 0, and 4 with 3 keys; `witnesses.max_age`
+  59 and 31536001 (13 vectors);
+- accepted bounds: 8 witness keys; `max_age` 60 and 31536000 → VALID
+  (three vectors);
+- `E_KEY` (K2): a witness key in the RFC-0006 §6.5 list;
+- `E_KEL` (K7): an inception whose op key is one of its witnesses, and one
+  that commits to one of its witnesses as a rotation key (two vectors);
+  the first of these also signed by `mallory-op` → `E_KEL_AUTHORITY` (K7
+  checks the signers before the witnesses);
+- `E_KEL` (K9 clause 4): a witnessed rotation one of whose witnesses is
+  its own new op key, the op key of its parent, or a rotation key it
+  commits to; a witnessed rotation 2 one of whose witnesses is the op key
+  of the inception, an ancestor that is not its parent; a witnessed
+  terminal rotation one of whose witnesses is the op key of its parent
+  (five vectors);
+- the reach of clause 4 (RFC-0002 §5.10): a witnessed rotation 1 whose
+  witnesses include a rotation key that it reveals and one that only its
+  parent committed to → VALID;
+- a former witness: a plain rotation 1 of `alice-x` whose op key is
+  `witness-1`, a witness of the inception → VALID (clause 4 applies to
+  witnessed rotations only); the same followed by a witnessed rotation 2
+  that designates `witness-1` again → `E_KEL` (two vectors);
+- a witnessed rotation 1 that reveals fewer rotation keys than its
+  parent's threshold → `E_KEL_AUTHORITY` (the signer rules do not depend
+  on witnesses);
+- an element of the type `"warded.key-event.witness"`, still reserved,
+  beside the inception of `alice-x` → INDETERMINATE
+  `E_UNSUPPORTED_KEY_EVENT`, her report unaffected;
+- two witnessed rotations of the inception of `alice-x` →
+  `E_KEL_DUPLICITY`, `fork: 1`, `tip` the inception.
+
+Agreements (`agreement/`; RFC-0004 B2, §8.4a and C9b, RFC-0003 C15,
+RFC-0002 §7.5, §7.6 and §9.4), 83 vectors. Unless stated otherwise the
+participants are `alice-x` and `bob` (a `did:key`), both consents are
+self-signed, `alice-x`'s by `alice-op-1`, `key_events` holds her
+inception, and `witness_checkpoints` holds the fresh checkpoints of that
+inception. Where `bob-x` replaces `bob`, the bundle also holds his
+inception and its fresh checkpoints, and his consent is self-signed by
+`bob-op-1`. An identity that is not fresh has its consent not counted
+(`state: "PROPOSED"`, listed in `missing_consents`).
+
+- fresh, stale and conflict (KF1–KF4):
+  - **fixed checkpoint**: participants `alice-x` and `bob-x` → VALID,
+    `key_revocation: "fresh"`, two `key_freshness` entries, each
+    `"fresh"`. The description quotes a checkpoint payload, its
+    `checkpoint_id` and the tag it is signed under: any change to
+    `warded/v1/witness-checkpoint-id`, to `warded/v1/witness-checkpoint`
+    or to canonicalization breaks it;
+  - the worked example of RFC-0002 §7.6 (several checkpoints by one
+    witness, one checkpoint older than `max_age`) → VALID, `witnessed_at`
+    the second greatest of the latest times of each witness;
+  - equal times: a checkpoint by `witness-1` at `2026-12-08T11:00:00Z`,
+    and one by each of `witness-2` and `witness-3` at
+    `2026-12-08T11:30:00Z` → VALID, `witnessed_at` `2026-12-08T11:30:00Z`
+    (equal values are counted separately);
+  - one checkpoint; two checkpoints by the same witness; one by
+    `witness-1` and one by `witness-4`, which `alice-x` does not
+    designate, with an unknown head (ignored, so not a conflict) →
+    INDETERMINATE `E_KEY_STATE_STALE`, the entry `"stale"` with
+    `witnessed_at: null` (three vectors);
+  - the window: a checkpoint exactly `max_age` seconds old → VALID, one
+    second older → `E_KEY_STATE_STALE`; a checkpoint issued at the
+    verification time → VALID, one second later → `E_KEY_STATE_STALE`
+    (ignored); verified at `0001-01-01T00:01:00Z`, where `secs(at) −
+    max_age` is negative → VALID, `window: "BEFORE_VALIDITY"` (five
+    vectors);
+  - the `witnesses` of the tip apply, not those of an ancestor: a rotation
+    1 that lowers `max_age` to 3600, with checkpoints of it 3600 and 3601
+    seconds old → `E_KEY_STATE_STALE`;
+  - rotation 1 presented, with checkpoints of the inception only → VALID:
+    every key event of `alice-x` in the bundle matches, not only the tip;
+  - conflicts, each beside fresh checkpoints → INDETERMINATE
+    `E_KEY_STATE_CONFLICT`, the entry `"conflict"` with `witnessed_at:
+    null`: the `event_id` of the inception at `sequence` 1; an unknown
+    head in a checkpoint far older than `max_age` (a conflict has no lower
+    time bound); a checkpoint for `bob-x` that names the inception of
+    `alice-x`, presented but not his (`bob-x` in conflict, `alice-x`
+    fresh) (three vectors);
+  - an unknown head in a checkpoint issued one second after the
+    verification time → VALID (ignored);
+- withheld key events (ADR-0009, scenario S4; RFC-0002 §9.3):
+  - participants `alice-x` and `bob-x`, `alice-x`'s consent signed by
+    `alice-op-1`, which her hard rotation 1 declares compromised. The
+    rotation is withheld: with fresh checkpoints of the inception → VALID,
+    `key_revocation: "fresh"` (witnesses bound the exposure to `max_age`,
+    they do not close it); with checkpoints of the inception older than
+    `max_age` → `E_KEY_STATE_STALE`; with a checkpoint of the rotation
+    added to the fresh ones → `E_KEY_STATE_CONFLICT`. The rotation added
+    to that last bundle → `E_KEY_COMPROMISED` (C9a before C9b), the entry
+    `"fresh"` (four vectors);
+  - hard rotation 1 presented, without checkpoints →
+    `E_KEY_COMPROMISED` (C9a before C9b), the entry `"stale"`;
+  - rotation 2 presented without rotation 1 (a gap), with fresh
+    checkpoints of the inception → `E_KEL_MISSING` (C9a), the entry
+    `"fresh"`; the same with a checkpoint of rotation 2 added →
+    `E_KEL_MISSING`, the entry `"conflict"`: a dangling key event is not
+    in `E(X)` and matches no checkpoint (two vectors);
+  - fresh checkpoints and no key events → `E_KEL_MISSING`,
+    `key_freshness: []`: without a resolved inception no witness is
+    designated;
+  - a withheld adoption, participants `alice-w` and `bob-w` with their
+    plain inceptions, `alice-w`'s witnessed rotation 1 withheld, no
+    checkpoints: her consent signed by `alice-op-1`, her key before the
+    adoption → VALID, `key_revocation: "unchecked"`, `key_freshness: []`;
+    the same with a checkpoint of the withheld rotation → the same result
+    (KF1: an identity that no presented tip shows as witnessed has no
+    relevant checkpoint); her consent signed by `alice-op-2`, which the
+    withheld rotation introduces → `E_KEY_UNKNOWN` (three vectors);
+- delegated consents and statuses (RFC-0003 C14, C15), with `alice-x`'s
+  consent given by `agent-a` under a one-link chain (`check=status`) and a
+  fresh status, the delegation and the status issued by `alice-x` and
+  signed by `alice-op-1`:
+  - the bundle → VALID, one `authority` entry; without checkpoints →
+    `E_KEY_STATE_STALE`, `authority: []`; with an unknown head added →
+    `E_KEY_STATE_CONFLICT`, `authority: []` (three vectors);
+  - a chain whose only link has `check=none`, without checkpoints →
+    `E_KEY_STATE_STALE`: C15.2 examines the root issuer whatever the
+    `check` of the links;
+  - order within C15: an expired root and no checkpoints →
+    `E_AUTHORITY_EXPIRED` (C15.1); a status older than the link's
+    `max_age` and no checkpoints → `E_KEY_STATE_STALE` (C15.2 before
+    C15.3) (two vectors);
+  - polarity (RFC-0002 §7.4): a status of `alice-x` that lists the link in
+    `revoked` → INVALID `E_REVOKED` with fresh checkpoints, in the same
+    bundle verified a day later, when she is stale, and with an unknown
+    head added, when she is in conflict (three vectors);
+  - identities on which no grant relies: an agreement between `alice` and
+    `bob`, both `did:key`s, with a status of `alice-x`, her inception and
+    no checkpoints → VALID, `key_freshness` with her entry `"stale"` (S8
+    judges her key state, and nothing she granted is relied on); the same
+    agreement with a checkpoint for `alice-x`, no status and no key events
+    → VALID, `identities: []`, `key_freshness: []` (two vectors);
+- `key_revocation` and the configuration of the tip (RFC-0002 §6.4, §9.4):
+  - `alice-x` with `bob` → VALID, `key_revocation: "unsupported"`; with
+    `bob-w`, not witnessed → VALID, `"unchecked"`; each with `alice-x`'s
+    entry `"fresh"` (two vectors);
+  - `alice-x` with `bob-w`, her plain rotation 1 presented, her consent
+    signed by `alice-op-2`, no checkpoints → VALID, `"unchecked"`,
+    `key_freshness: []` (she dropped her witnesses);
+  - a fork at sequence 1 (two witnessed rotations of the inception), with
+    fresh checkpoints of one branch: the consent signed by `alice-op-1` →
+    VALID, basis `"superseded"`, the entry `"fresh"` under the witnesses
+    of the inception, the last key event before the fork; signed by a key
+    that only one branch introduces → `E_KEL_DUPLICITY`, the entry
+    `"fresh"` (two vectors);
+  - a fork whose branches do not keep the witnesses of the inception: one
+    rotation 1 designates `witness-3` and `witness-4` with threshold 2,
+    the other is a plain rotation; the consent signed by `alice-op-1`.
+    With the fresh checkpoints of the inception → VALID, the entry
+    `"fresh"`; with checkpoints of the first branch by `witness-3` and
+    `witness-4` → `E_KEY_STATE_STALE`: the configuration of the last key
+    event before the fork applies, not that of a branch (two vectors);
+  - rotation 1 designates `witness-2` to `witness-4` with threshold 2: with
+    checkpoints of it by `witness-1` and `witness-2` →
+    `E_KEY_STATE_STALE` (`witness-1` is no longer designated); by
+    `witness-2` and `witness-4` → VALID; the rotation withheld, the
+    consent signed by `alice-op-1`, with `witness-1`'s checkpoint of it
+    and checkpoints of the inception by `witness-2` and `witness-3` →
+    `E_KEY_STATE_CONFLICT` (three vectors);
+  - with `bob-x`, a witnessed terminal rotation 1 of `alice-x` and its
+    fresh checkpoints, her consent signed by `alice-op-1` → VALID,
+    `key_revocation: "fresh"`, basis `"superseded"`, her report
+    `terminal: true`;
+- checkpoints (CP1–CP7, RFC-0002 §6.5), each item adding elements after
+  the two fresh checkpoints, by `witness-3` unless stated otherwise:
+  - `E_SCHEMA` (CP1), one vector each: a seventh payload member; a `spec`
+    member; a `witness` that is a `did:warded`; an `identity` that is a
+    `did:key`; `sequence` 65536; a `head` that is the identifier of
+    `alice-x`, not a hashref; another payload `type`; an `issued_at` with
+    an offset; a `signature.key` that is a `did:warded` (nine vectors);
+  - `E_KEY` (CP2): a witness key in the RFC-0006 §6.5 list;
+  - `E_DUPLICATE_CHECKPOINT` (CP3): the same checkpoint twice; a
+    checkpoint, then the same payload with `alg: "X"`; a checkpoint with
+    `alg: "X"`, then the same payload with its good signature (CP3
+    compares the `checkpoint_id` of every earlier element, usable or not);
+    a checkpoint, then the same payload signed by `witness-1` (CP3 before
+    CP4) (four vectors);
+  - `E_SIGNER_MISMATCH` (CP4): a payload naming `witness-3` signed by
+    `witness-1`; the same with `alg: "X"` (CP4 before CP5) (two vectors);
+  - `E_UNSUPPORTED_ALG` (CP5, INDETERMINATE): `alg: "X"` → `state:
+    "ACCEPTED"`, `alice-x` still `"fresh"`;
+  - `E_SIGNATURE_ENCODING` (CP6): a signature value that decodes to 63
+    bytes; `E_SIGNATURE` (CP7): a signature of another message, and one
+    made under the tag `warded/v1/revocation-status` (three vectors);
+  - order of elements: a checkpoint that fails CP7, then one that fails
+    CP1 → `E_SIGNATURE` (CP1 to CP7 run for one element before the next);
+  - order of steps (RFC-0004 §8.1), with a checkpoint that fails CP7: a
+    key event that fails K9 → `E_KEL_AUTHORITY`; a delegation that fails
+    D1 → `E_SIGNATURE` (two vectors);
+  - order of notes: a key event of a reserved type (K1), a checkpoint with
+    `alg: "X"` (CP5) and a stale `alice-x` (C9b) →
+    `E_UNSUPPORTED_KEY_EVENT`; the same without the key event of the
+    reserved type → `E_UNSUPPORTED_ALG` (two vectors);
+- the member (B1, B2): 256 checkpoints → VALID; 257, one checkpoint object
+  instead of an array, and `null` → `E_SCHEMA` (four vectors); a bundle
+  `spec` of `"warded/0.7"` and of `"warded/0.9"` → halt
+  `E_UNSUPPORTED_SPEC`, no checkpoint read (two vectors);
+- continuity with witnesses (RFC-0004 §4.1), two vectors named
+  `NNN-cont-…` that carry the fixture F3 and name it in `fixture`: a
+  `warded/0.8` version 2 over `[F3]`, whose participants `alice-w` and
+  `bob-w` each adopt witnesses in a witnessed rotation 1 added to F3's key
+  events, the consents signed by the new op keys → with fresh checkpoints
+  of both rotations VALID, `agreement_id` vid(F3), `key_revocation:
+  "fresh"`; without checkpoints INDETERMINATE `E_KEY_STATE_STALE`, still
+  `agreement_id` vid(F3).
+
+Requests (`request/`; RFC-0007 QB2, §8.5, QA, QT), 12 vectors. Unless
+stated otherwise the root is issued by `alice-x` to `agent-a` and signed
+by `alice-op-1`, as is her status, `key_events` holds her inception, and
+`witness_checkpoints` holds two checkpoints of it, by `witness-1` issued
+at `2026-12-10T08:00:00Z` and by `witness-2` at `2026-12-10T08:30:00Z`:
+
+- the bundle → VALID, `owner` `alice-x`, `key_revocation: "fresh"`, one
+  entry `"fresh"`; without checkpoints → INDETERMINATE
+  `E_KEY_STATE_STALE`, `owner` set, `authority: null`, `key_revocation:
+  "unsupported"` (the chain is not counted); the latter verified at
+  `expires_at` → `E_REQUEST_EXPIRED` (QT.1 before QT.2); with an unknown
+  head in `witness-2`'s checkpoint → `E_KEY_STATE_CONFLICT` (four
+  vectors);
+- a checkpoint that fails CP7 → `E_SIGNATURE`; 257 checkpoints →
+  `E_SCHEMA` (QB2); a third checkpoint, by `witness-3`, with `alg: "X"` →
+  INDETERMINATE `E_UNSUPPORTED_ALG` (CP5), the chain still counted
+  (`key_revocation: "fresh"`) (three vectors);
+- order of steps (RFC-0007 §8.1), with a checkpoint that fails CP7: a
+  disclosed arguments mismatch → `E_REQUEST_ARGS` (Q5 before CP1); a
+  delegation that fails D1 → `E_SIGNATURE` (CP7 before D1) (two vectors);
+- two runs, each with its own checkpoints (RFC-0007 §5.1): a request bound
+  to a version between `alice-x` and `bob`, both consents self-signed,
+  with her inception and its checkpoints in the request bundle and in the
+  embedded bundle → VALID; without checkpoints in the embedded bundle →
+  INDETERMINATE `E_AGREEMENT_UNCONFIRMED`, `agreement` `{"verdict":
+  "INDETERMINATE", "error": "E_KEY_STATE_STALE", …}`, the chain still
+  counted (`key_revocation: "fresh"`); without checkpoints in the request
+  bundle → `E_KEY_STATE_STALE`, `agreement` VALID, the chain not counted
+  (three vectors).
+
+Negotiations (`negotiation/`; RFC-0005 §7.1, §9.8, §11.3), 4 vectors:
+`alice-x` and `bob-x` found a negotiation and join it, and `bob-x`
+proposes a version between them; the outer `key_events` hold both
+inceptions, and so does the embedded bundle, with both self-signed
+consents:
+
+- fresh checkpoints of both inceptions in the embedded bundle → outer
+  VALID, RESOLVED, `key_revocation: "unchecked"` (the outer record reads
+  no verification time, so it is never `"fresh"`); the candidate ACCEPTED,
+  its `result` VALID with `key_revocation: "fresh"`;
+- the same without checkpoints → outer VALID, UNDER_DISCUSSION; the
+  candidate PENDING, its `result` INDETERMINATE `E_KEY_STATE_STALE`;
+- the same with a checkpoint that fails CP7 → outer VALID; the candidate
+  PENDING, its `result` INVALID `E_SIGNATURE`;
+- a `witness_checkpoints` member in the negotiation bundle itself → INVALID
+  `E_SCHEMA` (B2: the outer record has no such member).
+
+The vectors of "Required coverage for M2b" and "Required coverage for M5"
+on reserved key event types keep their outcomes: `"warded.key-event."`
+followed by any suffix other than `witnessed` is reserved as before.
+
+The generator's coverage test checks this list mechanically: one named
+vector per item, both ways, with its verdict and first code. The names
+start with `witnessed-` in `keys/` and with `witness-` in `agreement/`,
+`request/` and `negotiation/`.
+
+Permutations: `error` is the only member of a result that can depend on
+the order of `witness_checkpoints` (RFC-0002 §6.5, §7.6). Each
+implementation's test suite MUST check this for every `agreement/` and
+`request/` vector with two or more checkpoints, at least with the list
+reversed and with its first element moved to the end.
+
+Cross-checks: the Go and the clean-room TypeScript verifiers produce
+identical parsed results on every vector, including `key_freshness` and its
+order; every embedded candidate result equals its standalone RFC-0004
+result, `key_freshness` included, and every `agreement` summary equals the
+corresponding fields of the standalone result of its embedded bundle.
+`interop/conformance.mjs` checks, on every result of both command-line
+tools, that `key_freshness` is present where it is required, absent from
+negotiation and key event log results, and `null` or an array of elements
+with exactly its three keys. The commands and their arguments are those of
+`warded/0.7`: `witness_checkpoints` is read from the bundle, and no option
+is added.
+
+One further check of `interop/conformance.mjs` uses the command `keys
+merge`, assembler tooling of the Go command line only
+(`protocol/README.md`): the checkpoints of the embedded bundle of
+`negotiation/…-witness-negotiation-fresh`, given as `{"witness_checkpoints":
+[…]}`, are merged into the negotiation bundle of
+`…-witness-negotiation-stale`. They go into the embedded bundle that
+judges `alice-x` and `bob-x`, never into the outer record (RFC-0002 §5.9).
+Both command-line tools then verify the merged bundle and must give the
+candidates of `…-witness-negotiation-fresh`.
+
 ## Test identities
 
 Test keys are derived deterministically by the generator:
 `seed = SHA-256("warded test vector key: " || name)`, used as the Ed25519
 private key seed. Names: `alice`, `agent-a`, `agent-b`, `agent-c`, `bob`,
-`charlie`, `dave`, `mallory`, and for M2b `alice-op-1`, `alice-op-2`, …,
+`charlie`, `dave`, `mallory`, for M2b `alice-op-1`, `alice-op-2`, …,
 `alice-rot-1`, `alice-rot-2`, …, `bob-op-1`, …, `bob-rot-1`, … and
 `mallory-op` (another identity that a vector needs follows the same
-pattern).
+pattern), and for M6 `witness-1` to `witness-4`.
 M3 vectors use the same names (`charlie` is the invited newcomer, `mallory`
 the outsider). M4 vectors add `dave` (a member who is not a party to
 `Vres`, and the actor a stale-key amendment adds) and `agent-c`
 (`charlie`'s delegate, a party to nothing). M2b vectors add the op keys
 (`-op-`) and rotation keys (`-rot-`) of the `did:warded` identities
 `alice-w` and `bob-w`, and `mallory-op`, a key that no key event of those
-identities contains; `alice-op-5` to `alice-op-16`, listed last in
+identities contains; `alice-op-5` to `alice-op-16`, listed after them in
 `keys.json`, are the further op keys of the log that declares 16 keys. A
 `did:warded` identifier depends on an inception event, not on a name:
 the generator builds the inceptions of `alice-w` and `bob-w` with fixed
@@ -2417,6 +2833,12 @@ nonces, like every other nonce, and the fixed identity vector quotes the
 resulting identifier; `keys.json` lists `did:key` identifiers only.
 M5 vectors add `server-g` and `server-h`, the identifiers of two resource
 servers, which sign nothing; `keys.json` lists them.
+M6 vectors add `witness-1` to `witness-4`, listed last in `keys.json`,
+which sign witness checkpoints (and, in the two `keys/` vectors on a
+former witness, a rotation whose op key is `witness-1`), and the
+identities `alice-x` and `bob-x`. These have the op and rotation keys of
+`alice-w` and `bob-w`, but witnessed inceptions with their own fixed
+nonces, so they are other identities with other identifiers.
 (`agent-b` is added for M2 chains; keys of the other
 names are unchanged because each key depends only on its own name.) A
 chain longer than two links alternates audiences between `agent-a` and

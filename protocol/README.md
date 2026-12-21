@@ -1,4 +1,4 @@
-# Warded protocol — Go reference implementation (M1 to M5, M2b, M6 continuity)
+# Warded protocol — Go reference implementation (M1 to M5, M2b, M6 continuity and witnesses)
 
 This directory is the independent Go module
 `github.com/wardedhq/warded/protocol`. It implements protocol version
@@ -23,11 +23,15 @@ at named resource servers, and requests: one operation asked by an agent
 of one server under such a delegation, signed by the agent and verified
 with its chain, its revocation statuses, the owner's key events and, if
 the delegation is bound to one, an agreement, by `VerifyRequest`,
-RFC-0007) and the first part of milestone M6 (agreement continuity: a
+RFC-0007) and the first two parts of milestone M6: agreement continuity (a
 lineage may hold agreement objects labelled with any value of the
 continuity set `["warded/0.7", "warded/0.8"]`, so an agreement made
 under `warded/0.7` keeps its `agreement_id` through a carry-forward,
-RFC-0004 §4.1).
+RFC-0004 §4.1) and witness checkpoints (a `did:warded` identity may
+designate witnesses and a maximum age in its key events; its consents and
+the delegation chains it roots then count only if enough of those
+witnesses have signed recent checkpoints of key events that the bundle
+holds, RFC-0002 §5.10, §5.11 and §7.6).
 `interop/ts-verifier/` is an independent TypeScript implementation,
 written from the specification and the vectors alone;
 `interop/conformance.mjs` checks that the two agree on every vector. The
@@ -35,16 +39,21 @@ M3, M4, M2b, M5 and M6 designs are
 `spec/adr/ADR-0007-negotiation-event-graph.md`,
 `spec/adr/ADR-0008-amendments-dependencies-conflicts.md`,
 `spec/adr/ADR-0009-identity-rotation-and-recovery.md`,
-`spec/adr/ADR-0010-m5-resource-requests.md` and
-`spec/adr/ADR-0011-agreement-continuity.md`. `warded/0.8` supersedes
+`spec/adr/ADR-0010-m5-resource-requests.md`,
+`spec/adr/ADR-0011-agreement-continuity.md` and
+`spec/adr/ADR-0012-witness-checkpoints.md`. `warded/0.8` supersedes
 `warded/0.7` (RFC-0004 §14.1, RFC-0005 §21.1, RFC-0007 §16): step A1 runs
 in current mode on the agreement of a bundle and in continuity mode on
 lineage elements and in RFC-0005 `Structure`; A7.2 adds the order rule
 (`E_LINEAGE`); RFC-0005 reads `resolves` only from agreements labelled
-`warded/0.8`, and A7.5 reads `depends_on` only from them; nothing else
-changes for existing inputs apart from `spec` and the identifiers. Statements (consents, delegations, statuses,
-negotiation events, requests) carry exactly `warded/0.8`; key events carry
-no `spec` and are unchanged. A verifier halts with `E_UNSUPPORTED_SPEC` on
+`warded/0.8`, and A7.5 reads `depends_on` only from them; bundles may
+carry `witness_checkpoints`, judged by CP1–CP7 after the key events, and
+every agreement, candidate and request result has a `key_freshness`
+member. Nothing else changes for existing inputs apart from `spec` and
+the identifiers. Statements (consents, delegations, statuses, negotiation
+events, requests) carry exactly `warded/0.8`; key events and witness
+checkpoints carry no `spec`, and the existing key event type is
+unchanged. A verifier halts with `E_UNSUPPORTED_SPEC` on
 any other bundle `spec` value, including `warded/0.7` (RFC-0004 §14.2 to
 §14.7 record the earlier changes). Results under an earlier version come
 from that version of this module: releases are tagged `protocol/vX.Y.Z`
@@ -65,13 +74,14 @@ its own repository, [wardedhq/warded-mcp](https://github.com/wardedhq/warded-mcp
 |---|---|
 | `canonical/` | `warded-json-v1` strict parser (RFC-0006 §2), `warded-jcs-v1` canonical serializer (§3), timestamp and hashref formats (§4.1), integer time arithmetic `Secs` (§4.2), domain-separated hash `H` / `HashRef` (§5) |
 | `identity/` | `did:key` Ed25519 identifiers and the `did:warded` syntax W1 (RFC-0002 §2–§3), the positions that accept either form, base58btc, strict b64url, strict Ed25519 verification profile (RFC-0006 §6.4–§6.5) using `crypto/ed25519` |
-| `keylog/` | Key events (RFC-0002 §5–§9): inception, rotation and terminal rotation builders and signing, `event_id`, `nextdigest` commitments, statement seals; steps K1–K9 with the signer rules; the derived state (fork, prefix, tip, op keys, compromised keys, seals, gaps), `KeyState` KS1–KS6 and `InChain`; identity reports and `key_basis`; `VerifyKeyEvents(log)` and its §8 result; `Merge` by `event_id` (§5.9) |
-| `agreement/` | `Spec`, the continuity set (`Continuity`, `ContinuityRank`, RFC-0004 §4.1); builders for agreement versions (with `base`, `depends_on` and `resolves`), consent payloads (self-signed or delegated), signed envelopes and bundles (with `lineage`); `version_id` / `agreement_id` (derived from the lineage for a version n ≥ 2); signing input `M(tag, payload)` (RFC-0004 §4–§7) |
+| `keylog/` | Key events (RFC-0002 §5–§9): inception, rotation and terminal rotation builders and signing, `event_id`, `nextdigest` commitments, statement seals; steps K1–K9 with the signer rules; the derived state (fork, prefix, tip, op keys, compromised keys, seals, gaps), `KeyState` KS1–KS6 and `InChain`; identity reports and `key_basis`; `VerifyKeyEvents(log)` and its §8 result; `Merge` by `event_id` (§5.9). Witnesses: `witnesses` in inceptions and rotations (§5.10); witness checkpoint builders and signing, `checkpoint_id` (§5.11); steps CP1–CP7 (`CheckCheckpoints`, §6.5), KeyFresh (§7.6) and `key_freshness` (§7.5); `MergeCheckpoints` by `checkpoint_id` |
+| `agreement/` | `Spec`, the continuity set (`Continuity`, `ContinuityRank`, RFC-0004 §4.1); builders for agreement versions (with `base`, `depends_on` and `resolves`), consent payloads (self-signed or delegated), signed envelopes and bundles (with `lineage`, `key_events` and `witness_checkpoints`); `version_id` / `agreement_id` (derived from the lineage for a version n ≥ 2); signing input `M(tag, payload)` (RFC-0004 §4–§7) |
 | `authority/` | Builders for delegations of both kinds (consent and resource, with `servers` and `resources`) and revocation statuses; `delegation_id` / `status_id`; their signatures (RFC-0003 §4–§6) |
 | `request/` | Builders for requests and request bundles; `request_id`, the arguments digest and the request signature (RFC-0007 §4–§6) |
 | `negotiation/` | Builders for negotiation geneses, signed negotiation events (including `declare-conflict`) and negotiation bundles; `negotiation_id` / `event_id` (RFC-0005 §5–§7) |
-| `verifier/` | `Verify(bundle, at)`: the RFC-0004 §8 algorithm (P, B, A, K, D, S, C, R steps, including A1 in current and continuity modes, the lineage checks of A7 with the continuity and order rules of A7.2, the key judgements of D9, S8 and C9a, `RevokedSet`, and VerifyChain C10–C15 of RFC-0003 §10 with C14a) and the §9.3 result; `VerifyNegotiation(bundle, at)`: the RFC-0005 §9 algorithm (P, B, N, K, V, G, O, Z steps, including V9 and unestablished events, `Structure` in continuity mode, the conflict subjects of O5 and the conflicts of Z5) and the §11.3 result; `VerifyRequest(bundle, at)`: the RFC-0007 §8 algorithm (P1, QB, Q, K, D, S, C10–C12, QS, C14, QA, QT) and the §9.2 result; `CheckLink(link, statuses, keyEvents, at)`: an experimental diagnostic for one delegation link of either kind (ADR-0010 MD2), not part of any specification |
-| `cmd/warded-verify/` | Command-line verifier (bundles, negotiation bundles, request bundles), key event log verifier, key event merger and canonicalizer |
+| `verifier/` | `Verify(bundle, at)`: the RFC-0004 §8 algorithm (P, B, A, K, CP, D, S, C, R steps, including A1 in current and continuity modes, the lineage checks of A7 with the continuity and order rules of A7.2, the key judgements of D9, S8 and C9a, the freshness of witnessed identities at C9b, `RevokedSet`, and VerifyChain C10–C15 of RFC-0003 §10 with C14a and C15.2) and the §9.3 result; `VerifyNegotiation(bundle, at)`: the RFC-0005 §9 algorithm (P, B, N, K, V, G, O, Z steps, including V9 and unestablished events, `Structure` in continuity mode, the conflict subjects of O5 and the conflicts of Z5) and the §11.3 result; `VerifyRequest(bundle, at)`: the RFC-0007 §8 algorithm (P1, QB, Q, K, CP, D, S, C10–C12, QS, C14, QA, QT) and the §9.2 result; `CheckLink(link, statuses, keyEvents, at)`: an experimental diagnostic for one delegation link of either kind (ADR-0010 MD2), not part of any specification, and `CheckLinkWith`, the same with witness checkpoints in a `LinkInputs` |
+| `cmd/warded-verify/` | Command-line verifier (bundles, negotiation bundles, request bundles), key event log verifier, key event and witness checkpoint merger, canonicalizer |
+| `cmd/warded-witness/` | Minimal offline witness: signs witness checkpoints of the key event logs that it is given (RFC-0002 §5.11) |
 | `internal/vectorgen/` | Deterministic generator of `testvectors/` |
 
 ## Command line
@@ -119,20 +129,50 @@ judges its identity, and the other embedded bundles are left unchanged.
 When the first object is a request bundle, the merged key events likewise
 go into its embedded agreement bundle if that bundle names their
 identity, because the key events of a request bundle never apply to its
-agreement (RFC-0007 §5.1).
+agreement (RFC-0007 §5.1). It merges the `witness_checkpoints` of its
+inputs the same way, by `checkpoint_id`, and puts the merged list where
+the format has the member: in the first object if that is an agreement or
+request bundle, and in each embedded bundle that names the identity of
+the checkpoint. A key event log and the outer record of a negotiation
+have no such member, so a log given first drops them.
 `keys merge` is assembler tooling of the Go command only, not a
 verification entry point: it does not verify its output, and rejects
 input that does not parse, an input that is not an object or whose
-`key_events` is not an array, a negotiation bundle
-whose `agreements` is not an array or an embedded bundle it changes
-(negotiation or request bundle) whose `key_events` is not an array, and a merged list of more than 256 events
-(in any bundle), with `{"error":"E_..."}` and exit 1. The TypeScript CLI
+`key_events` or `witness_checkpoints` is not an array, a negotiation
+bundle whose `agreements` is not an array or an embedded bundle it changes
+(negotiation or request bundle) in which either list is not an array, and
+a merged list of more than 256 events or 256 checkpoints (in any bundle),
+with `{"error":"E_..."}` and exit 1. The TypeScript CLI
 has no `keys merge` (it rejects it as a usage error), and the
 cross-implementation conformance check runs it on the Go command alone.
 `canonicalize` writes the canonical bytes and exits 0, or prints
 `{"error":"E_..."}` and exits 1. Usage errors, including an invalid
 `--at` and unreadable input, exit 64. A file argument of `-` reads
 standard input (at most once).
+
+```sh
+go run ./cmd/warded-witness init --dir ~/warded-witness
+go run ./cmd/warded-witness sign --dir ~/warded-witness key-event-log.json
+go run ./cmd/warded-witness show --dir ~/warded-witness
+```
+
+`warded-witness` is a minimal witness (RFC-0002 §5.11, ADR-0012). It is a
+signer, not a verification entry point: it works on files, without a
+network or a daemon, reads the system clock, and has no TypeScript
+counterpart. `init` creates a key in the directory (mode 0600) and prints
+its `did:key`, which an identity lists in the `witnesses` of its key
+events. `sign` merges a key event log with the key events that the
+directory holds, by identity. If the result is one valid chain and its
+latest key event, or the parent of that event, designates the witness, it
+records what it attests on disk and then signs a checkpoint at the current
+time (WO-1 to WO-6). It prints its checkpoints as a JSON array, elements
+for the `witness_checkpoints` of a bundle, and exits 1 if it refused an
+identity or the whole log, with the reason on standard error. Run it again
+at least every `max_age / 2` seconds (WO-7). After a fork it never signs
+for that identity again. After a restore of the directory from a backup,
+give it the full log of the holder first (WO-5): it cannot tell that its
+state is old. `show` prints, per identity, the last checkpoint that it
+signed.
 
 ## Tests and vectors
 
@@ -145,13 +185,15 @@ go test -fuzz='^FuzzVerify$' -fuzztime=30s ./verifier
 go test -fuzz='^FuzzVerifyNegotiation$' -fuzztime=30s ./verifier
 go test -fuzz='^FuzzVerifyRequest$' -fuzztime=30s ./verifier
 go test -fuzz='^FuzzCheckLink$' -fuzztime=30s ./verifier
+go test -fuzz='^FuzzCheckLinkWith$' -fuzztime=30s ./verifier
 go test -fuzz='^FuzzVerifyKeyEvents$' -fuzztime=30s ./keylog
+go test -fuzz='^FuzzCheckpoints$' -fuzztime=30s ./keylog
 go run ./internal/vectorgen -out ../testvectors   # regenerate the vectors
 ```
 
 The vector tests run the verifiers and the canonicalizer over every vector
-in `../testvectors` (117 canonical, 563 agreement, 261 negotiation,
-117 keys, 235 request) and require an exact match, the agreement,
+in `../testvectors` (117 canonical, 646 agreement, 265 negotiation,
+153 keys, 247 request) and require an exact match, the agreement,
 negotiation, keys and request vectors also through the command line; for
 every negotiation candidate
 they also check
@@ -163,12 +205,15 @@ changes no result that is not INVALID. For request bundles they check
 that every INVALID result and code is the same at other verification
 times, that every `agreement` summary equals the standalone RFC-0004
 result of the embedded bundle, that reordering `delegations`,
-`revocations` and `key_events` changes no VALID result, and that removing
-a disclosed arguments object changes only `args`, to `"undisclosed"`; a
-differential test compares `CheckLink` on the one link of each request
-and agreement vector with the result of `VerifyRequest` or `Verify`.
-Another test regenerates all
-vectors into a temporary directory and requires byte-identical output.
+`revocations`, `key_events` and `witness_checkpoints` changes no VALID
+result, and that removing a disclosed arguments object changes only
+`args`, to `"undisclosed"`; a differential test compares `CheckLinkWith`
+on the one link of each request and agreement vector, with the bundle's
+checkpoints, with the result of `VerifyRequest` or `Verify`. The
+generator's tests also check that reordering the `witness_checkpoints` of
+any agreement or request vector changes at most the `error` of its result.
+Another test regenerates all vectors into a temporary directory and
+requires byte-identical output.
 The frozen `warded/0.7` fixtures of `../testvectors/continuity/warded-0.7/`
 are inputs of the generator, never its output: it reads them (from
 `<out>/continuity/warded-0.7`, or the directory given with

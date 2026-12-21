@@ -60,6 +60,7 @@
           "key_revocation": "unsupported",
           "identities": [],
           "key_basis": [],
+          "key_freshness": [],
           "delegation_revocation": "fresh",
           "authority": [
             {
@@ -111,6 +112,7 @@
           "key_revocation": "unsupported",
           "identities": [],
           "key_basis": [],
+          "key_freshness": [],
           "delegation_revocation": "none",
           "authority": [],
           "dependency_check": "unsupported",

@@ -1,6 +1,8 @@
 # Binaries
 /warded
 /warded.exe
+/protocol/warded-verify
+/protocol/warded-witness
 *.exe
 *.dll
 *.so

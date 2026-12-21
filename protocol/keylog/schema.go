@@ -107,8 +107,10 @@ func ascending(v canonical.Value, min, max int, ok func(string) bool) ([]string,
 }
 
 // parseEvent is the schema part of K1: the envelope of RFC-0002 §5.6 and
-// the payload of §5.4 for its kind. It is called only on an element that
-// is not of a reserved key event type.
+// the payload of §5.4 for its kind, of type "warded.key-event" or, with
+// the witnesses member of §5.10, "warded.key-event.witnessed". It is
+// called only on an element that is not of another reserved key event
+// type.
 func parseEvent(e canonical.Value) (*event, bool) {
 	if !hasExactly(e, []string{"payload", "signatures"}, nil) {
 		return nil, false
@@ -140,16 +142,29 @@ func parseEvent(e canonical.Value) (*event, bool) {
 		return nil, false
 	}
 	var ok bool
+	t, ok := getString(p, "type")
+	if !ok || (t != TypeKeyEvent && t != TypeKeyEventWitnessed) {
+		return nil, false
+	}
+	witnessed := t == TypeKeyEventWitnessed
+	// with adds the witnesses member, required in a witnessed event and
+	// absent from the closed schema of the plain type.
+	with := func(required ...string) []string {
+		if witnessed {
+			return append(required, "witnesses")
+		}
+		return required
+	}
 	if ev.kind, ok = getString(p, "kind"); !ok {
 		return nil, false
 	}
 	switch ev.kind {
 	case KindInception:
-		if !hasExactly(p, []string{"type", "kind", "sequence", "nonce", "key", "next"}, nil) {
+		if !hasExactly(p, with("type", "kind", "sequence", "nonce", "key", "next"), nil) {
 			return nil, false
 		}
 	case KindRotation:
-		if !hasExactly(p, []string{"type", "kind", "identity", "sequence", "prev", "nonce"},
+		if !hasExactly(p, with("type", "kind", "identity", "sequence", "prev", "nonce"),
 			[]string{"key", "next", "compromised", "seals"}) {
 			return nil, false
 		}
@@ -159,9 +174,6 @@ func parseEvent(e canonical.Value) (*event, bool) {
 			return nil, false
 		}
 	default:
-		return nil, false
-	}
-	if t, ok := getString(p, "type"); !ok || t != TypeKeyEvent {
 		return nil, false
 	}
 	if ev.sequence, ok = getInt(p, "sequence"); !ok {
@@ -214,8 +226,38 @@ func parseEvent(e canonical.Value) (*event, bool) {
 			return nil, false
 		}
 	}
+	if witnessed {
+		w, _ := p.Get("witnesses")
+		if ev.witnesses, ok = parseWitnesses(w); !ok {
+			return nil, false
+		}
+	}
 	ev.payload = p
 	return ev, true
+}
+
+// parseWitnesses checks the witnesses member of RFC-0002 §5.10: exactly
+// threshold, keys and max_age; keys 1–8 did:key identifiers (rules 1–4),
+// strictly ascending; threshold from 1 to the number of keys; max_age
+// from 60 to 31536000.
+func parseWitnesses(w canonical.Value) (*Witnesses, bool) {
+	if !hasExactly(w, []string{"threshold", "keys", "max_age"}, nil) {
+		return nil, false
+	}
+	kv, _ := w.Get("keys")
+	keys, ok := ascending(kv, 1, MaxWitnesses, isDIDKey)
+	if !ok {
+		return nil, false
+	}
+	threshold, ok := getInt(w, "threshold")
+	if !ok || threshold < 1 || threshold > int64(len(keys)) {
+		return nil, false
+	}
+	maxAge, ok := getInt(w, "max_age")
+	if !ok || maxAge < MinMaxAge || maxAge > MaxMaxAge {
+		return nil, false
+	}
+	return &Witnesses{Threshold: threshold, Keys: keys, MaxAge: maxAge}, true
 }
 
 // checkLog is step L1 (RFC-0002 §8): the value is a key event log, and

@@ -526,6 +526,7 @@ describe("RFC-0004 §8 verification", () => {
       key_revocation: "unsupported",
       identities: null,
       key_basis: null,
+      key_freshness: null,
       delegation_revocation: null,
       authority: null,
       dependency_check: "unsupported",
@@ -552,6 +553,7 @@ describe("RFC-0004 §8 verification", () => {
     assert.equal(r.key_revocation, "unsupported");
     assert.equal(r.identities, null);
     assert.equal(r.key_basis, null);
+    assert.equal(r.key_freshness, null);
     assert.equal(r.delegation_revocation, null);
     assert.equal(r.authority, null);
     assert.equal(r.agreement_id, null);

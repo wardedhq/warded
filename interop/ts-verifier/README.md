@@ -5,21 +5,24 @@ An independent implementation of the Warded verifier for protocol version
 consent, verifiable revocation, negotiation, amendments, dependencies and
 declared conflicts, rotatable `did:warded` identities with key rotation,
 recovery and declared key compromise, resource delegations with signed
-resource requests, and the continuity of agreements across protocol
-versions), written only from the specification documents:
+resource requests, the continuity of agreements across protocol versions,
+and witness checkpoints, which bound how long key events can be withheld),
+written only from the specification documents:
 
 - `spec/RFC-0006-canonical-json-and-signatures.md` (warded-json-v1 parser,
   warded-jcs-v1 canonical serialization, encodings, integer time arithmetic
   `secs()`, hashing, strict Ed25519, hash and signature tags)
 - `spec/RFC-0002-identity.md` (`did:key` Ed25519 identifiers; `did:warded`
-  identifiers, key events, steps K1–K9, derived state, KeyState, InChain,
-  identity reports and `key_basis`, VerifyKeyEvents)
+  identifiers, key events, the witnessed ones of §5.10 included, steps
+  K1–K9, witness checkpoints, §5.11, steps CP1–CP7, §6.5, derived state,
+  KeyState, InChain, KeyFresh, §7.6, identity reports, `key_basis` and
+  `key_freshness`, `key_revocation`, §9.4, VerifyKeyEvents)
 - `spec/RFC-0003-delegation-and-revocation.md` (delegations of both kinds,
   consent and resource, §4.1 and §7.8; revocation statuses, caveats and
   attenuation, revocation and freshness semantics, the `RevokedSet`
-  polarity, VerifyChain)
+  polarity, VerifyChain with the key-state freshness of C15)
 - `spec/RFC-0004-agreements.md` (bundle validation algorithm P1, B, A, K,
-  D, S, C, R and the result object; the continuity set and the two modes
+  CP, D, S, C, R and the result object; the continuity set and the two modes
   of A1, §4.1; lineage, dependencies and resolution declarations, §10;
   §14.1 for the move to `warded/0.8`, §14.2 for `warded/0.7`, §14.3 for
   `warded/0.6`, §14.4 for `warded/0.5`)
@@ -30,9 +33,10 @@ versions), written only from the specification documents:
   `warded/0.6`)
 - `spec/RFC-0007-resource-requests.md` (requests and request bundles,
   `request_id` and the arguments digest, the validation algorithm
-  VerifyRequest P1, QB, Q, K, D, S, C10, C11, C12, QS, C14, QA, QT, and
-  the result object; §16 for the move to `warded/0.8`)
-- `spec/adr/` (ADR-0009 for M2b, ADR-0010 for M5, ADR-0011 for M6)
+  VerifyRequest P1, QB, Q, K, CP, D, S, C10, C11, C12, QS, C14, QA, QT,
+  and the result object; §16 for the move to `warded/0.8`)
+- `spec/adr/` (ADR-0009 for M2b, ADR-0010 for M5, ADR-0011 and ADR-0012
+  for M6)
 - `testvectors/README.md` (vector format and the continuity fixtures)
 
 It was written without reading the Go implementation in `protocol/` (the
@@ -55,7 +59,8 @@ stripping). No npm dependencies; cryptography uses `node:crypto` (OpenSSL).
 # Verify a bundle at a given time. Prints one line of JSON (RFC-0004 §9.3):
 # verdict, error, agreement_id, version_id, lineage, depends_on, state,
 # missing_consents, window, key_revocation, identities, key_basis,
-# delegation_revocation, authority, dependency_check, supersession.
+# key_freshness, delegation_revocation, authority, dependency_check,
+# supersession.
 # Exit status: 0 VALID, 1 INVALID, 2 INDETERMINATE, 64 usage error.
 node src/cli.ts verify --at 2026-12-08T12:00:00Z bundle.json
 
@@ -68,12 +73,12 @@ node src/cli.ts verify-negotiation --at 2026-12-08T12:00:00Z negotiation.json
 # Verify a request bundle (RFC-0007). Same exit status; prints one line of
 # JSON (RFC-0007 §9.2): verdict, error, request_id, owner, agent, server,
 # action, resource, resources, args, authority, delegation_revocation,
-# key_revocation, identities, key_basis, agreement. With --owner and
-# --server (each optional, either form of actor identifier), it compares
-# the result's owner and server with the expected ones and reports on
-# stderr, for each, whether it matches or was not compared (RFC-0007
-# §11.9); it exits 3 when the result is VALID but names another owner or
-# server. The comparison never changes the result printed.
+# key_revocation, identities, key_basis, key_freshness, agreement. With
+# --owner and --server (each optional, either form of actor identifier),
+# it compares the result's owner and server with the expected ones and
+# reports on stderr, for each, whether it matches or was not compared
+# (RFC-0007 §11.9); it exits 3 when the result is VALID but names another
+# owner or server. The comparison never changes the result printed.
 node src/cli.ts verify-request --at 2026-12-10T09:03:00Z \
   --owner did:key:z6Mk... --server did:key:z6Mk... request-bundle.json
 
@@ -87,13 +92,20 @@ node src/cli.ts keys key-event-log.json
 node src/cli.ts canonicalize - < input.json
 ```
 
+There is no command or option for witness checkpoints: they are members of
+the bundles that `verify` and `verify-request` read
+(`witness_checkpoints`), and `--at` is the time their age is measured
+from. A negotiation bundle carries them in its embedded bundles only, and
+a key event log carries none.
+
 There is no `keys merge` here. `warded-verify keys merge` is assembler
 tooling of the Go CLI only, not a verification command (see
-`protocol/README.md`): it merges key events by `event_id` into a bundle
-and, for a negotiation bundle, merges the resulting outer key events,
-those of its first input included, into each embedded bundle that judges
-their identity, as RFC-0002 §5.9 asks of whoever adds key events; it
-verifies nothing. In this CLI, `keys merge` is a usage error (exit 64)
+`protocol/README.md`): it merges key events by `event_id`, and witness
+checkpoints by `checkpoint_id`, into a bundle and, for a negotiation
+bundle or a request bundle, into each embedded bundle that judges their
+identity (the key events and checkpoints of the first input included), as
+RFC-0002 §5.9 asks of whoever adds them; it verifies nothing. In this
+CLI, `keys merge` is a usage error (exit 64)
 whatever follows, so that `merge` is never read as a file name: a log
 file named `merge` is given as `./merge`, as for the Go CLI.
 `interop/conformance.mjs` never runs `keys merge` on this CLI: it merges
@@ -119,8 +131,9 @@ CLIs.
 | `src/canonical.ts` | byte-level parser, canonical serializer, hash helpers |
 | `src/identity.ts` | base58btc, did:key, the `did:warded` syntax (W1), b64url, timestamps, `secs()` (integer arithmetic, no `Date`), strict Ed25519 verification |
 | `src/schema.ts` | the `spec` value, the continuity set and its ranks (RFC-0004 §4.1), shared closed-schema helpers, actor identifiers of either form, action and resource patterns, the `agreement` action namespace, and the signed-envelope shape |
-| `src/keylog.ts` | RFC-0002 §5–§8: `event_id`, `nextdigest` and `seal`, K1–K9, the derived state (§6.4), KeyState, InChain, identity reports and `key_basis` (§7.5), VerifyKeyEvents (§8) |
-| `src/authority.ts` | RFC-0003: delegation (D1, with the kind rule) and status (S1) schemas, D3 window rules, `RevokedSet` (with the own-key polarity), freshness, VerifyChain (C10–C15, C14a), with C10, C12, C14 and C15 exported for VerifyRequest |
+| `src/keylog.ts` | RFC-0002 §5–§8: `event_id`, `nextdigest` and `seal`, K1–K9 for plain and witnessed key events (§5.10), the derived state (§6.4, `Witnesses(X)` included), KeyState, InChain, identity reports and `key_basis` (§7.5), VerifyKeyEvents (§8) |
+| `src/witness.ts` | RFC-0002, ADR-0012: witness checkpoints and `checkpoint_id` (§5.11), CP1–CP7 (§6.5), KeyFresh (§7.6), the `key_freshness` entries (§7.5), and the `key_revocation` of RFC-0004 and RFC-0007 results (§9.4) |
+| `src/authority.ts` | RFC-0003: delegation (D1, with the kind rule) and status (S1) schemas, D3 window rules, `RevokedSet` (with the own-key polarity), freshness, VerifyChain (C10–C15, C14a, the key-state freshness of C15.2 included), with C10, C12, C14 and C15 exported for VerifyRequest |
 | `src/verify.ts` | RFC-0004 §8 algorithm in step order, §9.3 result; `checkAgreement` (A1–A5 on an agreement alone, A1 in current or continuity mode), `checkLineage` (A7.1–A7.5, with the order rule of A7.2), and `checkDelegationsAndStatuses` (D1–D9, S1–S8, `RevokedSet`), shared with VerifyRequest |
 | `src/negotiation.ts` | RFC-0005 §9 VerifyNegotiation in step order, `Structure` (§9.8.1, A1 in continuity mode), candidates, state and conflicts (§10), §11.3 result |
 | `src/request.ts` | RFC-0007 §8 VerifyRequest in step order, `request_id` and the arguments digest (§6), §9.2 result |
@@ -129,11 +142,12 @@ CLIs.
 | `test/m2.test.ts` | M2 unit tests: bundles with delegations and statuses signed with `node:crypto` Ed25519 keys |
 | `test/m2b.test.ts` | M2b unit tests: key event logs built and signed with `node:crypto` (checked against constants of the `keys/` vectors), K1–K9 (no promotion included), KeyState, and `did:warded` actors in RFC-0003, RFC-0004 and RFC-0005 bundles |
 | `test/cli.test.ts` | the `keys merge` command line, a usage error here, which `interop/conformance.mjs` never runs on this CLI; the `verify-request` labels, exit 3 and the usage errors of `--owner` and `--server` |
-| `test/helpers.ts` | test identities and builders for agreements, consents, delegations, chains, statuses and key events |
+| `test/helpers.ts` | test identities and builders for agreements, consents, delegations, chains, statuses, key events and witness checkpoints |
 | `test/negotiation.test.ts` | M3 unit tests: negotiation bundles signed with `node:crypto`; permutation (`events`, `key_events`, `agreements`) and `at` invariance over the shared negotiation vectors |
 | `test/m4.test.ts` | M4 unit tests: amendments and lineage (A7), `depends_on` and `resolves`, the version-scoped `agreements` caveat (C13), `declare-conflict`, amendment candidates and conflicts |
 | `test/request.test.ts` | M5 unit tests: the kinds of delegation (D1), C12 and C13 across kinds, and VerifyRequest step by step (QB, Q1–Q5, C10–C14, QS, QA, QT, result population), with requests, delegations, statuses and agreement bundles signed with `node:crypto` |
 | `test/m6.test.ts` | M6 unit tests: the continuity set and ranks, the two modes of A1, carry-forwards and the order rule of A7.2, statements labelled `warded/0.7`, `Structure` over `warded/0.7` candidates and subjects, and RFC-0007 QA over a carry-forward |
+| `test/witness.test.ts` | M6 unit tests of ADR-0012: witnessed key events (K1, K2, K7, K9 clause 4), `Witnesses(X)`, CP1–CP7, KeyFresh (compared with a restatement of KF1–KF4 on random checkpoints, and against the bound of RFC-0002 §9.3), C9b, C15.2, QT, `key_freshness` and `key_revocation`; and, over the shared vectors, the permutations of `witness_checkpoints` that `testvectors/README.md` requires and the independence of INVALID from `at` |
 | `test/vector-runner.ts` | checks one shared vector (canonical, agreement, negotiation, with the standalone versus embedded check of RFC-0005 §9.8, keys, or request, with the standalone versus embedded check of the `agreement` summary, RFC-0007 §8.7), and the continuity fixtures listed under `continuity` in `index.json` (testvectors/README.md, "Continuity fixtures") |
 | `test/vectors.test.ts` | every vector of `testvectors/index.json` as a `node:test` test, and the continuity fixture checks |
 | `test/vectors.ts` | command-line runner for `testvectors/index.json` and the continuity fixtures |
@@ -141,8 +155,8 @@ CLIs.
 
 ## Implementation notes (M2)
 
-- Only steps C15 and R4 read `at`; every INVALID code depends on the bundle
-  bytes alone.
+- Only steps C15 and R4 (and C9b since `warded/0.8`) read `at`; every
+  INVALID code depends on the bundle bytes alone.
 - D1 (since `warded/0.3`): a consent root delegation (no `parent`) without
   `agreements` and without `counterparties` is `E_SCHEMA`, whether or not
   a consent uses it. A non-root link is not subject to this rule; dropping
@@ -225,8 +239,8 @@ CLIs.
   `event_id` and takes no part in K3) is appended before every K4 note
   (`E_UNSUPPORTED_ALG`). K5 checks every signature encoding of an element
   before K6 verifies any of them. K8 resolves from the inceptions through
-  `prev`; K9 checks its three clauses for each resolved rotation, in array
-  order.
+  `prev`; K9 checks its three clauses (four since `warded/0.8`) for each
+  resolved rotation, in array order.
 - K9 clause 3 includes no promotion (RFC-0002 §5.7; ADR-0009,
   confirmation 11): a rotation `R` with a `key` fails `E_KEL` if
   `nextdigest(R.key, A) ∈ A.next.digests` for an event `A` of `Anc(R)`,
@@ -255,7 +269,8 @@ CLIs.
   §9.3; ADR-0009, confirmation 12). C9a judges a self-signed consent of a
   `did:warded` participant; C14a notes `E_PARTY_KEY` after C14.
   `key_revocation` is `"unchecked"` only if the set of counted
-  participants is non-empty and all of them are `did:warded`;
+  participants is non-empty and all of them are `did:warded` (and
+  `"fresh"` instead, since `warded/0.8`, if all of them are witnessed);
   `identities`, `key_basis` and `delegation_revocation` are `null` on
   INVALID and halted runs.
 - RFC-0005: K1–K9 run after N5. V9 judges every usable `did:warded` event
@@ -286,11 +301,12 @@ CLIs.
   `resources`, `agreements` and `counterparties` whenever the parent has
   them. C13 fails `E_SCOPE` first if the leaf has `servers`: a resource
   delegation never makes a consent count.
-- VerifyRequest runs P1, QB1–QB2, Q1–Q5, K1–K9, D1–D9, S1–S8,
-  `RevokedSet`, C10, C11, C12, QS, C14, QA, QT. K, D and S are the code of
-  RFC-0002 and RFC-0004 (`runKeyEvents`, `checkDelegationsAndStatuses`),
-  and C10, C12, C14 and C15 the functions VerifyChain uses, so a
-  delegation or status gets the same code in both algorithms. C11 has no
+- VerifyRequest runs P1, QB1–QB2, Q1–Q5, K1–K9, CP1–CP7 (since
+  `warded/0.8`), D1–D9, S1–S8, `RevokedSet`, C10, C11, C12, QS, C14, QA,
+  QT. K, CP, D and S are the code of RFC-0002 and RFC-0004
+  (`runKeyEvents`, `runCheckpoints`, `checkDelegationsAndStatuses`), and
+  C10, C12, C14 and C15 the functions VerifyChain uses, so a delegation or
+  status gets the same code in both algorithms. C11 has no
   participant clause: the root's issuer is reported as `owner`. Q3 notes
   `E_UNSUPPORTED_ALG` and skips Q4 only; every later step runs. A chain
   that C10 leaves unresolved (a note, or a link unusable at D6) skips
@@ -311,8 +327,9 @@ CLIs.
   and `key_basis` are set, `owner` and `resources` only if the chain was
   resolved, `authority` and `delegation_revocation` only if it was
   counted, and `key_revocation` is `"unchecked"` only if the chain was
-  counted and the owner is a `did:warded`. `identities` and `key_basis`
-  come from the KeyState calls of D9 and S8 of this run only. The
+  counted and the owner is a `did:warded` (and `"fresh"` instead, since
+  `warded/0.8`, if it is witnessed). `identities` and `key_basis` come
+  from the KeyState calls of D9 and S8 of this run only. The
   `agreement` summary is set whenever QA ran, with four `null` values if
   it ended at its step 1.
 
@@ -323,8 +340,14 @@ CLIs.
   status, genesis, event, request and request bundle carries
   `spec: "warded/0.8"`; every other value, `"warded/0.7"` included, halts
   at B1 (or QB1), or is `E_SCHEMA` inside a bundle. Statements are
-  re-issued under each version, never carried forward. Key events are
-  unchanged. No result key, error code, tag, command or option is added.
+  re-issued under each version, never carried forward. Key events and
+  witness checkpoints carry no `spec`. The change adds the witnessed key
+  event type, the `witness_checkpoints` member of RFC-0004 and RFC-0007
+  bundles, the result key `key_freshness` and the value `"fresh"` of
+  `key_revocation` in their results, three error codes
+  (`E_DUPLICATE_CHECKPOINT`, `E_KEY_STATE_STALE`, `E_KEY_STATE_CONFLICT`)
+  and two tags, all of them for witnesses (ADR-0012, below); continuity
+  (ADR-0011) adds none. No command or option is added.
 - The continuity set (RFC-0004 §4.1) is `["warded/0.7", "warded/0.8"]`;
   membership is exact string equality and `rank` is the 0-based index
   (`continuityRank` returns -1 for a non-member). `checkAgreement` takes
@@ -357,6 +380,45 @@ CLIs.
   VALID `agreement/NNN-cont-*` vector with a lineage names one. It also
   checks that each fixture passes A1–A5 in continuity mode and fails A1
   in current mode.
+
+Witness checkpoints (ADR-0012):
+
+- A key event of type `"warded.key-event.witnessed"` has one more required
+  member, `witnesses` (`threshold`, `keys`, `max_age`). K1 tests that type
+  before the reserved family, whose pattern it matches, so a malformed
+  witnessed event is `E_SCHEMA` and never a note. K2 judges the witness
+  keys after `compromised` and before the signature keys. Role separation
+  is `E_KEL` at the end of K7 for an inception, and clause 4 of K9 for a
+  rotation: no witness is the event's op key, an ancestor's op key, or a
+  rotation key the event itself commits. No clause compares the types of a
+  rotation and of its parent, and a configuration is never inherited:
+  `Witnesses(X)` is that of `Tip(X)`, which under a fork is the last event
+  before it.
+- CP1–CP7 run after K9 (and before D1) for each element in array order,
+  every step for one element before the next, and their notes follow those
+  of K1 and K4. CP3 compares `checkpoint_id` with every earlier element,
+  those unusable at CP5 included. No step reads `at` or the key state, so
+  whether a run is INVALID still depends on the bytes alone.
+- KeyFresh is a function of the derived key state, the usable checkpoints
+  and `at`, memoized per identity. A checkpoint by a key that the tip does
+  not designate, or dated after `at`, is ignored for freshness and for
+  conflict alike. A conflict has no lower time bound and beats any quorum.
+  Both bounds of the window are inclusive, and its lower bound is a signed
+  integer. `witnessed_at` is the `threshold`-th greatest of the latest
+  times of the witnesses, equal values counted separately.
+- C9b runs only for a consent that C9a accepted, and C15.2 only for the
+  issuer of a chain's root, after the leaf window and before the statuses,
+  whatever `revocation.check` the links have. Each notes
+  `E_KEY_STATE_STALE` or `E_KEY_STATE_CONFLICT` instead of counting the
+  consent or the chain. QT part 2 is the same C15 with the checkpoints of
+  the request bundle; the embedded agreement run reads its own.
+- `key_freshness` has one entry per witnessed element of `identities`, in
+  that order, whether or not a step needed its freshness, and is `null`
+  when `identities` is. `key_revocation` is `"fresh"` if there is a
+  relied-on actor and each one is a witnessed `did:warded`. The outer
+  result of a negotiation has no `key_freshness` and is never `"fresh"`:
+  its record reads no verification time, and `witness_checkpoints` there
+  is `E_SCHEMA`.
 
 ## Tests
 

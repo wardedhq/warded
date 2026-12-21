@@ -1,0 +1,11 @@
+{
+  "id": "131-witnessed-keys-warded",
+  "description": "RFC-0002 K1, §5.10: the inception of alice-x whose witnesses.keys holds the did:warded identifier of alice-w beside the keys of witness-1 and witness-2 (did:key identifiers only) (E_SCHEMA).",
+  "category": "invalid",
+  "invariants": [],
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_SCHEMA",
+    "identities": null
+  }
+}

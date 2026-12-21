@@ -24,6 +24,7 @@ type event struct {
 	digests     []string
 	compromised []string
 	seals       []string
+	witnesses   *Witnesses // a witnessed event (RFC-0002 §5.10); nil for the plain type
 	sigs        []Signature
 
 	id       string // event_id (K3)
@@ -80,7 +81,8 @@ func Check(elems []canonical.Value) *State {
 	k1, k4 := 0, 0
 	seen := map[string]bool{}
 	for _, e := range elems {
-		// K1. A reserved key event type is noted; otherwise the schema.
+		// K1. The witnessed type is checked like the plain type; another
+		// reserved key event type is noted; otherwise the schema.
 		if isReserved(e) {
 			k1++
 			continue
@@ -90,7 +92,8 @@ func Check(elems []canonical.Value) *State {
 			st.Code = ESchema
 			return st
 		}
-		// K2. Key validity of key, compromised entries, signature keys.
+		// K2. Key validity of key, compromised entries, witness keys,
+		// signature keys.
 		if !keysValid(ev) {
 			st.Code = EKey
 			return st
@@ -155,7 +158,7 @@ func Check(elems []canonical.Value) *State {
 	}
 
 	// K9. Chain checks, for each resolved rotation in array order, all
-	// three clauses before the next rotation.
+	// four clauses before the next rotation.
 	for _, r := range st.resolved {
 		if r.kind != KindRotation {
 			continue
@@ -170,9 +173,11 @@ func Check(elems []canonical.Value) *State {
 	return st
 }
 
-// isReserved is the first test of K1: e is an object whose member payload
-// is an object whose member type is a string of the reserved family
-// ^warded\.key-event\.[a-z0-9][a-z0-9-]{0,31}$.
+// isReserved is the second test of K1: e is an object whose member
+// payload is an object whose member type is a string of the reserved
+// family ^warded\.key-event\.[a-z0-9][a-z0-9-]{0,31}$ other than
+// "warded.key-event.witnessed", which is decided (RFC-0002 §5.10) and
+// checked by the schema like the plain type.
 func isReserved(e canonical.Value) bool {
 	if e.Kind != canonical.KindObject {
 		return false
@@ -182,7 +187,7 @@ func isReserved(e canonical.Value) bool {
 		return false
 	}
 	t, ok := getString(p, "type")
-	return ok && isReservedType(t)
+	return ok && t != TypeKeyEventWitnessed && isReservedType(t)
 }
 
 // isReservedType matches ^warded\.key-event\.[a-z0-9][a-z0-9-]{0,31}$.
@@ -204,13 +209,16 @@ func isReservedType(t string) bool {
 }
 
 // keysValid is step K2: rules 5–6 for payload.key, then each compromised
-// entry, then each signature key, in array order.
+// entry, then each witness key, then each signature key, in array order.
 func keysValid(ev *event) bool {
 	var keys []string
 	if ev.key != "" {
 		keys = append(keys, ev.key)
 	}
 	keys = append(keys, ev.compromised...)
+	if ev.witnesses != nil {
+		keys = append(keys, ev.witnesses.Keys...)
+	}
 	for _, s := range ev.sigs {
 		keys = append(keys, s.Key)
 	}
@@ -251,13 +259,21 @@ func signaturesAndInception(ev *event) string {
 		}
 	}
 	// K7. An inception is signed by its op key only, and does not commit
-	// to it.
+	// to it. A witnessed inception designates neither its op key nor a
+	// rotation key it commits to as a witness.
 	if ev.kind == KindInception {
 		if len(ev.sigs) != 1 || ev.sigs[0].Key != ev.key {
 			return EKELAuthority
 		}
 		if contains(ev.digests, NextDigest(ev.key, ev.nonce)) {
 			return EKEL
+		}
+		if ev.witnesses != nil {
+			for _, w := range ev.witnesses.Keys {
+				if w == ev.key || contains(ev.digests, NextDigest(w, ev.nonce)) {
+					return EKEL
+				}
+			}
 		}
 	}
 	return ""
@@ -313,6 +329,17 @@ func chainCheck(r *event) string {
 		}
 		if promoted(r.key, anc) {
 			return EKEL
+		}
+	}
+	// Clause 4. A witnessed rotation designates as a witness neither its
+	// own op key, nor an op key of Anc(R) (compared as a set of op keys),
+	// nor a rotation key it commits to.
+	if r.witnesses != nil {
+		for _, w := range r.witnesses.Keys {
+			if (r.key != "" && w == r.key) || ancKeys[w] ||
+				(len(r.digests) > 0 && contains(r.digests, NextDigest(w, r.nonce))) {
+				return EKEL
+			}
 		}
 	}
 	return ""
@@ -467,6 +494,25 @@ func (st *State) OpKeys(x string) []string {
 		return nil
 	}
 	return sortedKeys(ids.opKeys)
+}
+
+// Witnesses returns Witnesses(x) (RFC-0002 §6.4): the witnesses member of
+// Tip(x) when x has a resolved inception and Tip(x) is of the witnessed
+// type, nil (none) otherwise. Under a fork, Tip(x) is the last event of
+// Prefix(x). x is witnessed if and only if the result is not nil.
+func (st *State) Witnesses(x string) *Witnesses {
+	ids := st.ids[x]
+	if ids == nil || ids.tip == nil {
+		return nil
+	}
+	return ids.tip.witnesses
+}
+
+// holds reports whether E(x) holds an event whose event_id is id and
+// whose sequence is seq (RFC-0002 §7.6, KF2).
+func (st *State) holds(x, id string, seq int64) bool {
+	ev := st.byID[id]
+	return ev != nil && ev.identity == x && ev.sequence == seq
 }
 
 // HasGap reports whether some usable rotation is dangling.

@@ -17,6 +17,7 @@ import {
   TAG_REVOCATION_STATUS_ID,
 } from "../src/authority.ts";
 import { TAG_KEY_EVENT, identityOf, keyEventId, nextDigest } from "../src/keylog.ts";
+import { TAG_WITNESS_CHECKPOINT } from "../src/witness.ts";
 
 export interface TestKey {
   name: string;
@@ -380,6 +381,51 @@ export function makeRotation(
   const payload: { [k: string]: Plain } = {};
   for (const [k, v] of Object.entries(base)) if (v !== undefined) payload[k] = v;
   return asKeyEvent(signKeyEvent(payload, opts.signers), parent.identity);
+}
+
+/**
+ * The `over` of `makeInception` and `makeRotation` that makes the event a
+ * witnessed one (RFC-0002 §5.10): the witnessed type, and `witnesses` with
+ * the `did:key` of `keys` sorted.
+ */
+export function witnessedBy(keys: TestKey[], threshold: number, maxAge = 86400): { [k: string]: Plain } {
+  return {
+    type: "warded.key-event.witnessed",
+    witnesses: { threshold, keys: keys.map((k) => k.did).sort(), max_age: maxAge },
+  };
+}
+
+/** The head that a checkpoint names; a `KeyEvent` is one. */
+export interface Head {
+  readonly identity: string;
+  readonly id: string;
+  readonly sequence: number;
+}
+
+/**
+ * A witness checkpoint of `head` by `witness` (RFC-0002 §5.11). `over`
+ * replaces payload members before signing (a value of `undefined` removes
+ * the member); `signer` signs in place of `witness` and is then the
+ * `signature.key`.
+ */
+export function makeCheckpoint(
+  witness: TestKey,
+  head: Head,
+  issuedAt: string,
+  opts: { alg?: string; signer?: TestKey; tag?: string; over?: { [k: string]: Plain | undefined } } = {},
+): Envelope {
+  const base: { [k: string]: Plain | undefined } = {
+    type: "warded.witness-checkpoint",
+    identity: head.identity,
+    sequence: head.sequence,
+    head: head.id,
+    witness: witness.did,
+    issued_at: issuedAt,
+    ...(opts.over ?? {}),
+  };
+  const payload: { [k: string]: Plain } = {};
+  for (const [k, v] of Object.entries(base)) if (v !== undefined) payload[k] = v;
+  return envelope(witness, payload, TAG_WITNESS_CHECKPOINT, opts);
 }
 
 /** A key event log object (RFC-0002 §8). */

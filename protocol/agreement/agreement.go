@@ -401,3 +401,15 @@ func WithKeyEvents(bundle canonical.Value, keyEvents []canonical.Value) canonica
 	b.Set("key_events", canonical.Array(keyEvents...))
 	return b
 }
+
+// WithCheckpoints returns a copy of bundle with the witness_checkpoints
+// member set to the given witness checkpoint envelopes (RFC-0004 §7;
+// RFC-0002 §5.11), placed last, after key_events when the bundle has one,
+// in the member order of RFC-0004 §7. A nil checkpoints writes []. A
+// negotiation bundle has no witness_checkpoints member (RFC-0005 §7.1).
+func WithCheckpoints(bundle canonical.Value, checkpoints []canonical.Value) canonical.Value {
+	b := bundle.Clone()
+	b.Delete("witness_checkpoints")
+	b.Set("witness_checkpoints", canonical.Array(checkpoints...))
+	return b
+}

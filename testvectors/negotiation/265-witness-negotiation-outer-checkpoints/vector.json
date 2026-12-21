@@ -1,0 +1,24 @@
+{
+  "id": "265-witness-negotiation-outer-checkpoints",
+  "description": "RFC-0005 §7.1, B2: the negotiation bundle of witness-negotiation-fresh with a witness_checkpoints member (the checkpoints of the embedded bundle). The outer record has no such member: INVALID E_SCHEMA.",
+  "category": "invalid",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_SCHEMA",
+    "negotiation_id": null,
+    "state": null,
+    "members": null,
+    "heads": null,
+    "inert": null,
+    "ignored_agreements": null,
+    "candidates": null,
+    "conflicts": null,
+    "key_revocation": "unsupported",
+    "identities": null,
+    "key_basis": null,
+    "conflict_check": "declared",
+    "time": "declared"
+  }
+}

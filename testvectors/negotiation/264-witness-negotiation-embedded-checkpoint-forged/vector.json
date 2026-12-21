@@ -1,0 +1,87 @@
+{
+  "id": "264-witness-negotiation-embedded-checkpoint-forged",
+  "description": "RFC-0005 §9.8 O4, §17 (poisoning), RFC-0002 CP7: witness-negotiation-fresh with witness-2's checkpoint of alice-x in the embedded bundle carrying witness-2's signature of another message. The run of Vx is INVALID E_SIGNATURE, so Vx is PENDING and the negotiation UNDER_DISCUSSION; the outer verdict does not change: VALID.",
+  "category": "adversarial",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "VALID",
+    "error": null,
+    "negotiation_id": "sha256:3694fc174165c841d42b4991b9852c49198d359362f39989927f13441b45f2db",
+    "state": "UNDER_DISCUSSION",
+    "members": [
+      "did:warded:6cd10cd0e11893320991f918a700969240bb5219addd26ab34ac1ad129a3a432",
+      "did:warded:7667a13ac2a43d188c7c2482a3c50d0eb86cc0e529652afe75492adfdd46f67a"
+    ],
+    "heads": [
+      "sha256:4df996723c6068f8dfff4e6710736996736ecb28cdedcf5a230b5fc14cfc9af4"
+    ],
+    "inert": [],
+    "ignored_agreements": [],
+    "candidates": [
+      {
+        "version_id": "sha256:13823da5e6211782135f31ee3b09bfc30bdd733a6c5c9dcfd8b061b71e0b2743",
+        "version": 1,
+        "agreement_id": "sha256:13823da5e6211782135f31ee3b09bfc30bdd733a6c5c9dcfd8b061b71e0b2743",
+        "amends_origin": false,
+        "proposals": [
+          "sha256:4df996723c6068f8dfff4e6710736996736ecb28cdedcf5a230b5fc14cfc9af4"
+        ],
+        "proposers": [
+          "did:warded:6cd10cd0e11893320991f918a700969240bb5219addd26ab34ac1ad129a3a432"
+        ],
+        "counters": [],
+        "participants": [
+          "did:warded:7667a13ac2a43d188c7c2482a3c50d0eb86cc0e529652afe75492adfdd46f67a",
+          "did:warded:6cd10cd0e11893320991f918a700969240bb5219addd26ab34ac1ad129a3a432"
+        ],
+        "unadmitted": [],
+        "rejected_by": [],
+        "withdrawn": false,
+        "status": "PENDING",
+        "result": {
+          "verdict": "INVALID",
+          "error": "E_SIGNATURE",
+          "agreement_id": null,
+          "version_id": null,
+          "lineage": null,
+          "depends_on": null,
+          "state": null,
+          "missing_consents": null,
+          "window": null,
+          "key_revocation": "unsupported",
+          "identities": null,
+          "key_basis": null,
+          "key_freshness": null,
+          "delegation_revocation": null,
+          "authority": null,
+          "dependency_check": "unsupported",
+          "supersession": "unchecked"
+        }
+      }
+    ],
+    "conflicts": [],
+    "key_revocation": "unchecked",
+    "identities": [
+      {
+        "identity": "did:warded:6cd10cd0e11893320991f918a700969240bb5219addd26ab34ac1ad129a3a432",
+        "tip": "sha256:6cd10cd0e11893320991f918a700969240bb5219addd26ab34ac1ad129a3a432",
+        "sequence": 0,
+        "terminal": false,
+        "fork": null,
+        "compromised": []
+      },
+      {
+        "identity": "did:warded:7667a13ac2a43d188c7c2482a3c50d0eb86cc0e529652afe75492adfdd46f67a",
+        "tip": "sha256:7667a13ac2a43d188c7c2482a3c50d0eb86cc0e529652afe75492adfdd46f67a",
+        "sequence": 0,
+        "terminal": false,
+        "fork": null,
+        "compromised": []
+      }
+    ],
+    "key_basis": [],
+    "conflict_check": "declared",
+    "time": "declared"
+  }
+}

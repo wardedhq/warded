@@ -122,3 +122,63 @@ func EventIdentity(e canonical.Value) (string, bool) {
 	}
 	return ev.identity, true
 }
+
+// MergeCheckpoints merges lists of witness checkpoints by checkpoint_id, as
+// RFC-0002 §5.9 requires of assemblers and of whoever adds checkpoints to
+// a bundle. elems is the concatenation of the lists, in order. For each
+// checkpoint_id, in order of first appearance, it keeps one copy: the
+// first that passes CP1–CP7 on its own; failing that, the first copy, so
+// that a defect stays visible. Elements that fail CP1 are kept once each,
+// compared by their canonical form. MergeCheckpoints does not otherwise
+// validate the result.
+func MergeCheckpoints(elems []canonical.Value) []canonical.Value {
+	type group struct {
+		copies []canonical.Value
+		ok     []bool
+	}
+	var order []string
+	groups := map[string]*group{}
+	for _, e := range elems {
+		key, ok := "", false
+		if c, parsed := parseCheckpoint(e); parsed {
+			key = CheckpointID(c.payload)
+			_, _, code := CheckCheckpoints([]canonical.Value{e})
+			ok = code == "" && c.sig.Alg == AlgEd25519
+		} else {
+			key = "raw " + string(canonical.Encode(e))
+		}
+		g := groups[key]
+		if g == nil {
+			g = &group{}
+			groups[key] = g
+			order = append(order, key)
+		}
+		g.copies = append(g.copies, e)
+		g.ok = append(g.ok, ok)
+	}
+	out := make([]canonical.Value, 0, len(order))
+	for _, key := range order {
+		g := groups[key]
+		chosen := 0
+		for i, ok := range g.ok {
+			if ok {
+				chosen = i
+				break
+			}
+		}
+		out = append(out, g.copies[chosen])
+	}
+	return out
+}
+
+// CheckpointIdentity returns the identity member of a witness checkpoint
+// envelope that passes CP1 (RFC-0002 §6.5), and false for any other
+// element. Assemblers use it to route a checkpoint to the bundles that
+// judge its identity.
+func CheckpointIdentity(e canonical.Value) (string, bool) {
+	c, ok := parseCheckpoint(e)
+	if !ok {
+		return "", false
+	}
+	return c.identity, true
+}

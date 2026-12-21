@@ -1,6 +1,6 @@
 {
   "id": "225-dlg-stale-intermediate",
-  "description": "RFC-0003 C15.2: chain alice -> agent-a -> agent-b -> agent-a, every link check=status; root and leaf fresh, the intermediate link (issued by agent-a) only listed in an agent-a status older than max_age; E_REVOCATION_STALE.",
+  "description": "RFC-0003 C15.3: chain alice -> agent-a -> agent-b -> agent-a, every link check=status; root and leaf fresh, the intermediate link (issued by agent-a) only listed in an agent-a status older than max_age; E_REVOCATION_STALE.",
   "category": "indeterminate",
   "invariants": [
     "NEG-010"
@@ -21,6 +21,7 @@
     "key_revocation": "unsupported",
     "identities": [],
     "key_basis": [],
+    "key_freshness": [],
     "delegation_revocation": "none",
     "authority": [],
     "dependency_check": "unsupported",

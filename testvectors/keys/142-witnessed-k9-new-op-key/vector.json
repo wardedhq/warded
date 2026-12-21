@@ -1,0 +1,11 @@
+{
+  "id": "142-witnessed-k9-new-op-key",
+  "description": "RFC-0002 K9 clause 4, §5.10: the witnessed inception of alice-x, then a witnessed rotation 1 (alice-op-2, committing to alice-rot-4 to alice-rot-6, signed by alice-rot-1, alice-rot-2 and alice-op-2) whose witnesses are alice-op-2, witness-1 and witness-2: a witness is its own op key (E_KEL).",
+  "category": "invalid",
+  "invariants": [],
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_KEL",
+    "identities": null
+  }
+}
