@@ -1,16 +1,16 @@
 {
   "type": "warded.request-bundle",
-  "spec": "warded/0.7",
+  "spec": "warded/0.8",
   "request": {
     "payload": {
       "type": "warded.request",
-      "spec": "warded/0.7",
+      "spec": "warded/0.8",
       "issuer": "did:key:z6MkeiBDeo3KRL84h69esRpTYb5jZ8BGC47Yg8BMRwpoNLho",
       "server": "did:key:z6Mkgqkihigo2vWRRhsikHiyWwwSGdZfKfNNuNy87qB99tWS",
       "action": "msg.send",
       "resource": "wa:12025550101@s.whatsapp.net",
       "args": "sha256:4fddee9fd63703a5c067b7e4999e7f3e603aee00fc39eed8d8cb6b69d1de58ce",
-      "authority": "sha256:2afb9156df7f74eecf3df09b792de6f318ff5e382273b383cf871b22cd3d2871",
+      "authority": "sha256:0325296bb3865f20e9e4d63cf8fc0b1316dd21a7e0886e349dbb4c90bddcc0f1",
       "nonce": "SvyAp4lBlLuSSFkxIr0jq6hMQEUfcUWWnHW7C7AGVyQ",
       "issued_at": "2026-12-10T09:02:00Z",
       "expires_at": "2026-12-10T09:07:00Z"
@@ -18,7 +18,7 @@
     "signature": {
       "alg": "Ed25519",
       "key": "did:key:z6MkeiBDeo3KRL84h69esRpTYb5jZ8BGC47Yg8BMRwpoNLho",
-      "value": "jyfQnQ4SjnDeehuA72tj8SYTD1-_xy3Q_QVuNKYhpSIWYh2kcIdPS37c26_JPn-Wh5DUIiqb_t4rXBvIqnKPDQ"
+      "value": "6SMsoKzOerX4a6L5QbJFbpmnyQ27a5GxL2KcqZCJ9V62w1q-bhR_8av-qCCKlLnIUsysqok6ZwthU3h0eEY8CQ"
     }
   },
   "args": {
@@ -29,7 +29,7 @@
     {
       "payload": {
         "type": "warded.delegation",
-        "spec": "warded/0.7",
+        "spec": "warded/0.8",
         "issuer": "did:key:z6MkgJWfme8e1S61vNjKFn9H38QRB6QvjMS8nEJif69kLWga",
         "audience": "did:key:z6MkeiBDeo3KRL84h69esRpTYb5jZ8BGC47Yg8BMRwpoNLho",
         "nonce": "hW9lg76_mrccYW2eP5OJog",
@@ -43,7 +43,7 @@
           "wa:12025550101@s.whatsapp.net"
         ],
         "delegate": 0,
-        "parent": "sha256:6308806ad7d8162525314f59ffda5a48c280b3970def5e6fe2c3c0bdd8f4dff5",
+        "parent": "sha256:a561c6324af549aa8afc2ab2671b5147f681300c49aff6f045d2d977023a51f3",
         "validity": {
           "not_before": "2026-12-10T09:00:00Z",
           "not_after": "2026-12-10T10:00:00Z"
@@ -56,7 +56,7 @@
       "signature": {
         "alg": "Ed25519",
         "key": "did:key:z6MkgJWfme8e1S61vNjKFn9H38QRB6QvjMS8nEJif69kLWga",
-        "value": "rg9vYDSyz0Pmvl59QUBWk4IpvTEN1jI453JjnXjhzslxY86EAS6dmXp1TfrV46S5_IUAtxh2boAclV20TdgODw"
+        "value": "N0ZFi_v9M5u6jTRMLdv8qC6fTtU-Vg7tPG0d2eX-xiSPf1zearmzkZ1Kexh2-NebrLFDB-9ta7EgOzAVM2sECw"
       }
     }
   ],
@@ -64,35 +64,35 @@
     {
       "payload": {
         "type": "warded.revocation-status",
-        "spec": "warded/0.7",
+        "spec": "warded/0.8",
         "issuer": "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7",
         "issued_at": "2026-12-10T09:00:00Z",
         "active": [
-          "sha256:6308806ad7d8162525314f59ffda5a48c280b3970def5e6fe2c3c0bdd8f4dff5"
+          "sha256:a561c6324af549aa8afc2ab2671b5147f681300c49aff6f045d2d977023a51f3"
         ],
         "revoked": []
       },
       "signature": {
         "alg": "Ed25519",
         "key": "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7",
-        "value": "o42k3BZRsrxjsNTaq_cHO1kjgIWqqJu-OkpFTJ7AT5D_jiEC5219SXce5DqQ0nP7KI5ISxkSqYuh4lbo_nEoAA"
+        "value": "YhVnKvCwXJXZHCN4fOkG88z2U5nQ74Ho783hn3qgYCC7fK_ZN0-WDJKYpPdeWeWWgKyfP3vSAwr2JKnrEYgMDQ"
       }
     },
     {
       "payload": {
         "type": "warded.revocation-status",
-        "spec": "warded/0.7",
+        "spec": "warded/0.8",
         "issuer": "did:key:z6MkgJWfme8e1S61vNjKFn9H38QRB6QvjMS8nEJif69kLWga",
         "issued_at": "2026-12-10T09:00:00Z",
         "active": [
-          "sha256:2afb9156df7f74eecf3df09b792de6f318ff5e382273b383cf871b22cd3d2871"
+          "sha256:0325296bb3865f20e9e4d63cf8fc0b1316dd21a7e0886e349dbb4c90bddcc0f1"
         ],
         "revoked": []
       },
       "signature": {
         "alg": "Ed25519",
         "key": "did:key:z6MkgJWfme8e1S61vNjKFn9H38QRB6QvjMS8nEJif69kLWga",
-        "value": "0toktoyC9NWn9c9T3WGfKHL-wVPvmq8ufgJ9uCsiWIyTa_GZmhqdSPP0D_gSSVpeZ3wpEF5G-CmvPBh9JR8ZCA"
+        "value": "rO7d0trm_POVEOC-O8DAz6TgHJRieNwjP9GHm4i6wXrDXoSXLAC5sMRGDvsgIfgstsdkKr6We-p0YsIeSdJMBg"
       }
     }
   ]

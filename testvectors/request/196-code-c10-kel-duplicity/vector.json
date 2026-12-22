@@ -9,7 +9,7 @@
   "expected": {
     "verdict": "INDETERMINATE",
     "error": "E_KEL_DUPLICITY",
-    "request_id": "sha256:c0749b77ac7131d3a4b64b0117804b90abcca4b3f5ed0a3adc45c2ed7c49390c",
+    "request_id": "sha256:adfa151c3de2ff4d8a0eb9a604086be7998841f032ca5dfea3002786c20209a5",
     "owner": null,
     "agent": "did:key:z6MkeiBDeo3KRL84h69esRpTYb5jZ8BGC47Yg8BMRwpoNLho",
     "server": "did:key:z6Mkgqkihigo2vWRRhsikHiyWwwSGdZfKfNNuNy87qB99tWS",

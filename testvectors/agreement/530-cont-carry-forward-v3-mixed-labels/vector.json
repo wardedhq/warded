@@ -1,0 +1,31 @@
+{
+  "id": "530-cont-carry-forward-v3-mixed-labels",
+  "description": "RFC-0004 §4.1, A7.2 (label order): a warded/0.8 version 3 whose lineage is [F1, CF] (labels warded/0.7, warded/0.8, then warded/0.8 for the agreement: ranks 0, 1, 1, never decreasing). VALID; agreement_id = vid(F1); lineage [vid(F1), vid(CF)].",
+  "category": "valid",
+  "invariants": [
+    "AN-006"
+  ],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "fixture": "continuity/warded-0.7/F1",
+  "expected": {
+    "verdict": "VALID",
+    "error": null,
+    "agreement_id": "sha256:9b43854323271d220a7fdbe5b0c637facc956801bfac1946846ab00908c23dd9",
+    "version_id": "sha256:f115b572da0c9e5b250db54d28566c63df925344221b7e5b5c191c86e3fb3385",
+    "lineage": [
+      "sha256:9b43854323271d220a7fdbe5b0c637facc956801bfac1946846ab00908c23dd9",
+      "sha256:dc6f53f0331fadfa075691ec37b23652de63bcc62fd7630ce361e3c3e1b21937"
+    ],
+    "depends_on": [],
+    "state": "ACCEPTED",
+    "missing_consents": [],
+    "window": "WITHIN_VALIDITY",
+    "key_revocation": "unsupported",
+    "identities": [],
+    "key_basis": [],
+    "delegation_revocation": "none",
+    "authority": [],
+    "dependency_check": "unsupported",
+    "supersession": "unchecked"
+  }
+}

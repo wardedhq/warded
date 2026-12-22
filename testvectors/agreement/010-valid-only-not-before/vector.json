@@ -7,8 +7,8 @@
   "expected": {
     "verdict": "VALID",
     "error": null,
-    "agreement_id": "sha256:3f8b45e76c892c1b9f79cfe58f7ecb98c5052c4c096146fa67f21cab4f945bde",
-    "version_id": "sha256:3f8b45e76c892c1b9f79cfe58f7ecb98c5052c4c096146fa67f21cab4f945bde",
+    "agreement_id": "sha256:b501505b38733c1ec555bd452301ca0ef64537ac71753121d34f24cee8a52042",
+    "version_id": "sha256:b501505b38733c1ec555bd452301ca0ef64537ac71753121d34f24cee8a52042",
     "lineage": [],
     "depends_on": [],
     "state": "ACCEPTED",

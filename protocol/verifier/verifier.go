@@ -1,4 +1,4 @@
-// Package verifier implements the warded/0.7 validation algorithm of
+// Package verifier implements the warded/0.8 validation algorithm of
 // RFC-0004 §8, including the lineage steps of amendments (A7), the key
 // event steps (K1–K9, RFC-0002 §6, through package keylog), the
 // delegation and revocation steps (D1–D9 for delegations of both kinds,
@@ -228,7 +228,7 @@ func (r *run) exec(bundle []byte, at string) {
 		return
 	}
 
-	// B1. An object with a string spec; spec must be warded/0.7.
+	// B1. An object with a string spec; spec must be warded/0.8.
 	if root.Kind != canonical.KindObject {
 		r.fail(ESchema)
 		return
@@ -266,7 +266,7 @@ func (r *run) exec(bundle []byte, at string) {
 	}
 
 	// A1–A5. The agreement object alone.
-	pa, keyOf, code := agreementSteps(agr)
+	pa, keyOf, code := agreementSteps(agr, false)
 	if code != "" {
 		r.fail(code)
 		return
@@ -491,12 +491,14 @@ func (r *run) exec(bundle []byte, at string) {
 
 // agreementSteps runs RFC-0004 steps A1–A5, which read the agreement
 // object only, and returns the parsed agreement and the participant keys,
-// or the code of the first failing step. Step A7.2 reuses it for each
-// lineage element, and RFC-0005 Structure (§9.8.1) to read an embedded
-// agreement from its bytes alone.
-func agreementSteps(agr canonical.Value) (parsedAgreement, map[string][]byte, string) {
+// or the code of the first failing step. A1 runs in current mode for the
+// agreement being verified and in continuity mode (RFC-0004 §4.1) when
+// continuity is true: step A7.2 reuses it that way for each lineage
+// element, and RFC-0005 Structure (§9.8.1) to read an embedded agreement
+// from its bytes alone.
+func agreementSteps(agr canonical.Value, continuity bool) (parsedAgreement, map[string][]byte, string) {
 	// A1. Agreement schema (§4), identifier rules 1–4.
-	pa, ok := checkAgreement(agr)
+	pa, ok := checkAgreement(agr, continuity)
 	if !ok {
 		return pa, nil, ESchema
 	}
@@ -558,20 +560,30 @@ func lineageSteps(pa parsedAgreement, versionID string, L []canonical.Value) lin
 	if len(L) < n-1 {
 		return lineageResult{halted: true}
 	}
-	// A7.2. Elements, in order, each checked completely (A1 to A5, then its
-	// version) before the next. A8 does not apply to them.
+	// A7.2. Elements, in order, each checked completely (A1 in continuity
+	// mode to A5, then its version, then the order of its spec value)
+	// before the next. A8 does not apply to them.
 	elems := make([]parsedAgreement, len(L))
 	ids := make([]string, len(L))
 	for k, l := range L {
-		lpa, _, code := agreementSteps(l)
+		lpa, _, code := agreementSteps(l, true)
 		if code != "" {
 			return fail(code)
 		}
 		if lpa.version != int64(k+1) {
 			return fail(ELineage)
 		}
+		if k >= 1 && agreement.ContinuityRank(elems[k-1].spec) > agreement.ContinuityRank(lpa.spec) {
+			return fail(ELineage)
+		}
 		elems[k] = lpa
 		ids[k] = agreement.VersionID(l)
+	}
+	// Then the last element is not later than the agreement itself. This
+	// never fails for the agreement of a bundle (current mode); it can for
+	// an agreement read by RFC-0005 Structure (continuity mode).
+	if n >= 2 && agreement.ContinuityRank(elems[n-2].spec) > agreement.ContinuityRank(pa.spec) {
+		return fail(ELineage)
 	}
 	// A7.3. Hash links: each base is the version_id of the previous version.
 	for k := 1; k < len(L); k++ {
@@ -591,14 +603,19 @@ func lineageSteps(pa parsedAgreement, versionID string, L []canonical.Value) lin
 	if n >= 2 && !subset(elems[n-2].actors(), pa.actors()) {
 		return fail(EParticipantDropped)
 	}
-	// A7.5. Identifier, then no dependency on the agreement itself.
+	// A7.5. Identifier, then no dependency on the agreement itself. The
+	// check reads depends_on only from an agreement carrying the current
+	// value: an earlier-labelled agreement, which only RFC-0005 Structure
+	// reads, contributes structure only (RFC-0004 §4.1, A7.5).
 	agreementID := versionID
 	if n >= 2 {
 		agreementID = ids[0]
 	}
-	for _, d := range pa.dependsOn {
-		if d.Agreement == agreementID || (d.Version != "" && has(ids, d.Version)) {
-			return fail(EDependency)
+	if pa.spec == agreement.Spec {
+		for _, d := range pa.dependsOn {
+			if d.Agreement == agreementID || (d.Version != "" && has(ids, d.Version)) {
+				return fail(EDependency)
+			}
 		}
 	}
 	return lineageResult{agreementID: agreementID, ids: ids}

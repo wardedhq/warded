@@ -1,6 +1,6 @@
 {
   "id": "072-bundle-spec-0-6",
-  "description": "RFC-0007 QB1: the baseline bundle with bundle spec \"warded/0.6\" (the previous version) halts with E_UNSUPPORTED_SPEC.",
+  "description": "RFC-0007 QB1: the baseline bundle with bundle spec \"warded/0.6\" (an earlier version) halts with E_UNSUPPORTED_SPEC.",
   "category": "indeterminate",
   "invariants": [],
   "verification_time": "2026-12-10T09:03:00Z",

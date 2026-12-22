@@ -1,0 +1,24 @@
+{
+  "id": "252-cont-event-spec-0-7",
+  "description": "RFC-0005 §4, V1, RFC-0004 §4.1: cont-proposed-carry-forward-origin with bob's join labelled \"warded/0.7\" (re-signed, and e3 citing it). Continuity covers agreements only: negotiation events are re-issued. INVALID E_SCHEMA.",
+  "category": "invalid",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_SCHEMA",
+    "negotiation_id": null,
+    "state": null,
+    "members": null,
+    "heads": null,
+    "inert": null,
+    "ignored_agreements": null,
+    "candidates": null,
+    "conflicts": null,
+    "key_revocation": "unsupported",
+    "identities": null,
+    "key_basis": null,
+    "conflict_check": "declared",
+    "time": "declared"
+  }
+}

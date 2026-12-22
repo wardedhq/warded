@@ -2,10 +2,10 @@
 
 | | |
 |---|---|
-| Status | Draft (normative for milestones M1 to M5 and M2b) |
-| Protocol version | `warded/0.7` (pre-release). The `did:key` rules (§2.1, §3.1) are unchanged since `warded/0.1`; `did:warded` and key events are new in `warded/0.6` and unchanged in `warded/0.7`. Key events carry no `spec` member (§5.8). See §12. |
+| Status | Draft (normative for milestones M1 to M6 and M2b) |
+| Protocol version | `warded/0.8` (pre-release). The `did:key` rules (§2.1, §3.1) are unchanged since `warded/0.1`; `did:warded` and key events are new in `warded/0.6` and unchanged in `warded/0.7` and `warded/0.8`. Key events carry no `spec` member (§5.8). See §12. |
 | License | CC-BY-4.0 (see `spec/LICENSE`) |
-| Related | RFC-0006 (encodings, hashing, signatures, domain tags), RFC-0004 (agreements, validation algorithm), RFC-0003 (delegation, revocation), RFC-0005 (negotiation), RFC-0007 (resource requests), ADR-0004 (signature profile), ADR-0009 (identity rotation and recovery, decisions D1–D6), ADR-0010 (resource requests) |
+| Related | RFC-0006 (encodings, hashing, signatures, domain tags), RFC-0004 (agreements, validation algorithm), RFC-0003 (delegation, revocation), RFC-0005 (negotiation), RFC-0007 (resource requests), ADR-0004 (signature profile), ADR-0009 (identity rotation and recovery, decisions D1–D6), ADR-0010 (resource requests), ADR-0011 (agreement continuity) |
 
 Key words as in RFC 2119 / RFC 8174.
 
@@ -134,7 +134,7 @@ commitments to it without a SHA-256 second preimage. The random `nonce` of
 every key event (§5.4) makes two identities created with the same keys
 distinct.
 
-**Method note.** `did:warded` is written as a DID, but `warded/0.7`
+**Method note.** `did:warded` is written as a DID, but `warded/0.8`
 defines no DID document, no registry and no network resolution.
 "Resolving" a `did:warded` identifier means verifying, by §6 and §7, the
 key events carried with the evidence. A DID document representation,
@@ -195,7 +195,7 @@ value that satisfies rules 1–4 or W1 (the prefixes `did:key:` and
 validity rules** (rules 5–6) apply to `did:key` values only: a step that
 checks them skips a `did:warded` value.
 
-| Position | Forms allowed in `warded/0.7` | Defined in |
+| Position | Forms allowed in `warded/0.8` | Defined in |
 |---|---|---|
 | agreement `participants[].actor`, `commitments[].by` | `did:key` or `did:warded` | RFC-0004 §4 |
 | consent `participant` | `did:key` or `did:warded` | RFC-0004 §6.1 |
@@ -213,7 +213,7 @@ checks them skips a `did:warded` value.
 A `did:warded` value in a position that accepts only `did:key`, and a
 `did:key` value in the `identity` member of a key event, are `E_SCHEMA`.
 `signature.key` names the physical key that signed. A delegation audience
-stays a `did:key` in `warded/0.7` because VerifyChain compares audiences
+stays a `did:key` in `warded/0.8` because VerifyChain compares audiences
 with signer keys as strings (RFC-0003 §10); a `did:warded` audience, and
 therefore a `did:warded` delegated signer, are deferred (ADR-0009).
 
@@ -446,19 +446,23 @@ protocol version (RFC-0006 §5). Consequently:
   version that needs another key event format (for example witness
   configuration for M2b.1, or a new key type) defines a new `type` value
   in the reserved family `warded.key-event.*` (K1), and new tags. A
-  `warded/0.6` or `warded/0.7` verifier notes an element of a reserved type
-  `E_UNSUPPORTED_KEY_EVENT` and never uses it, so key events that mix
-  formats are INDETERMINATE for it, never INVALID;
+  `warded/0.6`, `warded/0.7` or `warded/0.8` verifier notes an element of
+  a reserved type `E_UNSUPPORTED_KEY_EVENT` and never uses it, so key
+  events that mix formats are INDETERMINATE for it, never INVALID;
 - how the signature of a statement is judged against valid key events
   (§7) is a rule of the protocol version of the bundle that carries the
   statement, like every other verification rule;
 - a seal (§5.5) covers the payload of a statement, its `spec` member
   included. A statement issued again under another protocol version is a
   new statement with another seal: a seal of the old one does not cover
-  it, and it needs its own seal or a key that counts (ADR-0009, debt).
+  it, and it needs its own seal or a key that counts. Statements are
+  re-issued under each protocol version, never re-minted, so no seal is
+  ever expected to carry over (ADR-0011).
 
 This is a first instalment, for identities only, of the cross-spec
-continuity debt recorded in ADR-0008 (decision D4).
+continuity debt recorded in ADR-0008 (decision D4). RFC-0004 §4.1
+(`warded/0.8`) discharges the rest of the debt for agreements;
+statements are re-issued, never re-minted (ADR-0011).
 
 ### 5.9 Transport and assembly
 
@@ -903,7 +907,7 @@ INDETERMINATE:
   (confirmation 12): no rule that lets a `did:warded` status revoke
   anything can judge its key without the key events presented.
 
-Mitigations in `warded/0.7`: results report, in `identities`, the tip,
+Mitigations in `warded/0.8`: results report, in `identities`, the tip,
 fork and compromised keys of each judged identity; VerifyKeyEvents (§8)
 verifies a key event log obtained elsewhere; and `key_revocation` says
 `"unchecked"` (§9.4). A relying party making a current decision SHOULD
@@ -932,7 +936,8 @@ RFC-0007 §9.2) is:
   from the bundle are unbounded. It is the identity-key counterpart of a
   `check=none` delegation link (RFC-0003 §4.1);
 - `"fresh"`: reserved for witness checkpoints with a maximum age (M2b.1,
-  ADR-0009). A `warded/0.6` or `warded/0.7` verifier never produces it.
+  ADR-0009). A `warded/0.6`, `warded/0.7` or `warded/0.8` verifier never
+  produces it.
 
 The **actors a result relies on** are:
 
@@ -1263,6 +1268,14 @@ send it to counterparties; destroy the remaining rotation keys.
 
 ## 12. Version history
 
+- `warded/0.8` (milestone M6, ADR-0011): no change to identifiers, key
+  events, steps K1–K9, KeyState or InChain. §5.8 records that RFC-0004
+  §4.1 discharges the rest of the ADR-0008 D4 debt for agreements, and
+  that statements are re-issued under each protocol version, never
+  re-minted, which closes the seal part of the ADR-0009 debt by
+  construction. A rotation that seals a statement re-issued under
+  `warded/0.8` lists the new seal, so it is a new key event; inceptions,
+  hence `did:warded` identifiers, do not change.
 - `warded/0.7` (milestone M5, ADR-0010): no change to identifiers, key
   events, steps K1–K9, KeyState or InChain. New positions in §3.3: the
   `servers` entries of a resource delegation (either form, syntax only),

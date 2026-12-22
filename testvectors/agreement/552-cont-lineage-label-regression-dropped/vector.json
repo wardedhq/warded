@@ -1,0 +1,27 @@
+{
+  "id": "552-cont-lineage-label-regression-dropped",
+  "description": "RFC-0004 A7.2 precedes A7.4: as cont-lineage-label-regression with alice, bob and charlie in W1 and W2, and a version 3 that drops charlie. The label order fails at A7.2 before the removal is seen at A7.4: INVALID E_LINEAGE, not E_PARTICIPANT_DROPPED.",
+  "category": "invalid",
+  "invariants": [
+    "AN-006"
+  ],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_LINEAGE",
+    "agreement_id": null,
+    "version_id": null,
+    "lineage": null,
+    "depends_on": null,
+    "state": null,
+    "missing_consents": null,
+    "window": null,
+    "key_revocation": "unsupported",
+    "identities": null,
+    "key_basis": null,
+    "delegation_revocation": null,
+    "authority": null,
+    "dependency_check": "unsupported",
+    "supersession": "unchecked"
+  }
+}

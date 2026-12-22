@@ -1,0 +1,63 @@
+{
+  "spec": "warded/0.7",
+  "description": "Frozen warded/0.7 agreement objects (RFC-0004 §4.1, §4.1.1 S5): canonical bytes copied from the agreement vectors of warded/0.7 (commit source_commit) and never re-minted. version_id is hashref(hash_tag, bytes) (RFC-0004 §5); agreement_id is the value recorded in the expected result of the source vector.",
+  "source_commit": "a8f89c249cf2c66172fdd08404e19980b5683b787d178e57c59f26e4893b9657",
+  "hash_tag": "warded/v1/agreement-version",
+  "fixtures": [
+    {
+      "name": "F1",
+      "file": "F1-agreement.json",
+      "sha256": "6af75ee9e499f87eb0ba78b630d12c2978e037ebbffad8aa156292cf5d196eb2",
+      "version_id": "sha256:9b43854323271d220a7fdbe5b0c637facc956801bfac1946846ab00908c23dd9",
+      "agreement_id": "sha256:9b43854323271d220a7fdbe5b0c637facc956801bfac1946846ab00908c23dd9",
+      "version": 1,
+      "source": "agreement/001-valid-two-party",
+      "member": "agreement"
+    },
+    {
+      "name": "F2",
+      "file": "F2-agreement.json",
+      "sha256": "36647e106815a75df8c2ba6d2ee82fb1e374dc85e1984936ef9ec36d24257ac2",
+      "version_id": "sha256:7c2c4b709d9ef20d22a1eeb25bb01393d6485d08fb307985dc498229b4f27048",
+      "agreement_id": "sha256:9b43854323271d220a7fdbe5b0c637facc956801bfac1946846ab00908c23dd9",
+      "version": 2,
+      "source": "agreement/310-amend-version-2",
+      "member": "agreement"
+    },
+    {
+      "name": "F3",
+      "file": "F3-agreement.json",
+      "sha256": "2f40d4264df49cb03a445db372a34dda8ae7d40a2baaa74ae209d30ae0f0c668",
+      "version_id": "sha256:8c8e48e7ec65d0830ee022d2ae0b57a2af0fdaaf620adbf5e4c3d49ad4aaee34",
+      "agreement_id": "sha256:8c8e48e7ec65d0830ee022d2ae0b57a2af0fdaaf620adbf5e4c3d49ad4aaee34",
+      "version": 1,
+      "source": "agreement/392-kel-all-warded",
+      "member": "agreement",
+      "key_events": {
+        "file": "F3-key-events.json",
+        "sha256": "dc7340db9985cf8fcaf51c4ac61c4a71a457bfd542b7812510932af0e57c6107",
+        "member": "key_events"
+      }
+    },
+    {
+      "name": "F4",
+      "file": "F4-agreement.json",
+      "sha256": "b259ab440b8dbf42c0e7ea1b76199be75357a3d9ff58b891641ab72a92917ece",
+      "version_id": "sha256:eea6c951a116afdc04d97a2f3b72fdff24d5ee20d16d2b7ba1e3879c141d7c18",
+      "agreement_id": "sha256:eea6c951a116afdc04d97a2f3b72fdff24d5ee20d16d2b7ba1e3879c141d7c18",
+      "version": 1,
+      "source": "agreement/378-lineage-element-resolves",
+      "member": "lineage[0]"
+    },
+    {
+      "name": "F5",
+      "file": "F5-agreement.json",
+      "sha256": "935d0fcf75182e73375e0370e17b0360c8c79c61bbe8602dd820fb17b2839e4c",
+      "version_id": "sha256:9fbd4b98a8822e6f58d0938333c554e1618c99c3a892a038bb514190de2485f6",
+      "agreement_id": "sha256:9fbd4b98a8822e6f58d0938333c554e1618c99c3a892a038bb514190de2485f6",
+      "version": 1,
+      "source": "agreement/376-lineage-element-consent-rule-majority",
+      "member": "lineage[0]"
+    }
+  ]
+}

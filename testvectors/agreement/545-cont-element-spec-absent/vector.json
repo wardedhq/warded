@@ -1,0 +1,25 @@
+{
+  "id": "545-cont-element-spec-absent",
+  "description": "RFC-0004 §4.1, A7.2: a warded/0.8 version 2 of F1 whose only lineage element is F1 with no spec member (base vid of that element). The element fails A1 in continuity mode. INVALID E_SCHEMA.",
+  "category": "invalid",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_SCHEMA",
+    "agreement_id": null,
+    "version_id": null,
+    "lineage": null,
+    "depends_on": null,
+    "state": null,
+    "missing_consents": null,
+    "window": null,
+    "key_revocation": "unsupported",
+    "identities": null,
+    "key_basis": null,
+    "delegation_revocation": null,
+    "authority": null,
+    "dependency_check": "unsupported",
+    "supersession": "unchecked"
+  }
+}

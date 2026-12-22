@@ -7,7 +7,7 @@
   "expected": {
     "verdict": "VALID",
     "error": null,
-    "negotiation_id": "sha256:72ba358112289ce3abb7c046bce9bcb4f6d35dc51b5899a6855412de29a6ea0d",
+    "negotiation_id": "sha256:a30dd28a05f4283169dba458088793045430757fd23899ceae1583272ef3082b",
     "state": "RESOLVED",
     "members": [
       "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7",
@@ -15,18 +15,18 @@
       "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp"
     ],
     "heads": [
-      "sha256:17b12b1adb6f2792d39ceb668f3d661b406477fe9d1ec19c99e350004b4091ae"
+      "sha256:d3db6a4044c90a61e2cf96714854f485975292a97c68c3ea573eb6b2ae8b8e6a"
     ],
     "inert": [],
     "ignored_agreements": [],
     "candidates": [
       {
-        "version_id": "sha256:66436bd55651e2eab23fe404185fd57535dd839a8a2a909ef688e543d9f93e05",
+        "version_id": "sha256:af24563b16dce8ba86045eaf6050ce09ea474a1fb5d70057cb71bfb75e008fba",
         "version": 1,
-        "agreement_id": "sha256:66436bd55651e2eab23fe404185fd57535dd839a8a2a909ef688e543d9f93e05",
+        "agreement_id": "sha256:af24563b16dce8ba86045eaf6050ce09ea474a1fb5d70057cb71bfb75e008fba",
         "amends_origin": false,
         "proposals": [
-          "sha256:59cfea07ebfd7cc791cab6edb69a201f3ac64aecf905a06ed76d5550c2e37a96"
+          "sha256:1e3dad9fcf75431a0a4a2dc3f47a83811c3034b7284d930d45bd2cb885f62424"
         ],
         "proposers": [
           "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp"
@@ -44,8 +44,8 @@
         "result": {
           "verdict": "VALID",
           "error": null,
-          "agreement_id": "sha256:66436bd55651e2eab23fe404185fd57535dd839a8a2a909ef688e543d9f93e05",
-          "version_id": "sha256:66436bd55651e2eab23fe404185fd57535dd839a8a2a909ef688e543d9f93e05",
+          "agreement_id": "sha256:af24563b16dce8ba86045eaf6050ce09ea474a1fb5d70057cb71bfb75e008fba",
+          "version_id": "sha256:af24563b16dce8ba86045eaf6050ce09ea474a1fb5d70057cb71bfb75e008fba",
           "lineage": [],
           "depends_on": [],
           "state": "ACCEPTED",

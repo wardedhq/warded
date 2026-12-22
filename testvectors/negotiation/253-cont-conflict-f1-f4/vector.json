@@ -1,0 +1,61 @@
+{
+  "id": "253-cont-conflict-f1-f4",
+  "description": "RFC-0005 O5, §9.8.1, §10.4.2: alice and bob join; bob declares a conflict over vid(F1) and vid(F4), both warded/0.7 version 1 agreements, embedded in warded/0.7 bundles. Structure reads them in continuity mode: subjects with agreement_id vid(F1) and vid(F4); affected [alice, bob]; no resolution. Outer VALID, OPEN (no candidate); the conflict UNRESOLVED.",
+  "category": "valid",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "fixture": "continuity/warded-0.7/F1",
+  "expected": {
+    "verdict": "VALID",
+    "error": null,
+    "negotiation_id": "sha256:0a9d10eac11d78eb54df66b235be4d29ab7b432f71aa543726368865ed1f3697",
+    "state": "OPEN",
+    "members": [
+      "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7",
+      "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp"
+    ],
+    "heads": [
+      "sha256:a1c1ce8507c49150ce02546db29e384051c5e15ecdc76fe7d5735bb5dd2eb00d"
+    ],
+    "inert": [],
+    "ignored_agreements": [],
+    "candidates": [],
+    "conflicts": [
+      {
+        "versions": [
+          "sha256:9b43854323271d220a7fdbe5b0c637facc956801bfac1946846ab00908c23dd9",
+          "sha256:eea6c951a116afdc04d97a2f3b72fdff24d5ee20d16d2b7ba1e3879c141d7c18"
+        ],
+        "subjects": [
+          {
+            "version_id": "sha256:9b43854323271d220a7fdbe5b0c637facc956801bfac1946846ab00908c23dd9",
+            "agreement_id": "sha256:9b43854323271d220a7fdbe5b0c637facc956801bfac1946846ab00908c23dd9",
+            "later_versions": []
+          },
+          {
+            "version_id": "sha256:eea6c951a116afdc04d97a2f3b72fdff24d5ee20d16d2b7ba1e3879c141d7c18",
+            "agreement_id": "sha256:eea6c951a116afdc04d97a2f3b72fdff24d5ee20d16d2b7ba1e3879c141d7c18",
+            "later_versions": []
+          }
+        ],
+        "declarations": [
+          "sha256:a1c1ce8507c49150ce02546db29e384051c5e15ecdc76fe7d5735bb5dd2eb00d"
+        ],
+        "declared_by": [
+          "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp"
+        ],
+        "affected": [
+          "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7",
+          "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp"
+        ],
+        "resolutions": [],
+        "status": "UNRESOLVED"
+      }
+    ],
+    "key_revocation": "unsupported",
+    "identities": [],
+    "key_basis": [],
+    "conflict_check": "declared",
+    "time": "declared"
+  }
+}

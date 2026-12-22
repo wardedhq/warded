@@ -2,7 +2,8 @@
 // Copyright 2026 The Warded Authors
 
 // Key events of rotatable `did:warded` identities (RFC-0002 §5–§8,
-// `warded/0.7`): the constructions of §5.5 (`event_id`, `nextdigest`,
+// `warded/0.8`; key events carry no `spec` and are unchanged since
+// `warded/0.6`): the constructions of §5.5 (`event_id`, `nextdigest`,
 // `seal`), steps K1–K7 per element with their pending notes, resolution K8,
 // chain checks K9, the derived state of §6.4, the judgement KeyState and
 // InChain (§7), the identity reports and `key_basis` entries (§7.5), and

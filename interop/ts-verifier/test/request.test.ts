@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 The Warded Authors
 
-// Unit tests for resource delegations and requests (M5, warded/0.7):
-// the kinds of delegation and their D1 rules (RFC-0003 §4.1, §7.8), the
-// `warded/0.7` clauses of C12 and C13 (RFC-0003 §10.2), and VerifyRequest
+// Unit tests for resource delegations and requests (M5, run under
+// warded/0.8): the kinds of delegation and their D1 rules (RFC-0003 §4.1,
+// §7.8), the clauses of C12 and C13 on kinds (RFC-0003 §10.2), and VerifyRequest
 // (RFC-0007): identifiers and tags (§6), steps P1, QB1–QB2, Q1–Q5, C10,
 // C11, C12, QS, C14, QA and QT (§8) with their codes (§10), the order of
 // notes, and the result object (§9.2). Requests, delegations, statuses and
@@ -192,7 +192,7 @@ function validResult(over: Record<string, unknown> = {}): Record<string, unknown
 
 // ---------------------------------------------------------------------------
 describe("identifiers, tags and constants (RFC-0007 §6, §8.1)", () => {
-  test("tags and the two time constants of warded/0.7", () => {
+  test("tags and the two time constants of warded/0.8", () => {
     assert.equal(TAG_REQUEST_ID, "warded/v1/request-id");
     assert.equal(TAG_REQUEST_ARGS, "warded/v1/request-args");
     assert.equal(TAG_REQUEST, "warded/v1/request");
@@ -470,7 +470,7 @@ describe("QB1–QB2: bundle (RFC-0007 §8.3)", () => {
     }
   });
 
-  for (const spec of ["warded/0.6", "warded/0.8", "warded/0.70", "Warded/0.7"]) {
+  for (const spec of ["warded/0.7", "warded/0.6", "warded/0.9", "warded/0.70", "Warded/0.7"]) {
     test(`spec ${spec} → halt E_UNSUPPORTED_SPEC, every field null`, () => {
       assert.deepEqual(plain(run({ ...rbundle(), spec })), { verdict: "INDETERMINATE", error: "E_UNSUPPORTED_SPEC", ...NULL_RESULT });
       // Nothing else is inspected.
@@ -518,7 +518,9 @@ describe("QB1–QB2: bundle (RFC-0007 §8.3)", () => {
 describe("Q1–Q4: request schema, signer and signature (RFC-0007 §8.4)", () => {
   const schemaCases: [string, { [k: string]: Plain | undefined }][] = [
     ["wrong type", { type: "warded.delegation" }],
-    ["spec warded/0.8 inside a warded/0.7 bundle (not a halt)", { spec: "warded/0.8" }],
+    ["spec warded/0.9 inside a warded/0.8 bundle (not a halt)", { spec: "warded/0.9" }],
+    // Continuity covers agreement objects only: a request is re-issued.
+    ["spec warded/0.7", { spec: "warded/0.7" }],
     ["spec warded/0.6", { spec: "warded/0.6" }],
     ["unknown member", { signed_at: ISSUED }],
     ["issuer a did:warded", { issuer: "did:warded:" + "0".repeat(64) }],
@@ -799,7 +801,7 @@ describe("QA: agreement binding (RFC-0007 §8.7)", () => {
   });
 
   test("4: an embedded bundle of another spec → E_AGREEMENT_UNCONFIRMED with the halted summary", () => {
-    const r = bound({ agreement: { ...embedded, spec: "warded/0.8" } });
+    const r = bound({ agreement: { ...embedded, spec: "warded/0.9" } });
     expectVerdict(r, "INDETERMINATE", "E_AGREEMENT_UNCONFIRMED");
     assert.deepEqual(r.agreement, { verdict: "INDETERMINATE", error: "E_UNSUPPORTED_SPEC", version_id: null, window: null });
   });
@@ -1028,7 +1030,7 @@ describe("notes and result population", () => {
 
   test("P1 failures are INVALID with the parser's code", () => {
     assert.equal(verifyRequest(utf8Encode("{"), AT).error, "E_JSON");
-    assert.equal(verifyRequest(utf8Encode('{"spec":"warded/0.7","spec":"warded/0.7"}'), AT).error, "E_DUPLICATE_KEY");
+    assert.equal(verifyRequest(utf8Encode('{"spec":"warded/0.8","spec":"warded/0.8"}'), AT).error, "E_DUPLICATE_KEY");
     assert.equal(verifyRequest(Uint8Array.from([0x7b, 0xff, 0x7d]), AT).error, "E_UTF8");
   });
 

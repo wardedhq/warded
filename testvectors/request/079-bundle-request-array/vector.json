@@ -1,6 +1,6 @@
 {
   "id": "079-bundle-request-array",
-  "description": "RFC-0007 QB2, §5.1: request is an array holding the request envelope, not an object; the bundle spec is \"warded/0.7\", so QB1 passes and QB2 rejects it (E_SCHEMA).",
+  "description": "RFC-0007 QB2, §5.1: request is an array holding the request envelope, not an object; the bundle spec is \"warded/0.8\", so QB1 passes and QB2 rejects it (E_SCHEMA).",
   "category": "invalid",
   "invariants": [],
   "verification_time": "2026-12-10T09:03:00Z",

@@ -1,0 +1,47 @@
+{
+  "id": "531-cont-carry-forward-f3-warded",
+  "description": "RFC-0004 §4.1, RFC-0002 §5.8: a warded/0.8 version 2 of the warded/0.7 fixture F3 (agreement/392-kel-all-warded of warded/0.7: participants alice-w and bob-w, two did:warded identities), lineage [F3]; key_events are F3's key events (the inceptions of alice-w and bob-w) carried unchanged, since key events carry no spec; each consent is self-signed by the op key of its inception. The did:warded identifiers are unchanged. VALID; agreement_id = vid(F3); key_revocation unchecked; two reports at sequence 0; key_basis [].",
+  "category": "valid",
+  "invariants": [
+    "NEG-010"
+  ],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "fixture": "continuity/warded-0.7/F3",
+  "expected": {
+    "verdict": "VALID",
+    "error": null,
+    "agreement_id": "sha256:8c8e48e7ec65d0830ee022d2ae0b57a2af0fdaaf620adbf5e4c3d49ad4aaee34",
+    "version_id": "sha256:fb4785814a0c7af967e5bed7293c0399e4f73fc123b6a09dfe0c10477699ff07",
+    "lineage": [
+      "sha256:8c8e48e7ec65d0830ee022d2ae0b57a2af0fdaaf620adbf5e4c3d49ad4aaee34"
+    ],
+    "depends_on": [],
+    "state": "ACCEPTED",
+    "missing_consents": [],
+    "window": "WITHIN_VALIDITY",
+    "key_revocation": "unchecked",
+    "identities": [
+      {
+        "identity": "did:warded:ae5ba34f346856edc509703d0424585453b6645ac8d5e2823319a3fe8d3ca251",
+        "tip": "sha256:ae5ba34f346856edc509703d0424585453b6645ac8d5e2823319a3fe8d3ca251",
+        "sequence": 0,
+        "terminal": false,
+        "fork": null,
+        "compromised": []
+      },
+      {
+        "identity": "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+        "tip": "sha256:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+        "sequence": 0,
+        "terminal": false,
+        "fork": null,
+        "compromised": []
+      }
+    ],
+    "key_basis": [],
+    "delegation_revocation": "none",
+    "authority": [],
+    "dependency_check": "unsupported",
+    "supersession": "unchecked"
+  }
+}

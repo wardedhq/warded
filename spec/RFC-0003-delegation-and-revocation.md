@@ -2,10 +2,10 @@
 
 | | |
 |---|---|
-| Status | Draft (normative for milestones M2 to M5 and M2b; called by RFC-0004, inside RFC-0005, and by RFC-0007) |
-| Protocol version | `warded/0.7` (see §15 for the changes of each version) |
+| Status | Draft (normative for milestones M2 to M6 and M2b; called by RFC-0004, inside RFC-0005, and by RFC-0007) |
+| Protocol version | `warded/0.8` (see §15 for the changes of each version) |
 | License | CC-BY-4.0 (see `spec/LICENSE`) |
-| Related | RFC-0002 (identity, key events), RFC-0004 (agreements, validation algorithm), RFC-0005 (negotiation), RFC-0006 (canonical JSON, time arithmetic, signatures), RFC-0007 (resource requests), ADR-0005, ADR-0008 (decision D2: exact-version scope), ADR-0009 (identity rotation and recovery), ADR-0010 (resource delegations and requests) |
+| Related | RFC-0002 (identity, key events), RFC-0004 (agreements, validation algorithm), RFC-0005 (negotiation), RFC-0006 (canonical JSON, time arithmetic, signatures), RFC-0007 (resource requests), ADR-0005, ADR-0008 (decision D2: exact-version scope), ADR-0009 (identity rotation and recovery), ADR-0010 (resource delegations and requests), ADR-0011 (agreement continuity) |
 
 Key words as in RFC 2119 / RFC 8174.
 
@@ -131,7 +131,7 @@ A consent delegation:
 ```json
 {
   "type": "warded.delegation",
-  "spec": "warded/0.7",
+  "spec": "warded/0.8",
   "issuer": "did:key:z6Mk...alice",
   "audience": "did:key:z6Mk...agent",
   "nonce": "q83vEjRWeJCrze8SNFZ4kA",
@@ -153,7 +153,7 @@ verifier):
 ```json
 {
   "type": "warded.delegation",
-  "spec": "warded/0.7",
+  "spec": "warded/0.8",
   "issuer": "did:key:z6Mk...alice",
   "audience": "did:key:z6Mk...assistant",
   "nonce": "Xb4m0Qk2Ld9sV7tWc1Ry5g",
@@ -171,9 +171,9 @@ A non-root link of either kind additionally carries `"parent": "sha256:…"`.
 | Member | Req. | Rule |
 |---|---|---|
 | `type` | yes | exactly `"warded.delegation"` |
-| `spec` | yes | exactly `"warded/0.7"` |
+| `spec` | yes | exactly `"warded/0.8"` |
 | `issuer` | yes | actor identifier (RFC-0002 §3.3): a `did:key` or a `did:warded`. The actor granting authority. |
-| `audience` | yes | a `did:key` (RFC-0002 §2.1), different from `issuer` (string comparison). The key receiving authority. A `did:warded` audience is `E_SCHEMA` in `warded/0.7` (RFC-0002 §3.3). |
+| `audience` | yes | a `did:key` (RFC-0002 §2.1), different from `issuer` (string comparison). The key receiving authority. A `did:warded` audience is `E_SCHEMA` in `warded/0.8` (RFC-0002 §3.3). |
 | `nonce` | yes | `b64url` decoding to 16–64 bytes. Chosen at random (≥ 128 bits of entropy) by the issuer, so that two otherwise identical grants get distinct identifiers and can be revoked separately. |
 | `actions` | yes | array of 1–16 unique strings, each matching `^[a-z][a-z0-9-]{0,62}(\.[a-z][a-z0-9-]{0,62}){0,3}$` (§7.1) |
 | `roles` | kind | array of 1–16 unique strings, each matching the role pattern `^[a-z][a-z0-9-]{0,62}$` (RFC-0004 §4) (§7.2). Required on a consent delegation, absent on a resource delegation. |
@@ -225,7 +225,7 @@ Schema notes (all checked at RFC-0004 step D1, all `E_SCHEMA`):
   matches a `did:warded` participant (RFC-0002 §4).
 - `servers` entries are likewise checked for syntax only, and only
   compared, as strings, with the `server` of a request (RFC-0007 step QS):
-  a server never signs anything in `warded/0.7`.
+  a server never signs anything in `warded/0.8`.
 - Resource identifiers are opaque and compared as strings: no case
   folding, normalization, prefix, wildcard or hierarchy exists (§7.8).
 - `issued_at` does not exist on a delegation. A delegation carrying it is
@@ -270,7 +270,7 @@ judged ok against the bundle's key events (D5, D9, RFC-0002 §7).
 ```json
 {
   "type": "warded.revocation-status",
-  "spec": "warded/0.7",
+  "spec": "warded/0.8",
   "issuer": "did:key:z6Mk...alice",
   "issued_at": "2026-12-08T09:00:00Z",
   "active": ["sha256:…"],
@@ -281,7 +281,7 @@ judged ok against the bundle's key events (D5, D9, RFC-0002 §7).
 | Member | Req. | Rule |
 |---|---|---|
 | `type` | yes | exactly `"warded.revocation-status"` |
-| `spec` | yes | exactly `"warded/0.7"` |
+| `spec` | yes | exactly `"warded/0.8"` |
 | `issuer` | yes | actor identifier (RFC-0002 §3.3): a `did:key` or a `did:warded` |
 | `issued_at` | yes | `timestamp`. A **declaration** by the issuer (AN-007); used only for freshness (§9). |
 | `active` | yes | array of 0–256 unique `hashref` |
@@ -360,7 +360,7 @@ steps.
 | `warded/v1/revocation-status` | signature (RFC-0006 §6.2) | status signatures |
 
 The `v1` in these tags names the hashing and signing construction, not the
-protocol version: it stays `v1` under `warded/0.7`.
+protocol version: it stays `v1` under `warded/0.8`.
 
 `parent` (§4.1), `authority` (RFC-0004 §6.1), and the entries of `active`
 and `revoked` (§5.1) are `delegation_id` values. Because an id commits to the
@@ -400,7 +400,7 @@ Actions are opaque strings. No prefix, wildcard, hierarchy or implication
 semantics exist in any `warded/0.x` verifier: `"agreement"` does not imply
 `"agreement.consent"`, and `"agreement.*"` is not a valid action (it fails
 the pattern). In a consent delegation, `agreement.consent` is the only
-action with a meaning in `warded/0.7`; other actions are attenuated but
+action with a meaning in `warded/0.8`; other actions are attenuated but
 grant nothing, in particular no access to any resource (§7.8). In a
 resource delegation, an action names an operation of the servers listed
 in `servers`, defined by their profile (RFC-0007 §7); the `agreement`
@@ -460,7 +460,12 @@ child would count. Requiring the root, which only the principal signs,
 makes the principal itself name the exact version.
 
 A caveat covering "every future version of this agreement" cannot be
-expressed in `warded/0.7`; a lineage-wide caveat is deferred (ADR-0008).
+expressed in `warded/0.8`; a lineage-wide caveat is deferred (ADR-0008).
+A carry-forward of an agreement made under an earlier protocol version
+(RFC-0004 §10.2) is an amendment: it has `base`, so a delegated consent
+to it needs a root whose `agreements` caveat names its exact
+`version_id`. A delegation made under `warded/0.7` is `E_SCHEMA` under
+`warded/0.8` (D1) and is re-issued, never re-minted (ADR-0011).
 The entries of `agreements` are `hashref` values and are not checked to be
 the identifiers of any particular kind of object; a value that is not the
 `version_id` of the agreement being consented to simply does not match.
@@ -583,7 +588,7 @@ only narrow that list.
 A resource delegation binds nothing about the resource's content or about
 the arguments of an operation: per-call arguments are bound by the request
 (RFC-0007 §4.3). Limits such as counts, rates or amounts are not caveats in
-`warded/0.7`; a server applies its own (RFC-0007 §11.2).
+`warded/0.8`; a server applies its own (RFC-0007 §11.2).
 
 ## 8. Revocation semantics
 
@@ -942,7 +947,7 @@ chain, with which status times, and whether any link was unchecked
 
 ### 11.3 Revocation, withdrawal, expiration and termination (principle 3.4)
 
-`warded/0.7` distinguishes:
+`warded/0.8` distinguishes:
 
 | Event | What it acts on | Effect on a verification |
 |---|---|---|
@@ -950,11 +955,11 @@ chain, with which status times, and whether any link was unchecked
 | **Staleness** | one `check=status` delegation with no recent positive status (§9) | INDETERMINATE `E_REVOCATION_STALE` |
 | **Expiration** | one delegation whose window has ended at `at` | INDETERMINATE `E_AUTHORITY_EXPIRED` |
 | **Declared key compromise** | one op key of a `did:warded` identity, by the identity's rotation keys, through a hard rotation (RFC-0002 §5.3) | INDETERMINATE `E_KEY_COMPROMISED` for every consent that key signed for the identity, every consent whose chain reaches a delegation that key signed, and every request whose chain reaches a delegation that key signed (RFC-0007 C10), unless that statement is sealed or re-signed, in every bundle or request bundle that contains the declaration (RFC-0004 C9a; D9 and C10); its statuses no longer give freshness (S8, then `E_REVOCATION_STALE` at C15 where a chain needs them), and their `revoked` lists still apply, but only to the delegations that key signed unless the status is sealed or re-signed (§8); retroactive |
-| **Withdrawal** of consent from an agreement | not defined in `warded/0.7` (an RFC-0005 `withdraw` event withdraws a proposal, never a consent; lifecycle, EPIC 5) | none |
-| **Termination** of an agreement | not defined in `warded/0.7` | none |
+| **Withdrawal** of consent from an agreement | not defined in `warded/0.8` (an RFC-0005 `withdraw` event withdraws a proposal, never a consent; lifecycle, EPIC 5) | none |
+| **Termination** of an agreement | not defined in `warded/0.8` | none |
 
 Revoking a delegation is not withdrawing a consent. A self-signed consent
-cannot be revoked by any `warded/0.7` mechanism. It can, however, stop
+cannot be revoked by any `warded/0.8` mechanism. It can, however, stop
 counting if it was made for a `did:warded` participant and the
 participant's rotation keys declare the signing key compromised without
 sealing it (repudiation, possible and visible in the result's
@@ -1184,6 +1189,12 @@ keys. Identity keys are handled by RFC-0002:
 
 ## 15. Version history
 
+- `warded/0.8` (M6, ADR-0011): `spec` value only. Delegations and statuses
+  made under `warded/0.7` are re-issued under `warded/0.8`, never
+  re-minted: continuity covers agreement objects only (RFC-0004 §4.1).
+  §7.3 states that a carry-forward, being an amendment, needs a root
+  caveat naming its exact `version_id`. Every outcome is unchanged apart
+  from `spec`.
 - `warded/0.7` (M5, ADR-0010): a delegation is a **resource delegation**
   if it has the new members `servers` (1–8 actor identifiers, syntax only)
   and `resources` (1–64 opaque resource identifiers), which go together,

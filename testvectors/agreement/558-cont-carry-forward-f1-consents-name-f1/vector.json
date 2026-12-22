@@ -1,0 +1,25 @@
+{
+  "id": "558-cont-carry-forward-f1-consents-name-f1",
+  "description": "RFC-0004 C2: CF's bundle whose consents are warded/0.8 consents of alice and bob to F1 (version_id vid(F1)), not to CF. INVALID E_WRONG_AGREEMENT.",
+  "category": "invalid",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_WRONG_AGREEMENT",
+    "agreement_id": null,
+    "version_id": null,
+    "lineage": null,
+    "depends_on": null,
+    "state": null,
+    "missing_consents": null,
+    "window": null,
+    "key_revocation": "unsupported",
+    "identities": null,
+    "key_basis": null,
+    "delegation_revocation": null,
+    "authority": null,
+    "dependency_check": "unsupported",
+    "supersession": "unchecked"
+  }
+}

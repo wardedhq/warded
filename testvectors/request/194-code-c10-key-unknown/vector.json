@@ -9,7 +9,7 @@
   "expected": {
     "verdict": "INDETERMINATE",
     "error": "E_KEY_UNKNOWN",
-    "request_id": "sha256:8f3b99468918603ac04fcb720d2f35a4a852cf3f50109359909b630f9b356677",
+    "request_id": "sha256:48932830080e3904e3dfa2c50fc665b75656e7aba93b236a1d723865e7e53681",
     "owner": null,
     "agent": "did:key:z6MkeiBDeo3KRL84h69esRpTYb5jZ8BGC47Yg8BMRwpoNLho",
     "server": "did:key:z6Mkgqkihigo2vWRRhsikHiyWwwSGdZfKfNNuNy87qB99tWS",

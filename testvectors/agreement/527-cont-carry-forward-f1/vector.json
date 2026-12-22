@@ -1,0 +1,32 @@
+{
+  "id": "527-cont-carry-forward-f1",
+  "description": "RFC-0004 §4.1, A1, A7.2, §10.2 (carry-forward): CF, a warded/0.8 version 2 of the frozen warded/0.7 fixture F1 (continuity/warded-0.7/F1, the agreement of agreement/001-valid-two-party of warded/0.7: alice resource-owner, bob counterparty), with base vid(F1), a fresh nonce, created_at 2026-12-08T11:30:00Z and the participants, commitments and validity of F1; lineage [F1], its bytes unchanged; both consents warded/0.8, self-signed, with agreement_id vid(F1). The lineage element passes A1 in continuity mode (warded/0.7 is in the continuity set) and A2–A5. VALID; agreement_id = vid(F1) = sha256:9b43854323271d220a7fdbe5b0c637facc956801bfac1946846ab00908c23dd9, the agreement_id recorded for F1 under warded/0.7; lineage [vid(F1)].",
+  "category": "valid",
+  "invariants": [
+    "AN-004",
+    "AN-006",
+    "NEG-006"
+  ],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "fixture": "continuity/warded-0.7/F1",
+  "expected": {
+    "verdict": "VALID",
+    "error": null,
+    "agreement_id": "sha256:9b43854323271d220a7fdbe5b0c637facc956801bfac1946846ab00908c23dd9",
+    "version_id": "sha256:dc6f53f0331fadfa075691ec37b23652de63bcc62fd7630ce361e3c3e1b21937",
+    "lineage": [
+      "sha256:9b43854323271d220a7fdbe5b0c637facc956801bfac1946846ab00908c23dd9"
+    ],
+    "depends_on": [],
+    "state": "ACCEPTED",
+    "missing_consents": [],
+    "window": "WITHIN_VALIDITY",
+    "key_revocation": "unsupported",
+    "identities": [],
+    "key_basis": [],
+    "delegation_revocation": "none",
+    "authority": [],
+    "dependency_check": "unsupported",
+    "supersession": "unchecked"
+  }
+}

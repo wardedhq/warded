@@ -9,7 +9,7 @@
   "expected": {
     "verdict": "INDETERMINATE",
     "error": "E_AGREEMENT_UNCONFIRMED",
-    "request_id": "sha256:dd52c407faf9558fcf7ee9425edb8bf1337f33f7c5469bec689ef2439f37c74a",
+    "request_id": "sha256:33c0038db3e04d01f1e98955b2158afc0e0d2f708fcc1482d6d5f9ca8270dffd",
     "owner": "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7",
     "agent": "did:key:z6MkeiBDeo3KRL84h69esRpTYb5jZ8BGC47Yg8BMRwpoNLho",
     "server": "did:key:z6Mkgqkihigo2vWRRhsikHiyWwwSGdZfKfNNuNy87qB99tWS",
@@ -22,7 +22,7 @@
     "args": "verified",
     "authority": {
       "chain": [
-        "sha256:32f62222173bf11bdc9a47570eb741a6e3e457869d6e6c37c3ab9dfe2b0dd4e5"
+        "sha256:e98a848c9d93c8e0ed9e761f0fa6d5576e749ea6ec8316ddbf659d836c759729"
       ],
       "status_times": [
         "2026-12-10T09:00:00Z"

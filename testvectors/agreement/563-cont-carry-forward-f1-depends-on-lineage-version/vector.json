@@ -1,0 +1,27 @@
+{
+  "id": "563-cont-carry-forward-f1-depends-on-lineage-version",
+  "description": "RFC-0004 A7.5, §10.3: a warded/0.8 version 2 of F1, lineage [F1], whose depends_on names another agreement (F4) but pins version vid(F1), an element of its own lineage_ids. INVALID E_DEPENDENCY.",
+  "category": "invalid",
+  "invariants": [
+    "AN-002"
+  ],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_DEPENDENCY",
+    "agreement_id": null,
+    "version_id": null,
+    "lineage": null,
+    "depends_on": null,
+    "state": null,
+    "missing_consents": null,
+    "window": null,
+    "key_revocation": "unsupported",
+    "identities": null,
+    "key_basis": null,
+    "delegation_revocation": null,
+    "authority": null,
+    "dependency_check": "unsupported",
+    "supersession": "unchecked"
+  }
+}

@@ -10,11 +10,16 @@
 // labels that both CLIs print on stderr (RFC-0007 §11.9) and the exit code
 // 3 of a VALID result that names another owner or server. `keys merge`,
 // assembler tooling of the Go CLI only (RFC-0002 §5.9), is run on the Go
-// CLI only; both CLIs verify what it produces.
+// CLI only; both CLIs verify what it produces. It also checks the frozen
+// continuity fixtures that `index.json` lists under `continuity` (RFC-0004
+// §4.1.1 S5): their bytes against the manifest digests and version_ids,
+// both CLIs' `canonicalize` against their bytes, and the vectors that name
+// them in their descriptor's `fixture` member.
 //
 // Usage: node interop/conformance.mjs <go-warded-verify-binary> [testvectors-dir]
 
 import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -42,7 +47,7 @@ const impls = {
   go: (args) => run(goBin, args),
   ts: (args) => run(process.execPath, [tsCli, ...args]),
 };
-// RFC-0004 §9.3 (warded/0.7): the result object has exactly these keys,
+// RFC-0004 §9.3 (warded/0.8): the result object has exactly these keys,
 // plus an optional free-form `detail` that is never compared.
 const FIELDS = [
   'verdict', 'error', 'agreement_id', 'version_id', 'lineage', 'depends_on', 'state',
@@ -152,7 +157,7 @@ for (const id of index.agreement) {
   }
 }
 
-// RFC-0005 §11.3 (warded/0.7): the negotiation result object has exactly
+// RFC-0005 §11.3 (warded/0.8): the negotiation result object has exactly
 // these keys (plus an optional top-level `detail`, never compared); each
 // candidate has exactly the keys of §10.1, each conflict those of §10.4.2,
 // each conflict subject `version_id`, `agreement_id` and `later_versions`,
@@ -267,7 +272,7 @@ for (const id of index.keys) {
   }
 }
 
-// RFC-0007 §9.2 (warded/0.7): the request result object has exactly these
+// RFC-0007 §9.2 (warded/0.8): the request result object has exactly these
 // keys (plus an optional top-level `detail`, never compared); `authority`,
 // when set, has exactly `chain` and `status_times`; the `agreement`
 // summary, when set, exactly `verdict`, `error`, `version_id` and `window`;
@@ -672,5 +677,88 @@ if (boundId === undefined) {
   }
 }
 
-console.log(`conformance: ${total} cases (canonical ${index.canonical.length}, agreement ${index.agreement.length}, negotiation ${index.negotiation.length}, keys ${index.keys.length}, request ${index.request.length}), ${failures} failures (go and ts)`);
+// Continuity fixtures (RFC-0004 §4.1.1 S5, testvectors/README.md,
+// "Continuity fixtures"): every directory listed under `continuity` holds
+// a manifest.json; each fixture file has the manifest's SHA-256 digest,
+// is the canonical form that both CLIs' `canonicalize` reproduce, and
+// hashes to the manifest's version_id under the manifest's hash_tag. A
+// descriptor's `fixture` member names "<directory>/<fixture name>"; the
+// vector must then carry the fixture's agreement_id (an agreement vector:
+// expected.agreement_id; a negotiation vector: the agreement_id of a
+// candidate or conflict subject), and every VALID agreement vector named
+// cont-* with a non-empty expected lineage must name a fixture.
+const sha256hex = (b) => createHash('sha256').update(b).digest('hex');
+const fixtures = new Map();
+if (!Array.isArray(index.continuity) || index.continuity.length === 0) {
+  total++;
+  fail('index', 'no continuity fixture directories in index.json');
+} else {
+  for (const cdir of index.continuity) {
+    total++;
+    const mpath = join(vecDir, cdir, 'manifest.json');
+    let m;
+    try { m = JSON.parse(readFileSync(mpath, 'utf8')); } catch { fail(cdir, 'unreadable manifest.json'); continue; }
+    if (typeof m.spec !== 'string' || m.hash_tag !== 'warded/v1/agreement-version' || !Array.isArray(m.fixtures) || m.fixtures.length === 0) {
+      fail(cdir, 'manifest: spec, hash_tag or fixtures');
+      continue;
+    }
+    for (const f of m.fixtures) {
+      total++;
+      const id = `${cdir}/${f.name}`;
+      const path = join(vecDir, cdir, f.file);
+      if (!existsSync(path)) { fail(id, `no file ${f.file}`); continue; }
+      const bytes = readFileSync(path);
+      if (sha256hex(bytes) !== f.sha256) fail(id, 'sha256 differs from the manifest');
+      const vid = 'sha256:' + sha256hex(Buffer.concat([Buffer.from(m.hash_tag, 'utf8'), Buffer.from([0]), bytes]));
+      if (vid !== f.version_id) fail(id, `version_id ${vid}, manifest ${f.version_id}`);
+      let obj = null;
+      try { obj = JSON.parse(bytes.toString('utf8')); } catch { fail(id, 'not JSON'); }
+      if (isObj(obj) && (obj.spec !== m.spec || obj.version !== f.version)) fail(id, 'spec or version differs from the manifest');
+      if (typeof f.agreement_id !== 'string' || (f.version === 1 && f.agreement_id !== f.version_id)) fail(id, 'agreement_id');
+      for (const [name, impl] of Object.entries(impls)) {
+        const r = impl(['canonicalize', path]);
+        if (r.code !== 0 || !Buffer.from(r.out).equals(bytes)) fail(id, `${name}: canonicalize does not reproduce the fixture bytes`);
+      }
+      if (f.key_events !== undefined) {
+        const kpath = join(vecDir, cdir, f.key_events.file);
+        if (!existsSync(kpath)) { fail(id, `no file ${f.key_events.file}`); continue; }
+        const kb = readFileSync(kpath);
+        if (sha256hex(kb) !== f.key_events.sha256) fail(id, 'key events sha256 differs from the manifest');
+        try { if (!Array.isArray(JSON.parse(kb.toString('utf8')))) fail(id, 'key events are not an array'); } catch { fail(id, 'key events are not JSON'); }
+      }
+      fixtures.set(id, f);
+    }
+  }
+}
+let fixtureRefs = 0;
+const fixtureOf = (id, v) => {
+  if (v.fixture === undefined) return null;
+  fixtureRefs++;
+  total++;
+  const f = fixtures.get(v.fixture);
+  if (f === undefined) fail(id, `unknown fixture ${v.fixture}`);
+  return f ?? null;
+};
+for (const id of index.agreement) {
+  const v = JSON.parse(readFileSync(join(vecDir, id, 'vector.json'), 'utf8'));
+  const f = fixtureOf(id, v);
+  if (f !== null && v.expected.agreement_id !== f.agreement_id) fail(id, `agreement_id is not the one recorded for ${v.fixture}`);
+  if (/^agreement\/\d+-cont-/.test(id) && v.expected.verdict === 'VALID' && Array.isArray(v.expected.lineage) &&
+      v.expected.lineage.length > 0 && v.fixture === undefined) {
+    total++;
+    fail(id, 'a VALID carry-forward names no fixture');
+  }
+}
+for (const id of index.negotiation) {
+  const v = JSON.parse(readFileSync(join(vecDir, id, 'vector.json'), 'utf8'));
+  const f = fixtureOf(id, v);
+  if (f === null) continue;
+  const ids = [
+    ...(v.expected.candidates ?? []).map((c) => c.agreement_id),
+    ...(v.expected.conflicts ?? []).flatMap((c) => c.subjects.map((x) => x.agreement_id)),
+  ];
+  if (!ids.includes(f.agreement_id)) fail(id, `no candidate or subject with the agreement_id recorded for ${v.fixture}`);
+}
+
+console.log(`conformance: ${total} cases (canonical ${index.canonical.length}, agreement ${index.agreement.length}, negotiation ${index.negotiation.length}, keys ${index.keys.length}, request ${index.request.length}, continuity ${fixtures.size} fixtures named by ${fixtureRefs} vectors), ${failures} failures (go and ts)`);
 process.exit(failures === 0 ? 0 : 1);

@@ -7,13 +7,13 @@
 
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { canonicalize, firstInvalidUtf8, hashref, parse, serialize } from "../src/canonical.ts";
+import { canonicalize, firstInvalidUtf8, hashref, parse, serialize, sha256, toHex, utf8Encode } from "../src/canonical.ts";
 import type { JsonObject } from "../src/canonical.ts";
 import { isTimestamp } from "../src/identity.ts";
 import { keyEventsResultToJson, verifyKeyEvents } from "../src/keylog.ts";
 import { negotiationResultToJson, verifyNegotiation } from "../src/negotiation.ts";
 import { requestResultToJson, verifyRequest } from "../src/request.ts";
-import { resultToJson, TAG_AGREEMENT_VERSION, verifyBundle } from "../src/verify.ts";
+import { SPEC, checkAgreement, resultToJson, TAG_AGREEMENT_VERSION, verifyBundle } from "../src/verify.ts";
 
 function readText(path: string): string {
   const b = readFileSync(path);
@@ -55,7 +55,7 @@ function show(b: Uint8Array): string {
   return s + (b.length > max ? `... (${b.length} bytes)` : "");
 }
 
-// RFC-0004 §9.3 result keys (`warded/0.7`).
+// RFC-0004 §9.3 result keys (`warded/0.8`).
 export const FIELDS = [
   "verdict",
   "error",
@@ -96,7 +96,7 @@ export function sameJson(a: unknown, b: unknown): boolean {
 }
 
 // RFC-0005 §11.3 result keys, §10.1 candidate keys and §10.4.2 / §10.4.3
-// conflict, subject and resolution keys (`warded/0.7`).
+// conflict, subject and resolution keys (`warded/0.8`).
 export const NEG_FIELDS = [
   "verdict",
   "error",
@@ -138,7 +138,7 @@ export const KEYS_FIELDS = ["verdict", "error", "identities"] as const;
 export const IDENTITY_FIELDS = ["identity", "tip", "sequence", "terminal", "fork", "compromised"];
 export const BASIS_FIELDS = ["actor", "key", "basis"];
 // RFC-0007 §9.2 result keys, `authority` keys and `agreement` summary keys
-// (`warded/0.7`).
+// (`warded/0.8`).
 export const REQ_FIELDS = [
   "verdict",
   "error",
@@ -214,6 +214,146 @@ export interface Outcome {
    * and the `agreement` summary of a request whose run reached QA step 2).
    */
   embeddedChecks: number;
+}
+
+/** Outcome of the continuity fixture checks (`checkContinuity`). */
+export interface ContinuityOutcome {
+  failures: string[];
+  /** Fixture directories listed under `continuity` in `index.json`. */
+  directories: number;
+  /** Fixtures checked, over every directory. */
+  fixtures: number;
+  /** Vectors whose descriptor names a fixture in its `fixture` member. */
+  references: number;
+}
+
+/**
+ * The checks of testvectors/README.md, "Continuity fixtures" (RFC-0004
+ * §4.1.1 S5), in-process: for each directory listed under `continuity` in
+ * `index.json`, its manifest (1), each fixture's bytes, digest,
+ * `version_id`, `spec`, `version` and `agreement_id`, and that this
+ * implementation's canonicalization reproduces the bytes (2); then the
+ * vectors that name a fixture (3), and the VALID `agreement/NNN-cont-*`
+ * vectors with a non-empty `lineage`, which must name one (4). Beyond the
+ * README, each fixture must pass RFC-0004 A1–A5 in continuity mode and,
+ * when its `spec` is not the current value, fail A1 in current mode
+ * (`E_SCHEMA`): the frozen objects are exactly what continuity mode exists
+ * to accept (§4.1). A runner never takes `continuity` for a category.
+ */
+export function checkContinuity(root: string): ContinuityOutcome {
+  const out: ContinuityOutcome = { failures: [], directories: 0, fixtures: 0, references: 0 };
+  const fail = (id: string, msg: string): void => {
+    out.failures.push(`${id}: ${msg}`);
+  };
+  const index = readJson(join(root, "index.json"));
+  const dirs = index.continuity;
+  const known = new Map<string, { agreement_id: unknown }>();
+  if (!Array.isArray(dirs) || dirs.length === 0) fail("index.json", "no continuity fixture directories");
+  for (const cdir of Array.isArray(dirs) ? (dirs as unknown[]) : []) {
+    if (typeof cdir !== "string") {
+      fail("index.json", `continuity entry ${JSON.stringify(cdir)} is not a string`);
+      continue;
+    }
+    out.directories++;
+    let m: any;
+    try {
+      m = readJson(join(root, cdir, "manifest.json"));
+    } catch (e) {
+      fail(cdir, `unreadable manifest.json: ${String(e)}`);
+      continue;
+    }
+    // 1. Manifest.
+    if (typeof m?.spec !== "string" || m.hash_tag !== TAG_AGREEMENT_VERSION || !Array.isArray(m.fixtures) || m.fixtures.length === 0) {
+      fail(cdir, "manifest: spec, hash_tag or fixtures");
+      continue;
+    }
+    for (const f of m.fixtures as any[]) {
+      const id = `${cdir}/${String(f?.name)}`;
+      out.fixtures++;
+      // 2. Each fixture.
+      const path = join(root, cdir, String(f?.file));
+      if (typeof f?.file !== "string" || !existsSync(path)) {
+        fail(id, `no file ${JSON.stringify(f?.file)}`);
+        continue;
+      }
+      const bytes = readFileSync(path);
+      if (toHex(sha256(bytes)) !== f.sha256) fail(id, "sha256 differs from the manifest");
+      const tagged = new Uint8Array(m.hash_tag.length + 1 + bytes.length);
+      tagged.set(utf8Encode(m.hash_tag), 0);
+      tagged[m.hash_tag.length] = 0;
+      tagged.set(bytes, m.hash_tag.length + 1);
+      const vid = "sha256:" + toHex(sha256(tagged));
+      if (vid !== f.version_id) fail(id, `version_id ${vid}, manifest ${String(f.version_id)}`);
+      const c = canonicalize(bytes);
+      if (!c.ok) {
+        fail(id, `not canonicalizable: ${c.error}`);
+        continue;
+      }
+      if (!bytesEqual(c.bytes, bytes)) fail(id, "canonicalize does not reproduce the fixture bytes");
+      const p = parse(bytes);
+      if (!p.ok || !(p.value instanceof Map)) {
+        fail(id, "not a JSON object");
+        continue;
+      }
+      const obj = p.value as JsonObject;
+      if (hashref(TAG_AGREEMENT_VERSION, obj) !== f.version_id) fail(id, "hashref of the parsed object differs from the manifest version_id");
+      if (obj.get("spec") !== m.spec || obj.get("version") !== f.version) fail(id, "spec or version differs from the manifest");
+      if (typeof f.agreement_id !== "string" || (f.version === 1 && f.agreement_id !== f.version_id)) fail(id, "agreement_id");
+      const cont = checkAgreement(obj, "continuity");
+      if (!cont.ok) fail(id, `fails RFC-0004 A1–A5 in continuity mode: ${cont.code}`);
+      const cur = checkAgreement(obj, "current");
+      if (m.spec !== SPEC && (cur.ok || cur.code !== "E_SCHEMA")) fail(id, "an earlier-labelled fixture passes A1 in current mode");
+      if (f.key_events !== undefined) {
+        const kpath = join(root, cdir, String(f.key_events?.file));
+        if (!existsSync(kpath)) {
+          fail(id, `no file ${JSON.stringify(f.key_events?.file)}`);
+        } else {
+          const kb = readFileSync(kpath);
+          if (toHex(sha256(kb)) !== f.key_events.sha256) fail(id, "key events sha256 differs from the manifest");
+          const kp = parse(kb);
+          if (!kp.ok || !Array.isArray(kp.value)) fail(id, "key events are not a JSON array");
+        }
+      }
+      known.set(id, f);
+    }
+  }
+  // 3. Vectors that name a fixture carry its agreement_id.
+  const refOf = (id: string, desc: any): { agreement_id: unknown } | null => {
+    if (desc.fixture === undefined) return null;
+    out.references++;
+    const f = known.get(desc.fixture);
+    if (f === undefined) fail(id, `unknown fixture ${JSON.stringify(desc.fixture)}`);
+    return f ?? null;
+  };
+  for (const id of (index.agreement ?? []) as string[]) {
+    const desc = readJson(join(root, id, "vector.json"));
+    const f = refOf(id, desc);
+    if (f !== null && desc.expected.agreement_id !== f.agreement_id) fail(id, `agreement_id is not the one recorded for ${desc.fixture}`);
+    // 4. A VALID carry-forward names its fixture.
+    if (
+      /^agreement\/\d+-cont-/.test(id) &&
+      desc.expected.verdict === "VALID" &&
+      Array.isArray(desc.expected.lineage) &&
+      desc.expected.lineage.length > 0 &&
+      desc.fixture === undefined
+    )
+      fail(id, "a VALID carry-forward names no fixture");
+  }
+  for (const id of (index.negotiation ?? []) as string[]) {
+    const desc = readJson(join(root, id, "vector.json"));
+    const f = refOf(id, desc);
+    if (f === null) continue;
+    const ids = [
+      ...((desc.expected.candidates ?? []) as any[]).map((c) => c.agreement_id),
+      ...((desc.expected.conflicts ?? []) as any[]).flatMap((k) => (k.subjects as any[]).map((s) => s.agreement_id)),
+    ];
+    if (!ids.includes(f.agreement_id)) fail(id, `no candidate or subject with the agreement_id recorded for ${desc.fixture}`);
+  }
+  for (const id of (index.request ?? []) as string[]) {
+    // Request vectors carry no `fixture` member (testvectors/README.md).
+    if (readJson(join(root, id, "vector.json")).fixture !== undefined) fail(id, "a request vector names a fixture");
+  }
+  return out;
 }
 
 export function checkVector(root: string, category: Category, id: string): Outcome {

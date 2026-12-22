@@ -47,11 +47,13 @@ type actor struct {
 
 // gen holds the deterministic test identities. A did:warded identity is
 // an actor whose sk is its default op key (wardedNames); incs holds its
-// inception.
+// inception. fx holds the warded/0.7 continuity fixtures, read from
+// continuityDir (RFC-0004 §4.1.1 S5).
 type gen struct {
 	actors map[string]*actor
 	byDID  map[string]*actor
 	incs   map[string]kev
+	fx     fixtures
 }
 
 // testSeed is SHA-256("warded test vector key: " || name).
@@ -87,6 +89,11 @@ func newGen() *gen {
 	for i, name := range m5Names {
 		add(name, len(signerOrder)+len(wardedNames)+len(wardedKeyNames)+i)
 	}
+	fx, err := g.loadFixtures(continuityDir)
+	if err != nil {
+		panic("vectorgen: " + err.Error())
+	}
+	g.fx = fx
 	return g
 }
 

@@ -1,11 +1,12 @@
 # Warded TypeScript verifier (clean-room second implementation)
 
 An independent implementation of the Warded verifier for protocol version
-`warded/0.7` (milestones M1 to M5 and M2b: signed agreements, delegated
+`warded/0.8` (milestones M1 to M6 and M2b: signed agreements, delegated
 consent, verifiable revocation, negotiation, amendments, dependencies and
 declared conflicts, rotatable `did:warded` identities with key rotation,
-recovery and declared key compromise, and resource delegations with
-signed resource requests), written only from the specification documents:
+recovery and declared key compromise, resource delegations with signed
+resource requests, and the continuity of agreements across protocol
+versions), written only from the specification documents:
 
 - `spec/RFC-0006-canonical-json-and-signatures.md` (warded-json-v1 parser,
   warded-jcs-v1 canonical serialization, encodings, integer time arithmetic
@@ -18,25 +19,27 @@ signed resource requests), written only from the specification documents:
   attenuation, revocation and freshness semantics, the `RevokedSet`
   polarity, VerifyChain)
 - `spec/RFC-0004-agreements.md` (bundle validation algorithm P1, B, A, K,
-  D, S, C, R and the result object; lineage, dependencies and resolution
-  declarations, §10; §14.1 for the move to `warded/0.7`, §14.2 for
-  `warded/0.6`, §14.3 for `warded/0.5`)
+  D, S, C, R and the result object; the continuity set and the two modes
+  of A1, §4.1; lineage, dependencies and resolution declarations, §10;
+  §14.1 for the move to `warded/0.8`, §14.2 for `warded/0.7`, §14.3 for
+  `warded/0.6`, §14.4 for `warded/0.5`)
 - `spec/RFC-0005-negotiation.md` (negotiation genesis, signed events, the
   validation algorithm VerifyNegotiation P1, B, N, K, V, G, O, Z,
   candidates, state, declared conflicts and the result object; §21.1 for
-  the move to `warded/0.7`, §21.2 for `warded/0.6`)
+  the move to `warded/0.8`, §21.2 for `warded/0.7`, §21.3 for
+  `warded/0.6`)
 - `spec/RFC-0007-resource-requests.md` (requests and request bundles,
   `request_id` and the arguments digest, the validation algorithm
   VerifyRequest P1, QB, Q, K, D, S, C10, C11, C12, QS, C14, QA, QT, and
-  the result object)
-- `spec/adr/` (ADR-0009 for M2b, ADR-0010 for M5)
-- `testvectors/README.md` (vector format)
+  the result object; §16 for the move to `warded/0.8`)
+- `spec/adr/` (ADR-0009 for M2b, ADR-0010 for M5, ADR-0011 for M6)
+- `testvectors/README.md` (vector format and the continuity fixtures)
 
 It was written without reading the Go implementation in `protocol/` (the
-negotiation module and the M4, M2b and M5 changes included: only the Go
-CLI binary was run, through `interop/conformance.mjs`, for its usage text
-and its `verify-request` labels on stderr, and by differential fuzzing
-kept outside the repository). Its purpose is to check that the
+negotiation module and the M4, M2b, M5 and M6 changes included: only the
+Go CLI binary was run, through `interop/conformance.mjs`, for its usage
+text and its `verify-request` labels on stderr, and by differential
+fuzzing and probes kept outside the repository). Its purpose is to check that the
 specification is precise enough for two independent implementations to
 produce identical canonical bytes, identifiers and verification results
 on the shared vectors in `testvectors/` (ADR-0003).
@@ -115,14 +118,14 @@ CLIs.
 |---|---|
 | `src/canonical.ts` | byte-level parser, canonical serializer, hash helpers |
 | `src/identity.ts` | base58btc, did:key, the `did:warded` syntax (W1), b64url, timestamps, `secs()` (integer arithmetic, no `Date`), strict Ed25519 verification |
-| `src/schema.ts` | shared closed-schema helpers, actor identifiers of either form, action and resource patterns, the `agreement` action namespace, and the signed-envelope shape |
+| `src/schema.ts` | the `spec` value, the continuity set and its ranks (RFC-0004 §4.1), shared closed-schema helpers, actor identifiers of either form, action and resource patterns, the `agreement` action namespace, and the signed-envelope shape |
 | `src/keylog.ts` | RFC-0002 §5–§8: `event_id`, `nextdigest` and `seal`, K1–K9, the derived state (§6.4), KeyState, InChain, identity reports and `key_basis` (§7.5), VerifyKeyEvents (§8) |
 | `src/authority.ts` | RFC-0003: delegation (D1, with the kind rule) and status (S1) schemas, D3 window rules, `RevokedSet` (with the own-key polarity), freshness, VerifyChain (C10–C15, C14a), with C10, C12, C14 and C15 exported for VerifyRequest |
-| `src/verify.ts` | RFC-0004 §8 algorithm in step order, §9.3 result; `checkAgreement` (A1–A5 on an agreement alone), `checkLineage` (A7.1–A7.5), and `checkDelegationsAndStatuses` (D1–D9, S1–S8, `RevokedSet`), shared with VerifyRequest |
-| `src/negotiation.ts` | RFC-0005 §9 VerifyNegotiation in step order, `Structure` (§9.8.1), candidates, state and conflicts (§10), §11.3 result |
+| `src/verify.ts` | RFC-0004 §8 algorithm in step order, §9.3 result; `checkAgreement` (A1–A5 on an agreement alone, A1 in current or continuity mode), `checkLineage` (A7.1–A7.5, with the order rule of A7.2), and `checkDelegationsAndStatuses` (D1–D9, S1–S8, `RevokedSet`), shared with VerifyRequest |
+| `src/negotiation.ts` | RFC-0005 §9 VerifyNegotiation in step order, `Structure` (§9.8.1, A1 in continuity mode), candidates, state and conflicts (§10), §11.3 result |
 | `src/request.ts` | RFC-0007 §8 VerifyRequest in step order, `request_id` and the arguments digest (§6), §9.2 result |
 | `src/cli.ts` | command-line interface, `verify-request` with `--owner` and `--server` included (no `keys merge`: Go-only assembler tooling) |
-| `test/unit.test.ts` | M1 unit tests derived from the RFC examples (under `warded/0.7`) |
+| `test/unit.test.ts` | M1 unit tests derived from the RFC examples (under `warded/0.8`) |
 | `test/m2.test.ts` | M2 unit tests: bundles with delegations and statuses signed with `node:crypto` Ed25519 keys |
 | `test/m2b.test.ts` | M2b unit tests: key event logs built and signed with `node:crypto` (checked against constants of the `keys/` vectors), K1–K9 (no promotion included), KeyState, and `did:warded` actors in RFC-0003, RFC-0004 and RFC-0005 bundles |
 | `test/cli.test.ts` | the `keys merge` command line, a usage error here, which `interop/conformance.mjs` never runs on this CLI; the `verify-request` labels, exit 3 and the usage errors of `--owner` and `--server` |
@@ -130,9 +133,10 @@ CLIs.
 | `test/negotiation.test.ts` | M3 unit tests: negotiation bundles signed with `node:crypto`; permutation (`events`, `key_events`, `agreements`) and `at` invariance over the shared negotiation vectors |
 | `test/m4.test.ts` | M4 unit tests: amendments and lineage (A7), `depends_on` and `resolves`, the version-scoped `agreements` caveat (C13), `declare-conflict`, amendment candidates and conflicts |
 | `test/request.test.ts` | M5 unit tests: the kinds of delegation (D1), C12 and C13 across kinds, and VerifyRequest step by step (QB, Q1–Q5, C10–C14, QS, QA, QT, result population), with requests, delegations, statuses and agreement bundles signed with `node:crypto` |
-| `test/vector-runner.ts` | checks one shared vector (canonical, agreement, negotiation, with the standalone versus embedded check of RFC-0005 §9.8, keys, or request, with the standalone versus embedded check of the `agreement` summary, RFC-0007 §8.7) |
-| `test/vectors.test.ts` | every vector of `testvectors/index.json` as a `node:test` test |
-| `test/vectors.ts` | command-line runner for `testvectors/index.json` |
+| `test/m6.test.ts` | M6 unit tests: the continuity set and ranks, the two modes of A1, carry-forwards and the order rule of A7.2, statements labelled `warded/0.7`, `Structure` over `warded/0.7` candidates and subjects, and RFC-0007 QA over a carry-forward |
+| `test/vector-runner.ts` | checks one shared vector (canonical, agreement, negotiation, with the standalone versus embedded check of RFC-0005 §9.8, keys, or request, with the standalone versus embedded check of the `agreement` summary, RFC-0007 §8.7), and the continuity fixtures listed under `continuity` in `index.json` (testvectors/README.md, "Continuity fixtures") |
+| `test/vectors.test.ts` | every vector of `testvectors/index.json` as a `node:test` test, and the continuity fixture checks |
+| `test/vectors.ts` | command-line runner for `testvectors/index.json` and the continuity fixtures |
 | `types/node-shim.d.ts` | minimal declarations of the Node built-ins used |
 
 ## Implementation notes (M2)
@@ -160,7 +164,7 @@ CLIs.
 
 ## Implementation notes (M3)
 
-- `warded/0.4` (RFC-0004 §14.4): every object carried `spec: "warded/0.4"`;
+- `warded/0.4` (RFC-0004 §14.5): every object carried `spec: "warded/0.4"`;
   bundles, delegations and statuses of any other `spec` are handled as
   before (halt at B1, or `E_SCHEMA` at D1/S1). No other rule changed.
 - VerifyNegotiation runs P1, B1–B2, N1–N5, V1–V8 per event in array order,
@@ -180,7 +184,7 @@ CLIs.
 
 ## Implementation notes (M4)
 
-- `warded/0.5` (RFC-0004 §14.3): `E_UNSUPPORTED_VERSION` is retired; A1
+- `warded/0.5` (RFC-0004 §14.4): `E_UNSUPPORTED_VERSION` is retired; A1
   accepts `version` 1–32, with `base` present if and only if `version` ≥ 2,
   and checks the closed schemas of `depends_on` and `resolves` (lengths,
   outcome values, strict ascending order).
@@ -209,7 +213,7 @@ CLIs.
 
 ## Implementation notes (M2b)
 
-- `warded/0.6` (RFC-0004 §14.2, RFC-0005 §21.2): every bundle, agreement,
+- `warded/0.6` (RFC-0004 §14.3, RFC-0005 §21.3): every bundle, agreement,
   consent, delegation, status, genesis and event carries
   `spec: "warded/0.6"`; key events carry no `spec`. `signature.key`,
   delegation `audience`, key event `key` and `compromised` entries stay
@@ -263,7 +267,7 @@ CLIs.
 
 ## Implementation notes (M5)
 
-- `warded/0.7` (RFC-0004 §14.1, RFC-0005 §21.1): every bundle, agreement,
+- `warded/0.7` (RFC-0004 §14.2, RFC-0005 §21.2): every bundle, agreement,
   consent, delegation, status, genesis, event, request and request bundle
   carries `spec: "warded/0.7"`; every other value halts at B1 (or QB1), or
   is `E_SCHEMA` inside a bundle. Key events are unchanged.
@@ -312,12 +316,54 @@ CLIs.
   `agreement` summary is set whenever QA ran, with four `null` values if
   it ended at its step 1.
 
+## Implementation notes (M6)
+
+- `warded/0.8` (RFC-0004 §14.1, RFC-0005 §21.1, RFC-0007 §16): every
+  bundle, the agreement of every bundle, and every consent, delegation,
+  status, genesis, event, request and request bundle carries
+  `spec: "warded/0.8"`; every other value, `"warded/0.7"` included, halts
+  at B1 (or QB1), or is `E_SCHEMA` inside a bundle. Statements are
+  re-issued under each version, never carried forward. Key events are
+  unchanged. No result key, error code, tag, command or option is added.
+- The continuity set (RFC-0004 §4.1) is `["warded/0.7", "warded/0.8"]`;
+  membership is exact string equality and `rank` is the 0-based index
+  (`continuityRank` returns -1 for a non-member). `checkAgreement` takes
+  the mode of A1: current mode (`spec` exactly `"warded/0.8"`) for the
+  agreement of a bundle, hence for the embedded bundle of RFC-0007 QA,
+  which `verifyBundle` checks; continuity mode (a member of the set) for
+  lineage elements (A7.2) and for RFC-0005 `Structure`. Every other rule
+  of A1, and A2–A5, are the same in both modes.
+- A7.2 checks each element completely before the next: A1–A5 in
+  continuity mode (same codes), then `version` = k + 1, then, for k ≥ 1,
+  a rank not below the previous element's (`E_LINEAGE`). After the loop,
+  the last element's rank must not exceed the agreement's (`E_LINEAGE`),
+  which can fail only in `Structure`. A7.3–A7.5 are unchanged.
+- `Structure` reads its agreement in continuity mode, so a candidate or
+  subject labelled `"warded/0.7"` reports `participants`, `version`,
+  `lineage` and `agreement_id`, while its inner run halts at B1 (its own
+  bundle) or fails A1 (a `warded/0.8` bundle). An earlier-labelled
+  agreement contributes structure only (RFC-0004 §4.1): `Structure` keeps
+  its `resolves` only when its `spec` is `"warded/0.8"`, so it is never
+  listed in `resolutions` (RFC-0005 §10.4.2), and the self-dependency
+  check of A7.5 does not read its `depends_on` either (RFC-0004 §4.1 and
+  A7.5, RFC-0005 §9.8.1 and §10.1; ADR-0011, clarification 1), which
+  `negotiation/260` and `261` pin.
+- `test/vector-runner.ts` ignores the `fixture` member of descriptors and
+  the `continuity` member of `index.json` when it verifies vectors, as
+  `testvectors/README.md` requires, and then checks the continuity
+  fixtures in-process: the manifest, each fixture's SHA-256, `version_id`,
+  `spec`, `version` and `agreement_id`, that `canonicalize` reproduces its
+  bytes, F3's key events, the vectors that name a fixture, and that every
+  VALID `agreement/NNN-cont-*` vector with a lineage names one. It also
+  checks that each fixture passes A1–A5 in continuity mode and fails A1
+  in current mode.
+
 ## Tests
 
 ```sh
 npm test            # unit tests and every shared vector (node:test)
 npm run typecheck   # tsc --noEmit (strict)
-npm run vectors     # shared conformance vectors only, with a per-category summary
+npm run vectors     # shared conformance vectors and continuity fixtures, with a per-category summary
 ```
 
 `npm run vectors` accepts an optional path: `node test/vectors.ts <dir>`.

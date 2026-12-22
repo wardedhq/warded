@@ -7,7 +7,7 @@
   "expected": {
     "verdict": "INDETERMINATE",
     "error": "E_KEL_MISSING",
-    "request_id": "sha256:123a090c84bdc06af2b2641b0dd988dbc73a882a7689bdfb53f60b68c08067d0",
+    "request_id": "sha256:9cc49c43a15ae5768691b9939afaad13c5bd6fc302315136cad97b14380c686b",
     "owner": "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7",
     "agent": "did:key:z6MkeiBDeo3KRL84h69esRpTYb5jZ8BGC47Yg8BMRwpoNLho",
     "server": "did:key:z6Mkgqkihigo2vWRRhsikHiyWwwSGdZfKfNNuNy87qB99tWS",
@@ -20,7 +20,7 @@
     "args": "verified",
     "authority": {
       "chain": [
-        "sha256:084aabd3f33afbd14762959037e672024986a832eaf319997ed78aadeebfb0ad"
+        "sha256:90cdf46681a0c8f6bec50b0fbef272a8286124040e25dccf6b516d0d856db9e5"
       ],
       "status_times": [
         "2026-12-10T09:00:00Z"

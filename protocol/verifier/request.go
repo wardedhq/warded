@@ -213,7 +213,7 @@ func (r *reqRun) exec(bundle []byte, at string) {
 		return
 	}
 
-	// QB1. An object with a string spec; spec must be warded/0.7.
+	// QB1. An object with a string spec; spec must be warded/0.8.
 	if root.Kind != canonical.KindObject {
 		r.fail(ESchema)
 		return
@@ -435,7 +435,7 @@ func (r *reqRun) agreementBinding(bundle canonical.Value, present bool, version,
 	// participant. The agreement passed RFC-0004 A1–A5, since the run is
 	// neither INVALID nor halted at B1.
 	inner, _ := bundle.Get("agreement")
-	pa, ok := checkAgreement(inner)
+	pa, ok := checkAgreement(inner, false)
 	actors := pa.actors()
 	if !ok || *er.VersionID != version || !has(actors, owner) || !has(actors, counterparty) {
 		r.fail(EAgreement)

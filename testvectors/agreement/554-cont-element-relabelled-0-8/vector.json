@@ -1,0 +1,27 @@
+{
+  "id": "554-cont-element-relabelled-0-8",
+  "description": "RFC-0004 §4.1, A7.3 (the label is hash-bound): CF's bundle with its lineage element replaced by F1 relabelled \"warded/0.8\" (otherwise F1's bytes). The element passes A1 and A2–A5, but vid(element) differs from vid(F1), which CF's base names. INVALID E_LINEAGE: a lineage element cannot be re-minted under another label.",
+  "category": "adversarial",
+  "invariants": [
+    "AN-006"
+  ],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_LINEAGE",
+    "agreement_id": null,
+    "version_id": null,
+    "lineage": null,
+    "depends_on": null,
+    "state": null,
+    "missing_consents": null,
+    "window": null,
+    "key_revocation": "unsupported",
+    "identities": null,
+    "key_basis": null,
+    "delegation_revocation": null,
+    "authority": null,
+    "dependency_check": "unsupported",
+    "supersession": "unchecked"
+  }
+}

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 The Warded Authors
 
-// Package request builds the warded/0.7 objects of RFC-0007: requests (one
+// Package request builds the warded/0.8 objects of RFC-0007: requests (one
 // operation asked by one agent of one resource server, under one leaf
 // resource delegation, signed by the agent) and request bundles (a
 // request with the arguments object, delegations, revocation statuses,

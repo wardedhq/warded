@@ -216,9 +216,9 @@ func (r *reqBuilder) bindingRules() {
 	r.add("bound-embedded-stale", "indeterminate",
 		"RFC-0007 QA step 6, RFC-0003 §9: in the embedded bundle of V, alice's consent is signed by agent-a under a consent delegation (max_age 3600) whose only status was issued at 07:59:00Z, older than max_age at 09:03:00Z: the embedded run is INDETERMINATE E_REVOCATION_STALE. INDETERMINATE E_AGREEMENT_UNCONFIRMED; agreement {INDETERMINATE, E_REVOCATION_STALE, V, null}.",
 		inv("NEG-002", "NEG-010"), s.bytes(), counted.indet("E_AGREEMENT_UNCONFIRMED").bound(summary("INDETERMINATE", "E_REVOCATION_STALE", vid, "")))
-	s.agr = vp(set(embedded, "spec", S("warded/0.8")))
-	r.add("bound-embedded-spec-0-8", "indeterminate",
-		`RFC-0007 QA step 4: the embedded bundle declares "warded/0.8"; its run halts at RFC-0004 B1. INDETERMINATE E_AGREEMENT_UNCONFIRMED; agreement {INDETERMINATE, E_UNSUPPORTED_SPEC, null, null}.`,
+	s.agr = vp(set(embedded, "spec", S("warded/0.9")))
+	r.add("bound-embedded-spec-0-9", "indeterminate",
+		`RFC-0007 QA step 4: the embedded bundle declares "warded/0.9"; its run halts at RFC-0004 B1. INDETERMINATE E_AGREEMENT_UNCONFIRMED; agreement {INDETERMINATE, E_UNSUPPORTED_SPEC, null, null}.`,
 		inv(), s.bytes(), counted.indet("E_AGREEMENT_UNCONFIRMED").bound(summary("INDETERMINATE", "E_UNSUPPORTED_SPEC", "", "")))
 	s.agr = vp(g.fullBundle(g.rqAgr("bound-after-validity", "alice", "bob", "2026-12-01T00:00:00Z", "2026-12-09T00:00:00Z").Value()))
 	r.add("bound-order-version-before-window", "adversarial",
@@ -399,7 +399,7 @@ func (r *reqBuilder) everyCode() {
 		}
 		r.add(name, "invalid", "RFC-0007 §8.5, RFC-0002 §6: the baseline with key_events holding "+what+" ("+code+").", inv(), s.bytes(), expReqInvalid(code))
 	}
-	ke("code-k1-schema", "E_SCHEMA", "the inception of bob-w with a spec member (K1)", g.signKE(set(binc.payload, "spec", S("warded/0.7")), "bob-op-1"))
+	ke("code-k1-schema", "E_SCHEMA", "the inception of bob-w with a spec member (K1)", g.signKE(set(binc.payload, "spec", S(agreement.Spec)), "bob-op-1"))
 	ke("code-k1-reserved-type", "E_UNSUPPORTED_KEY_EVENT", `an element of the reserved type "warded.key-event.witness" (K1)`, g.witness())
 	ke("code-k2-key", "E_KEY", fmt.Sprintf("an inception of bob-w whose op key is %s (RFC-0006 §6.5 entry 1) (K2)", identity.RejectedEncodings[0]),
 		g.signKE(set(binc.payload, "key", S(rejected)), "bob-op-1"))
@@ -629,7 +629,7 @@ func (r *reqBuilder) limitRules() {
 	s = r.base
 	s.kes = kenvs(g.incs["alice-w"])
 	r.add("limit-depth-6-key-events", "valid",
-		"RFC-0007 §5.3, RFC-0006 §2: the deepest legal warded/0.7 request bundle, depth 6 through key_events (bundle, key_events, envelope, payload, next, digests): the baseline plus alice-w's inception, which no statement uses. VALID, the baseline result.",
+		"RFC-0007 §5.3, RFC-0006 §2: the deepest legal warded/0.8 request bundle, depth 6 through key_events (bundle, key_events, envelope, payload, next, digests): the baseline plus alice-w's inception, which no statement uses. VALID, the baseline result.",
 		inv(), s.bytes(), r.baseValid)
 	deepArgs := func(depth int) canonical.Value {
 		return canonical.Object(canonical.M("salt", S(rqSalt)), canonical.M("deep", nested(depth-1)))
@@ -655,9 +655,9 @@ func (r *reqBuilder) limitRules() {
 	bq := r.req(func(q *request.Request) { q.Authority = bL.id; q.Agreement = vid })
 	s = r.with(bq)
 	s.dels, s.stats = vals(bL.env), vals(bSt)
-	s.agr = vp(canonical.Object(canonical.M("spec", S("warded/0.8")), canonical.M("future", nested(31))))
+	s.agr = vp(canonical.Object(canonical.M("spec", S("warded/0.9")), canonical.M("future", nested(31))))
 	r.add("limit-agreement-depth-32", "adversarial",
-		"RFC-0007 §5.3, P1: the bound baseline whose agreement member is a warded/0.8 object of depth 32 (the request bundle reaches depth 33). INVALID E_DEPTH, although the same element verified alone is INDETERMINATE E_UNSUPPORTED_SPEC.",
+		"RFC-0007 §5.3, P1: the bound baseline whose agreement member is a warded/0.9 object of depth 32 (the request bundle reaches depth 33). INVALID E_DEPTH, although the same element verified alone is INDETERMINATE E_UNSUPPORTED_SPEC.",
 		inv(), s.bytes(), expReqInvalid("E_DEPTH"))
 	bobW := g.did("bob-w")
 	vbw := g.rqAgr("V alice bob-w", "alice", "bob-w", "", "").Value()
@@ -674,8 +674,8 @@ func (r *reqBuilder) limitRules() {
 
 	b := r.base.bytes()
 	r.add("p1-before-spec", "adversarial",
-		"RFC-0007 P1 precedes QB1: a bundle declaring the unsupported spec warded/0.8 that contains 1e3 is E_NUMBER, not INDETERMINATE.",
-		inv(), []byte(`{"spec":"warded/0.8","n":1e3}`), expReqInvalid("E_NUMBER"))
+		"RFC-0007 P1 precedes QB1: a bundle declaring the unsupported spec warded/0.9 that contains 1e3 is E_NUMBER, not INDETERMINATE.",
+		inv(), []byte(`{"spec":"warded/0.9","n":1e3}`), expReqInvalid("E_NUMBER"))
 	r.add("p1-size", "invalid", "RFC-0007 P1, RFC-0006 §2.1 rule 1: the baseline bundle padded with whitespace to 1,048,577 bytes (E_SIZE).",
 		inv(), append(append([]byte{}, b...), []byte(strings.Repeat(" ", canonical.MaxSize+1-len(b)))...), expReqInvalid("E_SIZE"))
 	r.add("p1-utf8", "invalid", "RFC-0007 P1, RFC-0006 §2.1 rule 2: an FF byte inside the arguments text (E_UTF8).",

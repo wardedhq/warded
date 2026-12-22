@@ -9,7 +9,7 @@
   "expected": {
     "verdict": "INDETERMINATE",
     "error": "E_AGREEMENT_UNCONFIRMED",
-    "request_id": "sha256:7e62d2c88de64fbdef8add1df15059ee995aa1985d13d860e1c9a773e5aff054",
+    "request_id": "sha256:7223b1a3cde14e1073b98706ccf12f6725ffb896e7aca7a2e590a48be4e28ab3",
     "owner": "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7",
     "agent": "did:key:z6MkeiBDeo3KRL84h69esRpTYb5jZ8BGC47Yg8BMRwpoNLho",
     "server": "did:key:z6Mkgqkihigo2vWRRhsikHiyWwwSGdZfKfNNuNy87qB99tWS",
@@ -22,7 +22,7 @@
     "args": "verified",
     "authority": {
       "chain": [
-        "sha256:d2a25fceaf3f67385844300750a24c0297ae2f10b6213544c5ad82837689724c"
+        "sha256:d9bbe7f66e7d7a1fc1f9576d25024deda94ea0681186b32b3b520fbee2f5fd88"
       ],
       "status_times": [
         "2026-12-10T09:00:00Z"
@@ -35,7 +35,7 @@
     "agreement": {
       "verdict": "VALID",
       "error": null,
-      "version_id": "sha256:6f2494c179d16fd24ea9841c95be50bfbc2beb39c321dbd50c816cb93a8cded3",
+      "version_id": "sha256:54815820ed22b4cb0b02a4fe9817fdd4caa9df7c042a09608735197f0e1dc346",
       "window": "AFTER_VALIDITY"
     }
   }

@@ -1,0 +1,31 @@
+{
+  "id": "528-cont-carry-forward-f2",
+  "description": "RFC-0004 §4.1, A7.2, §10.2: a warded/0.8 version 3 of the warded/0.7 fixture F2 (version 2 of F1, agreement/310-amend-version-2 of warded/0.7), base vid(F2), with lineage [F1, F2] (both warded/0.7, ranks 0 and 0) and both consents. VALID; agreement_id = vid(F1) = sha256:9b43854323271d220a7fdbe5b0c637facc956801bfac1946846ab00908c23dd9, as recorded for F2 under warded/0.7; lineage [vid(F1), vid(F2)].",
+  "category": "valid",
+  "invariants": [
+    "AN-006"
+  ],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "fixture": "continuity/warded-0.7/F2",
+  "expected": {
+    "verdict": "VALID",
+    "error": null,
+    "agreement_id": "sha256:9b43854323271d220a7fdbe5b0c637facc956801bfac1946846ab00908c23dd9",
+    "version_id": "sha256:af29614e1cf51ffeab0163f96f1700709e426d3b851da63f7d1c323635830d64",
+    "lineage": [
+      "sha256:9b43854323271d220a7fdbe5b0c637facc956801bfac1946846ab00908c23dd9",
+      "sha256:7c2c4b709d9ef20d22a1eeb25bb01393d6485d08fb307985dc498229b4f27048"
+    ],
+    "depends_on": [],
+    "state": "ACCEPTED",
+    "missing_consents": [],
+    "window": "WITHIN_VALIDITY",
+    "key_revocation": "unsupported",
+    "identities": [],
+    "key_basis": [],
+    "delegation_revocation": "none",
+    "authority": [],
+    "dependency_check": "unsupported",
+    "supersession": "unchecked"
+  }
+}

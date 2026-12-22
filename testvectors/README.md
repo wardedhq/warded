@@ -1,40 +1,42 @@
-# Warded conformance test vectors (M1, M2, M3, M4, M2b, M5)
+# Warded conformance test vectors (M1, M2, M3, M4, M2b, M5, M6 continuity)
 
 License: CC0-1.0 (see `LICENSE`). Normative references: RFC-0006 (canonical
 JSON, time arithmetic, signatures), RFC-0002 (identity, key events),
 RFC-0003 (delegation, revocation, resource delegations), RFC-0004
-(agreements, verification), RFC-0005 (negotiation), RFC-0007 (resource
-requests). Protocol version: `warded/0.7`.
+(agreements, verification, continuity), RFC-0005 (negotiation), RFC-0007
+(resource requests). Protocol version: `warded/0.8`.
 
-The vectors committed in this directory are the `warded/0.7` vectors:
-117 `canonical/`, 523 `agreement/`, 245 `negotiation/`, 117 `keys/` and
-229 `request/` vectors. The 485 `agreement/` and 240 `negotiation/`
-vectors of M2b (`warded/0.6`) are re-minted under `warded/0.7`, and the
-M5 vectors, including the new `request/` category, are added (ADR-0010);
-four `request/` vectors added later under `warded/0.7`, with no rule
-change, pin the shapes of a `did:warded` owner held by a gateway
-(warded-mcp M5.1). This file states the coverage required under
-`warded/0.7`.
+The vectors committed in this directory are the `warded/0.8` vectors:
+117 `canonical/`, 563 `agreement/`, 261 `negotiation/`, 117 `keys/` and
+235 `request/` vectors, with the five frozen `warded/0.7` agreement
+objects of `continuity/warded-0.7/` that continuity vectors carry forward
+("Continuity fixtures"). The 523 `agreement/`, 245 `negotiation/` and 229
+`request/` vectors of M5 (`warded/0.7`) are re-minted under `warded/0.8`,
+and the M6 continuity vectors are added (ADR-0011). This file states the
+coverage required under `warded/0.8`.
 
-Under `warded/0.7` every `agreement/` and every `negotiation/` vector is
-**re-minted**: every `spec` value becomes `"warded/0.7"`, so every
-identifier and signature changes, while the rule each vector exercises and
-its expected verdict and error code stay the same (RFC-0004 §14.1,
-RFC-0005 §21.1: no outcome changes for existing inputs; a `warded/0.6`
-delegation re-minted under `warded/0.7` is a consent delegation). No key is
-added to the result objects of RFC-0004 and RFC-0005. Key events carry no
-`spec` member (RFC-0002 §5.8): inceptions, the `did:warded` identifiers
-derived from them and every key event that seals nothing re-minted do not
-change, nor do the `key_basis` values. A seal, however, covers one
-version's payload, `spec` included (RFC-0002 §5.5, §5.8), so a rotation
-that seals a re-minted statement changes (below). When the vectors are
-re-minted, the re-minted expected results MUST be diffed against the
-`warded/0.6` ones rule by rule (a one-time check against the `warded/0.6`
-vectors that the re-minted ones replace): the only intended differences
-are:
+Under `warded/0.8` every `agreement/`, `negotiation/` and `request/`
+vector is **re-minted**: every `spec` value `"warded/0.7"` becomes
+`"warded/0.8"`, so every identifier and signature changes, while the rule
+each vector exercises and its expected verdict and error code stay the
+same (RFC-0004 §14.1, RFC-0005 §21.1, RFC-0007 §16: no outcome changes
+for existing inputs). No re-minted vector keeps the value `"warded/0.7"`,
+so the continuity set of RFC-0004 §4.1 changes no existing outcome: only
+the new vectors listed below carry it. No key is added to the result
+objects of RFC-0004, RFC-0005 and RFC-0007. Key events carry no `spec`
+member (RFC-0002 §5.8): inceptions, the `did:warded` identifiers derived
+from them and every key event that seals nothing re-minted do not change,
+nor do the `key_basis` values. A seal, however, covers one version's
+payload, `spec` included (RFC-0002 §5.5, §5.8), so a rotation that seals
+a re-minted statement changes (below). When the vectors are re-minted,
+the re-minted expected results MUST be diffed against the `warded/0.7`
+ones rule by rule (a one-time check against the `warded/0.7` vectors that
+the re-minted ones replace): the only intended differences are:
 
-- the `spec` value and the identifiers and signatures derived from it;
-- sealed statements: in the nine vectors whose key events carry seals,
+- the `spec` value and the identifiers and signatures derived from it,
+  including the identifiers that descriptions quote (for example the
+  fixed `delegation_id` and `request_id` vectors);
+- sealed statements: in the thirteen vectors whose key events carry seals,
   `agreement/399-kel-fixed-seal-consent`,
   `agreement/412-kel-fork-declaration-sealed`,
   `agreement/419-kel-overlap-fork-before-sealed`,
@@ -42,15 +44,21 @@ are:
   `agreement/424-kel-declared-key-revokes-own`,
   `agreement/428-kel-fixed-seals-delegation-status`,
   `agreement/485-kel-added-rotation-revokes`,
-  `negotiation/206-kel-fixed-seal-event` and
-  `negotiation/207-kel-unestablished-invite`, each rotation that lists the
-  seal of a re-minted statement is rebuilt with the new seal (same keys,
-  nonces and other members). Its `event_id` and signatures, the `prev`,
-  `event_id` and signatures of every later rotation chained to it, every
-  `identities[].tip` that names one of them, and the seal digests and
-  payloads quoted in the descriptions change; the inception, the
-  `did:warded` identifier, every other field of `identities`, `key_basis`,
-  the verdict and the error code do not;
+  `negotiation/206-kel-fixed-seal-event`,
+  `negotiation/207-kel-unestablished-invite`,
+  `request/160-warded-owner-compromised-sealed`,
+  `request/227-warded-owner-revoking-status-sealed`,
+  `request/228-warded-owner-revoking-status-unsealed` and
+  `request/229-warded-owner-declared-status-own-leaf`, each rotation that
+  lists the seal of a re-minted statement is rebuilt with the new seal
+  (same keys, nonces and other members). Its `event_id` and signatures,
+  the `prev`, `event_id` and signatures of every later rotation chained
+  to it, every `identities[].tip` that names one of them (in
+  `agreement/399`, `419` and `428`, `negotiation/206` and `207`, and
+  `request/160` and `228`), and the seal digests and payloads quoted in
+  the descriptions change; the inception, the `did:warded` identifier,
+  every other field of `identities`, `key_basis`, the verdict and the
+  error code do not;
 - order: arrays that a schema requires to be strictly ascending and that
   hold identifiers (`prev` of negotiation events, `seals`, `depends_on`,
   `resolves.versions`, `resolves.instruments`, the `versions` of a
@@ -62,35 +70,80 @@ are:
   codes that can differ, so for every `negotiation/` vector with V9 notes
   of more than one code the generator checks that the re-minted `error`
   is unchanged, and otherwise rebuilds the vector with other values for
-  its free members (for example nonces) until it is;
-- the vectors that used `"warded/0.7"` as an unsupported `spec` value use
-  `"warded/0.8"`, with the same outcome: the B1 halts
+  its free members (for example nonces) until it is. Under `warded/0.8`
+  a plain re-mint turns the first code of
+  `negotiation/215-kel-v9-two-codes` and of its twin
+  `216-twin-kel-v9-two-codes` from `E_KEY_COMPROMISED` into
+  `E_KEY_UNKNOWN`, so the generator now chooses the genesis nonce of the
+  M2b negotiation scenario (the one with `alice-w`) such that `alice-w`'s
+  join sorts before her invite. This changes the `negotiation_id`, and the
+  identifiers derived from it, of the 35 `negotiation/` vectors built on
+  that genesis (among `203` to `240`), and nothing else;
+- the vectors that used `"warded/0.8"` as an unsupported `spec` value use
+  `"warded/0.9"`, with the same outcome: the B1 halts
   `agreement/088-unsupported-spec`,
-  `negotiation/020-unsupported-spec-warded-0-7` (renamed
-  `020-unsupported-spec-warded-0-8`) and
+  `negotiation/020-unsupported-spec-warded-0-8` (renamed
+  `020-unsupported-spec-warded-0-9`) and
   `negotiation/235-kel-halt-with-key-events` (a negotiation bundle
-  carrying key events), the detection-order vector
-  `agreement/022-p1-before-spec` (P1 before B1), the poisoned candidate
+  carrying key events), the QB1 halt `request/071-bundle-spec-0-8`
+  (renamed `071-bundle-spec-0-9`), the Q1 vector
+  `request/025-schema-spec-0-8` (renamed `025-schema-spec-0-9`), the QA
+  vector `request/147-bound-embedded-spec-0-8` (renamed
+  `147-bound-embedded-spec-0-9`), the detection-order vectors
+  `agreement/022-p1-before-spec` and `request/215-p1-before-spec` (P1
+  before B1 and before QB1), the poisoned candidate
   `negotiation/083-rejected-bundle-spec-poisoned` (inner halt at B1) and
-  the depth vector `negotiation/033-embedded-depth-31`.
+  the depth vectors `negotiation/033-embedded-depth-31` and
+  `request/213-limit-agreement-depth-32`;
+- values below the continuity set: every vector that carries
+  `"warded/0.1"` to `"warded/0.6"` on purpose keeps the value and its
+  outcome, since those values are not in the continuity set (RFC-0004
+  §4.1). The bundles that carry such a value throughout,
+  `agreement/300-dlg-warded-0-1-bundle`, `301`, `302`, `306`, `387` and
+  `486-dlg-warded-0-6-bundle`, are byte for byte their `warded/0.7`
+  counterparts, as is `agreement/089-unsupported-spec-only-member`
+  (`{"spec":"warded/1.0"}`). The descriptions of
+  `agreement/324-lineage-element-spec-0-4`, `390` and `489` give the
+  continuity set as the reason for `E_SCHEMA` instead of ADR-0008 D4, and
+  those that called `warded/0.6` "the previous version"
+  (`agreement/487`, `488`, `negotiation/241`, `244`, `request/072`) call
+  it an earlier version;
+- section numbers quoted in descriptions follow the renumbering of
+  RFC-0004 §14 and RFC-0005 §21 (a new §14.1 and §21.1): a reference to
+  the history of an earlier bump moves up by one (for example
+  `agreement/324` cites §14.4 instead of §14.3), while a reference to the
+  B1 halt of every earlier version keeps §14.1 or §21.1;
+- descriptions that quote a value computed from a re-minted signature:
+  `agreement/160-mixed-order-key-k-not-multiple-of-8` and
+  `agreement/161-sig-r-plus-t8` quote `k mod 8`, now 3 and 6 (4 and 7
+  under `warded/0.7`), still not 0, as their rule requires.
 
 The `canonical/` and `keys/` vectors are not re-minted: canonical vectors
 carry no `spec` semantics, and key event logs have no `spec` member (the
 `keys/` vectors whose log or key event carries a `spec` member, which is
-`E_SCHEMA` whatever its value, keep the value `"warded/0.6"`).
+`E_SCHEMA` whatever its value, keep the value `"warded/0.6"`). The
+fixtures of `continuity/` are never re-minted (RFC-0004 §4.1.1 S5).
 
 As at every bump, the coverage lists below name the previous protocol
-version, now `warded/0.6`, where they need an older `spec` value; the
-generator adds those vectors beside the existing ones for `warded/0.3`,
-`warded/0.4` and `warded/0.5`. The previous re-mint, under `warded/0.6`
-(M2b), and its intended differences from `warded/0.5` are recorded in
-RFC-0004 §14.2 and RFC-0005 §21.2; the one before it, under `warded/0.5`
-(M4), in RFC-0004 §14.3 and RFC-0005 §21.3.
+version, now `warded/0.7`, where they need an older `spec` value for a
+bundle, a statement or an event, and the generator adds those vectors
+beside the existing ones for `warded/0.3` to `warded/0.6`. An agreement
+object labelled `"warded/0.7"` is in the continuity set where it is a
+lineage element or is read by RFC-0005 `Structure`: there, for the rule
+that an earlier value fails A1, the lists keep `warded/0.6`, the newest
+value below the set, and "Required coverage for M6 continuity" covers
+the set. The previous re-mint, under `warded/0.7` (M5), and its intended
+differences from `warded/0.6` are recorded in RFC-0004 §14.2 and
+RFC-0005 §21.2 (and listed in this file as it stood under `warded/0.7`);
+the one before it, under `warded/0.6` (M2b), in RFC-0004 §14.3 and
+RFC-0005 §21.3; the one before that, under `warded/0.5` (M4), in
+RFC-0004 §14.4 and RFC-0005 §21.4.
 
 The M4 vectors are listed in "Required coverage for M4", the M2b vectors,
-including the `keys/` category, in "Required coverage for M2b", and the M5
-vectors, including the new `request/` category, in "Required coverage for
-M5".
+including the `keys/` category, in "Required coverage for M2b", the M5
+vectors, including the `request/` category, in "Required coverage for
+M5", and the M6 continuity vectors in "Required coverage for M6
+continuity", over the fixtures of "Continuity fixtures".
 
 Every conforming implementation MUST reproduce every expected result below
 **exactly**. CI runs the Go and TypeScript implementations over all vectors
@@ -115,9 +168,13 @@ testvectors/
 ├── keys/<id>/                 key event log vectors (M2b)
 │   ├── key-event-log.json     raw key event log bytes (may be deliberately invalid)
 │   └── vector.json            descriptor
-└── request/<id>/              resource request vectors (M5)
-    ├── request-bundle.json    raw request bundle bytes (may be deliberately invalid)
-    └── vector.json            descriptor
+├── request/<id>/              resource request vectors (M5)
+│   ├── request-bundle.json    raw request bundle bytes (may be deliberately invalid)
+│   └── vector.json            descriptor
+└── continuity/warded-0.7/     frozen warded/0.7 agreement objects (M6; read, never generated)
+    ├── manifest.json          the fixtures, their digests, identifiers and sources
+    ├── F1-agreement.json      canonical bytes of fixture F1 (likewise F2 to F5)
+    └── F3-key-events.json     the key events that the actors of F3 need
 ```
 
 The file `keys.json` (public test identities, "Test identities" below) is
@@ -149,6 +206,12 @@ delegation (RFC-0003 §4.1): in agreement and negotiation bundles it is a
 member like any other, so the M5 vectors on the kind rule are
 `agreement/` vectors.
 
+M6 continuity adds **no new category**: its vectors are `agreement/`,
+`negotiation/` and `request/` vectors, and no result object gains a key.
+It adds the `continuity/` directory, which holds no vectors but the
+frozen agreement objects that continuity vectors carry forward (RFC-0004
+§4.1.1 S5, "Continuity fixtures").
+
 `<id>` is `NNN-short-name`. Inputs are stored as raw files, byte for byte;
 tools MUST read them as bytes, never as text with newline or encoding
 conversion. (`.gitattributes` marks the directory `-text`.)
@@ -157,14 +220,21 @@ conversion. (`.gitattributes` marks the directory `-text`.)
 
 ```json
 {
-  "spec": "warded/0.7",
+  "spec": "warded/0.8",
   "canonical": ["canonical/001-key-order", "..."],
   "agreement": ["agreement/001-valid-two-party", "..."],
   "negotiation": ["negotiation/001-mvp-resolved-self-signed", "..."],
   "keys": ["keys/001-inception", "..."],
-  "request": ["request/001-valid-send", "..."]
+  "request": ["request/001-valid-send", "..."],
+  "continuity": ["continuity/warded-0.7"]
 }
 ```
+
+`continuity` (M6) lists the directories of frozen fixtures, one for each
+earlier value of the continuity set, not vectors: a runner that iterates
+over the categories MUST NOT take `continuity` or `spec` for one. Each
+later protocol version appends the directory of the value that it
+supersedes and removes none ("Continuity fixtures").
 
 ## Canonical vector descriptor
 
@@ -226,6 +296,15 @@ the error code.
   `authority`, `dependency_check` and `supersession`; each `identities`
   and `key_basis` element has exactly the keys of RFC-0002 §7.5. The
   `warded/0.1` key `revocation` no longer exists.
+- `fixture` (M6): present only on a continuity vector whose bundle
+  carries the exact bytes of a frozen fixture as a lineage element and
+  whose expected result carries that fixture's `agreement_id`; absent
+  otherwise. Its value is `"<directory>/<name>"`, for example
+  `"continuity/warded-0.7/F1"`, naming a fixture of that directory's
+  `manifest.json`. `expected.agreement_id` is then the `agreement_id`
+  recorded for the fixture under the earlier version (the cross-version
+  identity check of "Continuity fixtures"). `fixture` is not part of the
+  result object: a runner that compares results ignores it.
 
 A runner verifies `bundle.json` at `verification_time` and compares every
 field of `expected` exactly (parsed JSON; arrays in order, including the
@@ -291,7 +370,7 @@ Agreement (`agreement/`):
   `commitments`; each `window` value.
 - one vector per error code of RFC-0004 §11, and for `E_SCHEMA` at least:
   unknown member, missing member, wrong `type`, `spec` `"warded/0.1"`
-  inside the agreement or a consent of a `warded/0.7` bundle, `null` value,
+  inside the agreement or a consent of a `warded/0.8` bundle, `null` value,
   `version: 0`, `version: 33`, `version: 2` without `base`, `version: 1`
   with `base`, `consent.rule` `"Unanimous"`, empty `validity`, duplicate commitment id, nonce decoding
   to 15 and to 65 bytes, invalid timestamp (`2026-02-29`, `24:00:00`,
@@ -299,7 +378,7 @@ Agreement (`agreement/`):
   id; a did:key of 55, 57 and 100,000 characters; a did:key with a
   non-Ed25519 multicodec; a non-canonical base58 did:key; a consents array of
   33 elements; a non-object consent element.
-- indeterminate: bundle `spec` `"warded/0.8"` with arbitrary content; a
+- indeterminate: bundle `spec` `"warded/0.9"` with arbitrary content; a
   well-formed `warded/0.1` bundle (an M1 bundle, including its `warded/0.1`
   agreement and consents) → halt `E_UNSUPPORTED_SPEC`;
   `version: 2` with a valid `base` and validity but no `lineage` → halt
@@ -344,8 +423,8 @@ Each descriptor's `description` names the spec rule it exercises.
 
 ## Required coverage for M2 (normative)
 
-Every M1 vector above is regenerated under the current value `warded/0.7`
-(all `spec` values `"warded/0.7"`, result objects with the M2, M4 and M2b
+Every M1 vector above is regenerated under the current value `warded/0.8`
+(all `spec` values `"warded/0.8"`, result objects with the M2, M4 and M2b
 keys). In
 addition, the vector
 set MUST contain at least the following agreement vectors. Unless stated
@@ -564,16 +643,17 @@ Spec and identifiers:
 
 - a `warded/0.1` bundle, a well-formed `warded/0.2` bundle (an M2 bundle
   with a delegated consent), a well-formed `warded/0.3` bundle (the same
-  with a restricted root), a well-formed `warded/0.4` bundle (the same
-  under `warded/0.4`), a well-formed `warded/0.5` bundle (the same under
-  `warded/0.5`) and a well-formed `warded/0.6` bundle (the same under
-  `warded/0.6`) → halt `E_UNSUPPORTED_SPEC`,
-  `delegation_revocation: null`, `authority: null`, `lineage: null`,
-  `depends_on: null`, `identities: null`, `key_basis: null` (RFC-0004
-  §14.1, §14.2, §14.3);
+  with a restricted root), and well-formed `warded/0.4`, `warded/0.5`,
+  `warded/0.6` and `warded/0.7` bundles (the same under each of these
+  versions) → halt `E_UNSUPPORTED_SPEC`, `delegation_revocation: null`,
+  `authority: null`, `lineage: null`, `depends_on: null`, `identities:
+  null`, `key_basis: null` (RFC-0004 §14.1 to §14.4; the `warded/0.7`
+  bundle halts although its agreement is in the continuity set, which
+  covers lineage elements only, §4.1);
 - a delegation or status with `spec` `"warded/0.1"`, `"warded/0.2"`,
-  `"warded/0.3"`, `"warded/0.4"`, `"warded/0.5"` or `"warded/0.6"` →
-  `E_SCHEMA`;
+  `"warded/0.3"`, `"warded/0.4"`, `"warded/0.5"`, `"warded/0.6"` or
+  `"warded/0.7"` → `E_SCHEMA` (statements are re-issued under each
+  version, never carried forward, RFC-0004 §4.1);
 - the fixed `delegation_id` vector (see "Valid baselines").
 
 ## Negotiation vector descriptor (M3)
@@ -615,6 +695,10 @@ Spec and identifiers:
   element exactly the keys of RFC-0002 §7.5.
   Runners ignore `detail` where RFC-0005 §11.3 allows it, including on both
   sides of the standalone versus embedded comparison below.
+- `fixture` (M6): as for agreement vectors, except that the fixture's
+  exact bytes may also be the agreement of an embedded `warded/0.7`
+  bundle, and that a candidate or a conflict subject of `expected` (not a
+  top-level member) has the `agreement_id` recorded for the fixture.
 
 A runner verifies `negotiation.json` at `verification_time` with
 `VerifyNegotiation` and compares every field of `expected` exactly (parsed
@@ -634,7 +718,7 @@ bob]`, `origin: [AGR-001]`, policy `member-invite`; events `e1 =
 join(alice)`, `e2 = join(bob)`, `e3 = propose(bob, V2)`, `e4 =
 invite(alice, charlie, e3)`, `e5 = join(charlie, e4)`; AGR-002 (`V2`) with
 participants `alice`, `bob`, `charlie`. `agent-a` is never a participant of
-AGR-002. Every embedded bundle and every event uses `warded/0.7`. Each item
+AGR-002. Every embedded bundle and every event uses `warded/0.8`. Each item
 is one vector unless it lists several.
 
 MVP and snapshots (RFC-0005 §19 steps 2–7):
@@ -684,7 +768,8 @@ Verdict codes (RFC-0005 §15), one vector each unless stated:
   → `E_SIGNATURE` (V8 fails before V4 reaches the later copy);
   `E_DUPLICATE_AGREEMENT`;
   `E_UNREFERENCED_AGREEMENT`, including two smuggling variants: a
-  `warded/0.6` bundle and a `version: 2` bundle without `lineage`, each
+  `warded/0.7` bundle (whose agreement, unlike its consents, is in the
+  continuity set) and a `version: 2` bundle without `lineage`, each
   embedded with no `propose` or `declare-conflict` naming its `vid`;
 - O3 counts every well-formed `propose`: an embedded bundle named only by
   an unusable `propose` (`alg: "X"`) → INDETERMINATE `E_UNSUPPORTED_ALG`,
@@ -695,7 +780,7 @@ Verdict codes (RFC-0005 §15), one vector each unless stated:
   computed); `E_PROPOSAL_CONTENT_MISSING` (an admitted proposal whose bundle
   is absent, candidate `result: null`);
 - halts: `E_UNSUPPORTED_SPEC` for negotiation bundles with `spec`
-  `"warded/0.6"` and `"warded/0.8"` (`negotiation_id: null`);
+  `"warded/0.7"` and `"warded/0.9"` (`negotiation_id: null`);
   `E_UNSUPPORTED_ADMISSION_POLICY` for policy `"unanimous-invite"`
   (`negotiation_id` set, everything else null);
 - `E_UNSUPPORTED_ALG` on an event (`alg: "X"`);
@@ -707,14 +792,16 @@ Verdict codes (RFC-0005 §15), one vector each unless stated:
   admitted `propose` names its `vid`) → outer VALID, candidate PENDING,
   inner INDETERMINATE `E_UNSUPPORTED_SPEC` (`participants: null`,
   `version: null`, `agreement_id: null`, because the agreement fails
-  RFC-0004 A1);
+  RFC-0004 A1 in continuity mode: `warded/0.6` is below the continuity
+  set; a proposed `warded/0.7` agreement has its structure, "Required
+  coverage for M6 continuity");
 - a proposed `version: 2` agreement with a valid `base` and no `lineage`
-  (otherwise valid under `warded/0.7`) → outer VALID, inner INDETERMINATE
+  (otherwise valid under `warded/0.8`) → outer VALID, inner INDETERMINATE
   `E_LINEAGE_MISSING` (inner `version_id` set, `agreement_id: null`),
   candidate `participants` set (A1–A5 pass), `version: 2`, `agreement_id:
   null`, `amends_origin: false` (this replaces the `warded/0.4`
   `E_UNSUPPORTED_VERSION` vector);
-- an embedded `warded/0.8` element of depth 31 (its `vid` named by an
+- an embedded `warded/0.9` element of depth 31 (its `vid` named by an
   admitted `propose`, although P1 rejects the bundle before any naming is
   looked at) → INVALID `E_DEPTH` (RFC-0005 §7.3), although the same element
   verified alone is INDETERMINATE `E_UNSUPPORTED_SPEC`;
@@ -725,7 +812,7 @@ Schema (`E_SCHEMA`): unsorted `prev`; a duplicate entry in `prev`; an
 unknown kind; the reserved kind `resolve`; a member of another kind (for example `proposal` in a
 `propose`); a `role` member in an `invite`; an `authority` member on an
 event; a founder list of 0 elements; `admission` with an extra member; an
-event `spec` `"warded/0.6"` inside a `warded/0.7` negotiation bundle; a
+event `spec` `"warded/0.7"` inside a `warded/0.8` negotiation bundle; a
 founder and an invitee that fail the syntax rules of RFC-0002 §3.3 (for
 example a `did:key` failing rules 1–4 of §3.1; `E_SCHEMA` at N1 and V1,
 not `E_KEY`); a negotiation bundle `spec` that is not a string
@@ -812,7 +899,7 @@ accepted, 17 → `E_SCHEMA`; 32 founders → accepted, 33 → `E_SCHEMA`; 16
 bytes → accepted, 65 → `E_SCHEMA`; a genesis `title` of 256 bytes →
 accepted, 257 → `E_SCHEMA`; a genesis `intent` of 4096 bytes → accepted,
 4097 → `E_SCHEMA`; and
-the deepest legal `warded/0.7` RFC-0004 bundle without `lineage` or
+the deepest legal `warded/0.8` RFC-0004 bundle without `lineage` or
 `key_events` (depth 5) embedded (depth 7) → its candidate `result` equals
 its standalone result.
 
@@ -824,7 +911,7 @@ resolution declarations are members of RFC-0004 agreements and bundles
 (`negotiation/` vectors). The vector set MUST contain at least the
 following. Unless stated otherwise, agreement vectors use `alice` and
 `bob` with self-signed consents; `V1` is a version 1, `V1b` its version 2
-(`base: V1`, `lineage: [V1]`), and every lineage element is a `warded/0.7`
+(`base: V1`, `lineage: [V1]`), and every lineage element is a `warded/0.8`
 agreement object without consents. Negotiation vectors extend the M3
 scenario (RFC-0005 §19 steps 1–9); `V1` there is AGR-001 (`alice`,
 `agent-a`, `bob`). Each item is one vector unless it lists several.
@@ -851,9 +938,10 @@ Lineage errors (`agreement/`, A1, A7):
   lineage elements in the wrong order, or a lineage element with the
   wrong `version` → `E_LINEAGE`; a broken link inside a version-3 lineage
   (`L[1].base` not `vid(L[0])`) → `E_LINEAGE`;
-- a lineage element failing A1 (unknown member, and `spec` `"warded/0.6"`)
-  → `E_SCHEMA`; failing A3 (a participant key in the RFC-0006 §6.5 list) →
-  `E_KEY`; failing A2, A4 and A5 → their codes;
+- a lineage element failing A1 (unknown member, and `spec` `"warded/0.6"`,
+  below the continuity set of RFC-0004 §4.1) → `E_SCHEMA`; failing A3 (a
+  participant key in the RFC-0006 §6.5 list) → `E_KEY`; failing A2, A4
+  and A5 → their codes;
 - a participant of `V1` absent from `V1b` → `E_PARTICIPANT_DROPPED`; the
   same between two lineage elements of a version 3 →
   `E_PARTICIPANT_DROPPED`;
@@ -1042,7 +1130,7 @@ Amendment candidates (`negotiation/`, RFC-0005 §10.1, §12.4):
   PENDING (RFC-0005 §17, lineage poisoning); a version 1 (`V2`) whose
   bundle carries a `lineage` → candidate `version: 1`, `agreement_id:
   null`, inner INVALID `E_LINEAGE`, PENDING;
-- the deepest legal `warded/0.7` RFC-0004 bundle with a `lineage` (depth
+- the deepest legal `warded/0.8` RFC-0004 bundle with a `lineage` (depth
   5) embedded as a candidate (depth 7) → its candidate `result` equals its
   standalone result (RFC-0005 §7.3, §20).
 
@@ -1445,7 +1533,7 @@ and `key_events` holds the inception of `alice-w`:
   `E_KEL_MISSING`; the first bundle with a key event of a reserved type
   added → `E_UNSUPPORTED_KEY_EVENT` (four vectors);
 - limits: `key_events` with 256 elements → accepted; with 257, not an
-  array, or `null` → `E_SCHEMA`; the deepest legal `warded/0.7` bundle,
+  array, or `null` → `E_SCHEMA`; the deepest legal `warded/0.8` bundle,
   through `key_events` (depth 6) → VALID.
 
 Negotiations (`negotiation/`, RFC-0005 §9.4, V9). Unless stated
@@ -1518,7 +1606,7 @@ her consent:
 - a B1 halt of a negotiation bundle carrying `key_events` →
   `key_revocation: "unsupported"`, `identities: null`, `key_basis: null`;
 - limits: outer `key_events` with 256 elements → accepted, 257 →
-  `E_SCHEMA`; the deepest legal `warded/0.7` RFC-0004 bundle with key
+  `E_SCHEMA`; the deepest legal `warded/0.8` RFC-0004 bundle with key
   events (depth 6) embedded as a candidate (depth 8) → its candidate
   `result` equals its standalone result.
 
@@ -1568,6 +1656,8 @@ reproduces the expected result of every `keys/` vector.
   `status_times`; `agreement`, when set, exactly the keys `verdict`,
   `error`, `version_id` and `window`; each `identities` and `key_basis`
   element exactly the keys of RFC-0002 §7.5.
+- Request vectors carry no `fixture` member: a request result has no
+  `agreement_id` (RFC-0007 §9.2).
 
 A runner verifies `request-bundle.json` at `verification_time` with
 `VerifyRequest` and compares every field of `expected` exactly (parsed
@@ -1663,7 +1753,8 @@ Request (`request/`; Q1–Q5):
 
 - `E_SCHEMA` (Q1), one vector each: an unknown member; each required
   member missing; a wrong `type`; `spec` `"warded/0.6"` and
-  `"warded/0.8"` inside a `warded/0.7` request bundle (not a halt); an
+  `"warded/0.9"` inside a `warded/0.8` request bundle (not a halt;
+  `"warded/0.7"` is in "Required coverage for M6 continuity"); an
   `issuer` and a `signature.key` that are `did:warded`; `action`
   `"agreement"`, `"agreement.consent"` and `"agreement.x"`; an action
   with a trailing `\n` and one with an uppercase letter; a `resource`
@@ -1697,12 +1788,13 @@ Request (`request/`; Q1–Q5):
 
 Bundle (`request/`; QB1, QB2):
 
-- bundle `spec` `"warded/0.8"` with arbitrary content, and a bundle with
-  `spec` `"warded/0.6"` → halt `E_UNSUPPORTED_SPEC`: every field `null`
-  except `key_revocation: "unsupported"` (RFC-0007 §9.2);
+- bundle `spec` `"warded/0.9"` with arbitrary content, and bundles with
+  `spec` `"warded/0.6"` and `"warded/0.7"` → halt `E_UNSUPPORTED_SPEC`:
+  every field `null` except `key_revocation: "unsupported"` (RFC-0007
+  §9.2);
 - a `spec` that is not a string, and a top-level array → `E_SCHEMA`;
 - a wrong `type`, a missing `type`, an unknown member, a missing
-  `request`, a `request` that is an array (in a `warded/0.7` bundle, so
+  `request`, a `request` that is an array (in a `warded/0.8` bundle, so
   that QB2 runs), a missing `delegations`, `delegations` with 9 elements,
   not an array or `null`, `revocations` with 33 elements or that is an
   object, `key_events` with 257 elements or that is `null`, `args` that is
@@ -1815,7 +1907,7 @@ VALID and within its validity period at `verification_time`:
   consent signed by `agent-a` under a consent delegation whose only
   status is older than its `max_age` at `verification_time`) →
   INDETERMINATE `E_AGREEMENT_UNCONFIRMED`, the summary copied;
-- an embedded bundle with `spec` `"warded/0.8"` → INDETERMINATE
+- an embedded bundle with `spec` `"warded/0.9"` → INDETERMINATE
   `E_AGREEMENT_UNCONFIRMED`, `agreement: {"verdict": "INDETERMINATE",
   "error": "E_UNSUPPORTED_SPEC", "version_id": null, "window": null}`;
 - order: the embedded bundle of another version and outside its validity
@@ -1973,18 +2065,18 @@ Limits and P1 (`request/`):
 
 - 8 delegations, 32 statuses and 256 key events → accepted; the
   corresponding 9, 33 and 257 → `E_SCHEMA` (above);
-- the deepest legal `warded/0.7` request bundle, through `key_events`
+- the deepest legal `warded/0.8` request bundle, through `key_events`
   (depth 6) → VALID;
 - an `args` object of depth 31 (the bundle reaches depth 32), with its
   matching digest → VALID; of depth 32 → INVALID `E_DEPTH`;
-- an embedded `warded/0.8` element of depth 32 as the `agreement` member
+- an embedded `warded/0.9` element of depth 32 as the `agreement` member
   (the request bundle reaches depth 33) → INVALID `E_DEPTH`, although the
   same element verified alone is INDETERMINATE `E_UNSUPPORTED_SPEC`
   (RFC-0007 §5.3);
-- the deepest legal `warded/0.7` RFC-0004 bundle with key events (depth 6)
+- the deepest legal `warded/0.8` RFC-0004 bundle with key events (depth 6)
   embedded as the `agreement` member (depth 7) → its `agreement` summary
   equals the corresponding fields of its standalone result;
-- P1 before QB1: a bundle declaring `"warded/0.8"` that contains `1e3` →
+- P1 before QB1: a bundle declaring `"warded/0.9"` that contains `1e3` →
   `E_NUMBER`; the other P1 codes on a request bundle: `E_SIZE`, `E_UTF8`,
   `E_JSON`, `E_STRING` and `E_DUPLICATE_KEY`, the last one also inside
   `args`.
@@ -2013,6 +2105,294 @@ verify-request` and `cli.ts verify-request` reproduce the expected
 result of every `request/` vector; every `agreement` summary equals the
 corresponding fields of the standalone RFC-0004 result of its embedded
 bundle (above).
+
+## Continuity fixtures
+
+`continuity/warded-0.7/` holds the frozen `warded/0.7` agreement objects
+that RFC-0004 §4.1.1 S5 requires: the canonical bytes of agreement objects
+of the committed `warded/0.7` vectors, copied byte for byte and **never
+re-minted**, since re-minting would change their `version_id` and with it
+the `agreement_id` that a carry-forward keeps. They are inputs of the
+generator, never its output: the generator reads them, checks them
+against `manifest.json`, stops if any byte differs, and builds every
+continuity vector on their exact bytes. A later protocol version adds,
+beside this directory, the directory of the value that it supersedes
+(`warded/0.9` would add `continuity/warded-0.8/`, with frozen
+`warded/0.8` agreement objects) and lists it in `index.json`; no
+directory is ever changed or removed.
+
+| Fixture | Files | Source (`warded/0.7` vector, member) | Object |
+|---|---|---|---|
+| F1 | `F1-agreement.json` | `agreement/001-valid-two-party`, `agreement` | version 1 between `alice` (resource-owner) and `bob` (counterparty), two `did:key` actors |
+| F2 | `F2-agreement.json` | `agreement/310-amend-version-2`, `agreement` | version 2 of F1 (`base` vid(F1)); the source's `lineage[0]` is F1, byte for byte |
+| F3 | `F3-agreement.json`, `F3-key-events.json` | `agreement/392-kel-all-warded`, `agreement` and `key_events` | version 1 between `alice-w` and `bob-w`, two `did:warded` actors, with their inceptions |
+| F4 | `F4-agreement.json` | `agreement/378-lineage-element-resolves`, `lineage[0]` | version 1 carrying `resolves` |
+| F5 | `F5-agreement.json` | `agreement/376-lineage-element-consent-rule-majority`, `lineage[0]` | version 1 whose `consent.rule` is `"majority"` |
+
+The sources are the vectors of commit `a8f89c2` (`source_commit` gives it
+in full); their bytes did not change before the `warded/0.8` re-mint.
+
+`manifest.json` has the members:
+
+- `spec`: the `spec` value of every fixture of the directory
+  (`"warded/0.7"`);
+- `description`: free text;
+- `source_commit`: the commit of the vectors that the fixtures were copied
+  from;
+- `hash_tag`: `"warded/v1/agreement-version"`, the tag of `version_id`
+  (RFC-0004 §5, RFC-0006 §5);
+- `fixtures`: one object per fixture, with `name` (`"F1"` to `"F5"`),
+  `file` (relative to the directory), `sha256` (the lowercase hex SHA-256
+  of the file's bytes), `version_id` (`"sha256:"` followed by the hex
+  SHA-256 of `hash_tag`, a 0x00 byte and the file's bytes: the file holds
+  the canonical form, so this is the object's `version_id`),
+  `agreement_id` (the value recorded for the object in the expected
+  result of its source vector, equal to `version_id` for a version 1),
+  `version` (the object's `version` member), `source` (the source vector),
+  `member` (where the object sits in the source bundle) and, for F3 only,
+  `key_events`: `{file, sha256, member}` for the key events of the same
+  source bundle, which the fixture's actors need.
+
+When the fixtures were created, a one-time check confirmed, against the
+`warded/0.7` vectors, that each fixture is byte for byte the canonical
+form of its source member (and F3's key events those of its source
+bundle), and that each manifest `version_id` and `agreement_id` equals the
+value in the expected result of its source vector (the `version_id` of F1
+to F3, and the entry of `lineage` for F4 and F5), like the re-mint diff
+above. It cannot be repeated on the re-minted tree, whose sources now
+carry `"warded/0.8"`; the checks below repeat everything that does not
+depend on them.
+
+Every conformance runner MUST, for each directory listed under
+`continuity` in `index.json` (`interop/conformance.mjs` does all of the
+following, with both command-line tools):
+
+1. read `manifest.json`, and check that `hash_tag` is
+   `"warded/v1/agreement-version"` and that `fixtures` is not empty;
+2. for each fixture, check the SHA-256 of the file's bytes against
+   `sha256`; recompute `version_id` from `hash_tag` and those bytes; check
+   that the object's `spec` and `version` are the manifest's, and that
+   `agreement_id` equals `version_id` when `version` is 1; check that the
+   `canonicalize` command of each implementation reproduces the file's
+   bytes exactly; and for F3, check the SHA-256 of its key events file and
+   that it holds a JSON array;
+3. for each vector whose descriptor has a `fixture` member, check that the
+   fixture exists and that the expected result carries its `agreement_id`
+   (an agreement vector: `expected.agreement_id`; a negotiation vector:
+   the `agreement_id` of a candidate or of a conflict subject);
+4. check that every VALID `agreement/` vector named `NNN-cont-…` whose
+   expected `lineage` is not empty has a `fixture` member.
+
+The fixtures need no new entry point, command or verifier input: they are
+read as bytes, canonicalized with the existing `canonicalize` command and
+hashed with SHA-256, and the vectors that carry them are verified like
+any other vector. An implementation's vector runner needs no change other
+than ignoring the `fixture` member of descriptors and the `continuity`
+member of `index.json`.
+
+## Required coverage for M6 continuity (normative)
+
+M6 continuity adds no category, no result key and no error code
+(ADR-0011). The vector set MUST contain at least the following, all
+produced by the generator over the fixtures above and reproduced by both
+implementations, besides the `warded/0.7` items that the earlier lists
+gain as at every bump (the bundle, delegation and status of "Required
+coverage for M2", "Spec and identifiers"; the M3 halt, smuggling variant
+and event schema; the M5 bundle halt). Unless stated otherwise, agreement
+vectors are `warded/0.8` bundles verified inside the validity period, and
+`CF` is the carry-forward of F1: a `warded/0.8` version 2 with `base`
+vid(F1) and `lineage: [F1]` (F1's bytes unchanged), a fresh nonce,
+`created_at` `2026-12-08T11:30:00Z`, the participants, commitments and
+validity of F1, and new self-signed `warded/0.8` consents of `alice` and
+`bob` with `agreement_id` vid(F1). A vector whose bundle carries a fixture
+and whose expected result has that fixture's `agreement_id` names it in
+`fixture`: an identifier minted under `warded/0.7` survives the bump.
+Each item is one vector unless it lists several.
+
+Carry-forwards (`agreement/`; RFC-0004 §4.1, A1, A7.2, §10.2), each VALID:
+
+- CF → `agreement_id` vid(F1), `lineage: [vid(F1)]`;
+- a version 3 over `[F1, F2]` (`base` vid(F2)) → `agreement_id`
+  vid(F1), `lineage` of two ids;
+- CF narrowing `bob`'s commitment, adding `charlie` with a commitment and
+  extending the validity, consented to by all three → `agreement_id`
+  vid(F1);
+- a version 3 over `[F1, CF]`: labels `"warded/0.7"`, `"warded/0.8"`,
+  then `"warded/0.8"` for the agreement, ranks never decreasing →
+  `agreement_id` vid(F1);
+- a version 2 over `[F3]` whose `key_events` are F3's, unchanged (key
+  events carry no `spec`), with the consents of `alice-w` and `bob-w`
+  signed by the op keys of their inceptions → `agreement_id` vid(F3), the
+  same `did:warded` identifiers, two reports at sequence 0; the same after
+  `alice-w`'s hard rotation 1, appended to F3's key events, which declares
+  `alice-op-1` compromised, her consent signed by `alice-op-2` → her report
+  at sequence 1 with `compromised` listing `alice-op-1` (two vectors);
+- a version 2 over `[F4]` that does not restate `resolves` →
+  `agreement_id` vid(F4): the `resolves` of a lineage element has no
+  effect (A7, closing paragraph);
+- a version 2 over `[F5]` whose `consent.rule` is `"unanimous"` →
+  `agreement_id` vid(F5): A8 does not apply to lineage elements;
+- version 32 over the longest legal lineage, F1 and F2 then versions 3 to
+  31 under `warded/0.8`, each a carry-forward of the previous one →
+  `agreement_id` vid(F1), a `lineage` of 31 ids;
+- a `warded/0.8` version 1 whose `depends_on` names F4's `agreement_id` →
+  `depends_on` echoed, `dependency_check: "unsupported"` (an identifier,
+  never evaluated, whatever the version that minted it; no `fixture`).
+
+Delegated consent to a carry-forward (`agreement/`; RFC-0003 §7.3, C13):
+
+- CF with `alice`'s consent signed by `agent-a` under a one-link chain
+  whose root lists `agreements: [vid(CF)]`, with a fresh status → VALID,
+  one `authority` entry;
+- the same with a root listing `agreements: [vid(F1)]` only → `E_SCOPE`
+  (a grant scoped to the `warded/0.7` version does not reach its
+  carry-forward); with a root listing `counterparties: [bob]` and no
+  `agreements` → `E_SCOPE` (a version 2 or later needs a root
+  `agreements` caveat with its exact `version_id`) (two vectors).
+
+Lineage elements (`agreement/`; RFC-0004 §4.1, A7.2: A1 in continuity
+mode, then A2–A5), each a version 2 whose only lineage element is F1
+changed as stated, its `base` the vid of the changed element:
+
+- `spec` `"warded/0.9"` (a later value), `"warded/0.70"`, `"Warded/0.7"`,
+  `"warded/0.7 "` (a trailing space), the number `7`, and no `spec` →
+  `E_SCHEMA` (six vectors);
+- labelled `"warded/0.7"`: with an unknown member → `E_SCHEMA` (the
+  current schema applies whatever the label); `alice` listed twice →
+  `E_DUPLICATE_PARTICIPANT`; an actor whose key encoding RFC-0002 §3
+  rejects → `E_KEY`; a commitment attributed to `charlie`, not a
+  participant → `E_UNKNOWN_PARTICIPANT`; `not_after` equal to
+  `not_before` → `E_VALIDITY` (five vectors).
+
+Label order and hash binding (`agreement/`; A7.2, A7.3):
+
+- a version 3 over `[W1, W2]`, `W1` a `warded/0.8` version 1 and `W2` its
+  version 2 labelled `"warded/0.7"` (both pass A1 in continuity mode) →
+  `E_LINEAGE` (ranks 1 then 0: labels never decrease along a lineage);
+  the same with `charlie` in `W1` and `W2` and a version 3 that drops him
+  → `E_LINEAGE`, not `E_PARTICIPANT_DROPPED` (A7.2 before A7.4) (two
+  vectors);
+- a version 3 whose `L[0]` is F1 relabelled `"warded/0.9"` and whose
+  `L[1]`, a `warded/0.8` next version of it, has `version: 3` →
+  `E_SCHEMA`: `L[0]` is checked completely before `L[1]`;
+- CF's bundle with its lineage element replaced by F1 relabelled
+  `"warded/0.8"` (otherwise F1's bytes) → `E_LINEAGE`: the label is
+  hash-bound (A7.3), so a lineage element cannot be re-minted under
+  another value.
+
+What continuity does not cover (`agreement/`; RFC-0004 §4.1, §14.1):
+
+- a `warded/0.8` bundle whose agreement is F1 itself, with `warded/0.8`
+  consents of `alice` and `bob` to vid(F1) → `E_SCHEMA` (A1 in current
+  mode);
+- F1's original `warded/0.7` bundle, byte for byte the bundle of
+  `agreement/001-valid-two-party` under `warded/0.7` (VALID then) →
+  INDETERMINATE `E_UNSUPPORTED_SPEC`, every other field as for any B1
+  halt (a `warded/0.7` record is reproduced with the `warded/0.7`
+  verifier, or carried forward);
+- CF's bundle carrying F1's original `warded/0.7` consents instead of new
+  ones → `E_SCHEMA` (C1: consents are never carried forward); CF's bundle
+  whose `warded/0.8` consents name vid(F1) → `E_WRONG_AGREEMENT` (C2)
+  (two vectors);
+- CF with `alice`'s delegated consent (above) whose delegation is
+  relabelled `"warded/0.7"`, re-signed and named by the consent and the
+  status → `E_SCHEMA` (D1: delegations are re-issued);
+- a version 2 of F1 that replaces `bob` by `charlie` →
+  `E_PARTICIPANT_DROPPED` (A7.4);
+- CF's bundle without `lineage` → INDETERMINATE `E_LINEAGE_MISSING`
+  (`version_id` vid(CF), everything else `null`);
+- a version 2 of F1 whose `depends_on` names its own `agreement_id`,
+  vid(F1), and one whose `depends_on` names F4 pinned at vid(F1), an
+  element of its own lineage → `E_DEPENDENCY` (A7.5; two vectors).
+
+Negotiations (`negotiation/`; RFC-0005 §9.8.1, §10.1, §10.4.2). Unless
+stated otherwise, `alice` and `bob` join a `warded/0.8` negotiation and
+each agreement is embedded in its own bundle:
+
+- `bob` proposes vid(F1), embedded in F1's original `warded/0.7` bundle →
+  outer VALID, UNDER_DISCUSSION; the candidate PENDING with inner
+  INDETERMINATE `E_UNSUPPORTED_SPEC` (B1), and `participants` [alice,
+  bob], `version: 1` and `agreement_id` vid(F1), which `Structure` reads
+  in continuity mode; the same plus `alice`'s `reject` of the proposal →
+  the candidate REJECTED, outer NO_AGREEMENT (two vectors);
+- a genesis whose `origin` lists vid(F1), and `bob` proposing CF, fully
+  consented → outer RESOLVED; CF ACCEPTED, inner VALID, `version: 2`,
+  `agreement_id` vid(F1), `amends_origin: true`; the same with `bob`'s
+  `join` labelled `"warded/0.7"` (re-signed) → INVALID `E_SCHEMA` (events
+  are re-issued, never carried forward) (two vectors);
+- `bob` declares a conflict over vid(F1) and vid(F4), each embedded in a
+  `warded/0.7` bundle → outer VALID, OPEN; subjects with `agreement_id`
+  vid(F1) and vid(F4), `affected` [alice, bob], the conflict UNRESOLVED;
+  the same plus `alice`'s proposal of a `warded/0.8` version 1 whose
+  `resolves` names the conflict's key with outcome `"exception"`, fully
+  consented → the conflict RESOLVED by it; the same plus, instead, CF and
+  a `warded/0.8` version 1 whose `resolves` names the key with outcome
+  `"amendment"` and `instruments: [vid(CF)]`, both fully consented → F1's
+  `later_versions` [vid(CF)], the conflict RESOLVED by the second (three
+  vectors);
+- the conflict above plus `alice`'s proposal of a `warded/0.7` version 1
+  whose `resolves` names the key with outcome `"exception"`, in its
+  `warded/0.7` bundle with both consents → the candidate PENDING with
+  `participants` and `agreement_id` set, but its `resolves` is not read:
+  `resolutions: []`, the conflict UNRESOLVED (RFC-0005 §10.4.2 reads the
+  `resolves` of `"warded/0.8"` agreements only);
+- `bob` proposes `W2`, a version 2 labelled `"warded/0.7"` over a lineage
+  element `W1` labelled `"warded/0.8"`, in a `warded/0.7` bundle → the
+  candidate PENDING, `participants` [alice, bob], `version: 2`,
+  `agreement_id: null` (the final rank check of A7.2 fails);
+- a conflict over vid(F1) and a `warded/0.6` agreement embedded in its
+  `warded/0.6` bundle → F1's subject with `agreement_id` vid(F1), the
+  other with `agreement_id: null` (below the continuity set), `affected:
+  null`, the conflict UNRESOLVED;
+- a whole `warded/0.7` negotiation (genesis, events and bundle labelled
+  `"warded/0.7"`, `bob` proposing F1 in its `warded/0.7` bundle) →
+  INDETERMINATE `E_UNSUPPORTED_SPEC`, `negotiation_id` and everything
+  else `null`;
+- `bob` proposes `X`, a version 2 of F1 labelled `"warded/0.7"` (lineage
+  `[F1]`) whose `depends_on` names its own `agreement_id`, vid(F1), in
+  its `warded/0.7` bundle with both consents, and `alice` declares a
+  conflict over vid(F1) and vid(X), F1 in its original bundle → outer
+  VALID, UNDER_DISCUSSION; `X` PENDING with inner INDETERMINATE
+  `E_UNSUPPORTED_SPEC`, `version: 2` and `agreement_id` vid(F1), since
+  the self-dependency check of RFC-0004 A7.5 does not read the
+  `depends_on` of an earlier-labelled agreement (RFC-0004 §4.1); the
+  subjects F1 (`later_versions` [vid(X)]) and `X`, both with
+  `agreement_id` vid(F1), the conflict UNRESOLVED; the same with a
+  `depends_on` naming F4 pinned at vid(F1), an element of `X`'s lineage
+  (two vectors; `negotiation/184-amendment-self-dependency` is the
+  `warded/0.8` case, `agreement_id: null`).
+
+Requests (`request/`; RFC-0007 §3, Q1, QB1, QA):
+
+- the bound baseline for CF: the leaf adds `agreements: [vid(CF)]` and
+  `counterparties: [bob]`, the request names vid(CF), and the bundle
+  embeds CF's bundle, whose lineage element F1 is labelled `"warded/0.7"`
+  → VALID, `agreement` {VALID, `null`, vid(CF), `WITHIN_VALIDITY`};
+- the leaf and the request naming vid(F1), and the bundle embedding F1's
+  original `warded/0.7` bundle → INDETERMINATE `E_AGREEMENT_UNCONFIRMED`,
+  `agreement` {INDETERMINATE, `E_UNSUPPORTED_SPEC`, `null`, `null`} (a
+  request binds to the carry-forward, never to the `warded/0.7` version);
+- the leaf and the request naming vid(F1), and the bundle embedding CF's
+  bundle → `E_AGREEMENT` (QA step 5: a request binds an exact version);
+- the baseline request labelled `"warded/0.7"` (re-signed) inside a
+  `warded/0.8` request bundle → `E_SCHEMA` (Q1: requests are re-issued);
+- a whole `warded/0.7` request bundle (the request, resource delegation,
+  status and bundle labelled `"warded/0.7"`, each re-signed) →
+  INDETERMINATE `E_UNSUPPORTED_SPEC`, every field `null` except
+  `key_revocation: "unsupported"` (QB1).
+
+The generator's coverage test checks this list mechanically: one named
+vector per item, both ways; the `fixture` members; and that in a VALID
+`agreement/` vector the value `"warded/0.7"` appears only as the label of
+a lineage element that is a frozen fixture, byte for byte.
+
+Cross-checks: the Go and the clean-room TypeScript verifiers produce
+identical parsed results on every continuity vector; every negotiation
+candidate result, including those whose run halts at B1 while `Structure`
+reads their agreement in continuity mode, equals the standalone RFC-0004
+result of its bundle; every `agreement` summary of a request equals the
+corresponding fields of the standalone result of its embedded bundle; and
+the checks of "Continuity fixtures" pass with both command-line tools.
 
 ## Test identities
 
@@ -2058,8 +2438,12 @@ cd protocol && go run ./internal/vectorgen -out ../testvectors
 ```
 
 Hand-crafted adversarial inputs (malleated signatures, invalid UTF-8, ...)
-are produced by the same generator, so every byte in this directory can be
-reproduced.
+are produced by the same generator, so every byte of every vector can be
+reproduced. The continuity fixtures are the only files that the generator
+reads instead of writing: it takes them from `<out>/continuity/warded-0.7`,
+or from the directory given with `-continuity <dir>`, checks them against
+their `manifest.json`, stops if any byte differs, and writes nothing there
+("Continuity fixtures").
 
 The generator MAY contain a minimal Edwards25519 point-arithmetic helper
 (`math/big`), used **only** to build adversarial inputs such as mixed-order

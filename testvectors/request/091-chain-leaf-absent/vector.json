@@ -7,7 +7,7 @@
   "expected": {
     "verdict": "INDETERMINATE",
     "error": "E_AUTHORITY_MISSING",
-    "request_id": "sha256:eb71dea5d67d133d9b3cb75f0a62f54339972fc534e6a00f630e92f270c90365",
+    "request_id": "sha256:59f27ef0726318a576266ce0db1cf77c150ce3a55e4e3a00f9b57bbb56cc4637",
     "owner": null,
     "agent": "did:key:z6MkeiBDeo3KRL84h69esRpTYb5jZ8BGC47Yg8BMRwpoNLho",
     "server": "did:key:z6Mkgqkihigo2vWRRhsikHiyWwwSGdZfKfNNuNy87qB99tWS",

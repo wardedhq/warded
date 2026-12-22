@@ -28,7 +28,7 @@ const (
 // fixedRootID is the delegation_id of the baseline root delegation, written
 // here literally so that any change to the warded/v1/delegation-id hashing
 // or to canonicalization breaks the generator (and the fixed-id vector).
-const fixedRootID = "sha256:241ac58fa58896b6e2cf469121c3cfe13cbe81f5ee1cd7495e3c4a80dfa9972c"
+const fixedRootID = "sha256:d2c11636968a7e487cb58728e944e587ccbb9e75087e3f76512e6b4e55086312"
 
 // link is one signed delegation and its identifier.
 type link struct {
@@ -158,11 +158,12 @@ func reordered(env canonical.Value) canonical.Value {
 // "Required coverage for M2"). Every expected result is written by hand
 // from RFC-0003 §8–§10 and RFC-0004 §8–§9; only identifiers are computed.
 //
-// It returns the vectors in three parts: those numbered before the M4
+// It returns the vectors in four parts: those numbered before the M4
 // vectors, those added by warded/0.6 (the warded/0.5 variants of the
-// version-shift rules) and those added by warded/0.7 (the warded/0.6
-// variants), which agreementVectors appends after every earlier vector.
-func (g *gen) m2Vectors() ([]agrVector, []agrVector, []agrVector) {
+// version-shift rules), those added by warded/0.7 (the warded/0.6
+// variants) and those added by warded/0.8 (the warded/0.7 variants),
+// which agreementVectors appends after every earlier vector.
+func (g *gen) m2Vectors() ([]agrVector, []agrVector, []agrVector, []agrVector) {
 	var vs []agrVector
 	addAt := func(name, category, at, desc string, inv []string, bundle []byte, exp expected) {
 		vs = append(vs, agrVector{name: name, desc: desc, category: category, invariants: inv, at: at, bundle: bundle, exp: exp})
@@ -885,8 +886,8 @@ func (g *gen) m2Vectors() ([]agrVector, []agrVector, []agrVector) {
 		set(rootP, "revocation", canonical.Object(canonical.M("check", S("status")))))
 	schemaP("dlg-schema-check-crl", `revocation check "crl"`, set(rootP, "revocation.check", S("crl")))
 	schemaP("dlg-schema-commitments-all", `commitments "all" (only "none" exists)`, set(rootP, "commitments", S("all")))
-	schemaP("dlg-schema-spec-0-1", `delegation spec "warded/0.1" inside a warded/0.7 bundle`, set(rootP, "spec", S("warded/0.1")))
-	schemaP("dlg-schema-spec-0-2", `delegation spec "warded/0.2" (an earlier protocol version) inside a warded/0.7 bundle`, set(rootP, "spec", S("warded/0.2")))
+	schemaP("dlg-schema-spec-0-1", `delegation spec "warded/0.1" inside a warded/0.8 bundle`, set(rootP, "spec", S("warded/0.1")))
+	schemaP("dlg-schema-spec-0-2", `delegation spec "warded/0.2" (an earlier protocol version) inside a warded/0.8 bundle`, set(rootP, "spec", S("warded/0.2")))
 
 	schemaS := func(name, desc string, p canonical.Value) {
 		add(name, "invalid", "RFC-0003 §5.1, RFC-0004 S1: "+desc+" (E_SCHEMA).", inv(),
@@ -895,8 +896,8 @@ func (g *gen) m2Vectors() ([]agrVector, []agrVector, []agrVector) {
 	schemaS("dlg-schema-status-unknown-member", "the status has an unknown member sequence", set(stP, "sequence", canonical.Int(1)))
 	schemaS("dlg-schema-status-non-hashref", "an active id with uppercase hex is not a hashref",
 		set(stP, "active", canonical.Array(S("sha256:"+strings.ToUpper(root.id[7:])))))
-	schemaS("dlg-schema-status-spec-0-1", `status spec "warded/0.1" inside a warded/0.7 bundle`, set(stP, "spec", S("warded/0.1")))
-	schemaS("dlg-schema-status-spec-0-2", `status spec "warded/0.2" (an earlier protocol version) inside a warded/0.7 bundle`, set(stP, "spec", S("warded/0.2")))
+	schemaS("dlg-schema-status-spec-0-1", `status spec "warded/0.1" inside a warded/0.8 bundle`, set(stP, "spec", S("warded/0.1")))
+	schemaS("dlg-schema-status-spec-0-2", `status spec "warded/0.2" (an earlier protocol version) inside a warded/0.8 bundle`, set(stP, "spec", S("warded/0.2")))
 
 	baseB := agreement.BundleWith(tp, vals(aliceD, bobC), vals(root.env), vals(aliceSt))
 	b2 := func(name, desc string, bundle canonical.Value) {
@@ -956,7 +957,7 @@ func (g *gen) m2Vectors() ([]agrVector, []agrVector, []agrVector) {
 		inv(), pretty(b02), expIndet("E_UNSUPPORTED_SPEC", "", nil))
 
 	// ------------------------------------------------------------------
-	// Added by warded/0.4 (RFC-0004 §14.4). Appended after every earlier
+	// Added by warded/0.4 (RFC-0004 §14.5). Appended after every earlier
 	// vector so that the numbering of existing vectors is unchanged.
 	// ------------------------------------------------------------------
 	// A well-formed warded/0.3 bundle: the baseline (a restricted root, as
@@ -972,8 +973,8 @@ func (g *gen) m2Vectors() ([]agrVector, []agrVector, []agrVector) {
 	add("dlg-warded-0-3-bundle", "indeterminate",
 		`RFC-0004 B1, §14.1: a well-formed warded/0.3 bundle (the baseline with a restricted root), with a warded/0.3 agreement, consents, delegation and status, and a delegated consent, halts with E_UNSUPPORTED_SPEC; delegation_revocation and authority are null.`,
 		inv(), pretty(b03), expIndet("E_UNSUPPORTED_SPEC", "", nil))
-	schemaP("dlg-schema-spec-0-3", `delegation spec "warded/0.3" (an earlier protocol version) inside a warded/0.7 bundle`, set(rootP, "spec", S(v03)))
-	schemaS("dlg-schema-status-spec-0-3", `status spec "warded/0.3" (an earlier protocol version) inside a warded/0.7 bundle`, set(stP, "spec", S(v03)))
+	schemaP("dlg-schema-spec-0-3", `delegation spec "warded/0.3" (an earlier protocol version) inside a warded/0.8 bundle`, set(rootP, "spec", S(v03)))
+	schemaS("dlg-schema-status-spec-0-3", `status spec "warded/0.3" (an earlier protocol version) inside a warded/0.8 bundle`, set(stP, "spec", S(v03)))
 
 	// AGR-001 of the MVP walkthrough (RFC-0005 §19 step 1, §12.4 item 5):
 	// the very agreement whose agreement_id the negotiation vectors list in
@@ -984,7 +985,7 @@ func (g *gen) m2Vectors() ([]agrVector, []agrVector, []agrVector) {
 		inv("AN-001", "NEG-004", "NEG-006"), pretty(g.fullBundle(agr001)), expValid(agreement.VersionID(agr001), "WITHIN_VALIDITY"))
 
 	// ------------------------------------------------------------------
-	// Added by warded/0.5 (RFC-0004 §14.3). Appended after every earlier
+	// Added by warded/0.5 (RFC-0004 §14.4). Appended after every earlier
 	// vector so that the numbering of existing vectors is unchanged.
 	// ------------------------------------------------------------------
 	// A well-formed warded/0.4 (M3) bundle: the baseline with every object
@@ -1000,11 +1001,11 @@ func (g *gen) m2Vectors() ([]agrVector, []agrVector, []agrVector) {
 	add("dlg-warded-0-4-bundle", "indeterminate",
 		`RFC-0004 B1, §14.1: a well-formed warded/0.4 (M3) bundle (the baseline with a restricted root), with a warded/0.4 agreement, consents, delegation and status, and a delegated consent, halts with E_UNSUPPORTED_SPEC; delegation_revocation, authority, lineage and depends_on are null.`,
 		inv(), pretty(b04), expIndet("E_UNSUPPORTED_SPEC", "", nil))
-	schemaP("dlg-schema-spec-0-4", `delegation spec "warded/0.4" (an earlier protocol version) inside a warded/0.7 bundle`, set(rootP, "spec", S(v04)))
-	schemaS("dlg-schema-status-spec-0-4", `status spec "warded/0.4" (an earlier protocol version) inside a warded/0.7 bundle`, set(stP, "spec", S(v04)))
+	schemaP("dlg-schema-spec-0-4", `delegation spec "warded/0.4" (an earlier protocol version) inside a warded/0.8 bundle`, set(rootP, "spec", S(v04)))
+	schemaS("dlg-schema-status-spec-0-4", `status spec "warded/0.4" (an earlier protocol version) inside a warded/0.8 bundle`, set(stP, "spec", S(v04)))
 
 	// ------------------------------------------------------------------
-	// Added by warded/0.6 (RFC-0004 §14.2): the same rules for warded/0.5.
+	// Added by warded/0.6 (RFC-0004 §14.3): the same rules for warded/0.5.
 	// Returned apart, so that agreementVectors appends them after every
 	// earlier vector.
 	// ------------------------------------------------------------------
@@ -1020,12 +1021,12 @@ func (g *gen) m2Vectors() ([]agrVector, []agrVector, []agrVector) {
 	add("dlg-warded-0-5-bundle", "indeterminate",
 		`RFC-0004 B1, §14.1: a well-formed warded/0.5 (M4) bundle (the baseline with a restricted root), with a warded/0.5 agreement, consents, delegation and status, and a delegated consent, halts with E_UNSUPPORTED_SPEC; delegation_revocation, authority, lineage, depends_on, identities and key_basis are null.`,
 		inv(), pretty(b05), expIndet("E_UNSUPPORTED_SPEC", "", nil))
-	schemaP("dlg-schema-spec-0-5", `delegation spec "warded/0.5" (an earlier protocol version) inside a warded/0.7 bundle`, set(rootP, "spec", S(v05)))
-	schemaS("dlg-schema-status-spec-0-5", `status spec "warded/0.5" (an earlier protocol version) inside a warded/0.7 bundle`, set(stP, "spec", S(v05)))
+	schemaP("dlg-schema-spec-0-5", `delegation spec "warded/0.5" (an earlier protocol version) inside a warded/0.8 bundle`, set(rootP, "spec", S(v05)))
+	schemaS("dlg-schema-status-spec-0-5", `status spec "warded/0.5" (an earlier protocol version) inside a warded/0.8 bundle`, set(stP, "spec", S(v05)))
 
 	// ------------------------------------------------------------------
-	// Added by warded/0.7 (RFC-0004 §14.1): the same rules for warded/0.6,
-	// the previous version. Returned apart, after the warded/0.5 variants
+	// Added by warded/0.7 (RFC-0004 §14.2): the same rules for warded/0.6,
+	// then the previous version. Returned apart, after the warded/0.5 variants
 	// and every M2b vector.
 	// ------------------------------------------------------------------
 	n6 := len(vs)
@@ -1040,8 +1041,29 @@ func (g *gen) m2Vectors() ([]agrVector, []agrVector, []agrVector) {
 	add("dlg-warded-0-6-bundle", "indeterminate",
 		`RFC-0004 B1, §14.1: a well-formed warded/0.6 (M2b) bundle (the baseline with a restricted root), with a warded/0.6 agreement, consents, delegation and status, and a delegated consent, halts with E_UNSUPPORTED_SPEC; delegation_revocation, authority, lineage, depends_on, identities and key_basis are null.`,
 		inv(), pretty(b06), expIndet("E_UNSUPPORTED_SPEC", "", nil))
-	schemaP("dlg-schema-spec-0-6", `delegation spec "warded/0.6" (the previous protocol version) inside a warded/0.7 bundle`, set(rootP, "spec", S(v06)))
-	schemaS("dlg-schema-status-spec-0-6", `status spec "warded/0.6" (the previous protocol version) inside a warded/0.7 bundle`, set(stP, "spec", S(v06)))
+	schemaP("dlg-schema-spec-0-6", `delegation spec "warded/0.6" (an earlier protocol version) inside a warded/0.8 bundle`, set(rootP, "spec", S(v06)))
+	schemaS("dlg-schema-status-spec-0-6", `status spec "warded/0.6" (an earlier protocol version) inside a warded/0.8 bundle`, set(stP, "spec", S(v06)))
 
-	return vs[:n:n], vs[n:n6:n6], vs[n6:]
+	// ------------------------------------------------------------------
+	// Added by warded/0.8 (RFC-0004 §14.1): the same rules for warded/0.7,
+	// the previous version, which is in the continuity set of RFC-0004
+	// §4.1: that set covers lineage elements only, so a warded/0.7 bundle
+	// halts at B1 and a warded/0.7 delegation or status is E_SCHEMA.
+	// Returned apart, after every earlier vector.
+	// ------------------------------------------------------------------
+	n7 := len(vs)
+	tp07 := set(tp, "spec", S(fixturesSpec))
+	root07P := set(rootD.Value(), "spec", S(fixturesSpec))
+	root07ID := authority.DelegationID(root07P)
+	alice07 := agreement.Sign(set(g.dpayload(tp07, "alice", "resource-owner", "agent-a", root07ID), "spec", S(fixturesSpec)), g.actors["agent-a"].sk)
+	bob07 := g.signAs(set(g.payload(tp07, "bob", "counterparty"), "spec", S(fixturesSpec)), "bob")
+	st07 := authority.SignStatus(set(authority.Status{Issuer: alice, IssuedAt: stAt, Active: []string{root07ID}}.Value(), "spec", S(fixturesSpec)), g.actors["alice"].sk)
+	b07 := set(agreement.BundleWith(tp07, vals(alice07, bob07), vals(authority.SignDelegation(root07P, g.actors["alice"].sk)), vals(st07)), "spec", S(fixturesSpec))
+	add("dlg-warded-0-7-bundle", "indeterminate",
+		`RFC-0004 B1, §4.1, §14.1: a well-formed warded/0.7 (M5) bundle (the baseline with a restricted root), with a warded/0.7 agreement, consents, delegation and status, and a delegated consent, halts with E_UNSUPPORTED_SPEC: the continuity set covers lineage elements, not bundles. delegation_revocation, authority, lineage, depends_on, identities and key_basis are null.`,
+		inv(), pretty(b07), expIndet("E_UNSUPPORTED_SPEC", "", nil))
+	schemaP("dlg-schema-spec-0-7", `delegation spec "warded/0.7" (the previous protocol version, in the continuity set of RFC-0004 §4.1, which covers lineage elements only) inside a warded/0.8 bundle`, set(rootP, "spec", S(fixturesSpec)))
+	schemaS("dlg-schema-status-spec-0-7", `status spec "warded/0.7" (the previous protocol version, in the continuity set of RFC-0004 §4.1, which covers lineage elements only) inside a warded/0.8 bundle`, set(stP, "spec", S(fixturesSpec)))
+
+	return vs[:n:n], vs[n:n6:n6], vs[n6:n7:n7], vs[n7:]
 }

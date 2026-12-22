@@ -1,0 +1,25 @@
+{
+  "id": "556-cont-f1-original-bundle",
+  "description": "RFC-0004 B1, §4.1, §14.1: F1's original warded/0.7 bundle (byte for byte the bundle of agreement/001-valid-two-party of warded/0.7, VALID under warded/0.7) halts at B1. A warded/0.7 record is reproduced with the warded/0.7 verifier, or carried forward. INDETERMINATE E_UNSUPPORTED_SPEC; everything null.",
+  "category": "indeterminate",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "INDETERMINATE",
+    "error": "E_UNSUPPORTED_SPEC",
+    "agreement_id": null,
+    "version_id": null,
+    "lineage": null,
+    "depends_on": null,
+    "state": null,
+    "missing_consents": null,
+    "window": null,
+    "key_revocation": "unsupported",
+    "identities": null,
+    "key_basis": null,
+    "delegation_revocation": null,
+    "authority": null,
+    "dependency_check": "unsupported",
+    "supersession": "unchecked"
+  }
+}

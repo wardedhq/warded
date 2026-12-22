@@ -145,7 +145,7 @@ func TestConsentAuthorityAndBundleWith(t *testing.T) {
 	if a, ok := v.Get("authority"); !ok || a.Str != c.Authority || v.Members[len(v.Members)-1].Name != "authority" {
 		t.Fatalf("authority member: %s", canonical.Encode(v))
 	}
-	if s, _ := v.Get("spec"); s.Str != "warded/0.7" {
+	if s, _ := v.Get("spec"); s.Str != "warded/0.8" {
 		t.Fatalf("spec %q", s.Str)
 	}
 	b := BundleWith(agr, nil, nil, nil)
@@ -242,5 +242,28 @@ func TestVersionConsentAndLineage(t *testing.T) {
 	// Without an agreement member, lineage is appended.
 	if got := memberNames(WithLineage(canonical.Object(), nil)); got != "lineage" {
 		t.Fatalf("members %s", got)
+	}
+}
+
+// TestContinuity checks the continuity set of RFC-0004 §4.1: warded/0.7
+// then Spec, ranks by index, exact string membership, and a copy that
+// callers cannot use to change the set.
+func TestContinuity(t *testing.T) {
+	set := Continuity()
+	if len(set) != 2 || set[0] != "warded/0.7" || set[1] != Spec || Spec != "warded/0.8" {
+		t.Fatalf("continuity set %v", set)
+	}
+	for s, want := range map[string]int{
+		"warded/0.7": 0, Spec: 1,
+		"warded/0.70": -1, "warded/0.07": -1, "Warded/0.7": -1, "warded/0.7 ": -1, " warded/0.7": -1,
+		"warded/0.6": -1, "warded/0.9": -1, "warded/1.0": -1, "": -1,
+	} {
+		if got := ContinuityRank(s); got != want {
+			t.Errorf("ContinuityRank(%q) = %d, want %d", s, got, want)
+		}
+	}
+	set[0] = "warded/0.6"
+	if ContinuityRank("warded/0.6") != -1 || Continuity()[0] != "warded/0.7" {
+		t.Fatal("Continuity returned the set itself")
 	}
 }

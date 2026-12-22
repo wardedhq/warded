@@ -10,8 +10,8 @@
   "expected": {
     "verdict": "INDETERMINATE",
     "error": "E_CONSENT_MISSING",
-    "agreement_id": "sha256:b6a0193a3a1f8a8fcdf9da9a67affc551860c4bd506a02e3fca46ab2c2d67d1f",
-    "version_id": "sha256:b6a0193a3a1f8a8fcdf9da9a67affc551860c4bd506a02e3fca46ab2c2d67d1f",
+    "agreement_id": "sha256:10a63c7507600ec1cb1b6f1d2fd90c1cb720e21f2999cbe50332659e918ec8a8",
+    "version_id": "sha256:10a63c7507600ec1cb1b6f1d2fd90c1cb720e21f2999cbe50332659e918ec8a8",
     "lineage": [],
     "depends_on": [],
     "state": "PROPOSED",

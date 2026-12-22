@@ -1,0 +1,103 @@
+{
+  "id": "256-cont-conflict-resolution-0-7",
+  "description": "RFC-0005 §10.4.2 (resolutions read resolves of the current value only), §9.8.1: cont-conflict-f1-f4 plus alice's proposal of R07, a warded/0.7 version 1 between alice and bob whose resolves names the key with outcome \"exception\", in its warded/0.7 bundle (both consents). R07's run halts at RFC-0004 B1; its participants are set (continuity mode) but its resolves is not read, so it is not a resolution of the conflict. Outer VALID, UNDER_DISCUSSION; R07 PENDING, version 1, agreement_id vid(R07); the conflict UNRESOLVED with resolutions [].",
+  "category": "valid",
+  "invariants": [
+    "AN-005"
+  ],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "fixture": "continuity/warded-0.7/F1",
+  "expected": {
+    "verdict": "VALID",
+    "error": null,
+    "negotiation_id": "sha256:0a9d10eac11d78eb54df66b235be4d29ab7b432f71aa543726368865ed1f3697",
+    "state": "UNDER_DISCUSSION",
+    "members": [
+      "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7",
+      "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp"
+    ],
+    "heads": [
+      "sha256:455abbe82086e1d015bd71b912d7d327288bb50a1c882c1c9f4a1e725d991a9c"
+    ],
+    "inert": [],
+    "ignored_agreements": [],
+    "candidates": [
+      {
+        "version_id": "sha256:269b88e936791d4964fcf0111ddf0272baed34c52a4a6f013e5680e285376425",
+        "version": 1,
+        "agreement_id": "sha256:269b88e936791d4964fcf0111ddf0272baed34c52a4a6f013e5680e285376425",
+        "amends_origin": false,
+        "proposals": [
+          "sha256:455abbe82086e1d015bd71b912d7d327288bb50a1c882c1c9f4a1e725d991a9c"
+        ],
+        "proposers": [
+          "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7"
+        ],
+        "counters": [],
+        "participants": [
+          "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7",
+          "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp"
+        ],
+        "unadmitted": [],
+        "rejected_by": [],
+        "withdrawn": false,
+        "status": "PENDING",
+        "result": {
+          "verdict": "INDETERMINATE",
+          "error": "E_UNSUPPORTED_SPEC",
+          "agreement_id": null,
+          "version_id": null,
+          "lineage": null,
+          "depends_on": null,
+          "state": null,
+          "missing_consents": null,
+          "window": null,
+          "key_revocation": "unsupported",
+          "identities": null,
+          "key_basis": null,
+          "delegation_revocation": null,
+          "authority": null,
+          "dependency_check": "unsupported",
+          "supersession": "unchecked"
+        }
+      }
+    ],
+    "conflicts": [
+      {
+        "versions": [
+          "sha256:9b43854323271d220a7fdbe5b0c637facc956801bfac1946846ab00908c23dd9",
+          "sha256:eea6c951a116afdc04d97a2f3b72fdff24d5ee20d16d2b7ba1e3879c141d7c18"
+        ],
+        "subjects": [
+          {
+            "version_id": "sha256:9b43854323271d220a7fdbe5b0c637facc956801bfac1946846ab00908c23dd9",
+            "agreement_id": "sha256:9b43854323271d220a7fdbe5b0c637facc956801bfac1946846ab00908c23dd9",
+            "later_versions": []
+          },
+          {
+            "version_id": "sha256:eea6c951a116afdc04d97a2f3b72fdff24d5ee20d16d2b7ba1e3879c141d7c18",
+            "agreement_id": "sha256:eea6c951a116afdc04d97a2f3b72fdff24d5ee20d16d2b7ba1e3879c141d7c18",
+            "later_versions": []
+          }
+        ],
+        "declarations": [
+          "sha256:a1c1ce8507c49150ce02546db29e384051c5e15ecdc76fe7d5735bb5dd2eb00d"
+        ],
+        "declared_by": [
+          "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp"
+        ],
+        "affected": [
+          "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7",
+          "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp"
+        ],
+        "resolutions": [],
+        "status": "UNRESOLVED"
+      }
+    ],
+    "key_revocation": "unsupported",
+    "identities": [],
+    "key_basis": [],
+    "conflict_check": "declared",
+    "time": "declared"
+  }
+}

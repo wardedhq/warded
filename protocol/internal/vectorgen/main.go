@@ -2,14 +2,17 @@
 // Copyright 2026 The Warded Authors
 
 // Command vectorgen regenerates the Warded conformance vectors (M1, M2, M3,
-// M4, M2b and M5, protocol version warded/0.7) deterministically:
+// M4, M2b, M5 and M6, protocol version warded/0.8) deterministically:
 //
 //	go run ./internal/vectorgen -out ../testvectors
 //
 // It writes canonical/, agreement/, negotiation/, keys/, request/,
 // index.json and keys.json under the output directory, and removes stale
 // NNN-* vector directories under canonical/, agreement/, negotiation/,
-// keys/ and request/ only.
+// keys/ and request/ only. It reads, and never writes, the frozen
+// warded/0.7 continuity fixtures (RFC-0004 §4.1.1 S5) of
+// <out>/continuity/warded-0.7, or of the directory given by -continuity,
+// and fails if any of them differs from its manifest.
 //
 // Expected results are written by hand in this generator from the
 // specification. They are never obtained by running the verifier or the
@@ -35,16 +38,30 @@ import (
 	"regexp"
 	"strconv"
 
+	"github.com/wardedhq/warded/protocol/agreement"
 	"github.com/wardedhq/warded/protocol/canonical"
 )
 
 func main() {
 	out := flag.String("out", "", "output directory (the testvectors directory)")
+	cont := flag.String("continuity", "", "directory of the warded/0.7 continuity fixtures (default <out>/continuity/warded-0.7)")
 	flag.Parse()
 	if *out == "" {
-		fmt.Fprintln(os.Stderr, "usage: vectorgen -out <testvectors-dir>")
+		fmt.Fprintln(os.Stderr, "usage: vectorgen -out <testvectors-dir> [-continuity <fixtures-dir>]")
 		os.Exit(64)
 	}
+	continuityDir = *cont
+	if continuityDir == "" {
+		continuityDir = filepath.Join(*out, "continuity", "warded-0.7")
+	}
+	defer func() {
+		// newGen panics when a continuity fixture differs from its
+		// manifest.
+		if r := recover(); r != nil {
+			fmt.Fprintln(os.Stderr, r)
+			os.Exit(1)
+		}
+	}()
 	if err := generate(*out); err != nil {
 		fmt.Fprintln(os.Stderr, "vectorgen:", err)
 		os.Exit(1)
@@ -62,7 +79,9 @@ type canonVector struct {
 	output   []byte
 }
 
-// agrVector is one verification vector.
+// agrVector is one verification vector. fixture, when set, names the
+// continuity fixture whose agreement_id the expected result carries
+// (testvectors/README.md, "Continuity fixtures").
 type agrVector struct {
 	name       string
 	desc       string
@@ -71,6 +90,7 @@ type agrVector struct {
 	at         string
 	bundle     []byte
 	exp        expected
+	fixture    string
 }
 
 // keyVector is one key event log vector (RFC-0002 §8): no verification
@@ -253,7 +273,9 @@ func generate(out string) error {
 		Negotiation []string `json:"negotiation"`
 		Keys        []string `json:"keys"`
 		Request     []string `json:"request"`
-	}{Spec: "warded/0.7", Canonical: []string{}, Agreement: []string{}, Negotiation: []string{}, Keys: []string{}, Request: []string{}}
+		Continuity  []string `json:"continuity"`
+	}{Spec: agreement.Spec, Canonical: []string{}, Agreement: []string{}, Negotiation: []string{}, Keys: []string{}, Request: []string{},
+		Continuity: []string{"continuity/warded-0.7"}}
 
 	for _, sub := range []string{"canonical", "agreement", "negotiation", "keys", "request"} {
 		if err := clean(filepath.Join(out, sub)); err != nil {
@@ -298,8 +320,9 @@ func generate(out string) error {
 			Category         string   `json:"category"`
 			Invariants       []string `json:"invariants"`
 			VerificationTime string   `json:"verification_time"`
+			Fixture          string   `json:"fixture,omitempty"`
 			Expected         expected `json:"expected"`
-		}{id, v.desc, v.category, inv, v.at, v.exp}
+		}{id, v.desc, v.category, inv, v.at, v.fixture, v.exp}
 		if err := writeFile(filepath.Join(dir, "bundle.json"), v.bundle); err != nil {
 			return err
 		}
@@ -321,8 +344,9 @@ func generate(out string) error {
 			Category         string      `json:"category"`
 			Invariants       []string    `json:"invariants"`
 			VerificationTime string      `json:"verification_time"`
+			Fixture          string      `json:"fixture,omitempty"`
 			Expected         negExpected `json:"expected"`
-		}{id, v.desc, v.category, inv, v.at, v.exp}
+		}{id, v.desc, v.category, inv, v.at, v.fixture, v.exp}
 		if err := writeFile(filepath.Join(dir, "negotiation.json"), v.bundle); err != nil {
 			return err
 		}

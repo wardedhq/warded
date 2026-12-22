@@ -1,0 +1,43 @@
+{
+  "id": "231-cont-bound-carry-forward",
+  "description": "RFC-0007 QA, §3, RFC-0004 §4.1: the bound baseline for CF, the warded/0.8 carry-forward of the warded/0.7 fixture F1: the leaf adds agreements [vid(CF)] and counterparties [bob]; the request names vid(CF); the bundle embeds CF's bundle, whose lineage element F1 is labelled warded/0.7 (the only member of the embedded bundle that may carry a value of the continuity set). VALID; agreement {VALID, null, vid(CF), WITHIN_VALIDITY}.",
+  "category": "valid",
+  "invariants": [
+    "NEG-002",
+    "NEG-005"
+  ],
+  "verification_time": "2026-12-10T09:03:00Z",
+  "expected": {
+    "verdict": "VALID",
+    "error": null,
+    "request_id": "sha256:0e3eb561b50b8a545014c0f1028d34f0bc8e896601624ffcc71309f9324afd26",
+    "owner": "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7",
+    "agent": "did:key:z6MkeiBDeo3KRL84h69esRpTYb5jZ8BGC47Yg8BMRwpoNLho",
+    "server": "did:key:z6Mkgqkihigo2vWRRhsikHiyWwwSGdZfKfNNuNy87qB99tWS",
+    "action": "msg.send",
+    "resource": "wa:12025550101@s.whatsapp.net",
+    "resources": [
+      "wa:12025550101@s.whatsapp.net",
+      "wa:184467440737095@lid"
+    ],
+    "args": "verified",
+    "authority": {
+      "chain": [
+        "sha256:5beae50cc2ab03e856508ed287d4036ec21e77b2c91436d443dd69dad8a3cca3"
+      ],
+      "status_times": [
+        "2026-12-10T09:00:00Z"
+      ]
+    },
+    "delegation_revocation": "fresh",
+    "key_revocation": "unsupported",
+    "identities": [],
+    "key_basis": [],
+    "agreement": {
+      "verdict": "VALID",
+      "error": null,
+      "version_id": "sha256:dc6f53f0331fadfa075691ec37b23652de63bcc62fd7630ce361e3c3e1b21937",
+      "window": "WITHIN_VALIDITY"
+    }
+  }
+}

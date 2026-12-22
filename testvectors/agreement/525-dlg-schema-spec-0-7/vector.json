@@ -1,0 +1,25 @@
+{
+  "id": "525-dlg-schema-spec-0-7",
+  "description": "RFC-0003 §4.1, RFC-0004 D1: delegation spec \"warded/0.7\" (the previous protocol version, in the continuity set of RFC-0004 §4.1, which covers lineage elements only) inside a warded/0.8 bundle (E_SCHEMA).",
+  "category": "invalid",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_SCHEMA",
+    "agreement_id": null,
+    "version_id": null,
+    "lineage": null,
+    "depends_on": null,
+    "state": null,
+    "missing_consents": null,
+    "window": null,
+    "key_revocation": "unsupported",
+    "identities": null,
+    "key_basis": null,
+    "delegation_revocation": null,
+    "authority": null,
+    "dependency_check": "unsupported",
+    "supersession": "unchecked"
+  }
+}

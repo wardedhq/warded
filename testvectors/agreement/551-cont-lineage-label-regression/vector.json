@@ -1,0 +1,27 @@
+{
+  "id": "551-cont-lineage-label-regression",
+  "description": "RFC-0004 §4.1, A7.2 (label order): a warded/0.8 version 3 whose lineage is [W1, W2], W1 a warded/0.8 version 1 and W2 a version 2 of W1 labelled warded/0.7, base vid(W1). Both pass A1 in continuity mode, but rank(W1) = 1 > rank(W2) = 0: labels never decrease along a lineage. INVALID E_LINEAGE.",
+  "category": "invalid",
+  "invariants": [
+    "AN-006"
+  ],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_LINEAGE",
+    "agreement_id": null,
+    "version_id": null,
+    "lineage": null,
+    "depends_on": null,
+    "state": null,
+    "missing_consents": null,
+    "window": null,
+    "key_revocation": "unsupported",
+    "identities": null,
+    "key_basis": null,
+    "delegation_revocation": null,
+    "authority": null,
+    "dependency_check": "unsupported",
+    "supersession": "unchecked"
+  }
+}

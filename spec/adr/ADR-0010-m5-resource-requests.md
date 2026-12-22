@@ -771,7 +771,7 @@ decisions above. Clarifications 30 and 31 were made while implementing
     seals a re-minted statement is rebuilt with the new seal, so its
     `event_id`, the later rotations chained to it and the `tip` reported
     in `identities` change in the nine vectors that carry seals, with the
-    same verdict and code (RFC-0004 §14.1, `testvectors/README.md`). In a
+    same verdict and code (RFC-0004 §14.2, `testvectors/README.md`). In a
     request bundle the embedded agreement bundle sits at depth 2, so the
     depth vector's oversized `warded/0.8` element is of depth 32, one more
     than in RFC-0005 (RFC-0007 §5.3; `testvectors/README.md`).
@@ -993,7 +993,10 @@ each point is kept below as it was put to the maintainer.
   `did:warded` identifiers survive, but a rotation that seals a statement
   no longer seals its re-minted version, which needs a new seal in a later
   rotation to survive a declared compromise. The debt remains due before
-  1.0.
+  1.0. *Note (`warded/0.8`, M6): discharged by ADR-0011. A `warded/0.7`
+  agreement keeps its `agreement_id` through a carry-forward under
+  `warded/0.8`; delegations, statuses and requests are re-issued, never
+  re-minted, and owners re-grant after the bump as before.*
 - **Renewal friction.** Consent delegations made by the CLI need an
   owner-key command at least every 7 days, and so would every grant
   longer than 7 days under option A of point 2. No scheduled renewer

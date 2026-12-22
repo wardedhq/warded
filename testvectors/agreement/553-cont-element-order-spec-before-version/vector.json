@@ -1,0 +1,25 @@
+{
+  "id": "553-cont-element-order-spec-before-version",
+  "description": "RFC-0004 A7.2 (L[k] is checked completely before L[k + 1]): a warded/0.8 version 3 whose lineage is [F1 relabelled \"warded/0.9\", a warded/0.8 next version of it whose version is 3 instead of 2]. L[0] fails A1 in continuity mode (E_SCHEMA) before L[1]'s version is checked (E_LINEAGE). INVALID E_SCHEMA.",
+  "category": "invalid",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_SCHEMA",
+    "agreement_id": null,
+    "version_id": null,
+    "lineage": null,
+    "depends_on": null,
+    "state": null,
+    "missing_consents": null,
+    "window": null,
+    "key_revocation": "unsupported",
+    "identities": null,
+    "key_basis": null,
+    "delegation_revocation": null,
+    "authority": null,
+    "dependency_check": "unsupported",
+    "supersession": "unchecked"
+  }
+}

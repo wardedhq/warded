@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 The Warded Authors
 
-// Request validation algorithm VerifyRequest (RFC-0007 §8, `warded/0.7`),
+// Request validation algorithm VerifyRequest (RFC-0007 §8, `warded/0.8`),
 // steps in their exact order (P1, QB1–QB2, Q1–Q5, K1–K9, D1–D9 per
 // delegation, S1–S8 per status, RevokedSet, C10, C11, C12, QS, C14, QA,
 // QT), the identifiers and tags of §6, and the result object (§9.2).
@@ -45,7 +45,7 @@ export const TAG_REQUEST = "warded/v1/request";
 
 /** Maximum lifetime `secs(expires_at) - secs(issued_at)` of a request (Q1). */
 export const MAX_REQUEST_LIFETIME = 300;
-/** Allowance for an agent whose clock is ahead (QT): a `warded/0.7` constant. */
+/** Allowance for an agent whose clock is ahead (QT): a `warded/0.8` constant. */
 export const ISSUED_AT_ALLOWANCE = 60;
 /** A chain has at most 8 links, hence at most 8 delegations (§5.1). */
 export const MAX_REQUEST_DELEGATIONS = 8;

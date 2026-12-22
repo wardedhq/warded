@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 The Warded Authors
 
-// Bundle validation algorithm (RFC-0004 §8, `warded/0.7`), steps in their
+// Bundle validation algorithm (RFC-0004 §8, `warded/0.8`), steps in their
 // exact order (P1, B1–B2, A1–A8 with A7.1–A7.5, K1–K9, D1–D9, S1–S8,
 // RevokedSet, C1–C15 with C9a and C14a, R1–R4), and the verification result
 // object (RFC-0004 §9.3). Delegation and revocation status semantics and
@@ -23,6 +23,7 @@ import {
 import {
   SPEC,
   byteCompare,
+  continuityRank,
   envelopeOk,
   hasExactMembers,
   isActor,
@@ -52,7 +53,7 @@ import type { AuthorityEntry, Delegation, RevocationStatus } from "./authority.t
 import { KeyLog, MAX_KEY_EVENTS, basisToPlain, reportToPlain, runKeyEvents, seal } from "./keylog.ts";
 import type { IdentityReport, KeyBasisEntry } from "./keylog.ts";
 
-export { SPEC } from "./schema.ts";
+export { CONTINUITY, SPEC, continuityRank } from "./schema.ts";
 export type { AuthorityEntry } from "./authority.ts";
 export type { IdentityReport, KeyBasisEntry } from "./keylog.ts";
 
@@ -108,9 +109,20 @@ export const OUTCOMES: readonly string[] = ["exception", "amendment", "replaceme
 // ---------------------------------------------------------------------------
 // Schemas
 
+/**
+ * The two modes of step A1 (RFC-0004 §4.1): in current mode `spec` is
+ * exactly `SPEC` (the agreement of a bundle, and wherever a specification
+ * says "A1–A5" without naming a mode); in continuity mode it is a member of
+ * `CONTINUITY` (the elements of a lineage, A7.2, and the agreements read by
+ * RFC-0005 `Structure`). Every other rule of A1, and A2–A5, are the same in
+ * both modes: an object is closed under the current schema whatever its
+ * label.
+ */
+export type A1Mode = "current" | "continuity";
+
 // A1: every rule of RFC-0004 §4 except those deferred to A2–A8 (and the
 // values of `base` and of the `depends_on` targets against the lineage, A7).
-function agreementSchemaOk(a: JsonValue): a is JsonObject {
+function agreementSchemaOk(a: JsonValue, mode: A1Mode): a is JsonObject {
   if (!isObject(a)) return false;
   if (
     !hasExactMembers(
@@ -121,7 +133,7 @@ function agreementSchemaOk(a: JsonValue): a is JsonObject {
   )
     return false;
   if (a.get("type") !== "warded.agreement") return false;
-  if (a.get("spec") !== SPEC) return false;
+  if (mode === "current" ? a.get("spec") !== SPEC : continuityRank(a.get("spec")) < 0) return false;
 
   const version = a.get("version");
   if (!isIntegerIn(version, 1, MAX_VERSION)) return false;
@@ -246,6 +258,10 @@ function isOptionalArray(bundle: JsonObject, name: string, max: number = MAX_ELE
 /** The agreement as RFC-0004 steps A1–A5 read it. */
 export interface CheckedAgreement {
   ok: true;
+  /** The label: a member of `CONTINUITY` (exactly `SPEC` in current mode). */
+  spec: string;
+  /** `rank(spec)` (RFC-0004 §4.1), used by the order rule of A7.2. */
+  rank: number;
   version: number;
   /** `base`, present if and only if `version` ≥ 2. */
   base: string | null;
@@ -261,13 +277,16 @@ export interface CheckedAgreement {
 /**
  * RFC-0004 steps A1–A5 on one agreement object alone (schema, unique
  * participants, participant keys, commitment authors, validity order).
- * They read nothing but that object, so they apply unchanged to a lineage
- * element (A7.2) and to an embedded agreement in RFC-0005 (§9.8.1,
- * `Structure`). A value that is not an object fails A1 (`E_SCHEMA`).
+ * They read nothing but that object, so they apply to a lineage element
+ * (A7.2) and to an embedded agreement in RFC-0005 (§9.8.1, `Structure`),
+ * both with A1 in continuity mode; the agreement of a bundle is checked in
+ * current mode (RFC-0004 §4.1). A value that is not an object fails A1
+ * (`E_SCHEMA`).
  */
-export function checkAgreement(agreement: JsonValue): CheckedAgreement | { ok: false; code: string } {
-  // A1
-  if (!agreementSchemaOk(agreement)) return { ok: false, code: "E_SCHEMA" };
+export function checkAgreement(agreement: JsonValue, mode: A1Mode = "current"): CheckedAgreement | { ok: false; code: string } {
+  // A1, in the given mode.
+  if (!agreementSchemaOk(agreement, mode)) return { ok: false, code: "E_SCHEMA" };
+  const spec = agreement.get("spec") as string;
   const participants = (agreement.get("participants") as JsonObject[]).map((p) => ({
     actor: p.get("actor") as string,
     role: p.get("role") as string,
@@ -320,6 +339,8 @@ export function checkAgreement(agreement: JsonValue): CheckedAgreement | { ok: f
   }
   return {
     ok: true,
+    spec,
+    rank: continuityRank(spec),
     version: agreement.get("version") as number,
     base: agreement.has("base") ? (agreement.get("base") as string) : null,
     participants,
@@ -338,10 +359,11 @@ export type LineageOutcome =
   | { kind: "halt"; code: string };
 
 /**
- * RFC-0004 step A7 on an agreement that passed A1–A5 (`checked`), its
- * `version_id` (A6) and the lineage `L` (`[]` when absent). It reads only
- * the bytes of the agreement and of the lineage, so RFC-0005 `Structure`
- * (§9.8.1) runs it unchanged on an embedded element.
+ * RFC-0004 step A7 on an agreement that passed A1–A5 (`checked`, in current
+ * mode for the agreement of a bundle, in continuity mode for RFC-0005
+ * `Structure`), its `version_id` (A6) and the lineage `L` (`[]` when
+ * absent). It reads only the bytes of the agreement and of the lineage, so
+ * RFC-0005 `Structure` (§9.8.1) runs it on an embedded element.
  */
 export function checkLineage(checked: CheckedAgreement, versionId: string, L: readonly JsonValue[]): LineageOutcome {
   const n = checked.version;
@@ -350,15 +372,22 @@ export function checkLineage(checked: CheckedAgreement, versionId: string, L: re
   if (L.length > n - 1) return { kind: "fail", code: "E_LINEAGE" };
   if (L.length < n - 1) return { kind: "halt", code: "E_LINEAGE_MISSING" };
 
-  // A7.2 Elements: L[k] passes A1–A5 on its own, then its version is k + 1;
-  // each element is checked completely before the next.
+  // A7.2 Elements: L[k] passes A1–A5 on its own, A1 in continuity mode
+  // (§4.1); then its version is k + 1; then, if k ≥ 1, the rank of its
+  // label is not below the previous element's. Each element is checked
+  // completely before the next.
   const elements: CheckedAgreement[] = [];
   for (let k = 0; k <= n - 2; k++) {
-    const c = checkAgreement(L[k]!);
+    const c = checkAgreement(L[k]!, "continuity");
     if (!c.ok) return { kind: "fail", code: c.code };
     if (c.version !== k + 1) return { kind: "fail", code: "E_LINEAGE" };
+    if (k >= 1 && !(elements[k - 1]!.rank <= c.rank)) return { kind: "fail", code: "E_LINEAGE" };
     elements.push(c);
   }
+  // Then the last element's rank is not above the agreement's. On a bundle
+  // the agreement passed A1 in current mode, so this cannot fail; it can in
+  // `Structure`, whose agreement is read in continuity mode.
+  if (n >= 2 && !(elements[n - 2]!.rank <= checked.rank)) return { kind: "fail", code: "E_LINEAGE" };
   const lineageIds = L.map((x) => hashref(TAG_AGREEMENT_VERSION, x));
 
   // A7.3 Hash links.
@@ -379,9 +408,14 @@ export function checkLineage(checked: CheckedAgreement, versionId: string, L: re
   if (n >= 2 && !contains(checked, elements[n - 2]!)) return { kind: "fail", code: "E_PARTICIPANT_DROPPED" };
 
   // A7.5 Identifier, then self-dependency (for the agreement being verified
-  // only; lineage elements' `depends_on` has no other effect).
+  // only; lineage elements' `depends_on` has no other effect). A7.5 reads
+  // `depends_on` only from an agreement labelled `SPEC`: one labelled with
+  // an earlier value of the continuity set, which only `Structure` reads,
+  // contributes structure only (RFC-0004 §4.1, A7.5, §13 "Semantic drift";
+  // RFC-0005 §9.8.1): its `depends_on` is checked by A1 and has no other
+  // effect.
   const agreementId = n === 1 ? versionId : lineageIds[0]!;
-  for (const d of checked.dependsOn) {
+  for (const d of checked.spec === SPEC ? checked.dependsOn : []) {
     if (d.agreement === agreementId) return { kind: "fail", code: "E_DEPENDENCY" };
     if (d.version !== undefined && lineageIds.includes(d.version)) return { kind: "fail", code: "E_DEPENDENCY" };
   }
@@ -644,8 +678,9 @@ export function verifyBundle(input: Uint8Array, at: string): Result {
   const statusElements = (bundle.get("revocations") as JsonValue[] | undefined) ?? [];
   const keyEventElements = (bundle.get("key_events") as JsonValue[] | undefined) ?? [];
 
-  // A1–A5
-  const checked = checkAgreement(agreement);
+  // A1–A5, A1 in current mode (RFC-0004 §4.1): the agreement of a bundle
+  // carries exactly `SPEC`, whatever its lineage elements carry.
+  const checked = checkAgreement(agreement, "current");
   if (!checked.ok) return invalid(checked.code);
   const { participants, commitmentAuthors, notBefore, notAfter } = checked;
 

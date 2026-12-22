@@ -1,0 +1,25 @@
+{
+  "id": "561-cont-carry-forward-f1-no-lineage",
+  "description": "RFC-0004 A7.1: CF's bundle without its lineage (both consents, agreement_id vid(F1)). INDETERMINATE E_LINEAGE_MISSING; version_id vid(CF), everything else null.",
+  "category": "indeterminate",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "INDETERMINATE",
+    "error": "E_LINEAGE_MISSING",
+    "agreement_id": null,
+    "version_id": "sha256:dc6f53f0331fadfa075691ec37b23652de63bcc62fd7630ce361e3c3e1b21937",
+    "lineage": null,
+    "depends_on": null,
+    "state": null,
+    "missing_consents": null,
+    "window": null,
+    "key_revocation": "unsupported",
+    "identities": null,
+    "key_basis": null,
+    "delegation_revocation": null,
+    "authority": null,
+    "dependency_check": "unsupported",
+    "supersession": "unchecked"
+  }
+}

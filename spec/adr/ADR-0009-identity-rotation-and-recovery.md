@@ -6,6 +6,9 @@
 - Follow-up (2026-12-09): ADR-0010 (`warded/0.7`) answers the deferred
   row "Capabilities after rotation"; `did:warded` and key events are
   unchanged in `warded/0.7`, and nothing decided here changes.
+- Follow-up (2026-12-10): ADR-0011 (`warded/0.8`) discharges the
+  continuity debt for agreements and closes its seal part by construction
+  (Debt recorded); key events are unchanged by it.
 - License of this document: CC-BY-4.0
 - Handoff §18 questions addressed: 1 (exact identity model and recovery
   mechanism) and 11 (key compromise and historical signature handling)
@@ -728,7 +731,7 @@ otherwise. The alternatives are kept for the record.
 | New key types, including post-quantum keys (a new key event `type` of the reserved family `warded.key-event.*`, and new tags) | Later |
 | Selective disclosure of key events; publication and discovery (a well-known file, export to `did:webvh`), which are transport | Later; not in the protocol |
 | Interaction events and superseding recovery (they give hot keys a write path into the log) | Rejected for `warded/0.6` (a later ADR may reconsider) |
-| Cross-spec continuity for agreements (ADR-0008 D4 debt) | Before 1.0 |
+| Cross-spec continuity for agreements (ADR-0008 D4 debt) | Before 1.0; *done by ADR-0011 (`warded/0.8`)* |
 | Gateway work in warded-mcp: a durable signing log, the rotation ceremony and guardian guidance, op keys outside backed-up keychains, pushing rotations to counterparties, publishing key event logs | Product work |
 | Capabilities after rotation | M5 (ADR-0006); *answered by ADR-0010 (`warded/0.7`): resource delegations of a `did:warded` owner are judged against the key events of the request bundle (RFC-0004 D9 and S8, RFC-0007 §8.5), like any delegation* |
 
@@ -750,7 +753,12 @@ otherwise. The alternatives are kept for the record.
   have to be re-minted at each bump, and that debt remains due before 1.0.
   Seals share it: a seal covers a statement's payload, `spec` included,
   so a statement re-minted under a later version needs a new seal or a
-  key that counts (RFC-0002 §5.8).
+  key that counts (RFC-0002 §5.8). *Note (`warded/0.8`, M6): ADR-0011
+  discharges the agreement part (carry-forward amendments, RFC-0004
+  §4.1). The seal part is closed by construction: statements are
+  re-issued under each protocol version, never re-minted, so no seal is
+  expected to carry over; a rotation seals the re-issued statements it
+  must keep counting (RFC-0002 §5.8).*
 - **Seal capacity.** At most 256 seals per rotation and about 13 000 per
   bundle (RFC-0002 §10): a holder that must seal much history after a
   compromise can exhaust a bundle. Compaction (above) is the remedy.

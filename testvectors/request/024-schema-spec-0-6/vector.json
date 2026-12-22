@@ -1,6 +1,6 @@
 {
   "id": "024-schema-spec-0-6",
-  "description": "RFC-0007 Q1, §4.1: the request spec is \"warded/0.6\" inside a warded/0.7 request bundle (not a halt: only the bundle spec halts) (E_SCHEMA).",
+  "description": "RFC-0007 Q1, §4.1: the request spec is \"warded/0.6\" inside a warded/0.8 request bundle (not a halt: only the bundle spec halts) (E_SCHEMA).",
   "category": "invalid",
   "invariants": [],
   "verification_time": "2026-12-10T09:03:00Z",

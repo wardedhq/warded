@@ -1,0 +1,25 @@
+{
+  "id": "555-cont-agreement-f1-current-mode",
+  "description": "RFC-0004 §4.1, A1 (current mode): a warded/0.8 bundle whose agreement is F1 itself (warded/0.7), with warded/0.8 consents of alice and bob to vid(F1). The bundle agreement is checked in current mode: only warded/0.8. INVALID E_SCHEMA.",
+  "category": "invalid",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_SCHEMA",
+    "agreement_id": null,
+    "version_id": null,
+    "lineage": null,
+    "depends_on": null,
+    "state": null,
+    "missing_consents": null,
+    "window": null,
+    "key_revocation": "unsupported",
+    "identities": null,
+    "key_basis": null,
+    "delegation_revocation": null,
+    "authority": null,
+    "dependency_check": "unsupported",
+    "supersession": "unchecked"
+  }
+}

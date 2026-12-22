@@ -7,7 +7,7 @@
   "expected": {
     "verdict": "INDETERMINATE",
     "error": "E_UNSUPPORTED_ADMISSION_POLICY",
-    "negotiation_id": "sha256:7dbfbbffb854f2516a9122a8d2fd54ff907797299f794beb4a18eaea5beeb6fa",
+    "negotiation_id": "sha256:cee49c916e9bd023089c8752da3dd382c877ced295bd20305693e9fbbd01461a",
     "state": null,
     "members": null,
     "heads": null,

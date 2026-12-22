@@ -8,10 +8,19 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
 const committed = "../../../testvectors"
+
+// TestMain points the generator at the committed continuity fixtures,
+// which it reads and never writes (RFC-0004 §4.1.1 S5): the regenerated
+// vectors of every test use them.
+func TestMain(m *testing.M) {
+	continuityDir = filepath.Join(committed, "continuity", "warded-0.7")
+	os.Exit(m.Run())
+}
 
 // TestRegenerationIsByteIdentical regenerates every vector into a
 // temporary directory and requires byte-identical output to the committed
@@ -41,7 +50,8 @@ func TestRegenerationIsByteIdentical(t *testing.T) {
 }
 
 // listFiles returns index.json, keys.json and everything under
-// canonical/, agreement/, negotiation/, keys/ and request/.
+// canonical/, agreement/, negotiation/, keys/ and request/ (not
+// continuity/, which the generator never writes).
 func listFiles(t *testing.T, root string) map[string][]byte {
 	t.Helper()
 	out := map[string][]byte{}
@@ -174,17 +184,22 @@ func TestCoverage(t *testing.T) {
 		}
 	}
 	// Spec version: every VALID or INDETERMINATE vector, except the
-	// deliberate unsupported-spec ones, declares warded/0.7 and never an
-	// earlier version.
+	// deliberate unsupported-spec ones, declares warded/0.8 and never an
+	// earlier version, but for warded/0.7 in the lineage elements of the
+	// continuity vectors (cont-*, checked by TestContinuityCoverage).
 	for _, v := range g.agreementVectors() {
 		if v.exp.Verdict == "INVALID" || (v.exp.Error != nil && *v.exp.Error == "E_UNSUPPORTED_SPEC") {
 			continue
 		}
-		if !bytes.Contains(v.bundle, []byte(`"warded/0.7"`)) || bytes.Contains(v.bundle, []byte(`"warded/0.1"`)) ||
-			bytes.Contains(v.bundle, []byte(`"warded/0.2"`)) || bytes.Contains(v.bundle, []byte(`"warded/0.3"`)) ||
-			bytes.Contains(v.bundle, []byte(`"warded/0.4"`)) || bytes.Contains(v.bundle, []byte(`"warded/0.5"`)) ||
-			bytes.Contains(v.bundle, []byte(`"warded/0.6"`)) {
-			t.Errorf("%s: bundle is not a warded/0.7 bundle", v.name)
+		bad := !bytes.Contains(v.bundle, []byte(`"warded/0.8"`))
+		for _, old := range []string{"0.1", "0.2", "0.3", "0.4", "0.5", "0.6", "0.7"} {
+			if old == "0.7" && strings.HasPrefix(v.name, "cont-") {
+				continue
+			}
+			bad = bad || bytes.Contains(v.bundle, []byte(`"warded/`+old+`"`))
+		}
+		if bad {
+			t.Errorf("%s: bundle is not a warded/0.8 bundle", v.name)
 		}
 	}
 	ccodes := map[string]bool{}
@@ -433,23 +448,27 @@ var m2Checklist = map[string]string{
 	"dlg-schema-spec-0-2":        "E_SCHEMA",
 	"dlg-schema-status-spec-0-1": "E_SCHEMA",
 	"dlg-schema-status-spec-0-2": "E_SCHEMA",
-	// warded/0.4 (RFC-0004 §14.4).
+	// warded/0.4 (RFC-0004 §14.5).
 	"dlg-warded-0-3-bundle":      "E_UNSUPPORTED_SPEC",
 	"dlg-schema-spec-0-3":        "E_SCHEMA",
 	"dlg-schema-status-spec-0-3": "E_SCHEMA",
 	"agr-001-negotiation-origin": "",
-	// warded/0.5 (RFC-0004 §14.3).
+	// warded/0.5 (RFC-0004 §14.4).
 	"dlg-warded-0-4-bundle":      "E_UNSUPPORTED_SPEC",
 	"dlg-schema-spec-0-4":        "E_SCHEMA",
 	"dlg-schema-status-spec-0-4": "E_SCHEMA",
-	// warded/0.6 (RFC-0004 §14.2).
+	// warded/0.6 (RFC-0004 §14.3).
 	"dlg-warded-0-5-bundle":      "E_UNSUPPORTED_SPEC",
 	"dlg-schema-spec-0-5":        "E_SCHEMA",
 	"dlg-schema-status-spec-0-5": "E_SCHEMA",
-	// warded/0.7 (RFC-0004 §14.1).
+	// warded/0.7 (RFC-0004 §14.2).
 	"dlg-warded-0-6-bundle":      "E_UNSUPPORTED_SPEC",
 	"dlg-schema-spec-0-6":        "E_SCHEMA",
 	"dlg-schema-status-spec-0-6": "E_SCHEMA",
+	// warded/0.8 (RFC-0004 §14.1).
+	"dlg-warded-0-7-bundle":      "E_UNSUPPORTED_SPEC",
+	"dlg-schema-spec-0-7":        "E_SCHEMA",
+	"dlg-schema-status-spec-0-7": "E_SCHEMA",
 	// Root caveat rule (D1, warded/0.3).
 	"dlg-root-no-caveats":          "E_SCHEMA",
 	"dlg-root-no-caveats-unused":   "E_SCHEMA",

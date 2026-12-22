@@ -1,0 +1,58 @@
+{
+  "id": "258-cont-conflict-subject-0-6",
+  "description": "RFC-0005 O5, §9.8.1, RFC-0004 §4.1: bob declares a conflict over vid(F1) and the vid of a warded/0.6 agreement (embedded in its warded/0.6 bundle). \"warded/0.6\" is below the continuity set: that subject's Structure is null (agreement_id null), so affected is null and the conflict can never be RESOLVED; F1's subject has agreement_id vid(F1). Outer VALID, OPEN; the conflict UNRESOLVED.",
+  "category": "valid",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "fixture": "continuity/warded-0.7/F1",
+  "expected": {
+    "verdict": "VALID",
+    "error": null,
+    "negotiation_id": "sha256:e9b7c84877af31c5129704817a95d2f939f0ff5bb9a1f465bff62ee82c207e51",
+    "state": "OPEN",
+    "members": [
+      "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7",
+      "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp"
+    ],
+    "heads": [
+      "sha256:814fa4bf467414a84fdda1f62a78b56625e9437c0f84f4b25e7d5a79da2c8c0f"
+    ],
+    "inert": [],
+    "ignored_agreements": [],
+    "candidates": [],
+    "conflicts": [
+      {
+        "versions": [
+          "sha256:9b43854323271d220a7fdbe5b0c637facc956801bfac1946846ab00908c23dd9",
+          "sha256:a6dcc231323cd2e5758bf80e9ae78b7531c95d20bc68495d294b7d62e0029583"
+        ],
+        "subjects": [
+          {
+            "version_id": "sha256:9b43854323271d220a7fdbe5b0c637facc956801bfac1946846ab00908c23dd9",
+            "agreement_id": "sha256:9b43854323271d220a7fdbe5b0c637facc956801bfac1946846ab00908c23dd9",
+            "later_versions": []
+          },
+          {
+            "version_id": "sha256:a6dcc231323cd2e5758bf80e9ae78b7531c95d20bc68495d294b7d62e0029583",
+            "agreement_id": null,
+            "later_versions": []
+          }
+        ],
+        "declarations": [
+          "sha256:814fa4bf467414a84fdda1f62a78b56625e9437c0f84f4b25e7d5a79da2c8c0f"
+        ],
+        "declared_by": [
+          "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp"
+        ],
+        "affected": null,
+        "resolutions": [],
+        "status": "UNRESOLVED"
+      }
+    ],
+    "key_revocation": "unsupported",
+    "identities": [],
+    "key_basis": [],
+    "conflict_check": "declared",
+    "time": "declared"
+  }
+}
