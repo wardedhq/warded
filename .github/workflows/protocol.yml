@@ -7,8 +7,7 @@ on:
   push:
     branches: [main]
     paths: [protocol/**, interop/**, testvectors/**, spec/**, .github/workflows/protocol.yml]
-  pull_request:
-    branches: [main]
+  pull_request: # any base: stacked pull requests are checked too
     paths: [protocol/**, interop/**, testvectors/**, spec/**, .github/workflows/protocol.yml]
 
 permissions:
