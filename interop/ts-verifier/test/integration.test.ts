@@ -239,7 +239,7 @@ describe("the vectors of the M6 integration (testvectors/README.md, Required cov
     });
     has("x-request-bound-conflicts", { owner: AX.identity, key_revocation: "fresh", key_snapshots: [] });
     const summary = read("x-request-bound-conflicts").expected.agreement;
-    assert.deepEqual([summary.verdict, summary.error], ["INDETERMINATE", "E_KEY_STATE_CONFLICT"]);
+    assert.deepEqual([summary.verdict, summary.error, summary.key_snapshots], ["INDETERMINATE", "E_KEY_STATE_CONFLICT", [snapshotIdOf(BW)]]);
     has("x-request-flip-stale", { owner: AX.identity, authority: null, key_revocation: "unsupported", key_freshness: [notFresh(AX, "stale")] });
   });
 
@@ -548,7 +548,7 @@ describe("the first note of a run, for every combination of causes", () => {
       assert.deepEqual(r.key_snapshots, [snapshotIdOf(AX), ...iff(on.has("S8"), snapshotIdOf(BW))].sort(), label);
       const alone = runEntryPoint("agreement", bytesOf(embedded), REQUEST_TIME, history);
       assert.equal(alone.error, on.has("K1") ? codes.K1 : on.has("QA") ? "E_KEY_STATE_STALE" : null, label);
-      const summary = { verdict: alone.verdict, error: alone.error, version_id: V, window: alone.window };
+      const summary = { verdict: alone.verdict, error: alone.error, version_id: V, window: alone.window, key_snapshots: alone.key_snapshots };
       assert.deepEqual(r.agreement, resolved ? summary : null, label);
     });
   });

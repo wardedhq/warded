@@ -1599,7 +1599,12 @@
     "request/267-witness-request-cp-key",
     "request/268-witness-request-cp-signer-mismatch",
     "request/269-witness-request-cp-signature-encoding",
-    "request/270-witness-owner-adoption-forked"
+    "request/270-witness-owner-adoption-forked",
+    "request/271-kel-history-bound-snapshots-embedded-only",
+    "request/272-kel-history-bound-snapshots-request-only",
+    "request/273-kel-history-bound-snapshots-each-own",
+    "request/274-kel-history-bound-snapshots-shared",
+    "request/275-kel-history-bound-snapshots-neither"
   ],
   "snapshots": [
     "snapshots/001-inception-only",

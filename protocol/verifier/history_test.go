@@ -474,7 +474,7 @@ func FuzzVerifyRequestWithHistory(f *testing.F) {
 		}
 		b, _ := root.Get("agreement")
 		alone, err := VerifyWithHistory(canonical.Encode(b), at, h)
-		if want := (AgreementSummary{Verdict: &alone.Verdict, Error: alone.Error, VersionID: alone.VersionID, Window: alone.Window}); err != nil || !reflect.DeepEqual(*r.Agreement, want) {
+		if want := (AgreementSummary{Verdict: &alone.Verdict, Error: alone.Error, VersionID: alone.VersionID, Window: alone.Window, KeySnapshots: alone.KeySnapshots}); err != nil || !reflect.DeepEqual(*r.Agreement, want) {
 			t.Fatalf("summary %+v, alone %+v, %v", *r.Agreement, alone, err)
 		}
 	})

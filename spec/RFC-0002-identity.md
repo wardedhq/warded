@@ -939,7 +939,8 @@ or RFC-0007 VerifyRequest.
   unusable (such a copy cuts the chain that `L` gives, not the one that `S`
   gives). The two results are the same, key-state freshness included,
   except that:
-  1. `key_snapshots` lists `S` if its identity is judged (§7.5);
+  1. each `key_snapshots` list, those of embedded runs included, names `S`
+     if the run that it describes judges its identity (§7.5);
   2. if a presented rotation fails K9 and its chain goes through a record
      that no presented event covers, the run does not fail: the identity of
      that rotation and that of its parent are in conflict, and their
@@ -1511,8 +1512,9 @@ the result rests on a trust input of the verifier, and on which one;
 evidence keeps the key snapshot, or the logs from which anyone can make it
 again (§8.2). The list is `[]` if there is no such key snapshot, and `null`
 exactly when `identities` is `null`. A supplied key snapshot of an identity
-that the run did not judge is not listed. The list is that of one run: the
-result of a request bound to an agreement does not repeat the list of its
+that the run did not judge is not listed. Each list is that of one run: the
+result of a request bound to an agreement has its own, for the run of the
+request bundle, and a second one in its `agreement` summary, for the
 embedded agreement run (RFC-0007 §9.2). Supplied logs are not reported:
 their events prove themselves, and `tip` shows the state that was used.
 
@@ -1993,7 +1995,9 @@ The bound does not cover:
   keys of every state before the adoption prevents it, and declaring the op
   keys of those states compromised, in the adopting rotation, closes it for
   every run that has that rotation (§11, HO-2); a relying party can require
-  `key_revocation: "fresh"`, as above;
+  `key_revocation: "fresh"`, as above. This is a decided limit of
+  `warded/0.8`, not an open point: no rule gates these keys (ADR-0012,
+  clarification 9);
 - the outer record of a negotiation, which reads no verification time
   (RFC-0005 §9.1);
 - the `revoked` lists of statuses, which count whether or not their issuer

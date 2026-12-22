@@ -244,7 +244,7 @@ func TestRequestAgreementStandalone(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		want := AgreementSummary{Verdict: &r.Verdict, Error: r.Error, VersionID: r.VersionID, Window: r.Window}
+		want := AgreementSummary{Verdict: &r.Verdict, Error: r.Error, VersionID: r.VersionID, Window: r.Window, KeySnapshots: r.KeySnapshots}
 		if !reflect.DeepEqual(*v.exp.Agreement, want) {
 			t.Errorf("%s: summary differs from the standalone result", v.id)
 		}

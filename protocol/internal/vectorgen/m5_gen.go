@@ -95,12 +95,13 @@ type reqAuthority struct {
 }
 
 // agrSummary is the agreement summary of a request result: the verdict,
-// error, version_id and window of the embedded RFC-0004 run.
+// error, version_id, window and key_snapshots of the embedded RFC-0004 run.
 type agrSummary struct {
-	Verdict   *string `json:"verdict"`
-	Error     *string `json:"error"`
-	VersionID *string `json:"version_id"`
-	Window    *string `json:"window"`
+	Verdict      *string  `json:"verdict"`
+	Error        *string  `json:"error"`
+	VersionID    *string  `json:"version_id"`
+	Window       *string  `json:"window"`
+	KeySnapshots []string `json:"key_snapshots"`
 }
 
 // Argument states (RFC-0007 Q5).
@@ -180,7 +181,8 @@ func (e reqExpected) bound(s agrSummary) reqExpected {
 	return e
 }
 
-// summary is an agreement summary; "" is null.
+// summary is an agreement summary; "" is null. Its key_snapshots is unset:
+// snaps writes it, or defaultSummarySnapshots.
 func summary(verdict, code, vid, window string) agrSummary {
 	p := func(s string) *string {
 		if s == "" {

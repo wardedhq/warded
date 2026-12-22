@@ -159,7 +159,7 @@ func TestRequestCoverage(t *testing.T) {
 	// Every agreement summary of a run that reached QA step 2 equals the
 	// corresponding fields of the standalone RFC-0004 result of the
 	// embedded bundle, verified at the same time with the same supplied key
-	// history; QA step 1 (no embedded bundle) gives four nulls.
+	// history; QA step 1 (no embedded bundle) gives five nulls.
 	summaries := 0
 	for _, v := range vs {
 		a := v.exp.Agreement
@@ -173,8 +173,8 @@ func TestRequestCoverage(t *testing.T) {
 		}
 		emb, ok := b.Get("agreement")
 		if !ok {
-			if a.Verdict != nil || a.Error != nil || a.VersionID != nil || a.Window != nil {
-				t.Errorf("%s: no embedded bundle, but the summary is not four nulls", v.name)
+			if a.Verdict != nil || a.Error != nil || a.VersionID != nil || a.Window != nil || a.KeySnapshots != nil {
+				t.Errorf("%s: no embedded bundle, but the summary is not five nulls", v.name)
 			}
 			continue
 		}
@@ -183,7 +183,7 @@ func TestRequestCoverage(t *testing.T) {
 		if err != nil {
 			t.Fatalf("%s: %v", v.name, err)
 		}
-		want, _ := json.Marshal(agrSummary{Verdict: &res.Verdict, Error: res.Error, VersionID: res.VersionID, Window: res.Window})
+		want, _ := json.Marshal(agrSummary{Verdict: &res.Verdict, Error: res.Error, VersionID: res.VersionID, Window: res.Window, KeySnapshots: res.KeySnapshots})
 		got, _ := json.Marshal(a)
 		if !bytes.Equal(got, want) {
 			t.Errorf("%s: summary %s, standalone result %s", v.name, got, want)

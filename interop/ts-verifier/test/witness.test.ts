@@ -712,9 +712,18 @@ describe("KeyFresh (RFC-0002 §7.6)", () => {
     // Without one of the branches, its witness conflicts.
     assert.deepEqual(keyFresh([AX, right], cps), UNWITNESSED);
     assert.deepEqual(keyFresh([AX, left], [makeCheckpoint(w4, right, T11)]), CONFLICT);
-    // Dropped, adopted again and forked at 1: the inception decides (§7.6, Forks).
+    // Dropped, adopted again and forked at 1: the inception decides (§7.6,
+    // Forks), not the re-adoption, which designates another witness.
     const drop = rotation1(AX);
-    assert.deepEqual(keyFresh([AX, drop, rotation2(drop, W123), right], freshCps(AX)), FRESH(T11));
+    const again = rotation2(drop, witnessedBy([w4], 1));
+    const forked = [AX, drop, again, right];
+    assert.deepEqual(keyFresh(forked, freshCps(AX)), FRESH(T11));
+    assert.deepEqual(keyFresh(forked, [makeCheckpoint(w4, again, T11)]), STALE);
+    assert.deepEqual(keyFresh(forked, [...freshCps(AX), makeCheckpoint(w4, unknownHead(again), T11)]), FRESH(T11));
+    assert.deepEqual(keyFresh(forked, [...freshCps(AX), makeCheckpoint(w3, unknownHead(again), T11)]), CONFLICT);
+    // Without the fork, the re-adoption is the tip and decides.
+    assert.deepEqual(keyFresh([AX, drop, again], freshCps(AX)), STALE);
+    assert.deepEqual(keyFresh([AX, drop, again], [makeCheckpoint(w4, again, T11)]), FRESH(T11));
   });
 
   test("fresh until t plus max_age, then stale; a conflict stays one at any later time", () => {
@@ -1280,17 +1289,17 @@ describe("RFC-0007: requests of a witnessed owner (QB2, §8.5, QA, QT, §9.2)", 
 
     const both = bound(ownerCps(), ownerCps());
     expectRequest(both, "VALID", null);
-    assert.deepEqual(both.agreement, { verdict: "VALID", error: null, version_id: V, window: "WITHIN_VALIDITY" });
+    assert.deepEqual(both.agreement, { verdict: "VALID", error: null, version_id: V, window: "WITHIN_VALIDITY", key_snapshots: [] });
 
     const embeddedStale = bound(ownerCps(), null);
     expectRequest(embeddedStale, "INDETERMINATE", "E_AGREEMENT_UNCONFIRMED");
-    assert.deepEqual(embeddedStale.agreement, { verdict: "INDETERMINATE", error: "E_KEY_STATE_STALE", version_id: V, window: null });
+    assert.deepEqual(embeddedStale.agreement, { verdict: "INDETERMINATE", error: "E_KEY_STATE_STALE", version_id: V, window: null, key_snapshots: [] });
     assert.equal(embeddedStale.key_revocation, "fresh"); // the chain is counted
     assert.deepEqual(embeddedStale.key_freshness, [freshAt(AX, "2026-12-10T08:00:00Z")]);
 
     const requestStale = bound(undefined, ownerCps());
     expectRequest(requestStale, "INDETERMINATE", "E_KEY_STATE_STALE");
-    assert.deepEqual(requestStale.agreement, { verdict: "VALID", error: null, version_id: V, window: "WITHIN_VALIDITY" });
+    assert.deepEqual(requestStale.agreement, { verdict: "VALID", error: null, version_id: V, window: "WITHIN_VALIDITY", key_snapshots: [] });
     assert.equal(requestStale.authority, null);
 
     // A defective checkpoint fails its own run: E_AGREEMENT for the embedded one.

@@ -380,8 +380,10 @@ CLIs.
   counted and the owner is a `did:warded` (and `"fresh"` instead, since
   `warded/0.8`, if it is witnessed). `identities` and `key_basis` come
   from the KeyState calls of D9 and S8 of this run only. The
-  `agreement` summary is set whenever QA ran, with four `null` values if
-  it ended at its step 1.
+  `agreement` summary is set whenever QA ran, with five `null` values if
+  it ended at its step 1. Since `warded/0.8` it also carries the
+  `key_snapshots` of the embedded run; the list of the request is that of
+  its own run, and neither is merged with the other (RFC-0007 §9.2).
 
 ## Implementation notes (M6)
 

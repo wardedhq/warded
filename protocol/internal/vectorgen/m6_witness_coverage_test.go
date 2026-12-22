@@ -314,7 +314,7 @@ var witnessAgreementChecklist = map[string]string{
 	"witness-cp-duplicate-before-signer":       "INVALID E_DUPLICATE_CHECKPOINT",
 	"witness-cp-signer-before-alg":             "INVALID E_SIGNER_MISMATCH",
 	"witness-equal-times":                      "VALID",
-	// A fork at or below an adoption (ADR-0012, clarification 9); with a
+	// A fork from a state without witnesses (ADR-0012, clarification 9); with a
 	// supplied key history, see snapshotAgreementChecklist.
 	"witness-adoption-presented": "INDETERMINATE E_KEY_STATE_STALE",
 	"witness-adoption-forked":    "VALID",
@@ -349,7 +349,7 @@ var witnessRequestChecklist = map[string]string{
 	"witness-request-cp-key":                "INVALID E_KEY",
 	"witness-request-cp-signer-mismatch":    "INVALID E_SIGNER_MISMATCH",
 	"witness-request-cp-signature-encoding": "INVALID E_SIGNATURE_ENCODING",
-	// A fork at or below an adoption (ADR-0012, clarification 9).
+	// A fork from a state without witnesses (ADR-0012, clarification 9).
 	"witness-owner-adoption-forked": "VALID",
 }
 

@@ -182,8 +182,23 @@ function placeOf(e: JsonValue): { id: string; identity: string; sequence: number
   };
 }
 
-/** `r` with `key_snapshots` as the supplied key snapshot `sid` of `X` makes it, in every result object. */
-function withKeySnapshots(category: BundleCategory, r: any, X: string, sid: string): any {
+/**
+ * The RFC-0004 result of the `agreement` of a request bundle, with `events`
+ * as its `key_events`, or null if there is none. An `agreement` summary
+ * does not say which identities its run judged; this result does.
+ */
+function embeddedAlone(category: BundleCategory, p: Presented): any {
+  if (category !== "request") return null;
+  const parsed = parse(withKeyEvents(category, p.input, p.events));
+  const embedded = parsed.ok ? (parsed.value as JsonObject).get("agreement") : undefined;
+  return embedded === undefined ? null : runEntryPoint("agreement", serialize(embedded), p.at);
+}
+
+/**
+ * `r` with `key_snapshots` as the supplied key snapshot `sid` of `X` makes
+ * it, in every result object; `alone` is that of `embeddedAlone`.
+ */
+function withKeySnapshots(category: BundleCategory, r: any, alone: any, X: string, sid: string): any {
   const one = (x: any): any => {
     if (x === null) return null;
     const judged = x.identities?.some((i: { identity: string }) => i.identity === X) ?? false;
@@ -192,6 +207,9 @@ function withKeySnapshots(category: BundleCategory, r: any, X: string, sid: stri
   const out = one(r);
   if (category === "negotiation" && out.candidates !== null) {
     out.candidates = out.candidates.map((c: any) => ({ ...c, result: one(c.result) }));
+  }
+  if (category === "request" && out.agreement !== null) {
+    out.agreement = { ...out.agreement, key_snapshots: one(alone)?.key_snapshots ?? null };
   }
   return out;
 }
@@ -210,6 +228,7 @@ export function checkSnapshotEqualsHistory(root: string, category: BundleCategor
   if (verifyKeyEvents(whole).verdict !== "VALID") return out;
   const want = inlined(category, p);
   if (want === undefined) return out;
+  const alone = embeddedAlone(category, p);
   const bare = withKeyEvents(category, p.input, null);
   for (const e of p.events) {
     const cut = placeOf(e);
@@ -223,7 +242,7 @@ export function checkSnapshotEqualsHistory(root: string, category: BundleCategor
       return place.identity !== cut.identity || place.sequence > cut.sequence || place.seals;
     });
     const got = runEntryPoint(category, bare, p.at, { logs: [logOf(rest)], snapshots: [bytes] });
-    compare(out, `${id}: E2 up to ${cut.id}`, got, withKeySnapshots(category, want, cut.identity, result.snapshot_id!));
+    compare(out, `${id}: E2 up to ${cut.id}`, got, withKeySnapshots(category, want, alone, cut.identity, result.snapshot_id!));
   }
   return out;
 }

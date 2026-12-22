@@ -38,7 +38,8 @@
       "verdict": "INDETERMINATE",
       "error": "E_UNSUPPORTED_SPEC",
       "version_id": null,
-      "window": null
+      "window": null,
+      "key_snapshots": null
     }
   }
 }

@@ -269,7 +269,8 @@ Stated in RFC-0002 §9.3 and §10:
   such prefix; otherwise the relying party requires `key_revocation:
   "fresh"`. A fork from a state without witnesses, signed by m rotation keys
   of that state, has the same effect on a verifier that holds the adopting
-  rotation (clarification 9).
+  rotation (clarification 9). The maintainer decided to keep it as a
+  documented limit of `warded/0.8` (2026-12-22).
 - **R5, theft of rotation keys.** Whoever holds m rotation keys controls the
   identity and its witnesses. No rule picks the winner of a fork; honest
   witnesses stop signing, so the identity goes stale, unless the fork is
@@ -390,8 +391,9 @@ whole of `warded/0.8` was reviewed.
    clarification 24). It now states the exception, and HO-2 tells holders to
    destroy the rotation keys of every state before the adoption. No outcome
    changes: judging the keys introduced before a fork normally is scenario
-   S5 of ADR-0009, and gating them under such a fork would be a new
-   decision. `agreement/754-witness-adoption-forked` and
+   S5 of ADR-0009. The maintainer decided on 2026-12-22 that this stays a
+   documented limit of `warded/0.8`: they are not gated under such a fork,
+   and no rule changes. `agreement/754-witness-adoption-forked` and
    `request/270-witness-owner-adoption-forked` pin it with the adoption in
    the bundle, `agreement/755-kel-history-log-adoption-forked` and
    `agreement/756-kel-history-snapshot-adoption-forked` with the adoption in

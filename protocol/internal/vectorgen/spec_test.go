@@ -127,6 +127,16 @@ func TestCorrectedStatements(t *testing.T) {
 		{"adr/ADR-0012-witness-checkpoints.md", "# ", "so the identity goes stale, unless the fork is from a state without witnesses (R4)."},
 		{"adr/ADR-0012-witness-checkpoints.md", "## Clarifications", "If that event designates none, for example because the fork is from a plain inception, the identity is unwitnessed (KF1)"},
 		{"adr/ADR-0013-key-snapshots-and-supplied-key-history.md", "# ", "nobody can take it back to an older state of an identity, witnessed or not, by leaving key events out"},
+
+		// That limit is decided, not open (maintainer, 2026-12-22).
+		{"RFC-0002-identity.md", "### 9.3 ", "This is a decided limit of `warded/0.8`, not an open point: no rule gates these keys (ADR-0012, clarification 9);"},
+		{"adr/ADR-0012-witness-checkpoints.md", "## Clarifications", "The maintainer decided on 2026-12-22 that this stays a documented limit of `warded/0.8`"},
+
+		// A bound request has two lists of key snapshots, one for each run
+		// (request/271 to 275; maintainer, 2026-12-22).
+		{"RFC-0007-resource-requests.md", "### 9.2 ", "has exactly the keys `verdict`, `error`, `version_id`, `window` and `key_snapshots`, copied from the embedded result `r`; if QA ended at its step 1 (no embedded bundle), all five are `null`."},
+		{"RFC-0007-resource-requests.md", "### 9.2 ", "Neither list is derived from the other or merged with it:"},
+		{"RFC-0002-identity.md", "### 7.5 ", "Each list is that of one run:"},
 	} {
 		if !strings.Contains(oneLine(specSection(t, c.file, c.heading)), c.want) {
 			t.Errorf("%s, %s does not say: %s", c.file, strings.TrimSpace(c.heading), c.want)
@@ -150,7 +160,7 @@ func TestForkConditionIsTheParentState(t *testing.T) {
 	if len(files) < 15 {
 		t.Fatalf("%d files in spec/, want at least 15", len(files))
 	}
-	positional := regexp.MustCompile(`(?i)\bfork (is )?at or below .{0,40}`)
+	positional := regexp.MustCompile(`(?i)\bfork(ed|s)? (is |are )?(at or below .{0,40}|below .{0,40}adopt)`)
 	for _, f := range files {
 		raw, err := os.ReadFile(f)
 		if err != nil {

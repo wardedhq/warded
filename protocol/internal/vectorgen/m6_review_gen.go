@@ -28,7 +28,7 @@ import (
 // compromised; and fork, a second rotation 1, which names mallory-op and is
 // signed by alice-rot-1 and alice-rot-2, the rotation keys that the
 // inception committed to and that the adoption revealed (RFC-0002 §9.3, A
-// fork at or below an adoption).
+// fork from a state without witnesses).
 func (g *gen) adoptionFork() (adoption, declared, fork kev) {
 	inc := g.incs["alice-w"]
 	adoption = g.rotate(inc, rot{label: "alice-w witnessed rotation 1", op: "alice-op-2", rots: names("alice-rot-", 4, 6), witnesses: g.stdW(),
@@ -56,7 +56,7 @@ func (g *gen) reviewAgreementVectors() []agrVector {
 	bwInc, axInc, bxInc := g.incs["bob-w"], g.incs["alice-x"], g.incs["bob-x"]
 
 	// ------------------------------------------------------------------
-	// A fork at or below an adoption of witnesses (RFC-0002 §6.4
+	// A fork from a state without witnesses (RFC-0002 §6.4
 	// Witnesses(X), §7.6, §9.3; ADR-0012, clarification 9)
 	// ------------------------------------------------------------------
 	// WW: alice-w (resource-owner) and bob-w (counterparty); both consents

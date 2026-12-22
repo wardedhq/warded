@@ -314,10 +314,10 @@ func (r *reqBuilder) crosses() {
 	b.dels, b.stats, b.kes, b.cps = L(bl.env), L(g.status("alice-x", rqNB, []string{bl.id}, nil)), kenvs(axInc), fresh
 	b.agr = vp(agreement.WithCheckpoints(agreement.WithKeyEvents(g.fullBundle(vb), kenvs(axInc, takeover)), L(fresh[0], unknown)))
 	add("x-request-bound-conflicts", "adversarial",
-		"RFC-0007 §5.1, §8.7 QA step 6, §9.2, RFC-0004 C9a, C9b (X4): the root of alice-x names a version between alice-x and bob-w, and the request binds to it. The request bundle is clean: her inception and its checkpoints (witness-1 at "+t1+", witness-2 at "+t2+"). The embedded bundle holds her inception, witness-1's checkpoint, witness-2's checkpoint of a head that no key event has, and a rotation 1 of bob-w that fails K9 against his inception, known only from the supplied key snapshot: its run notes alice-x at C9b, then bob-w at C9a, INDETERMINATE E_KEY_STATE_CONFLICT. INDETERMINATE E_AGREEMENT_UNCONFIRMED; the chain is counted (key_revocation fresh, alice-x fresh at "+t1+"); key_snapshots [], since the run of the request judges no identity that the key snapshot summarizes.",
+		"RFC-0007 §5.1, §8.7 QA step 6, §9.2, RFC-0004 C9a, C9b (X4): the root of alice-x names a version between alice-x and bob-w, and the request binds to it. The request bundle is clean: her inception and its checkpoints (witness-1 at "+t1+", witness-2 at "+t2+"). The embedded bundle holds her inception, witness-1's checkpoint, witness-2's checkpoint of a head that no key event has, and a rotation 1 of bob-w that fails K9 against his inception, known only from the supplied key snapshot: its run notes alice-x at C9b, then bob-w at C9a, INDETERMINATE E_KEY_STATE_CONFLICT. INDETERMINATE E_AGREEMENT_UNCONFIRMED; the chain is counted (key_revocation fresh, alice-x fresh at "+t1+"); key_snapshots [], since the run of the request judges no identity that the key snapshot summarizes; agreement.key_snapshots [the snapshot_id].",
 		b.bytes(), snaps(sBob),
 		reqOf(bq.Value(), argsVerified).owned(ax, resR1, resR2).counted("fresh", []string{bl.id}, times(rqNB)).keys("fresh", r0).fresh(freshE(ax, t1)).snaps().
-			indet("E_AGREEMENT_UNCONFIRMED").bound(summary("INDETERMINATE", "E_KEY_STATE_CONFLICT", vid, "")))
+			indet("E_AGREEMENT_UNCONFIRMED").bound(summary("INDETERMINATE", "E_KEY_STATE_CONFLICT", vid, "").snaps(sBob)))
 
 	// X11.
 	edge := "2026-12-09T09:03:00Z" // 86400 s before rqAt

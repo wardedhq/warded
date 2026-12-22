@@ -56,7 +56,8 @@ lineage elements and in RFC-0005 `Structure`; A7.2 adds the order rule
 carry `witness_checkpoints`, judged by CP1–CP7 after the key events;
 every agreement, candidate and request result has a `key_freshness`
 member, and each of them, like the negotiation result, a `key_snapshots`
-member. Nothing else changes for existing inputs, without a supplied key
+member, as does the `agreement` summary of a request result, for its
+embedded run. Nothing else changes for existing inputs, without a supplied key
 history, apart from `spec` and the identifiers. Statements (consents,
 delegations, statuses, negotiation events, requests) carry exactly
 `warded/0.8`; key events, witness checkpoints and key snapshots carry no
@@ -132,8 +133,9 @@ is a summary without signatures, and the verifier takes its word: supply
 one that you made with `keys snapshot`, or that comes from a source you
 trust for everything about the identity, never one that arrives with a
 bundle (RFC-0002 §5.12). The result names the snapshots of the identities
-that it judged in `key_snapshots`. A history that fails its own checks
-(H1–H6) is a usage error, whatever the bundle.
+that it judged in `key_snapshots`, and the `agreement` summary of a request
+result those that the embedded agreement run judged. A history that fails
+its own checks (H1–H6) is a usage error, whatever the bundle.
 
 `keys` verifies a key event log (`{"type": "warded.key-event-log",
 "key_events": [...]}`) with `VerifyKeyEvents`, which takes no
@@ -246,7 +248,7 @@ go run ./internal/vectorgen -out ../testvectors   # regenerate the vectors
 
 The vector tests run the verifiers and the canonicalizer over every vector
 in `../testvectors` (117 canonical, 772 agreement, 278 negotiation,
-154 keys, 270 request, 80 snapshots) and require an exact match, all but
+154 keys, 275 request, 80 snapshots) and require an exact match, all but
 the canonical ones also through the command line; for
 every negotiation candidate
 they also check

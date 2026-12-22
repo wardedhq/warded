@@ -895,9 +895,102 @@ describe("the same history in every run of a call (RFC-0005 §9.8, RFC-0007 §8.
     assert.deepEqual([outer.key_snapshots, outer.identities], [[idOf(S)], [NULL_REPORT(ALICE)]]);
     const inner = verify({}, { key_events: [bad] }, h);
     assert.deepEqual([inner.verdict, inner.error, inner.key_snapshots], ["INDETERMINATE", "E_AGREEMENT_UNCONFIRMED", [idOf(S)]]);
-    assert.deepEqual([inner.agreement.verdict, inner.agreement.error], ["INDETERMINATE", "E_KEY_SNAPSHOT_CONFLICT"]);
+    assert.deepEqual([inner.agreement.verdict, inner.agreement.error, inner.agreement.key_snapshots], ["INDETERMINATE", "E_KEY_SNAPSHOT_CONFLICT", [idOf(S)]]);
     assert.deepEqual(verify({}, {}, historyOf([[I, R1]])), verify({ key_events: [I, R1] }, { key_events: [I, R1] }));
     assert.equal(verify({}, {}).error, "E_KEL_MISSING");
+  });
+
+  test("VerifyRequest: key_snapshots and agreement.key_snapshots each list what their own run judged (RFC-0007 §9.2)", () => {
+    const server = testKey("server-g");
+    const daveKey = testKey("dave");
+    type Party = [actor: string, key: TestKey];
+    const [aliceW, bobW] = [[ALICE, aliceOp[0]], [BOB, bobOp[0]]] as [Party, Party];
+    const [dave, carol] = [[daveKey.did, daveKey], [charlie.did, charlie]] as [Party, Party];
+    const [SA, SB] = [makeKeySnapshot([I]), makeKeySnapshot([BI])];
+    const strange = makeStatusOf(ALICE, aliceOp[0], T11, []);
+    /** The embedded bundle of a version between `owner` and `other`. */
+    const versionOf = (owner: Party, other: Party): { V: string; embedded: Obj } => {
+      const ag = makeAgreementOf([{ actor: owner[0], role: "resource-owner" }, { actor: other[0], role: "counterparty" }]);
+      const consents = [makeConsentOf(ag, owner[0], "resource-owner", owner[1]), makeConsentOf(ag, other[0], "counterparty", other[1])];
+      return { V: agreementVersionId(ag), embedded: makeBundle(ag, consents) };
+    };
+    /** `over` replaces members of the embedded bundle; `null`: no embedded bundle. */
+    const verify = (owner: Party, other: Party, snapshots: Plain[], statuses: Plain[] = [], over: Obj | null = {}): any => {
+      const { V, embedded } = versionOf(owner, other);
+      const d = makeDelegationOf(owner[0], owner[1], agentA, {
+        actions: ["msg.send"],
+        roles: undefined,
+        servers: [server.did],
+        resources: ["wa:12025550101@s.whatsapp.net"],
+        agreements: [V],
+        counterparties: [other[0]],
+        validity: { not_before: T11, not_after: "2026-12-08T13:00:00Z" },
+        revocation: { check: "status", max_age: 7200 },
+      });
+      const payload: Obj = {
+        type: "warded.request",
+        spec: SPEC,
+        issuer: agentA.did,
+        server: server.did,
+        action: "msg.send",
+        resource: "wa:12025550101@s.whatsapp.net",
+        authority: d.id,
+        agreement: V,
+        nonce: "8Q7c2Zr1Hn0J4kVbXy3a9w",
+        issued_at: "2026-12-08T11:59:00Z",
+        expires_at: "2026-12-08T12:03:00Z",
+      };
+      const b: Obj = {
+        type: "warded.request-bundle",
+        spec: SPEC,
+        request: envelope(agentA, payload, TAG_REQUEST),
+        delegations: [d],
+        revocations: [makeStatusOf(owner[0], owner[1], T11, [d.id]), ...statuses],
+      };
+      if (over !== null) b.agreement = { ...embedded, ...over };
+      const h = historyOf([], snapshots);
+      const r = JSON.parse(requestResultToJson(verifyRequest(bytesOf(b), AT, h)));
+      if (r.agreement !== null) {
+        assert.deepEqual(Object.keys(r.agreement), ["verdict", "error", "version_id", "window", "key_snapshots"]);
+        if (over !== null) assert.deepEqual(r.agreement.key_snapshots, run(b.agreement as Obj, h).key_snapshots);
+      }
+      return r;
+    };
+    const [a, b] = [idOf(SA), idOf(SB)];
+    const ascending = [a, b].sort();
+    const descending = ascending[0] === a ? [SB, SA] : [SA, SB];
+
+    const cases: [label: string, r: any, own: string[], embedded: string[]][] = [
+      ["the embedded run only", verify(dave, bobW, [SB]), [], [b]],
+      ["the run of the request only", verify(dave, carol, [SA], [strange]), [a], []],
+      ["each its own", verify(dave, bobW, [SA, SB], [strange]), [a], [b]],
+      ["both, one in common, in byte order", verify(aliceW, bobW, descending), [a], ascending],
+      ["neither", verify(dave, carol, [SA, SB]), [], []],
+    ];
+    for (const [label, r, own, embedded] of cases) {
+      assert.deepEqual([r.verdict, r.error, r.agreement.verdict], ["VALID", null, "VALID"], label);
+      assert.deepEqual([r.key_snapshots, r.agreement.key_snapshots], [own, embedded], label);
+    }
+
+    // `null` without an embedded bundle, and if its run halted.
+    const unconfirmed = (r: any): unknown => {
+      assert.deepEqual([r.verdict, r.error, r.key_snapshots], ["INDETERMINATE", "E_AGREEMENT_UNCONFIRMED", [a]]);
+      return r.agreement;
+    };
+    assert.deepEqual(unconfirmed(verify(aliceW, bobW, [SA, SB], [], null)), { verdict: null, error: null, version_id: null, window: null, key_snapshots: null });
+    assert.deepEqual(unconfirmed(verify(aliceW, bobW, [SA, SB], [], { spec: "warded/0.9" })), {
+      verdict: "INDETERMINATE",
+      error: "E_UNSUPPORTED_SPEC",
+      version_id: null,
+      window: null,
+      key_snapshots: null,
+    });
+    // An INDETERMINATE run that did not halt lists them.
+    const partial = unconfirmed(verify(aliceW, bobW, [SA, SB], [], { consents: (versionOf(aliceW, bobW).embedded.consents as Plain[]).slice(0, 1) })) as any;
+    assert.deepEqual([partial.verdict, partial.error, partial.key_snapshots], ["INDETERMINATE", "E_CONSENT_MISSING", [a]]);
+    // INVALID shows neither list.
+    const invalid = verify(aliceW, bobW, [SA, SB], [], { unknown: 1 });
+    assert.deepEqual([invalid.verdict, invalid.error, invalid.key_snapshots, invalid.agreement], ["INVALID", "E_AGREEMENT", null, null]);
   });
 });
 

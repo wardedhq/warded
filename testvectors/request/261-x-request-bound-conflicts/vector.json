@@ -1,6 +1,6 @@
 {
   "id": "261-x-request-bound-conflicts",
-  "description": "RFC-0007 §5.1, §8.7 QA step 6, §9.2, RFC-0004 C9a, C9b (X4): the root of alice-x names a version between alice-x and bob-w, and the request binds to it. The request bundle is clean: her inception and its checkpoints (witness-1 at 2026-12-10T08:00:00Z, witness-2 at 2026-12-10T08:30:00Z). The embedded bundle holds her inception, witness-1's checkpoint, witness-2's checkpoint of a head that no key event has, and a rotation 1 of bob-w that fails K9 against his inception, known only from the supplied key snapshot: its run notes alice-x at C9b, then bob-w at C9a, INDETERMINATE E_KEY_STATE_CONFLICT. INDETERMINATE E_AGREEMENT_UNCONFIRMED; the chain is counted (key_revocation fresh, alice-x fresh at 2026-12-10T08:00:00Z); key_snapshots [], since the run of the request judges no identity that the key snapshot summarizes.",
+  "description": "RFC-0007 §5.1, §8.7 QA step 6, §9.2, RFC-0004 C9a, C9b (X4): the root of alice-x names a version between alice-x and bob-w, and the request binds to it. The request bundle is clean: her inception and its checkpoints (witness-1 at 2026-12-10T08:00:00Z, witness-2 at 2026-12-10T08:30:00Z). The embedded bundle holds her inception, witness-1's checkpoint, witness-2's checkpoint of a head that no key event has, and a rotation 1 of bob-w that fails K9 against his inception, known only from the supplied key snapshot: its run notes alice-x at C9b, then bob-w at C9a, INDETERMINATE E_KEY_STATE_CONFLICT. INDETERMINATE E_AGREEMENT_UNCONFIRMED; the chain is counted (key_revocation fresh, alice-x fresh at 2026-12-10T08:00:00Z); key_snapshots [], since the run of the request judges no identity that the key snapshot summarizes; agreement.key_snapshots [the snapshot_id].",
   "category": "adversarial",
   "invariants": [],
   "verification_time": "2026-12-10T09:03:00Z",
@@ -57,7 +57,10 @@
       "verdict": "INDETERMINATE",
       "error": "E_KEY_STATE_CONFLICT",
       "version_id": "sha256:9dc9d24b0ea9bb8b70b32710abc28d193d0331d6b832be80883c3adece78d7e2",
-      "window": null
+      "window": null,
+      "key_snapshots": [
+        "sha256:cc400d031488644eca6d7ab55ad6003d464b21eeaca8b63cc37a55efee81af7e"
+      ]
     }
   }
 }

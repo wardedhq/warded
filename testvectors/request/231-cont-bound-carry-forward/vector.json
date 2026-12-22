@@ -39,7 +39,8 @@
       "verdict": "VALID",
       "error": null,
       "version_id": "sha256:dc6f53f0331fadfa075691ec37b23652de63bcc62fd7630ce361e3c3e1b21937",
-      "window": "WITHIN_VALIDITY"
+      "window": "WITHIN_VALIDITY",
+      "key_snapshots": []
     }
   }
 }

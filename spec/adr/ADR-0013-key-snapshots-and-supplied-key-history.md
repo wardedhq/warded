@@ -129,8 +129,9 @@ Analogies only: nothing normative depends on them.
    checkpoints are never part of a history.
 8. **Reporting.** A new result member, `key_snapshots`, lists the
    `snapshot_id` of each supplied key snapshot whose identity was judged,
-   in the results of the three entry points and in each candidate result
-   (RFC-0002 §7.5).
+   in the results of the three entry points, in each candidate result, and
+   in the `agreement` summary of a request result for the embedded run
+   (RFC-0002 §7.5, RFC-0007 §9.2; clarification 22).
 9. **Limits.** 16 logs, 16 key snapshots, 768 supplied events after
    merging, 1024 records per key snapshot. RFC-0002 §6.4 derives the
    bounds: 1 590 784 `nextdigest` computations per run, of which the
@@ -331,7 +332,8 @@ Taken as the design recommended; each can be revisited only under a new
 Guaranteed by `warded/0.8`:
 
 - With no supplied key history, every verdict and every code is the one
-  without this change. Results gain `key_snapshots`, `[]` or `null`.
+  without this change. Results gain `key_snapshots`, `[]` or `null`,
+  and so does the `agreement` summary of a request result.
 - INVALID and the INVALID code depend only on the bundle bytes and the
   supplied key history, never on `at`.
 - No key step fails because of a record. A key snapshot changes whether a
@@ -340,8 +342,8 @@ Guaranteed by `warded/0.8`:
   defective.
 - A supplied log gives the result of the same events in the bundle.
 - A run that used a key snapshot names it in its result. The result of a
-  request bound to an agreement does not repeat the list of its embedded
-  agreement run (clarification 22).
+  request bound to an agreement has one list for the run of the request, and
+  one in its `agreement` summary for the embedded run (clarification 22).
 - Two implementations make the same bytes from the same log, and
   `snapshot_id` identifies them.
 
@@ -490,16 +492,19 @@ together in the same way, and 24 when the whole was reviewed.
     witnesses (clarification 2): the code is `E_KEY_SNAPSHOT_CONFLICT`, and
     `key_freshness` has no entry for it. The rule was in the text;
     `agreement/744-x-conflicts-one-identity` pins it.
-22. **`key_snapshots` is the list of one run.** The `agreement` summary of
-    a bound request does not repeat the list of the embedded agreement run
-    (RFC-0007 §9.2). So the list of the request can be empty although the
-    agreement was judged with a key snapshot, for example of the
-    counterparty; `request/261-x-request-bound-conflicts` pins the rule.
-    Other passages said that a result names every key snapshot that it
-    rests on. RFC-0002 §5.12, §7.5, §9.2 and §10, RFC-0007 §9.1, §9.2,
-    §11.8, §11.9 and §13, and the explicit statements above now say what
-    the list holds, and where to find the other one: whoever audits a bound
-    request verifies its embedded bundle too.
+22. **Each `key_snapshots` is the list of one run.** The list of a bound
+    request is that of the run of the request bundle. It can be empty
+    although the agreement was judged with a key snapshot, for example of
+    the counterparty, and the `agreement` summary did not say so: whoever
+    audited a bound request had to verify its embedded bundle too. The
+    maintainer decided on 2026-12-22 that the summary also carries the
+    `key_snapshots` of the embedded run, in the same form and order; the
+    list of the request does not change (RFC-0007 §9.2). No input, verdict
+    or code changes. `request/261-x-request-bound-conflicts` and
+    `request/271` to `275` separate the two lists: used by the embedded run
+    only, by the run of the request only, by each its own, by both, and by
+    neither. RFC-0002 §5.12 and §7.5, RFC-0007 §9.1, §9.2, §11.8, §11.9 and
+    §13, and the explicit statements above say what each list holds.
 23. **C10 to C14 read the supplied key history.** RFC-0007 §8.6 still said
     that they depend only on the bytes. It now says the same as RFC-0003
     §10.4 and RFC-0007 §9.1.

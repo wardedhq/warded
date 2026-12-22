@@ -1,6 +1,6 @@
 {
   "id": "258-kel-history-bound-witnessed-embedded-stale",
-  "description": "RFC-0007 §5.1, QA step 6: kel-history-bound-witnessed with no witness_checkpoints in the embedded bundle. The supplied history is shared by both runs, the checkpoints of the request bundle are not: the embedded run is INDETERMINATE E_KEY_STATE_STALE and the result INDETERMINATE E_AGREEMENT_UNCONFIRMED; the chain is still counted.",
+  "description": "RFC-0007 §5.1, QA step 6: kel-history-bound-witnessed with no witness_checkpoints in the embedded bundle. The supplied history is shared by both runs, the checkpoints of the request bundle are not: the embedded run is INDETERMINATE E_KEY_STATE_STALE and the result INDETERMINATE E_AGREEMENT_UNCONFIRMED; the chain is still counted; agreement.key_snapshots [the snapshot_id].",
   "category": "indeterminate",
   "invariants": [],
   "verification_time": "2026-12-10T09:03:00Z",
@@ -59,7 +59,10 @@
       "verdict": "INDETERMINATE",
       "error": "E_KEY_STATE_STALE",
       "version_id": "sha256:21bd001912e012cbcb1cfb18406b9974b3e5add501dcdf2633c4d78a2d481b78",
-      "window": null
+      "window": null,
+      "key_snapshots": [
+        "sha256:51b2c221d2b9b13411e1583f640cf93c696e5e23ac2d6da003ed394c8df148bd"
+      ]
     }
   }
 }

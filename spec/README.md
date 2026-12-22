@@ -253,7 +253,7 @@ verifier that supplies nothing judges every bundle as before.
 | [RFC-0006](RFC-0006-canonical-json-and-signatures.md) | Hash tag `warded/v1/key-snapshot-id`; key snapshots carry no `spec` and no signature | Draft, normative for M1 to M6 and M2b |
 | [RFC-0004](RFC-0004-agreements.md) | Optional input: the supplied key history, checked after `at` and before P1 (§8.1); usage errors; what INVALID depends on (§9.1); computed `key_snapshots`; code `E_KEY_SNAPSHOT_CONFLICT`; bounds (§13); §14.1 | Draft, normative for M1 to M6 and M2b; embedded unchanged by RFC-0005 and RFC-0007 |
 | [RFC-0005](RFC-0005-negotiation.md) | The same input for VerifyNegotiation, passed to every embedded run (O4); an embedded result equals the standalone one with the same `at` and the same history (§3); outer and candidate `key_snapshots`; §21.1 | Draft, normative for M3, M4, M2b and M6 |
-| [RFC-0007](RFC-0007-resource-requests.md) | The same input for VerifyRequest, passed to the run of QA step 2; `key_snapshots`; what a server holds, supplies and records (§11.1, §11.5, §11.8); §16 | Draft, normative for M5 and M6 |
+| [RFC-0007](RFC-0007-resource-requests.md) | The same input for VerifyRequest, passed to the run of QA step 2; `key_snapshots`, of the request and, in the `agreement` summary, of the embedded run; what a server holds, supplies and records (§11.1, §11.5, §11.8); §16 | Draft, normative for M5 and M6 |
 | [RFC-0003](RFC-0003-delegation-and-revocation.md) | Keys of issuers are judged from the presented key events, supplied ones included; no object and no step changes; §15 | Draft, normative for M2 to M6 and M2b |
 | [ADR-0013](adr/ADR-0013-key-snapshots-and-supplied-key-history.md) | Context, why a trust input is unavoidable, prior art, decisions M6-6 to M6-8 and M6-9 (part) and the options rejected, designer choices, threats, residual limits, explicit statements, clarifications 1–24, deferred items, debt discharged | Accepted |
 | [testvectors/README.md](../testvectors/README.md) | `key_history` in descriptors, usage errors, `key_snapshots` in every result, `snapshots/` category, required coverage for M6 key snapshots | Draft |
@@ -327,13 +327,18 @@ decisions M6-1 to M6-9 of 2026-12-10):
   (`E_KEY_STATE_STALE`, or `E_KEY_STATE_CONFLICT` when a designated witness
   names a key event that the verifier does not see), never INVALID; the
   revocations it signs are never gated; an identity without witnesses stays
-  `"unchecked"`; a verifier input that requires witnessing is deferred;
+  `"unchecked"`; a verifier input that requires witnessing is deferred; a
+  fork from a state without witnesses leaves the keys introduced before it
+  ungated, a documented limit that the maintainer decided to keep in
+  `warded/0.8` (2026-12-22; RFC-0002 §9.3, ADR-0012 clarification 9);
 - checkpoints (M6-5): a signed statement of six members, without a `spec`
   value, that names the latest key event its witness accepted; it proves
   no time for any statement, and no agreement among witnesses;
 - reporting (M6-9): `key_freshness` gives the state of each witnessed
   identity judged and the time it rests on; `key_snapshots` names each
-  supplied key snapshot whose identity was judged;
+  supplied key snapshot whose identity was judged, and the `agreement`
+  summary of a request result carries that of the embedded run (maintainer
+  decision of 2026-12-22);
 - key history (M6-6): two optional inputs of a verifier, never read from a
   bundle: key event logs, which prove themselves and act as if the bundle
   and every bundle embedded in it held them, and key snapshots, unsigned

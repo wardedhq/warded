@@ -144,6 +144,12 @@ func (e reqExpected) snaps(ss ...canonical.Value) reqExpected {
 	return e
 }
 
+// snaps returns the agreement summary s with the key_snapshots of ss.
+func (s agrSummary) snaps(ss ...canonical.Value) agrSummary {
+	s.KeySnapshots = snapIDs(ss...)
+	return s
+}
+
 // withNegSnaps returns the non-halted negotiation result e with the
 // key_snapshots of ss.
 func withNegSnaps(e negExpected, ss ...canonical.Value) negExpected {
@@ -164,6 +170,24 @@ func defaultSnapshots(dst *[]string, ids []idReport, h vecHistory, name string) 
 		panic(name + ": key_snapshots must be written by hand for a vector with supplied key snapshots")
 	}
 	*dst = []string{}
+}
+
+// defaultSummarySnapshots does the same for the agreement summary of a
+// request result. The rule that it follows (RFC-0007 §9.2): null when the
+// embedded run did not take place, or halted at RFC-0004 B1 or A7.1, which
+// its error shows.
+func defaultSummarySnapshots(e *reqExpected, h vecHistory, name string) {
+	if e.Agreement == nil || e.Agreement.Verdict == nil || e.Agreement.KeySnapshots != nil {
+		return
+	}
+	if c := e.Agreement.Error; c != nil && (*c == "E_UNSUPPORTED_SPEC" || *c == "E_LINEAGE_MISSING") {
+		return
+	}
+	if len(h.snapshots) > 0 {
+		panic(name + ": agreement.key_snapshots must be written by hand for a vector with supplied key snapshots")
+	}
+	s := e.Agreement.snaps()
+	e.Agreement = &s
 }
 
 // reserved is a small element of the reserved key event type
@@ -935,8 +959,8 @@ func (r *reqBuilder) histories() {
 	bCounted := reqOf(bq.Value(), argsVerified).owned(aw, resR1, resR2).counted("fresh", []string{bl.id}, times(rqNB))
 	boundOK := summary("VALID", "", vid, "WITHIN_VALIDITY")
 	add("kel-history-bound-snapshot", "valid",
-		"RFC-0007 §5.1, §8.7 QA step 2, §9.2: the root of alice-w names Vw, a version between alice-w and bob, and the request binds to it; neither the request bundle nor the embedded bundle has key_events. The key snapshot of alice-w's inception, supplied once, applies to both runs: VALID; agreement {VALID, null, Vw, WITHIN_VALIDITY}; key_snapshots [the snapshot_id].",
-		b.bytes(), snaps(s0), bCounted.keys("unchecked", r0).snaps(s0).bound(boundOK))
+		"RFC-0007 §5.1, §8.7 QA step 2, §9.2: the root of alice-w names Vw, a version between alice-w and bob, and the request binds to it; neither the request bundle nor the embedded bundle has key_events. The key snapshot of alice-w's inception, supplied once, applies to both runs: VALID; agreement {VALID, null, Vw, WITHIN_VALIDITY}; key_snapshots and agreement.key_snapshots [the snapshot_id].",
+		b.bytes(), snaps(s0), bCounted.keys("unchecked", r0).snaps(s0).bound(boundOK.snaps(s0)))
 	bo := b
 	bo.kes = kenvs(k.inc)
 	add("kel-history-bound-request-events-excluded", "indeterminate",
@@ -973,13 +997,13 @@ func (r *reqBuilder) histories() {
 	xCounted := reqOf(xq.Value(), argsVerified).owned(ax, resR1, resR2).counted("fresh", []string{xl.id}, times(rqNB)).
 		keys("fresh", xr0).fresh(freshE(ax, t1)).snaps(sx)
 	add("kel-history-bound-witnessed", "valid",
-		"RFC-0007 §5.1, §8.7 QA, QT2: the request of witness-bound-fresh without key_events in either bundle; the supplied key snapshot summarizes alice-x's witnessed inception, and each bundle holds its own checkpoints of it (witness-1 at "+t1+", witness-2 at "+t2+"). VALID; key_revocation fresh; key_freshness [{alice-x, fresh, "+t1+"}]; agreement {VALID, null, Vx, WITHIN_VALIDITY}.",
-		x.bytes(), snaps(sx), xCounted.bound(summary("VALID", "", vxID, "WITHIN_VALIDITY")))
+		"RFC-0007 §5.1, §8.7 QA, QT2: the request of witness-bound-fresh without key_events in either bundle; the supplied key snapshot summarizes alice-x's witnessed inception, and each bundle holds its own checkpoints of it (witness-1 at "+t1+", witness-2 at "+t2+"). VALID; key_revocation fresh; key_freshness [{alice-x, fresh, "+t1+"}]; agreement {VALID, null, Vx, WITHIN_VALIDITY}; key_snapshots and agreement.key_snapshots [the snapshot_id].",
+		x.bytes(), snaps(sx), xCounted.bound(summary("VALID", "", vxID, "WITHIN_VALIDITY").snaps(sx)))
 	xe := x
 	xe.agr = vp(g.fullBundle(vx))
 	add("kel-history-bound-witnessed-embedded-stale", "indeterminate",
-		"RFC-0007 §5.1, QA step 6: kel-history-bound-witnessed with no witness_checkpoints in the embedded bundle. The supplied history is shared by both runs, the checkpoints of the request bundle are not: the embedded run is INDETERMINATE E_KEY_STATE_STALE and the result INDETERMINATE E_AGREEMENT_UNCONFIRMED; the chain is still counted.",
-		xe.bytes(), snaps(sx), xCounted.indet("E_AGREEMENT_UNCONFIRMED").bound(summary("INDETERMINATE", "E_KEY_STATE_STALE", vxID, "")))
+		"RFC-0007 §5.1, QA step 6: kel-history-bound-witnessed with no witness_checkpoints in the embedded bundle. The supplied history is shared by both runs, the checkpoints of the request bundle are not: the embedded run is INDETERMINATE E_KEY_STATE_STALE and the result INDETERMINATE E_AGREEMENT_UNCONFIRMED; the chain is still counted; agreement.key_snapshots [the snapshot_id].",
+		xe.bytes(), snaps(sx), xCounted.indet("E_AGREEMENT_UNCONFIRMED").bound(summary("INDETERMINATE", "E_KEY_STATE_STALE", vxID, "").snaps(sx)))
 
 	r.vs = append(r.vs, reqVector{name: "history-usage-request", category: categoryUsage, at: r.vs[len(r.vs)-1].at, bundle: s.bytes(),
 		desc:    "RFC-0007 §8.1, RFC-0002 §6.6 H6: the bundle of kel-history-owner-log with a supplied log that K9 rejects (alice-w's inception and a rotation 1 signed by keys it never committed to): a usage error, no result.",

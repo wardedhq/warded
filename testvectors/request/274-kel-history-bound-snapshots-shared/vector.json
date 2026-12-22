@@ -1,0 +1,64 @@
+{
+  "id": "274-kel-history-bound-snapshots-shared",
+  "description": "RFC-0007 §9.2, RFC-0002 §7.5: alice-w owns the resource and the version is between alice-w and bob-w; the key snapshots of both inceptions are supplied, the greater snapshot_id first. The request's run judges alice-w, the embedded run both: VALID; key_revocation unchecked; key_snapshots [that of alice-w]; agreement.key_snapshots lists both, in byte order.",
+  "category": "valid",
+  "invariants": [],
+  "verification_time": "2026-12-10T09:03:00Z",
+  "key_history": {
+    "logs": [],
+    "snapshots": [
+      "snapshot-1.json",
+      "snapshot-2.json"
+    ]
+  },
+  "expected": {
+    "verdict": "VALID",
+    "error": null,
+    "request_id": "sha256:c799a9a2b5a8c7aa74588ebfe8e46b160dce3a3590a92f26946687bd9cd7fd87",
+    "owner": "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+    "agent": "did:key:z6MkeiBDeo3KRL84h69esRpTYb5jZ8BGC47Yg8BMRwpoNLho",
+    "server": "did:key:z6Mkgqkihigo2vWRRhsikHiyWwwSGdZfKfNNuNy87qB99tWS",
+    "action": "msg.send",
+    "resource": "wa:12025550101@s.whatsapp.net",
+    "resources": [
+      "wa:12025550101@s.whatsapp.net",
+      "wa:184467440737095@lid"
+    ],
+    "args": "verified",
+    "authority": {
+      "chain": [
+        "sha256:b5fb9d5eb49d1d3b98c8a91a9843ac87ee7d802c545e2dd20a8c6b76e7518884"
+      ],
+      "status_times": [
+        "2026-12-10T09:00:00Z"
+      ]
+    },
+    "delegation_revocation": "fresh",
+    "key_revocation": "unchecked",
+    "identities": [
+      {
+        "identity": "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+        "tip": "sha256:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+        "sequence": 0,
+        "terminal": false,
+        "fork": null,
+        "compromised": []
+      }
+    ],
+    "key_basis": [],
+    "key_freshness": [],
+    "key_snapshots": [
+      "sha256:2446b68e2aadc5c733e20c16e86053b3937801490928c648ecf99246d48a0c6c"
+    ],
+    "agreement": {
+      "verdict": "VALID",
+      "error": null,
+      "version_id": "sha256:aaa8bfe8482f1878f9bf0c2083ed10a4d1d0ffbc39256a36996f4e605907caa5",
+      "window": "WITHIN_VALIDITY",
+      "key_snapshots": [
+        "sha256:2446b68e2aadc5c733e20c16e86053b3937801490928c648ecf99246d48a0c6c",
+        "sha256:cc400d031488644eca6d7ab55ad6003d464b21eeaca8b63cc37a55efee81af7e"
+      ]
+    }
+  }
+}

@@ -784,19 +784,20 @@ describe("QA: agreement binding (RFC-0007 §8.7)", () => {
   test("a VALID embedded bundle within its validity → VALID with the summary", () => {
     const r = bound();
     expectVerdict(r, "VALID", null);
-    assert.deepEqual(r.agreement, { verdict: "VALID", error: null, version_id: V, window: "WITHIN_VALIDITY" });
+    assert.deepEqual(r.agreement, { verdict: "VALID", error: null, version_id: V, window: "WITHIN_VALIDITY", key_snapshots: [] });
   });
 
   test("the summary equals the standalone RFC-0004 result of the embedded bundle", () => {
     const alone = JSON.parse(resultToJson(verifyBundle(bytesOf(embedded), AT)));
     const r = bound();
-    assert.deepEqual(r.agreement, { verdict: alone.verdict, error: alone.error, version_id: alone.version_id, window: alone.window });
+    const { verdict, error, version_id, window, key_snapshots } = alone;
+    assert.deepEqual(r.agreement, { verdict, error, version_id, window, key_snapshots });
   });
 
-  test("1: no embedded bundle → E_AGREEMENT_UNCONFIRMED, summary of four nulls", () => {
+  test("1: no embedded bundle → E_AGREEMENT_UNCONFIRMED, summary of five nulls", () => {
     const r = bound({ agreement: undefined });
     expectVerdict(r, "INDETERMINATE", "E_AGREEMENT_UNCONFIRMED");
-    assert.deepEqual(r.agreement, { verdict: null, error: null, version_id: null, window: null });
+    assert.deepEqual(r.agreement, { verdict: null, error: null, version_id: null, window: null, key_snapshots: null });
     assert.notEqual(r.authority, null);
   });
 
@@ -809,7 +810,7 @@ describe("QA: agreement binding (RFC-0007 §8.7)", () => {
   test("4: an embedded bundle of another spec → E_AGREEMENT_UNCONFIRMED with the halted summary", () => {
     const r = bound({ agreement: { ...embedded, spec: "warded/0.9" } });
     expectVerdict(r, "INDETERMINATE", "E_AGREEMENT_UNCONFIRMED");
-    assert.deepEqual(r.agreement, { verdict: "INDETERMINATE", error: "E_UNSUPPORTED_SPEC", version_id: null, window: null });
+    assert.deepEqual(r.agreement, { verdict: "INDETERMINATE", error: "E_UNSUPPORTED_SPEC", version_id: null, window: null, key_snapshots: null });
   });
 
   test("5: another version, the owner or the counterparty not a participant → E_AGREEMENT", () => {
@@ -845,7 +846,7 @@ describe("QA: agreement binding (RFC-0007 §8.7)", () => {
     const partial = makeBundle(ag, [makeConsent(ag, alice, "resource-owner")]);
     const r = bound({ agreement: partial });
     expectVerdict(r, "INDETERMINATE", "E_AGREEMENT_UNCONFIRMED");
-    assert.deepEqual(r.agreement, { verdict: "INDETERMINATE", error: "E_CONSENT_MISSING", version_id: V, window: null });
+    assert.deepEqual(r.agreement, { verdict: "INDETERMINATE", error: "E_CONSENT_MISSING", version_id: V, window: null, key_snapshots: [] });
 
     for (const [validity, window] of [
       [{ not_before: "2026-12-10T09:30:00Z", not_after: "2026-12-11T00:00:00Z" }, "BEFORE_VALIDITY"],
@@ -866,7 +867,7 @@ describe("QA: agreement binding (RFC-0007 §8.7)", () => {
         }),
       );
       expectVerdict(rT, "INDETERMINATE", "E_AGREEMENT_UNCONFIRMED");
-      assert.deepEqual(rT.agreement, { verdict: "VALID", error: null, version_id: VT, window });
+      assert.deepEqual(rT.agreement, { verdict: "VALID", error: null, version_id: VT, window, key_snapshots: [] });
     }
   });
 
@@ -935,7 +936,7 @@ describe("QA: agreement binding (RFC-0007 §8.7)", () => {
       }),
     );
     expectVerdict(r2, "INDETERMINATE", "E_AGREEMENT_UNCONFIRMED");
-    assert.deepEqual(r2.agreement, { verdict: "INDETERMINATE", error: "E_LINEAGE_MISSING", version_id: V2, window: null });
+    assert.deepEqual(r2.agreement, { verdict: "INDETERMINATE", error: "E_LINEAGE_MISSING", version_id: V2, window: null, key_snapshots: null });
     assert.notEqual(r2.authority, null);
     // The same embedded bundle under a request and leaf that name V.
     expectVerdict(bound({ agreement: noLineage }), "INVALID", "E_AGREEMENT");

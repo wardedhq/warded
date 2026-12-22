@@ -52,7 +52,9 @@ are:
 - `key_snapshots`: every expected result of an `agreement/`, `negotiation/`
   or `request/` vector and every candidate `result` of a `negotiation/`
   vector gains the key, `null` where `identities` is `null` and `[]`
-  everywhere else: no re-minted vector supplies a key snapshot. No other
+  everywhere else: no re-minted vector supplies a key snapshot. The
+  `agreement` summary of a `request/` vector gains the key too, `null` where
+  the embedded run is absent or halted and `[]` everywhere else. No other
   result key changes. In particular the expected result of a vector whose
   actors are all `did:key`s is that of its `warded/0.7` twin plus these two
   keys;
@@ -1797,7 +1799,10 @@ reproduces the expected result of every `keys/` vector.
   `key_freshness`, `key_snapshots` (both as for agreement vectors) and
   `agreement`; `authority`, when set, has exactly the keys `chain` and
   `status_times`; `agreement`, when set, exactly the keys `verdict`,
-  `error`, `version_id` and `window`; each `identities`, `key_basis` and
+  `error`, `version_id`, `window` and `key_snapshots` (`null` when there is
+  no embedded bundle or its run halted, otherwise the list of the embedded
+  run; the top-level `key_snapshots` is that of the run of the request
+  bundle only); each `identities`, `key_basis` and
   `key_freshness` element exactly the keys of RFC-0002 §7.5.
 - `key_history` and `expected_usage_error` (M6): as for agreement vectors.
   The same supplied key history reaches the embedded RFC-0004 run (RFC-0007
@@ -1815,11 +1820,11 @@ check, for every request vector whose `agreement` summary has a non-null
 `verdict` (the run reached step 2 of QA and is not INVALID), that verifying
 the embedded agreement bundle alone (its canonical bytes, with the RFC-0004
 entry point, at the same `verification_time` and with the same supplied key
-history) gives the `verdict`, `error`, `version_id` and `window` of that
-summary (standalone versus embedded equivalence, RFC-0007 §8.7). An INVALID
-result has `agreement: null` (RFC-0007 §9.2), `E_AGREEMENT` at QA steps 3
-and 5 included, so it has no summary to compare: those vectors are checked
-through their expected code.
+history) gives the `verdict`, `error`, `version_id`, `window` and
+`key_snapshots` of that summary (standalone versus embedded equivalence,
+RFC-0007 §8.7). An INVALID result has `agreement: null` (RFC-0007 §9.2),
+`E_AGREEMENT` at QA steps 3 and 5 included, so it has no summary to
+compare: those vectors are checked through their expected code.
 
 Example `expected` for a VALID request to send to `R1`:
 
@@ -2040,9 +2045,10 @@ adds `agreements: [V]` and `counterparties: [bob]`, the request names
 VALID and within its validity period at `verification_time`:
 
 - the bound baseline → VALID, `agreement: {"verdict": "VALID", "error":
-  null, "version_id": V, "window": "WITHIN_VALIDITY"}`;
+  null, "version_id": V, "window": "WITHIN_VALIDITY", "key_snapshots":
+  []}`;
 - no embedded bundle → INDETERMINATE `E_AGREEMENT_UNCONFIRMED`,
-  `agreement` with four `null` values;
+  `agreement` with five `null` values;
 - the embedded bundle INVALID (a consent with a bad signature) → INVALID
   `E_AGREEMENT`;
 - the embedded bundle of another version `V'` → `E_AGREEMENT`;
@@ -2059,7 +2065,8 @@ VALID and within its validity period at `verification_time`:
   INDETERMINATE `E_AGREEMENT_UNCONFIRMED`, the summary copied;
 - an embedded bundle with `spec` `"warded/0.9"` → INDETERMINATE
   `E_AGREEMENT_UNCONFIRMED`, `agreement: {"verdict": "INDETERMINATE",
-  "error": "E_UNSUPPORTED_SPEC", "version_id": null, "window": null}`;
+  "error": "E_UNSUPPORTED_SPEC", "version_id": null, "window": null,
+  "key_snapshots": null}`;
 - order: the embedded bundle of another version and outside its validity
   period → `E_AGREEMENT` (a failure is decided before any note that
   depends on `at`);
@@ -2075,7 +2082,8 @@ VALID and within its validity period at `verification_time`:
   `V2` of `V`, and the bundle of `V2` with both consents but no `lineage`
   embedded → INDETERMINATE `E_AGREEMENT_UNCONFIRMED`, `agreement:
   {"verdict": "INDETERMINATE", "error": "E_LINEAGE_MISSING", "version_id":
-  V2, "window": null}` (the summary copied); the same embedded bundle
+  V2, "window": null, "key_snapshots": null}` (the summary copied; the run
+  halted); the same embedded bundle
   under the bound baseline, which names `V` → `E_AGREEMENT`;
 - independence of the two runs: `alice`'s consent in `V` signed by
   `agent-a` under a consent delegation; a status revoking only that
@@ -3454,7 +3462,7 @@ her consent on `V2` are signed by `alice-op-1`, and there are no
   superseded;
 - a usage error: a history that fails H6 beside a VALID negotiation bundle.
 
-Requests (`request/`; RFC-0007 §5.1, §8.1, §8.7, §9.2), 12 vectors. Unless
+Requests (`request/`; RFC-0007 §5.1, §8.1, §8.7, §9.2), 17 vectors. Unless
 stated otherwise, the request is that of `warded-owner`, whose root
 delegation `alice-w` issues to `agent-a` and signs, like her status, with
 `alice-op-1`; there are no `key_events`:
@@ -3484,6 +3492,25 @@ delegation `alice-w` issues to `agent-a` and signs, like her status, with
   her inception and its checkpoints in both bundles → VALID, fresh; without
   those of the embedded bundle → `E_AGREEMENT_UNCONFIRMED`, its summary
   `E_KEY_STATE_STALE` (two vectors);
+- the two `key_snapshots` lists of a bound request, that of the result and
+  that of its `agreement` summary, each request VALID. The version is
+  between `alice` (a `did:key`), who owns the resource, and `bob-w` or
+  `bob`; where the run of the request is to judge `alice-w`, the request
+  bundle also holds a status by `alice-w` that lists no delegation; no
+  bundle has `key_events`, and the inceptions are known only from the
+  supplied snapshots (five vectors):
+  - only the embedded run uses one (`bob-w`) → `key_snapshots: []`,
+    `agreement.key_snapshots` with his;
+  - only the run of the request uses one (the version is between `alice` and
+    `bob`, and `alice-w` issues the status) → `key_snapshots` with hers,
+    `agreement.key_snapshots: []`;
+  - both, each its own (`bob-w`, and the status by `alice-w`; both snapshots
+    supplied) → hers in the first list, his in the second;
+  - both, one in common: the owner is `alice-w`, the counterparty `bob-w`,
+    and both snapshots are supplied, the greater `snapshot_id` first → hers
+    in the first list, both in the second, in byte order;
+  - neither: between `alice` and `bob`, with a supplied snapshot of `bob-w`,
+    whom no run judges → `[]` in both, never `null`;
 - a usage error: a history that fails H6.
 
 The generator's coverage test checks this list mechanically: one named
@@ -3519,7 +3546,10 @@ negotiation bundle, the `agreement` of a request bundle.
   chain, supply the key snapshot with that event as `anchor`, and one log
   of the elements of `U` that it does not summarize and of those that have
   `seals`, to the input without any `key_events`. The result is that of E1,
-  except for `key_snapshots`, in every result object.
+  except for the `key_snapshots` lists: that of each result object, and that
+  of the `agreement` summary of a request result. The summary does not say
+  which identities its run judged: verifying the embedded agreement bundle
+  alone, with `U` as its `key_events`, does.
 - **Rolling.** For each `keys/` vector whose log is VALID, each identity
   that it reports and each key event of its chain: the snapshot up to that
   event, given as `base` with a log of the later key events of the identity
@@ -3539,8 +3569,10 @@ bundle. `interop/conformance.mjs` checks, on every result of both
 command-line tools, that `key_snapshots` is present where it is required
 and absent from key event log results, that it is `null` exactly when
 `identities` is, and that it otherwise holds distinct `hashref`s in byte
-order, at most one for each identity report. The `keys/` vectors of the
-earlier milestones and the command that runs them do not change.
+order, at most one for each identity report, and that
+`agreement.key_snapshots` is `null` exactly when the embedded run is absent
+or halted. The `keys/` vectors of the earlier milestones and the command
+that runs them do not change.
 
 ## Required coverage for M6 integration (normative)
 
@@ -3665,7 +3697,7 @@ root is issued by `alice-x` as in "Required coverage for M6 witnesses":
   "INDETERMINATE", "error": "E_KEY_STATE_CONFLICT", …}` (C9b of the first
   consent), the chain counted (`key_revocation: "fresh"`), and
   `key_snapshots: []`: the run of the request bundle judges no identity that
-  the snapshot summarizes, and the summary repeats none;
+  the snapshot summarizes. `agreement.key_snapshots` lists it;
 - freshness follows the verification time: her inception is known only from
   the supplied snapshot, and `witness-1`'s checkpoint of it is exactly
   `max_age` seconds old → VALID, one second later → INDETERMINATE

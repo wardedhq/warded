@@ -1,6 +1,6 @@
 {
   "id": "257-kel-history-bound-witnessed",
-  "description": "RFC-0007 §5.1, §8.7 QA, QT2: the request of witness-bound-fresh without key_events in either bundle; the supplied key snapshot summarizes alice-x's witnessed inception, and each bundle holds its own checkpoints of it (witness-1 at 2026-12-10T08:00:00Z, witness-2 at 2026-12-10T08:30:00Z). VALID; key_revocation fresh; key_freshness [{alice-x, fresh, 2026-12-10T08:00:00Z}]; agreement {VALID, null, Vx, WITHIN_VALIDITY}.",
+  "description": "RFC-0007 §5.1, §8.7 QA, QT2: the request of witness-bound-fresh without key_events in either bundle; the supplied key snapshot summarizes alice-x's witnessed inception, and each bundle holds its own checkpoints of it (witness-1 at 2026-12-10T08:00:00Z, witness-2 at 2026-12-10T08:30:00Z). VALID; key_revocation fresh; key_freshness [{alice-x, fresh, 2026-12-10T08:00:00Z}]; agreement {VALID, null, Vx, WITHIN_VALIDITY}; key_snapshots and agreement.key_snapshots [the snapshot_id].",
   "category": "valid",
   "invariants": [],
   "verification_time": "2026-12-10T09:03:00Z",
@@ -59,7 +59,10 @@
       "verdict": "VALID",
       "error": null,
       "version_id": "sha256:21bd001912e012cbcb1cfb18406b9974b3e5add501dcdf2633c4d78a2d481b78",
-      "window": "WITHIN_VALIDITY"
+      "window": "WITHIN_VALIDITY",
+      "key_snapshots": [
+        "sha256:51b2c221d2b9b13411e1583f640cf93c696e5e23ac2d6da003ed394c8df148bd"
+      ]
     }
   }
 }

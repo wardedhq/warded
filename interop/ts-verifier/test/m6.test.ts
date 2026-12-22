@@ -535,14 +535,14 @@ describe("RFC-0007 QA across protocol versions (§3, §8.7, §13)", () => {
   test("bound to the carry-forward, with its bundle (a warded/0.7 lineage element) → VALID", () => {
     const r = runBound(CF, cfBundle);
     assert.equal(r.verdict, "VALID", requestResultToJson(r));
-    assert.deepEqual(r.agreement, { verdict: "VALID", error: null, version_id: CF, window: "WITHIN_VALIDITY" });
+    assert.deepEqual(r.agreement, { verdict: "VALID", error: null, version_id: CF, window: "WITHIN_VALIDITY", key_snapshots: [] });
   });
 
   test("bound to the warded/0.7 version with its own bundle → INDETERMINATE E_AGREEMENT_UNCONFIRMED", () => {
     const r = runBound(F1, f1Original);
     assert.equal(r.verdict, "INDETERMINATE", requestResultToJson(r));
     assert.equal(r.error, "E_AGREEMENT_UNCONFIRMED");
-    assert.deepEqual(r.agreement, { verdict: "INDETERMINATE", error: "E_UNSUPPORTED_SPEC", version_id: null, window: null });
+    assert.deepEqual(r.agreement, { verdict: "INDETERMINATE", error: "E_UNSUPPORTED_SPEC", version_id: null, window: null, key_snapshots: null });
   });
 
   test("bound to the warded/0.7 version, embedding the carry-forward → INVALID E_AGREEMENT (an exact version)", () => {

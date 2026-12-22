@@ -147,6 +147,43 @@ func TestSnapshotCoverage(t *testing.T) {
 	check("snapshots", snapshotsChecklist, made)
 }
 
+// TestBoundSnapshotLists checks that the vectors of boundSnapshots separate
+// the two key_snapshots lists of a bound request (RFC-0007 §9.2): neither
+// list can be had by copying the other, or by listing whatever was supplied.
+func TestBoundSnapshotLists(t *testing.T) {
+	g := newGen()
+	a, b := keylog.SnapshotID(snapshotOf(g.incs["alice-w"])), keylog.SnapshotID(snapshotOf(g.incs["bob-w"]))
+	both := []string{a, b}
+	sort.Strings(both)
+	want := map[string]struct {
+		supplied   int
+		top, inner []string
+	}{
+		"kel-history-bound-snapshots-embedded-only": {1, []string{}, []string{b}},
+		"kel-history-bound-snapshots-request-only":  {1, []string{a}, []string{}},
+		"kel-history-bound-snapshots-each-own":      {2, []string{a}, []string{b}},
+		"kel-history-bound-snapshots-shared":        {2, []string{a}, both},
+		"kel-history-bound-snapshots-neither":       {1, []string{}, []string{}},
+	}
+	seen := 0
+	for _, v := range g.requestVectors() {
+		w, ok := want[v.name]
+		if !ok {
+			continue
+		}
+		seen++
+		if len(v.history.snapshots) != w.supplied || len(v.history.logs) != 0 || bytes.Contains(v.bundle, []byte(`"key_events"`)) {
+			t.Errorf("%s: other key history than one of %d key snapshots", v.name, w.supplied)
+		}
+		if v.exp.Agreement == nil || !reflect.DeepEqual(v.exp.KeySnapshots, w.top) || !reflect.DeepEqual(v.exp.Agreement.KeySnapshots, w.inner) {
+			t.Errorf("%s: key_snapshots %v, agreement %+v", v.name, v.exp.KeySnapshots, v.exp.Agreement)
+		}
+	}
+	if seen != len(want) {
+		t.Errorf("%d vectors, want %d", seen, len(want))
+	}
+}
+
 // TestHistoryTwins checks the vectors whose point is that a supplied key
 // history changes nothing: the result of kel-history-log-equals-inline and
 // of the others listed is the result of the bundle that holds the same key
@@ -325,6 +362,11 @@ var snapshotRequestChecklist = map[string]string{
 	"kel-history-bound-joint-invalid":            "INVALID E_AGREEMENT",
 	"kel-history-bound-witnessed":                "VALID",
 	"kel-history-bound-witnessed-embedded-stale": "INDETERMINATE E_AGREEMENT_UNCONFIRMED",
+	"kel-history-bound-snapshots-embedded-only":  "VALID",
+	"kel-history-bound-snapshots-request-only":   "VALID",
+	"kel-history-bound-snapshots-each-own":       "VALID",
+	"kel-history-bound-snapshots-shared":         "VALID",
+	"kel-history-bound-snapshots-neither":        "VALID",
 	"history-usage-request":                      "usage",
 }
 

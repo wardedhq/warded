@@ -62,14 +62,17 @@ type RequestAuthority struct {
 }
 
 // AgreementSummary is the agreement member of a request result
-// (RFC-0007 §9.2): the verdict, error, version_id and window of the
-// embedded RFC-0004 run of step QA, all nil when QA ended at its step 1
-// (no embedded bundle).
+// (RFC-0007 §9.2): the verdict, error, version_id, window and key_snapshots
+// of the embedded RFC-0004 run of step QA, all nil when QA ended at its step
+// 1 (no embedded bundle). KeySnapshots names the supplied key snapshots of
+// the identities that the embedded run judged, as RequestResult.KeySnapshots
+// does for the run of the request bundle; it is nil when that run halted.
 type AgreementSummary struct {
-	Verdict   *string `json:"verdict"`
-	Error     *string `json:"error"`
-	VersionID *string `json:"version_id"`
-	Window    *string `json:"window"`
+	Verdict      *string  `json:"verdict"`
+	Error        *string  `json:"error"`
+	VersionID    *string  `json:"version_id"`
+	Window       *string  `json:"window"`
+	KeySnapshots []string `json:"key_snapshots"`
 }
 
 // parsedRequest holds a request envelope that passed Q1. The optional
@@ -443,7 +446,7 @@ func (r *reqRun) agreementBinding(bundle canonical.Value, present bool, version,
 		return false
 	}
 	verdict := er.Verdict
-	r.summary = AgreementSummary{Verdict: &verdict, Error: copyPtr(er.Error), VersionID: copyPtr(er.VersionID), Window: copyPtr(er.Window)}
+	r.summary = AgreementSummary{Verdict: &verdict, Error: copyPtr(er.Error), VersionID: copyPtr(er.VersionID), Window: copyPtr(er.Window), KeySnapshots: er.KeySnapshots}
 	// 4. Halted at RFC-0004 B1 (an unsupported spec): not confirmed.
 	if er.VersionID == nil {
 		r.note(EAgreementUnconfirmed)

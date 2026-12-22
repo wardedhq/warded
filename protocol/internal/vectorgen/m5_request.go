@@ -213,10 +213,12 @@ func (g *gen) requestVectors() []reqVector {
 	r.histories()
 	r.crosses()
 	r.review()
+	r.boundSnapshots()
 	for i := range r.vs {
 		if !r.vs[i].usageError {
 			defaultReqFreshness(&r.vs[i].exp, r.vs[i].history.with(r.vs[i].bundle), "request "+r.vs[i].name)
 			defaultSnapshots(&r.vs[i].exp.KeySnapshots, r.vs[i].exp.Identities, r.vs[i].history, "request "+r.vs[i].name)
+			defaultSummarySnapshots(&r.vs[i].exp, r.vs[i].history, "request "+r.vs[i].name)
 		}
 	}
 	return r.vs

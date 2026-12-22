@@ -163,7 +163,7 @@ func (r *reqBuilder) bindingRules() {
 	s := bs
 	s.agr = nil
 	r.add("bound-no-embedded", "indeterminate",
-		"RFC-0007 QA step 1: the bound baseline without the embedded bundle. INDETERMINATE E_AGREEMENT_UNCONFIRMED; agreement with four null values; QT still runs, so authority is set.",
+		"RFC-0007 QA step 1: the bound baseline without the embedded bundle. INDETERMINATE E_AGREEMENT_UNCONFIRMED; agreement with five null values; QT still runs, so authority is set.",
 		inv("NEG-002"), s.bytes(), counted.indet("E_AGREEMENT_UNCONFIRMED").bound(summary("", "", "", "")))
 	forged := set(bobC, "signature.value", S(identity.EncodeB64URL(ed25519.Sign(g.actors["bob"].sk, []byte("warded test vector forged: bound consent")))))
 	s.agr = vp(agreement.Bundle(vAgr, aliceC, forged))
