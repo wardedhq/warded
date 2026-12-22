@@ -856,7 +856,22 @@
     "agreement/734-kel-history-snapshot-names-rotation",
     "agreement/735-kel-history-snapshot-conflict-then-invalid",
     "agreement/736-kel-history-snapshot-conflict-party-key",
-    "agreement/737-kel-history-snapshot-false-record-joint-authority"
+    "agreement/737-kel-history-snapshot-false-record-joint-authority",
+    "agreement/738-x-snapshot-and-witnesses",
+    "agreement/739-x-conflicts-snapshot-first",
+    "agreement/740-x-conflicts-witness-first",
+    "agreement/741-x-conflicts-status-first",
+    "agreement/742-x-conflicts-checkpoint-alg-first",
+    "agreement/743-x-conflicts-supplied-event-first",
+    "agreement/744-x-conflicts-one-identity",
+    "agreement/745-x-invalid-duplicate-checkpoint",
+    "agreement/746-x-invalid-duplicate-checkpoint-later",
+    "agreement/747-x-invalid-joint-authority",
+    "agreement/748-x-invalid-joint-authority-later",
+    "agreement/749-x-flip-fresh",
+    "agreement/750-x-flip-stale",
+    "agreement/751-x-flip-stale-before",
+    "agreement/752-cont-carry-forward-f3-snapshots"
   ],
   "negotiation": [
     "negotiation/001-mvp-resolved-self-signed",
@@ -1132,7 +1147,10 @@
     "negotiation/271-kel-history-snapshot-v9-conflict",
     "negotiation/272-kel-history-log-joint-invalid",
     "negotiation/273-kel-history-log-each-run",
-    "negotiation/274-history-usage-negotiation"
+    "negotiation/274-history-usage-negotiation",
+    "negotiation/275-x-negotiation-conflicts",
+    "negotiation/276-x-negotiation-flip-fresh",
+    "negotiation/277-x-negotiation-flip-stale"
   ],
   "keys": [
     "keys/001-fixed-identity",
@@ -1548,7 +1566,17 @@
     "request/256-kel-history-bound-joint-invalid",
     "request/257-kel-history-bound-witnessed",
     "request/258-kel-history-bound-witnessed-embedded-stale",
-    "request/259-history-usage-request"
+    "request/259-history-usage-request",
+    "request/260-x-request-conflicts",
+    "request/261-x-request-bound-conflicts",
+    "request/262-x-request-flip-fresh",
+    "request/263-x-request-flip-stale",
+    "request/264-x-request-duplicate-checkpoint",
+    "request/265-x-request-duplicate-checkpoint-later",
+    "request/266-witness-request-cp-schema",
+    "request/267-witness-request-cp-key",
+    "request/268-witness-request-cp-signer-mismatch",
+    "request/269-witness-request-cp-signature-encoding"
   ],
   "snapshots": [
     "snapshots/001-inception-only",

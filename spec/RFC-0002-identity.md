@@ -905,9 +905,9 @@ verifier MUST supply only key snapshots that it made itself with
 SnapshotKeyEvents (§8.2) from key event logs, or that come from a source it
 trusts for everything about the identity. A snapshot found beside a bundle,
 or sent by the party that presents the bundle, is neither: that party
-delivers logs, which prove themselves. A result that used key snapshots
-names them (`key_snapshots`, §7.5), and whoever holds the logs audits one
-by making it again and comparing `snapshot_id`.
+delivers logs, which prove themselves. A run that used key snapshots names
+them in its result (`key_snapshots`, §7.5), and whoever holds the logs
+audits one by making it again and comparing `snapshot_id`.
 
 **Seals on demand.** A record does not say what its event sealed. A seal of
 a summarized rotation counts only if that rotation is presented, by the
@@ -1207,14 +1207,26 @@ presented key events, over at most 1024 records per identity, and at most
 **1 590 784** `nextdigest` computations, reached by one chain of 1024
 records and 1024 witnessed rotations: 1024 × 18, and one per ancestor (1024
 + 1025 + … + 2047 = 1 572 352). H6 costs at most 1 094 784 (768 rotations
-over 1024 records), once per call. The verifier chooses that material. What
-a bundle can add to it is at most **496 000** computations per run: 256
-rotations that each have at least 1792 ancestors. A record costs no
-signature verification. An implementation can compute each distinct
+over 1024 records), once per call. The verifier chooses that material. Of
+the computations of a run, the rotations of the bundle cost at most
+**496 000**: 256 rotations that each have at least 1792 ancestors. A record
+costs no signature verification. An implementation can compute each distinct
 `nextdigest(k, E)` once per call, and need not check again in a run a
 supplied rotation that passed K9 at H6, unless KC marked a conflict in that
 run; a copy of it that the bundle holds is another element, which K9 checks
 (K3). Neither changes an outcome (informative).
+
+These bounds assume that the chain of a rotation goes through the records
+of one key snapshot at most. That holds unless KC marks a conflict:
+elements that contradict false records can then join the records of several
+key snapshots into one chain, and K9 applied as written can cost more than
+ten times as much. An implementation stays within the bounds if, in such a
+run, it first applies clause 1 of K9 to every anchored rotation and marks
+the conflicts, and then does not examine an anchored rotation whose identity
+and whose parent's identity are both in conflict, since K9 could mark
+nothing more for it. All the ancestors of each anchored rotation that is
+left are then events of one identity, which has one key snapshot at most
+(H3). This changes no outcome either (informative).
 
 ### 6.5 Witness checkpoints (CP1–CP7)
 
@@ -1499,7 +1511,9 @@ the result rests on a trust input of the verifier, and on which one;
 evidence keeps the key snapshot, or the logs from which anyone can make it
 again (§8.2). The list is `[]` if there is no such key snapshot, and `null`
 exactly when `identities` is `null`. A supplied key snapshot of an identity
-that the run did not judge is not listed. Supplied logs are not reported:
+that the run did not judge is not listed. The list is that of one run: the
+result of a request bound to an agreement does not repeat the list of its
+embedded agreement run (RFC-0007 §9.2). Supplied logs are not reported:
 their events prove themselves, and `tip` shows the state that was used.
 
 ### 7.6 KeyFresh
@@ -1845,8 +1859,8 @@ relative to the bundle bytes, the supplied key history and `at`, that:
   be withheld; the bound says nothing about an event that they were not
   given.
 - **Not that a supplied key snapshot is true.** The verifier vouches for it
-  (§5.12). `key_snapshots` names each one that a judgement could rest on,
-  and only making it again from the logs checks it (§8.2).
+  (§5.12). `key_snapshots` names each one that a judgement of the run could
+  rest on, and only making it again from the logs checks it (§8.2).
 - **Not that the witnesses are honest, or that their clocks are right.**
   `"fresh"` rests on the witnesses that the identity itself chose (§10,
   Witnesses). They bound the withholding of what they accepted: they
@@ -2284,10 +2298,10 @@ key snapshot with more records would be another `type` (§5.8).
   (`E_KEY_SNAPSHOT_CONFLICT`) or forks from it (`E_KEL_DUPLICITY`). A
   verifier therefore supplies only those that §5.12 allows, protects its
   key history as it protects its configuration, and keeps the logs, from
-  which every key snapshot can be made again. Results name the key
-  snapshots they used (`key_snapshots`), so an auditor who has the logs can
-  check them. The damage stops at the verifiers that trust the snapshot: no
-  bundle carries one.
+  which every key snapshot can be made again. Each run names the key
+  snapshots it used (`key_snapshots`, §7.5), so an auditor who has the logs
+  can check them. The damage stops at the verifiers that trust the snapshot:
+  no bundle carries one.
 - **Poisoning.** Anyone can add key events to a bundle. An element with an
   unsupported `alg` or of a reserved type makes the result INDETERMINATE
   (K4, K1). A dangling rotation naming an identity makes INDETERMINATE
@@ -2337,15 +2351,16 @@ key snapshot with more records would be another `type` (§5.8).
   a chain), and resolution is linear in the number of events. A supplied
   key history adds at most 6912 signature verifications and 1 094 784
   `nextdigest` computations, once per call, and raises the `nextdigest`
-  bound of a run to 1 590 784, of which a bundle can cause at most 496 000
-  (§6.4). A verifier SHOULD supply only the history of the identities that
-  the bundle may judge. At most 256 witness checkpoints per bundle add 256
-  signature verifications (§6.5); KeyFresh is linear in the checkpoints of
-  an identity, with one `event_id` lookup each. A key event envelope of
-  either defined type has depth at most 4 (envelope → `payload` → `next` →
-  `digests`, or `witnesses` → `keys`), so a bundle or a key event log
-  reaches depth 6 through such events; a bundle reaches depth 4 through a
-  witness checkpoint; a key snapshot has depth at most 5; an element of a
+  bound of a run to 1 590 784, of which the rotations of the bundle cost at
+  most 496 000 (§6.4, which also says how a run stays within the bound when
+  a key snapshot is false). A verifier SHOULD supply only the history of the
+  identities that the bundle may judge. At most 256 witness checkpoints per
+  bundle add 256 signature verifications (§6.5); KeyFresh is linear in the
+  checkpoints of an identity, with one `event_id` lookup each. A key event
+  envelope of either defined type has depth at most 4 (envelope → `payload`
+  → `next` → `digests`, or `witnesses` → `keys`), so a bundle or a key event
+  log reaches depth 6 through such events; a bundle reaches depth 4 through
+  a witness checkpoint; a key snapshot has depth at most 5; an element of a
   reserved type (K1) is bounded only by the depth limit of P1 (RFC-0006
   §2.1).
 - **Lifetime.** The limit of 256 key events per bundle is shared by every

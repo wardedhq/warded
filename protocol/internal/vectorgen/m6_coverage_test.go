@@ -158,9 +158,12 @@ var contAgreementChecklist = map[string]string{
 	"cont-depends-on-f4":                 "VALID",
 	"cont-carry-forward-f3-rotated":      "VALID",
 	"cont-carry-forward-longest":         "VALID",
-	// Carry-forwards with witnessed participants (X6; RFC-0004 C9b).
+	// Carry-forwards with witnessed participants (X6; RFC-0004 C9b), the
+	// last with their key events in supplied key snapshots
+	// (TestIntegrationCoverage).
 	"cont-carry-forward-f3-witnessed":       "VALID",
 	"cont-carry-forward-f3-witnessed-stale": "INDETERMINATE E_KEY_STATE_STALE",
+	crossContinuity:                         "VALID",
 	// Delegated consent to a carry-forward (RFC-0003 §7.3).
 	"cont-carry-forward-f1-delegated":                     "VALID",
 	"cont-carry-forward-f1-delegated-old-version":         "INVALID E_SCOPE",

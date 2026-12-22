@@ -1,0 +1,126 @@
+{
+  "id": "275-x-negotiation-conflicts",
+  "description": "RFC-0005 §9.5 V9, §9.8 O4, §11.3, RFC-0002 §7.1 KS0, §7.6 KF3 (X4): founders alice-w (not witnessed) and bob-x (witnessed) join, and bob-x proposes a version between them. The outer key_events and the embedded bundle each hold a rotation 1 of alice-w that fails K9 against her inception, known only from the supplied key snapshot, and bob-x's inception; the embedded bundle holds bob-x's consent first, his fresh checkpoints (witness-1, witness-2) and witness-3's checkpoint of him, which names a head that no key event has. The outer record reads no checkpoints: V9 notes alice-w's join, INDETERMINATE E_KEY_SNAPSHOT_CONFLICT, UNDER_DISCUSSION, members [bob-x], key_revocation unchecked. The embedded run notes bob-x first: its result is INDETERMINATE E_KEY_STATE_CONFLICT, missing [alice-w, bob-x], and the candidate is PENDING with alice-w unadmitted. key_snapshots [the snapshot_id] in both results.",
+  "category": "adversarial",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "key_history": {
+    "logs": [],
+    "snapshots": [
+      "snapshot-1.json"
+    ]
+  },
+  "expected": {
+    "verdict": "INDETERMINATE",
+    "error": "E_KEY_SNAPSHOT_CONFLICT",
+    "negotiation_id": "sha256:d06eb538fe1f0d96628796c3719c0af5f866c4b2b0a84fcaa3d9f7849d8e6072",
+    "state": "UNDER_DISCUSSION",
+    "members": [
+      "did:warded:6cd10cd0e11893320991f918a700969240bb5219addd26ab34ac1ad129a3a432"
+    ],
+    "heads": [
+      "sha256:026969c83fbbc9615df56896cd76c5a739d3e46c6f544df30a8ce3274271dd73"
+    ],
+    "inert": [],
+    "ignored_agreements": [],
+    "candidates": [
+      {
+        "version_id": "sha256:8871294a00f2cb4dd2537f54b29ad8ba43e9de02f11e2c25fb7b89aad0f7bcbb",
+        "version": 1,
+        "agreement_id": "sha256:8871294a00f2cb4dd2537f54b29ad8ba43e9de02f11e2c25fb7b89aad0f7bcbb",
+        "amends_origin": false,
+        "proposals": [
+          "sha256:026969c83fbbc9615df56896cd76c5a739d3e46c6f544df30a8ce3274271dd73"
+        ],
+        "proposers": [
+          "did:warded:6cd10cd0e11893320991f918a700969240bb5219addd26ab34ac1ad129a3a432"
+        ],
+        "counters": [],
+        "participants": [
+          "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+          "did:warded:6cd10cd0e11893320991f918a700969240bb5219addd26ab34ac1ad129a3a432"
+        ],
+        "unadmitted": [
+          "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0"
+        ],
+        "rejected_by": [],
+        "withdrawn": false,
+        "status": "PENDING",
+        "result": {
+          "verdict": "INDETERMINATE",
+          "error": "E_KEY_STATE_CONFLICT",
+          "agreement_id": "sha256:8871294a00f2cb4dd2537f54b29ad8ba43e9de02f11e2c25fb7b89aad0f7bcbb",
+          "version_id": "sha256:8871294a00f2cb4dd2537f54b29ad8ba43e9de02f11e2c25fb7b89aad0f7bcbb",
+          "lineage": [],
+          "depends_on": [],
+          "state": "PROPOSED",
+          "missing_consents": [
+            "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+            "did:warded:6cd10cd0e11893320991f918a700969240bb5219addd26ab34ac1ad129a3a432"
+          ],
+          "window": null,
+          "key_revocation": "unsupported",
+          "identities": [
+            {
+              "identity": "did:warded:6cd10cd0e11893320991f918a700969240bb5219addd26ab34ac1ad129a3a432",
+              "tip": "sha256:6cd10cd0e11893320991f918a700969240bb5219addd26ab34ac1ad129a3a432",
+              "sequence": 0,
+              "terminal": false,
+              "fork": null,
+              "compromised": []
+            },
+            {
+              "identity": "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+              "tip": null,
+              "sequence": null,
+              "terminal": null,
+              "fork": null,
+              "compromised": []
+            }
+          ],
+          "key_basis": [],
+          "key_freshness": [
+            {
+              "identity": "did:warded:6cd10cd0e11893320991f918a700969240bb5219addd26ab34ac1ad129a3a432",
+              "freshness": "conflict",
+              "witnessed_at": null
+            }
+          ],
+          "key_snapshots": [
+            "sha256:2446b68e2aadc5c733e20c16e86053b3937801490928c648ecf99246d48a0c6c"
+          ],
+          "delegation_revocation": "none",
+          "authority": [],
+          "dependency_check": "unsupported",
+          "supersession": "unchecked"
+        }
+      }
+    ],
+    "conflicts": [],
+    "key_revocation": "unchecked",
+    "identities": [
+      {
+        "identity": "did:warded:6cd10cd0e11893320991f918a700969240bb5219addd26ab34ac1ad129a3a432",
+        "tip": "sha256:6cd10cd0e11893320991f918a700969240bb5219addd26ab34ac1ad129a3a432",
+        "sequence": 0,
+        "terminal": false,
+        "fork": null,
+        "compromised": []
+      },
+      {
+        "identity": "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+        "tip": null,
+        "sequence": null,
+        "terminal": null,
+        "fork": null,
+        "compromised": []
+      }
+    ],
+    "key_basis": [],
+    "key_snapshots": [
+      "sha256:2446b68e2aadc5c733e20c16e86053b3937801490928c648ecf99246d48a0c6c"
+    ],
+    "conflict_check": "declared",
+    "time": "declared"
+  }
+}

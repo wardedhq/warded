@@ -906,6 +906,7 @@ func (g *gen) negotiationVectors() []negVector {
 	vs = append(vs, g.continuityNegotiationVectors()...)
 	vs = append(vs, g.witnessNegotiationVectors()...)
 	vs = append(vs, g.historyNegotiationVectors()...)
+	vs = append(vs, g.crossNegotiationVectors()...)
 	for i := range vs {
 		if vs[i].usageError {
 			continue

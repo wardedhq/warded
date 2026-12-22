@@ -186,7 +186,7 @@ CLIs.
 | `test/m2.test.ts` | M2 unit tests: bundles with delegations and statuses signed with `node:crypto` Ed25519 keys |
 | `test/m2b.test.ts` | M2b unit tests: key event logs built and signed with `node:crypto` (checked against constants of the `keys/` vectors), K1–K9 (no promotion included), KeyState, and `did:warded` actors in RFC-0003, RFC-0004 and RFC-0005 bundles |
 | `test/cli.test.ts` | the `keys merge` command line, a usage error here, which `interop/conformance.mjs` never runs on this CLI; the `verify-request` labels, exit 3 and the usage errors of `--owner` and `--server`; the options of a supplied key history, `keys check-snapshot`, and `keys snapshot` with the files that `--out` writes and the comparison of `--check` |
-| `test/helpers.ts` | test identities and builders for agreements, consents, delegations, chains, statuses, key events, witness checkpoints and key snapshots |
+| `test/helpers.ts` | test identities and builders for agreements, consents, delegations, chains, statuses, key events, witness checkpoints and key snapshots, and the seeded generator of the random tests |
 | `test/negotiation.test.ts` | M3 unit tests: negotiation bundles signed with `node:crypto`; permutation (`events`, `key_events`, `agreements`) and `at` invariance over the shared negotiation vectors |
 | `test/m4.test.ts` | M4 unit tests: amendments and lineage (A7), `depends_on` and `resolves`, the version-scoped `agreements` caveat (C13), `declare-conflict`, amendment candidates and conflicts |
 | `test/request.test.ts` | M5 unit tests: the kinds of delegation (D1), C12 and C13 across kinds, and VerifyRequest step by step (QB, Q1–Q5, C10–C14, QS, QA, QT, result population), with requests, delegations, statuses and agreement bundles signed with `node:crypto` |
@@ -194,6 +194,7 @@ CLIs.
 | `test/witness.test.ts` | M6 unit tests of ADR-0012: witnessed key events (K1, K2, K7, K9 clause 4), `Witnesses(X)`, CP1–CP7, KeyFresh (compared with a restatement of KF1–KF4 on random checkpoints, and against the bound of RFC-0002 §9.3), C9b, C15.2, QT, `key_freshness` and `key_revocation`; and, over the shared vectors, the permutations of `witness_checkpoints` that `testvectors/README.md` requires and the independence of INVALID from `at` |
 | `test/snapshot.test.ts` | M6 unit tests of ADR-0013: the format of key snapshots and `snapshot_id`, CheckKeySnapshot (P1, S1–S4) and SnapshotKeyEvents (N0–N6), rolling and the exact limits of 1024 records and 1 MiB included |
 | `test/history.test.ts` | M6 unit tests of ADR-0013: H1–H6, the merge at K3, records as nodes (K8a), KC and K9 against records, conflicts (KS0), seals on demand, `key_snapshots`, and one history for every run of a call; and the properties E1, E2 and F of RFC-0002 §5.12 on bundles and histories drawn from a pool of key events |
+| `test/integration.test.ts` | tests of the three parts of M6 together: the list "Required coverage for M6 integration" of `testvectors/README.md`, item by item (inputs, times, results and what differs between them); the first note of each entry point for every combination of causes; and the bounds of RFC-0002 §6.4, with K9 compared with a word-for-word restatement on random key events and key snapshots |
 | `test/key-history.ts` | the properties that `testvectors/README.md` requires over the shared vectors: supplied logs equal inlined ones (E1), key snapshots equal the events they summarize (E2), rolling gives the same key snapshot, and the order of a supplied history changes no verdict |
 | `test/vector-runner.ts` | checks one shared vector (canonical, agreement, negotiation, with the standalone versus embedded check of RFC-0005 §9.8, keys, request, with the standalone versus embedded check of the `agreement` summary, RFC-0007 §8.7, or snapshots, exact bytes included), with the key history that its descriptor supplies, usage errors included, and the continuity fixtures listed under `continuity` in `index.json` (testvectors/README.md, "Continuity fixtures") |
 | `test/vectors.test.ts` | every vector of `testvectors/index.json` as a `node:test` test, the continuity fixture checks and the properties of `test/key-history.ts` |
@@ -510,9 +511,16 @@ Key snapshots and supplied key history (ADR-0013):
   `prev` links, so the walk of `Anc(R)` stops at a node it has met. There is
   always a conflict in that case.
 - `nextDigest` writes its canonical text directly and is computed for every
-  ancestor of every rotation, up to 1 590 784 times in a run (RFC-0002
-  §6.4), which takes about a second. A supplied rotation that passed K9 at
-  H6 is not examined again, unless KC marked a conflict in the run.
+  ancestor of every rotation that K9 examines, up to 1 590 784 times in a
+  run (RFC-0002 §6.4), which takes about a second. A supplied rotation that
+  passed K9 at H6 is not examined again, unless KC marked a conflict in the
+  run. Nor is a rotation outside `R0` once its identity and its parent's are
+  both in conflict: it could mark nothing else. Where KC marked a conflict,
+  the marks of K9 clause 1, which cost no digest, therefore come before
+  every other clause. None of this changes an outcome, and it is what holds
+  a run to that bound when key snapshots are false: elements that
+  contradict them can join the records of all 16 into one chain, whereas the
+  bound counts the records of one.
 - `snapshotKeyEvents` runs K1–K9 on the log with the base as the only
   supplied key history, so rolling needs no rule of its own. N2 precedes N3:
   if a conflict leaves the identity without any resolved event, the error is
@@ -525,6 +533,21 @@ Key snapshots and supplied key history (ADR-0013):
   rotations chained to a record, and the seals of summarized rotations
   (E2); and a history that passes H1–H6 causes no failure and no conflict
   without a key event of the bundle (F).
+
+Continuity, witnesses and key snapshots together:
+
+- They add no rule where they meet, and `error` is the first note in the
+  order of the steps. RFC-0004: A8, K1, K4, CP5, D6, S5 and S8, the note of
+  each consent (C7, C9a, C9b, or C10 to C15), R3. RFC-0007: Q3, K1, K4, CP5,
+  D6, S5 and S8, C10, QA, then QT. RFC-0005: K1, K4, V6, V9, G1, O4. K1 and
+  K4 note a supplied element as one of the bundle.
+- An identity in conflict with a key snapshot has no `Witnesses(X)`. Its
+  checkpoints are validated like any other (CP1–CP7), but only KS0 judges its
+  key state, and it has no `key_freshness` entry, whatever they say.
+- The runs of a call share the supplied key history, not the checkpoints. So
+  the outer record of a negotiation can note a conflict with a key snapshot
+  while a candidate notes one with a checkpoint, and each result lists the
+  key snapshots of the identities that its own run judged.
 
 ## Tests
 

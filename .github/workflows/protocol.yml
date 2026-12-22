@@ -49,6 +49,8 @@ jobs:
           go test -run '^$' -fuzz='^FuzzCheckLink$' -fuzztime=20s ./verifier
           go test -run '^$' -fuzz='^FuzzCheckLinkWith$' -fuzztime=20s ./verifier
           go test -run '^$' -fuzz='^FuzzVerifyWithHistory$' -fuzztime=20s ./verifier
+          go test -run '^$' -fuzz='^FuzzVerifyNegotiationWithHistory$' -fuzztime=20s ./verifier
+          go test -run '^$' -fuzz='^FuzzVerifyRequestWithHistory$' -fuzztime=20s ./verifier
           go test -run '^$' -fuzz='^FuzzVerifyKeyEvents$' -fuzztime=20s ./keylog
           go test -run '^$' -fuzz='^FuzzCheckpoints$' -fuzztime=20s ./keylog
           go test -run '^$' -fuzz='^FuzzCheckKeySnapshot$' -fuzztime=20s ./keylog

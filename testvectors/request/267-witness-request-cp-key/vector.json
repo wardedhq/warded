@@ -1,0 +1,27 @@
+{
+  "id": "267-witness-request-cp-key",
+  "description": "RFC-0007 §8.5 CP steps (RFC-0002 CP2), §10: witness-owner plus witness-3's checkpoint of the inception at 2026-12-10T08:45:00Z whose witness and signature.key are the did:key of a rejected encoding (RFC-0006 §6.5 entry 1): INVALID E_KEY.",
+  "category": "invalid",
+  "invariants": [],
+  "verification_time": "2026-12-10T09:03:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_KEY",
+    "request_id": null,
+    "owner": null,
+    "agent": null,
+    "server": null,
+    "action": null,
+    "resource": null,
+    "resources": null,
+    "args": null,
+    "authority": null,
+    "delegation_revocation": null,
+    "key_revocation": "unsupported",
+    "identities": null,
+    "key_basis": null,
+    "key_freshness": null,
+    "key_snapshots": null,
+    "agreement": null
+  }
+}

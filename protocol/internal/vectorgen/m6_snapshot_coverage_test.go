@@ -39,8 +39,8 @@ var historyPrefixes = []string{"kel-history-", "history-usage-", "kel-key-snapsh
 
 // TestSnapshotCoverage checks the README "Required coverage for M6 key
 // snapshots" list, both ways: one named vector per item with its outcome,
-// and no other vector with a supplied key history. A usage error expects no
-// result.
+// and no other vector with a supplied key history but those of
+// TestIntegrationCoverage. A usage error expects no result.
 func TestSnapshotCoverage(t *testing.T) {
 	g := newGen()
 	check := func(kind string, list, got map[string]string) {
@@ -66,7 +66,7 @@ func TestSnapshotCoverage(t *testing.T) {
 			listed = listed || strings.HasPrefix(name, p)
 		}
 		supplied := len(h.logs)+len(h.snapshots) > 0
-		if !listed && supplied {
+		if !listed && supplied && !integrationVector(name) {
 			t.Errorf("%s: a supplied key history outside the snapshot checklist", name)
 		}
 		if !listed {

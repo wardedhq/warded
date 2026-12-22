@@ -1,0 +1,63 @@
+{
+  "id": "261-x-request-bound-conflicts",
+  "description": "RFC-0007 §5.1, §8.7 QA step 6, §9.2, RFC-0004 C9a, C9b (X4): the root of alice-x names a version between alice-x and bob-w, and the request binds to it. The request bundle is clean: her inception and its checkpoints (witness-1 at 2026-12-10T08:00:00Z, witness-2 at 2026-12-10T08:30:00Z). The embedded bundle holds her inception, witness-1's checkpoint, witness-2's checkpoint of a head that no key event has, and a rotation 1 of bob-w that fails K9 against his inception, known only from the supplied key snapshot: its run notes alice-x at C9b, then bob-w at C9a, INDETERMINATE E_KEY_STATE_CONFLICT. INDETERMINATE E_AGREEMENT_UNCONFIRMED; the chain is counted (key_revocation fresh, alice-x fresh at 2026-12-10T08:00:00Z); key_snapshots [], since the run of the request judges no identity that the key snapshot summarizes.",
+  "category": "adversarial",
+  "invariants": [],
+  "verification_time": "2026-12-10T09:03:00Z",
+  "key_history": {
+    "logs": [],
+    "snapshots": [
+      "snapshot-1.json"
+    ]
+  },
+  "expected": {
+    "verdict": "INDETERMINATE",
+    "error": "E_AGREEMENT_UNCONFIRMED",
+    "request_id": "sha256:8dd059eb9db8e2e7bec9c6f3167ce91eaba2e3f7e7f31878a32eb012d3305061",
+    "owner": "did:warded:7667a13ac2a43d188c7c2482a3c50d0eb86cc0e529652afe75492adfdd46f67a",
+    "agent": "did:key:z6MkeiBDeo3KRL84h69esRpTYb5jZ8BGC47Yg8BMRwpoNLho",
+    "server": "did:key:z6Mkgqkihigo2vWRRhsikHiyWwwSGdZfKfNNuNy87qB99tWS",
+    "action": "msg.send",
+    "resource": "wa:12025550101@s.whatsapp.net",
+    "resources": [
+      "wa:12025550101@s.whatsapp.net",
+      "wa:184467440737095@lid"
+    ],
+    "args": "verified",
+    "authority": {
+      "chain": [
+        "sha256:7162248e1c7ec57e0556194e67f13edbc14088f382b15657f813f67d030ac88c"
+      ],
+      "status_times": [
+        "2026-12-10T09:00:00Z"
+      ]
+    },
+    "delegation_revocation": "fresh",
+    "key_revocation": "fresh",
+    "identities": [
+      {
+        "identity": "did:warded:7667a13ac2a43d188c7c2482a3c50d0eb86cc0e529652afe75492adfdd46f67a",
+        "tip": "sha256:7667a13ac2a43d188c7c2482a3c50d0eb86cc0e529652afe75492adfdd46f67a",
+        "sequence": 0,
+        "terminal": false,
+        "fork": null,
+        "compromised": []
+      }
+    ],
+    "key_basis": [],
+    "key_freshness": [
+      {
+        "identity": "did:warded:7667a13ac2a43d188c7c2482a3c50d0eb86cc0e529652afe75492adfdd46f67a",
+        "freshness": "fresh",
+        "witnessed_at": "2026-12-10T08:00:00Z"
+      }
+    ],
+    "key_snapshots": [],
+    "agreement": {
+      "verdict": "INDETERMINATE",
+      "error": "E_KEY_STATE_CONFLICT",
+      "version_id": "sha256:9dc9d24b0ea9bb8b70b32710abc28d193d0331d6b832be80883c3adece78d7e2",
+      "window": null
+    }
+  }
+}

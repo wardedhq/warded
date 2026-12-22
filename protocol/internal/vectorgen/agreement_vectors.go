@@ -565,6 +565,7 @@ func (g *gen) agreementVectors() []agrVector {
 	// §5.12, §6.6, RFC-0004 §8.1), then the key_snapshots of every
 	// expectation that leaves it to the default.
 	vs = append(vs, g.historyAgreementVectors()...)
+	vs = append(vs, g.crossAgreementVectors()...)
 	for i := range vs {
 		if !vs[i].usageError {
 			defaultFreshness(&vs[i].exp, vs[i].history.with(vs[i].bundle), "agreement "+vs[i].name)

@@ -1,0 +1,60 @@
+{
+  "id": "744-x-conflicts-one-identity",
+  "description": "RFC-0002 §6.4 (Witnesses), §7.1 KS0, §7.5, RFC-0004 C9a (X4): participants alice-x and bob-x, both witnessed, with their inceptions and fresh checkpoints. alice-x has both conflicts: the supplied key snapshot gives her inception the witness threshold 1 in place of 2 (KC), and witness-3's checkpoint names at sequence 1 a head that no key event has. KS0 decides, and with nothing established about her no witness is designated: INDETERMINATE E_KEY_SNAPSHOT_CONFLICT, missing [alice-x]; her report in the null form; key_freshness has no entry for her, neither conflict nor stale; bob-x's consent counts (key_revocation fresh).",
+  "category": "adversarial",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "key_history": {
+    "logs": [],
+    "snapshots": [
+      "snapshot-1.json"
+    ]
+  },
+  "expected": {
+    "verdict": "INDETERMINATE",
+    "error": "E_KEY_SNAPSHOT_CONFLICT",
+    "agreement_id": "sha256:c947c0c226fdc39b5a6b65c7f045583f78c223c6d63fda059aa62d2affd2de3d",
+    "version_id": "sha256:c947c0c226fdc39b5a6b65c7f045583f78c223c6d63fda059aa62d2affd2de3d",
+    "lineage": [],
+    "depends_on": [],
+    "state": "PROPOSED",
+    "missing_consents": [
+      "did:warded:7667a13ac2a43d188c7c2482a3c50d0eb86cc0e529652afe75492adfdd46f67a"
+    ],
+    "window": null,
+    "key_revocation": "fresh",
+    "identities": [
+      {
+        "identity": "did:warded:6cd10cd0e11893320991f918a700969240bb5219addd26ab34ac1ad129a3a432",
+        "tip": "sha256:6cd10cd0e11893320991f918a700969240bb5219addd26ab34ac1ad129a3a432",
+        "sequence": 0,
+        "terminal": false,
+        "fork": null,
+        "compromised": []
+      },
+      {
+        "identity": "did:warded:7667a13ac2a43d188c7c2482a3c50d0eb86cc0e529652afe75492adfdd46f67a",
+        "tip": null,
+        "sequence": null,
+        "terminal": null,
+        "fork": null,
+        "compromised": []
+      }
+    ],
+    "key_basis": [],
+    "key_freshness": [
+      {
+        "identity": "did:warded:6cd10cd0e11893320991f918a700969240bb5219addd26ab34ac1ad129a3a432",
+        "freshness": "fresh",
+        "witnessed_at": "2026-12-08T11:00:00Z"
+      }
+    ],
+    "key_snapshots": [
+      "sha256:f401cd4a8701c2ca1ceb415d73214d2de67709581c1ec98ee1e6ed4c043aa915"
+    ],
+    "delegation_revocation": "none",
+    "authority": [],
+    "dependency_check": "unsupported",
+    "supersession": "unchecked"
+  }
+}

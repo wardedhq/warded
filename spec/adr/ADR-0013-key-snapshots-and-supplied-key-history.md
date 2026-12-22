@@ -133,8 +133,8 @@ Analogies only: nothing normative depends on them.
    (RFC-0002 §7.5).
 9. **Limits.** 16 logs, 16 key snapshots, 768 supplied events after
    merging, 1024 records per key snapshot. RFC-0002 §6.4 derives the
-   bounds: 1 590 784 `nextdigest` computations per run, of which a bundle
-   can cause at most 496 000.
+   bounds: 1 590 784 `nextdigest` computations per run, of which the
+   rotations of the bundle cost at most 496 000.
 
 New codes: `E_KEY_SNAPSHOT_CONFLICT` (INDETERMINATE; also an error of
 SnapshotKeyEvents), and `E_KEY_SNAPSHOT` and `E_KEY_SNAPSHOT_LIMIT`, which
@@ -301,7 +301,7 @@ Taken as the design recommended; each can be revisited only under a new
 | Junk attached to a summarized event | A conflict of the identities concerned, and of no other |
 | Junk in the verifier's own store | A usage error at the next call, before any bundle is read. A rotation whose parent only a bundle holds acts as if that bundle held it. Importers store neither |
 | A chosen order or a doctored copy among the supplied logs | No effect on a verdict: copies must be identical, and order changes at most which document is reported |
-| Exhausting a verifier | The history costs a fixed amount per call; a bundle can cause at most 496 000 `nextdigest` computations per run |
+| Exhausting a verifier | The history costs a fixed amount per call, and every run is bounded; the rotations of a bundle cost at most 496 000 `nextdigest` computations per run (clarification 20 for a false key snapshot) |
 | A key snapshot sent inside a bundle | `E_SCHEMA`: no member takes one |
 | Mixing protocol versions | Key snapshots carry no `spec` and have their own type and tag; a `warded/0.7` verifier never sees a history, and notes the gap of a bundle that relies on one |
 
@@ -338,7 +338,9 @@ Guaranteed by `warded/0.8`:
   status revokes, and which chains are resolved far enough to be found
   defective.
 - A supplied log gives the result of the same events in the bundle.
-- A result that used a key snapshot names it.
+- A run that used a key snapshot names it in its result. The result of a
+  request bound to an agreement does not repeat the list of its embedded
+  agreement run (clarification 22).
 - Two implementations make the same bytes from the same log, and
   `snapshot_id` identifies them.
 
@@ -370,7 +372,9 @@ Not guaranteed:
 
 None changes a decision above. Clarifications 15 to 19 were made when the
 Go reference verifier and the clean-room TypeScript verifier, written
-independently from the text, were compared.
+independently from the text, were compared, and 20 to 23 when the three
+parts of `warded/0.8` (ADR-0011, ADR-0012 and this one) were tested
+together in the same way.
 
 1. **Records can lie, so chains can loop.** A false key snapshot and a real
    event can together make `prev` links that form a cycle. `Anc(R)` is
@@ -467,6 +471,37 @@ independently from the text, were compared.
     N3, and a gap before a fork; N5 counts bytes too, up to exactly 1 MiB.
     `testvectors/README.md` also says when a file that `keys snapshot
     --out` cannot write is a usage error.
+20. **The bounds when a key snapshot is false.** RFC-0002 §6.4 counts, in
+    one chain, the records of one key snapshot. Elements that contradict
+    false key snapshots can join the records of all 16 into one chain. The
+    clean-room verifier then computed about 16.5 million `nextdigest`, more
+    than ten times the bound of a run, and the Go verifier exceeded it too,
+    in some orders of the key events. No outcome was wrong and no figure
+    changes. RFC-0002 §6.4 now says which checks an implementation can
+    leave out to stay within the bounds, and both verifiers do so. It also
+    says what 496 000 counts: the cost of the bundle's own rotations. A
+    bundle can make a run examine supplied rotations as well, by completing
+    a chain that the history leaves dangling or by contradicting a key
+    snapshot (clarification 13), within the bound of the run.
+21. **Both conflicts on one identity.** An identity can be in conflict with
+    a key snapshot while a checkpoint names a key event that the run lacks.
+    KS0 decides, and an identity in conflict with a key snapshot has no
+    witnesses (clarification 2): the code is `E_KEY_SNAPSHOT_CONFLICT`, and
+    `key_freshness` has no entry for it. The rule was in the text;
+    `agreement/744-x-conflicts-one-identity` pins it.
+22. **`key_snapshots` is the list of one run.** The `agreement` summary of
+    a bound request does not repeat the list of the embedded agreement run
+    (RFC-0007 §9.2). So the list of the request can be empty although the
+    agreement was judged with a key snapshot, for example of the
+    counterparty; `request/261-x-request-bound-conflicts` pins the rule.
+    Other passages said that a result names every key snapshot that it
+    rests on. RFC-0002 §5.12, §7.5, §9.2 and §10, RFC-0007 §9.1, §9.2,
+    §11.8, §11.9 and §13, and the explicit statements above now say what
+    the list holds, and where to find the other one: whoever audits a bound
+    request verifies its embedded bundle too.
+23. **C10 to C14 read the supplied key history.** RFC-0007 §8.6 still said
+    that they depend only on the bytes. It now says the same as RFC-0003
+    §10.4 and RFC-0007 §9.1.
 
 ## Deferred items
 
@@ -503,8 +538,9 @@ independently from the text, were compared.
   §10.2, §11.1 to §11.3, §13 to §18, §20 and §21.1.
 - RFC-0006: §2 (one document at a time) and §5 (one hash tag, the paragraph
   on formats without `spec`).
-- RFC-0007: §1 to §3, §5.1 to §5.3, §8.1, §8.5, §8.7 (QA step 2), §9.1,
-  §9.2, §10, §11.1, §11.5, §11.8, §11.9, §12.1 to §12.3, §13, §15 and §16.
+- RFC-0007: §1 to §3, §5.1 to §5.3, §8.1, §8.5, §8.6, §8.7 (QA step 2),
+  §9.1, §9.2, §10, §11.1, §11.5, §11.8, §11.9, §12.1 to §12.3, §13, §15 and
+  §16.
 - A verifier gains H1–H6, the merge at K3, K8a, KC, the conflicts of K9 and
   KS0, the two entry points and one result member. Existing vectors keep
   their bytes, verdicts and codes; `agreement/`, `negotiation/` and

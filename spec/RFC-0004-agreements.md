@@ -1636,10 +1636,10 @@ produces them.
   `nextdigest` computations for key events, RFC-0002 §6.4, §6.5, §10). A
   supplied key history adds, once per call (H4, H6), at most 6912 signature
   verifications and 1 094 784 `nextdigest` computations, and raises the
-  `nextdigest` bound of a run to 1 590 784, of which a bundle can cause at
-  most 496 000 (RFC-0002 §6.4). A lineage does not change the nesting
-  depth, but `key_events` does: a schema-conforming bundle has depth at
-  most 6 (bundle → `key_events` → envelope → `payload` → `next` →
+  `nextdigest` bound of a run to 1 590 784, of which the rotations of the
+  bundle cost at most 496 000 (RFC-0002 §6.4). A lineage does not change
+  the nesting depth, but `key_events` does: a schema-conforming bundle has
+  depth at most 6 (bundle → `key_events` → envelope → `payload` → `next` →
   `digests`, or `witnesses` → `keys`), and at most 5 without key events
   (bundle → `lineage` → agreement → `participants` → participant); witness
   checkpoints reach depth 4. Continuity mode adds one membership test and

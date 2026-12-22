@@ -11,6 +11,7 @@ import (
 	"reflect"
 	"testing"
 
+	"github.com/wardedhq/warded/protocol/agreement"
 	"github.com/wardedhq/warded/protocol/canonical"
 	"github.com/wardedhq/warded/protocol/keylog"
 )
@@ -330,13 +331,14 @@ func TestHistoryCut(t *testing.T) {
 	}
 }
 
-// FuzzVerifyWithHistory checks that VerifyWithHistory never panics and is
-// deterministic; that a usage error produces no result and does not depend
-// on the bundle; that supplying nothing is Verify; and that INVALID does
-// not depend on the verification time.
-func FuzzVerifyWithHistory(f *testing.F) {
+// addHistorySeeds adds the vectors of a category that have a supplied key
+// history to the corpus of f: the input, the first log and the first key
+// snapshot.
+func addHistorySeeds(f *testing.F, kind string) {
+	f.Helper()
+	n := 0
 	for _, v := range bundleVectors(f) {
-		if v.kind != "agreement" || len(v.hist.Logs)+len(v.hist.Snapshots) == 0 {
+		if v.kind != kind || len(v.hist.Logs)+len(v.hist.Snapshots) == 0 {
 			continue
 		}
 		var log, snapshot []byte
@@ -348,40 +350,132 @@ func FuzzVerifyWithHistory(f *testing.F) {
 		}
 		if len(v.input)+len(log)+len(snapshot) < 64<<10 {
 			f.Add(v.input, log, snapshot)
+			n++
 		}
 	}
+	if n == 0 {
+		f.Fatalf("no %s vector with a supplied key history", kind)
+	}
+}
+
+// fuzzHistory runs the entry point of a category on one fuzz input, where an
+// empty log or key snapshot is not supplied, and checks what holds for each
+// of the three: it does not panic and is deterministic; a usage error
+// depends on the supplied key history only, and produces no result;
+// supplying nothing is the entry point without a history (plain); and INVALID
+// does not depend on the verification time. verdict returns the verdict and
+// the error of a result, consistent checks its shape. It returns the result
+// at the verification time at and the history, and false for a usage error.
+func fuzzHistory[R any](t *testing.T, input, log, snapshot []byte, at string,
+	run func([]byte, string, keylog.History) (R, error), plain func([]byte, string) (R, error),
+	verdict func(R) (string, *string), consistent func(R)) (R, keylog.History, bool) {
+	t.Helper()
+	var h keylog.History
+	if len(log) > 0 {
+		h.Logs = [][]byte{log}
+	}
+	if len(snapshot) > 0 {
+		h.Snapshots = [][]byte{snapshot}
+	}
+	r, err := run(input, at, h)
+	_, alone := keylog.CheckHistory(h)
+	if (err != nil) != (alone != nil) {
+		t.Fatalf("the bundle decides a usage error: %v, %v", err, alone)
+	}
+	if err != nil {
+		var none R
+		if !errors.Is(err, ErrInvalidHistory) || !reflect.DeepEqual(r, none) {
+			t.Fatalf("usage error %v with %+v", err, r)
+		}
+		return r, h, false
+	}
+	consistent(r)
+	if again, _ := run(input, at, h); !reflect.DeepEqual(r, again) {
+		t.Fatal("non-deterministic result")
+	}
+	if len(h.Logs)+len(h.Snapshots) == 0 {
+		if p, _ := plain(input, at); !reflect.DeepEqual(r, p) {
+			t.Fatal("supplying nothing is not the entry point without a history")
+		}
+	}
+	late, _ := run(input, "9999-12-31T23:59:59Z", h)
+	consistent(late)
+	v, code := verdict(r)
+	lv, lcode := verdict(late)
+	if (v == Invalid) != (lv == Invalid) || (v == Invalid && *code != *lcode) {
+		t.Fatalf("INVALID depends on at: %+v vs %+v", r, late)
+	}
+	return r, h, true
+}
+
+// FuzzVerifyWithHistory checks the properties of fuzzHistory for
+// VerifyWithHistory.
+func FuzzVerifyWithHistory(f *testing.F) {
+	addHistorySeeds(f, "agreement")
 	f.Fuzz(func(t *testing.T, bundle, log, snapshot []byte) {
-		var h keylog.History
-		if len(log) > 0 {
-			h.Logs = [][]byte{log}
-		}
-		if len(snapshot) > 0 {
-			h.Snapshots = [][]byte{snapshot}
-		}
-		r, err := VerifyWithHistory(bundle, at, h)
-		_, alone := keylog.CheckHistory(h)
-		if (err != nil) != (alone != nil) {
-			t.Fatalf("the bundle decides a usage error: %v, %v", err, alone)
-		}
-		if err != nil {
-			if !errors.Is(err, ErrInvalidHistory) || !reflect.DeepEqual(r, Result{}) {
-				t.Fatalf("usage error %v with %+v", err, r)
-			}
+		fuzzHistory(t, bundle, log, snapshot, at, VerifyWithHistory, Verify,
+			func(r Result) (string, *string) { return r.Verdict, r.Error }, func(r Result) { checkConsistent(t, r) })
+	})
+}
+
+// FuzzVerifyNegotiationWithHistory checks the properties of fuzzHistory for
+// VerifyNegotiationWithHistory, and that the result of each candidate is
+// that of its embedded bundle alone, with the same supplied key history
+// (RFC-0005 §9.8).
+func FuzzVerifyNegotiationWithHistory(f *testing.F) {
+	addHistorySeeds(f, "negotiation")
+	f.Fuzz(func(t *testing.T, bundle, log, snapshot []byte) {
+		r, h, ok := fuzzHistory(t, bundle, log, snapshot, at, VerifyNegotiationWithHistory, VerifyNegotiation,
+			func(r NegotiationResult) (string, *string) { return r.Verdict, r.Error }, func(r NegotiationResult) { checkNegConsistent(t, r) })
+		if !ok || len(r.Candidates) == 0 {
 			return
 		}
-		checkConsistent(t, r)
-		if again, _ := VerifyWithHistory(bundle, at, h); !reflect.DeepEqual(r, again) {
-			t.Fatal("non-deterministic result")
+		root, err := canonical.Parse(bundle)
+		if err != nil {
+			t.Fatal(err)
 		}
-		if len(h.Logs)+len(h.Snapshots) == 0 {
-			if plain, _ := Verify(bundle, at); !reflect.DeepEqual(r, plain) {
-				t.Fatal("supplying nothing is not Verify")
+		embedded := map[string][]byte{}
+		agreements, _ := root.Get("agreements")
+		for _, b := range agreements.Elems {
+			a, _ := b.Get("agreement")
+			embedded[agreement.VersionID(a)] = canonical.Encode(b)
+		}
+		for _, c := range r.Candidates {
+			b, present := embedded[c.VersionID]
+			if present != (c.Result != nil) {
+				t.Fatalf("candidate %s: content present %v, result %+v", c.VersionID, present, c.Result)
+			}
+			if !present {
+				continue
+			}
+			if alone, err := VerifyWithHistory(b, at, h); err != nil || !reflect.DeepEqual(alone, *c.Result) {
+				t.Fatalf("candidate %s: alone %+v, %v; embedded %+v", c.VersionID, alone, err, *c.Result)
 			}
 		}
-		r3, _ := VerifyWithHistory(bundle, "9999-12-31T23:59:59Z", h)
-		checkConsistent(t, r3)
-		if (r.Verdict == Invalid) != (r3.Verdict == Invalid) || (r.Verdict == Invalid && *r.Error != *r3.Error) {
-			t.Fatalf("INVALID depends on at: %+v vs %+v", r, r3)
+	})
+}
+
+// FuzzVerifyRequestWithHistory checks the properties of fuzzHistory for
+// VerifyRequestWithHistory, and that the agreement summary holds the fields
+// of the result of the embedded bundle alone, with the same supplied key
+// history (RFC-0007 §8.7).
+func FuzzVerifyRequestWithHistory(f *testing.F) {
+	addHistorySeeds(f, "request")
+	const at = "2026-12-10T09:03:00Z"
+	f.Fuzz(func(t *testing.T, bundle, log, snapshot []byte) {
+		r, h, ok := fuzzHistory(t, bundle, log, snapshot, at, VerifyRequestWithHistory, VerifyRequest,
+			func(r RequestResult) (string, *string) { return r.Verdict, r.Error }, func(r RequestResult) { checkRequestConsistent(t, r) })
+		if !ok || r.Agreement == nil || r.Agreement.Verdict == nil {
+			return
+		}
+		root, err := canonical.Parse(bundle)
+		if err != nil {
+			t.Fatal(err)
+		}
+		b, _ := root.Get("agreement")
+		alone, err := VerifyWithHistory(canonical.Encode(b), at, h)
+		if want := (AgreementSummary{Verdict: &alone.Verdict, Error: alone.Error, VersionID: alone.VersionID, Window: alone.Window}); err != nil || !reflect.DeepEqual(*r.Agreement, want) {
+			t.Fatalf("summary %+v, alone %+v, %v", *r.Agreement, alone, err)
 		}
 	})
 }

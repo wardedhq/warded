@@ -235,6 +235,8 @@ go test -fuzz='^FuzzVerifyRequest$' -fuzztime=30s ./verifier
 go test -fuzz='^FuzzCheckLink$' -fuzztime=30s ./verifier
 go test -fuzz='^FuzzCheckLinkWith$' -fuzztime=30s ./verifier
 go test -fuzz='^FuzzVerifyWithHistory$' -fuzztime=30s ./verifier
+go test -fuzz='^FuzzVerifyNegotiationWithHistory$' -fuzztime=30s ./verifier
+go test -fuzz='^FuzzVerifyRequestWithHistory$' -fuzztime=30s ./verifier
 go test -fuzz='^FuzzVerifyKeyEvents$' -fuzztime=30s ./keylog
 go test -fuzz='^FuzzCheckpoints$' -fuzztime=30s ./keylog
 go test -fuzz='^FuzzCheckKeySnapshot$' -fuzztime=30s ./keylog
@@ -243,8 +245,8 @@ go run ./internal/vectorgen -out ../testvectors   # regenerate the vectors
 ```
 
 The vector tests run the verifiers and the canonicalizer over every vector
-in `../testvectors` (117 canonical, 737 agreement, 274 negotiation,
-153 keys, 259 request, 76 snapshots) and require an exact match, all but
+in `../testvectors` (117 canonical, 752 agreement, 277 negotiation,
+153 keys, 269 request, 76 snapshots) and require an exact match, all but
 the canonical ones also through the command line; for
 every negotiation candidate
 they also check
@@ -271,7 +273,22 @@ the bundles, supplied as logs instead, give the same result (RFC-0002
 supplied as a log, gives the same result but for `key_snapshots` (E2); and
 that a history that fails H1–H6 is a usage error at every verification
 time and with every bundle (F). A key snapshot extended log by log has the
-bytes of the one made at once.
+bytes of the one made at once. The three fuzz targets of a supplied key
+history check, for any input, that the bundle never decides a usage error,
+that INVALID does not depend on the verification time, and that the
+embedded agreements of a negotiation or a request get the result that they
+have alone with the same history.
+Two tests read the specification itself: each code in the table of
+RFC-0007 §10 has a `request/` vector at each step that the table names, and
+the RFCs state the bounds on signature verifications and `nextdigest`
+computations (RFC-0002 §6.4) that follow from the limits in the code.
+Another verifies an agreement whose participant has 2048 key events in one
+chain, the most that one run can judge (RFC-0002 §9.7): 1024 in a key
+snapshot, 768 in supplied logs and 256 in the bundle.
+The tests of `keylog/` compare step K9 with a restatement that skips
+nothing, on random key events with genuine and false key snapshots, and
+check that a run reads no more ancestors than the bound of RFC-0002 §6.4
+counts, in any order of the key events.
 Another test regenerates all vectors into a temporary directory and
 requires byte-identical output.
 The frozen `warded/0.7` fixtures of `../testvectors/continuity/warded-0.7/`

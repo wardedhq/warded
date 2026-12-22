@@ -26,14 +26,12 @@ needed, and no provider owns the protocol.
 > [RFC-0007](spec/RFC-0007-resource-requests.md), added by `warded/0.7`)
 > are implemented by two independent verifiers that agree on every shared
 > test vector, re-minted under `warded/0.8`; M5 is complete when
-> warded-mcp checks every operation with them. M6 is in progress on a
-> release branch: its first two parts, agreement continuity across
-> protocol versions and witness checkpoints that bound how long a withheld
-> key rotation or compromise declaration can go unnoticed (both added by
-> `warded/0.8`), are specified and implemented by both verifiers. So is
-> its third part, key snapshots and key history that a verifier supplies
-> beside a bundle (`warded/0.8` too). The M2, M3, M4, M2b, M5 and M6
-> designs
+> warded-mcp checks every operation with them. Both verifiers also
+> implement M6, the three parts that `warded/0.8` adds in one bump:
+> agreement continuity across protocol versions, witness checkpoints that
+> bound how long a withheld key rotation or compromise declaration can go
+> unnoticed, and key snapshots with the key history that a verifier
+> supplies beside a bundle. The M2, M3, M4, M2b, M5 and M6 designs
 > ([ADR-0005](spec/adr/ADR-0005-delegation-and-revocation.md),
 > [ADR-0007](spec/adr/ADR-0007-negotiation-event-graph.md),
 > [ADR-0008](spec/adr/ADR-0008-amendments-dependencies-conflicts.md),
@@ -237,11 +235,11 @@ full in [docs/PROJECT_HANDOFF.md](docs/PROJECT_HANDOFF.md) §3:
   - Go: [`protocol/`](protocol/), standard library only.
   - TypeScript: [`interop/ts-verifier/`](interop/ts-verifier/), written from
     the specification alone, without reading the Go code.
-- **Shared test vectors** ([`testvectors/`](testvectors/)): 1616
+- **Shared test vectors** ([`testvectors/`](testvectors/)): 1644
   positive, negative and adversarial cases under `warded/0.8` (117
-  canonicalization; 737 agreement, amendment, delegation, revocation, key
-  rotation, continuity, witnesses and key history; 274 negotiation and
-  declared conflicts; 153 key event logs; 259 resource requests; 76 key
+  canonicalization; 752 agreement, amendment, delegation, revocation, key
+  rotation, continuity, witnesses and key history; 277 negotiation and
+  declared conflicts; 153 key event logs; 269 resource requests; 76 key
   snapshots), and 5 frozen `warded/0.7` agreement objects that continuity
   vectors carry forward. CI runs both implementations on every vector on
   every protocol change and fails unless they agree with each other and
@@ -343,9 +341,9 @@ The order is deliberate: verify locally first, network last.
 | **M3** | Negotiation as an append-only signed event graph with deterministic state; open but consent-based admission; independent new agreements ([RFC-0005](spec/RFC-0005-negotiation.md)) | Done: specified (`warded/0.4`) and implemented in both verifiers; design ([ADR-0007](spec/adr/ADR-0007-negotiation-event-graph.md)) Accepted |
 | **M4** | Explicit dependencies and conflicts; resolution only with the consent of affected actors; amendments (agreement versions 2 and later) | Done: specified (`warded/0.5`) and implemented in both verifiers; design ([ADR-0008](spec/adr/ADR-0008-amendments-dependencies-conflicts.md)) Accepted |
 | M3.1 | Agents in negotiations: a negotiation-scoped delegation caveat, so an agent can sign negotiation events for its principal | Planned |
-| M2b.1 | Witness checkpoints for identity key state: a maximum age for the key events a result relies on, bounding withheld rotations and compromise declarations (`key_revocation: "fresh"`, [ADR-0009](spec/adr/ADR-0009-identity-rotation-and-recovery.md) decision D4) | In the M6 `warded/0.8` bump: specified and implemented in both verifiers; design ([ADR-0012](spec/adr/ADR-0012-witness-checkpoints.md)) Accepted |
+| M2b.1 | Witness checkpoints for identity key state: a maximum age for the key events a result relies on, bounding withheld rotations and compromise declarations (`key_revocation: "fresh"`, [ADR-0009](spec/adr/ADR-0009-identity-rotation-and-recovery.md) decision D4) | Done, with M6: specified (`warded/0.8`) and implemented in both verifiers; design ([ADR-0012](spec/adr/ADR-0012-witness-checkpoints.md)) Accepted |
 | **M5** | warded-mcp ([wardedhq/warded-mcp](https://github.com/wardedhq/warded-mcp)) as reference resource server: before acting, it checks the request signed by the agent for each operation against the owner's resource delegation (which agent, which chats, which actions, until when; optionally bound to an agreement with the recipient) and its revocation, on top of its local policy and human confirmation ([RFC-0007](spec/RFC-0007-resource-requests.md)) | In progress: specified (`warded/0.7`) and implemented in both verifiers (resource delegations, VerifyRequest, `request/` vectors); design ([ADR-0010](spec/adr/ADR-0010-m5-resource-requests.md)) Accepted, Warded-native with no external capability format, amending [ADR-0006](spec/adr/ADR-0006-warded-ucan-boundary.md); enforcement merged in warded-mcp |
-| **M6** | One `warded/0.8` bump: agreement continuity across protocol versions (carry-forward amendments that keep `agreement_id`), then witness checkpoints (M2b.1) and compaction of key event logs (key snapshots, key history that a verifier supplies) | In progress on a release branch: specified and implemented in both verifiers; designs ([ADR-0011](spec/adr/ADR-0011-agreement-continuity.md), [ADR-0012](spec/adr/ADR-0012-witness-checkpoints.md), [ADR-0013](spec/adr/ADR-0013-key-snapshots-and-supplied-key-history.md)) Accepted |
+| **M6** | One `warded/0.8` bump: agreement continuity across protocol versions (carry-forward amendments that keep `agreement_id`), then witness checkpoints (M2b.1) and compaction of key event logs (key snapshots, key history that a verifier supplies) | Done: specified (`warded/0.8`) and implemented in both verifiers; adoption in warded-mcp follows; designs ([ADR-0011](spec/adr/ADR-0011-agreement-continuity.md), [ADR-0012](spec/adr/ADR-0012-witness-checkpoints.md), [ADR-0013](spec/adr/ADR-0013-key-snapshots-and-supplied-key-history.md)) Accepted |
 | Later | Evidence and lifecycle events, HTTP and MCP adapters, full SDKs, then an optional shared registry | Not started |
 
 The end goal of the first MVP: two independent implementations verify a

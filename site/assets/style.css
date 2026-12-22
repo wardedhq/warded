@@ -545,10 +545,10 @@ footer a:hover { color: var(--ink); }
 
 /* 06 roadmap */
 .road.glass { margin-top: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; overflow: hidden; }
-@media (min-width: 1000px) { .road.glass { grid-template-columns: repeat(7, minmax(0, 1fr)); } .road.glass::before, .road.glass::after { display: none; } }
+@media (min-width: 1000px) { .road.glass { grid-template-columns: repeat(4, minmax(0, 1fr)); } .road.glass::before, .road.glass::after { display: none; } }
 .road.glass .ms { padding: 26px 22px; border-top: 1px solid var(--line); }
 .road.glass .ms:first-child { border-top: 0; }
-@media (min-width: 1000px) { .road.glass .ms { border-top: 0; border-left: 1px solid var(--line); } .road.glass .ms:first-child { border-left: 0; } }
+@media (min-width: 1000px) { .road.glass .ms { border-top: 0; border-left: 1px solid var(--line); } .road.glass .ms:nth-child(4n+1) { border-left: 0; } .road.glass .ms:nth-child(n+5) { border-top: 1px solid var(--line); } }
 .road.glass .ms::before { position: static; display: block; width: 10px; height: 10px; margin-bottom: 18px; }
 .road.glass .ms .id { display: block; }
 .road.glass .ms.dec { background: rgba(255,191,71,.05); }

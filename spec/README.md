@@ -8,17 +8,16 @@ The protocol vision, principles and backlog are in
 Current protocol version: **`warded/0.8`** (pre-release; it supersedes
 `warded/0.7`, `warded/0.6`, `warded/0.5`, `warded/0.4`, `warded/0.3`,
 `warded/0.2` and `warded/0.1`, see RFC-0004 §14). The `warded/0.8` bump
-comes with M6 and is built on a release branch while `main` stays
-`warded/0.7` (ADR-0011, decision M6-1). Its first part, agreement
-continuity (ADR-0011), is specified; the Go reference verifier
+comes with M6; it was built on a release branch while `main` stayed
+`warded/0.7` (ADR-0011, decision M6-1). Its three parts are agreement
+continuity (ADR-0011), witness checkpoints for the key state of
+`did:warded` identities (ADR-0012), and compaction of key event logs
+(ADR-0013: key snapshots, and key history that a verifier supplies beside
+the bundle). All three are specified; the Go reference verifier
 (`protocol/`) and the clean-room TypeScript verifier
-(`interop/ts-verifier/`) implement it, and both reproduce every vector,
+(`interop/ts-verifier/`) implement them, and both reproduce every vector,
 re-minted under `warded/0.8`, with the frozen `warded/0.7` fixtures of
-`testvectors/continuity/`. Its second part, witness checkpoints for the
-key state of `did:warded` identities (ADR-0012), is specified and
-implemented in both verifiers too. Its third part, compaction of key event
-logs (ADR-0013: key snapshots, and key history that a verifier supplies
-beside the bundle), is specified and implemented in both verifiers too.
+`testvectors/continuity/`.
 
 ## Milestone M1 — signed agreements, verified independently
 
@@ -170,7 +169,11 @@ ADR-0010 and is not part of the protocol.
 
 One bump carries three topics (decision M6-1): agreement continuity,
 witness checkpoints (M2b.1), and compaction of key event logs by key
-snapshots and supplied key history.
+snapshots and supplied key history. They share the step order of
+RFC-0004 §8 and RFC-0007 §8.1 and one set of bounds (RFC-0002 §6.4 and
+§10, RFC-0004 §13, RFC-0005 §17, RFC-0007 §5.3); the vectors named `x-*`
+combine them (testvectors/README.md, "Required coverage for M6
+integration").
 
 ### Agreement continuity
 
@@ -303,9 +306,10 @@ Decided for M6 (ADR-0011, ADR-0012 and ADR-0013, Accepted, maintainer
 decisions M6-1 to M6-9 of 2026-12-10):
 
 - release (M6-1): continuity, witness checkpoints and compaction share
-  one `warded/0.8` bump, built on a release branch while `main` stays
-  `warded/0.7`; continuity is mandatory in it, a late topic moves to
-  `warded/0.9`, and compaction never ships before witnesses;
+  one `warded/0.8` bump, built on a release branch while `main` stayed
+  `warded/0.7`; continuity was mandatory in it, a late topic would have
+  moved to `warded/0.9`, and compaction was never to ship before
+  witnesses; all three landed;
 - frozen formats (M6-2): outcomes are frozen, not text; a new format
   reuses tags where its construction is unchanged, and an agreement
   change that cannot keep the stability rule defines a new object type;
@@ -361,9 +365,10 @@ of the first M5 round as carried, and maintainer confirmations 1–5):
   owner status revokes an agent's resource and consent authority
   together (MD3);
 - replay: single use of `request_id` is an obligation of the server;
-  VerifyRequest stays a pure function of the bytes and `at`; the
-  300-second lifetime and the 60-second allowance are fixed by
-  `warded/0.7`;
+  VerifyRequest stays a pure function of the bytes and `at` (*and, since
+  `warded/0.8`, of the key history that the server supplies, ADR-0013*);
+  the 300-second lifetime and the 60-second allowance are fixed by
+  `warded/0.7` (*and unchanged in `warded/0.8`*);
 - agreement binding: checked by VerifyRequest (step QA), on an embedded
   RFC-0004 bundle that must be VALID, within its validity period, of the
   named version, with the owner and the single counterparty among its

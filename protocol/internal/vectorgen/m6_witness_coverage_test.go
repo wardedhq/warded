@@ -330,6 +330,12 @@ var witnessRequestChecklist = map[string]string{
 	"witness-bound-embedded-stale":        "INDETERMINATE E_AGREEMENT_UNCONFIRMED",
 	"witness-bound-request-stale":         "INDETERMINATE E_KEY_STATE_STALE",
 	"witness-request-cp-alg-unsupported":  "INDETERMINATE E_UNSUPPORTED_ALG",
+	// The checkpoint steps of RFC-0007 §10 that no vector above reaches (CP3
+	// is x-request-duplicate-checkpoint's).
+	"witness-request-cp-schema":             "INVALID E_SCHEMA",
+	"witness-request-cp-key":                "INVALID E_KEY",
+	"witness-request-cp-signer-mismatch":    "INVALID E_SIGNER_MISMATCH",
+	"witness-request-cp-signature-encoding": "INVALID E_SIGNATURE_ENCODING",
 }
 
 // witnessNegChecklist maps each negotiation/ item of the README "Required

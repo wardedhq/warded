@@ -338,8 +338,8 @@ verifications in all (1 + 8 + 32 + 2304 + 256 in the request bundle, 32 +
 A supplied key history (§8.1), whose documents each have the limits of P1
 (RFC-0006 §2), adds at most 6912 signature verifications and 1 094 784
 `nextdigest` computations, once per call, and raises the `nextdigest` bound
-of the two runs together to 3 181 568, of which the request bundle can
-cause at most 992 000 (RFC-0002 §6.4).
+of the two runs together to 3 181 568, of which the rotations of the two
+bundles cost at most 992 000 (RFC-0002 §6.4).
 
 ## 6. Identifiers and tags
 
@@ -568,8 +568,9 @@ bundle; it never authorizes a request (QS).
   delegation_id(chain[i])) ∈ RevokedSet`, fail `E_REVOKED` (RFC-0003 §8).
 
 RFC-0003 steps C13 and C14a do not apply to requests: there is no consent
-and no participant. Since C10 to C14 depend only on the bytes, so do
-`E_AUTHORITY_CHAIN`, `E_AMPLIFICATION`, `E_SCOPE` and `E_REVOKED`.
+and no participant. Since C10 to C14 depend only on the bundle bytes and
+the supplied key history (RFC-0003 §10.4), so do `E_AUTHORITY_CHAIN`,
+`E_AMPLIFICATION`, `E_SCOPE` and `E_REVOKED`.
 
 ### 8.7 Agreement binding
 
@@ -671,11 +672,12 @@ request's digest; nothing in the bundle was unsupported. *VALID
 establishes, from the bundle, `at` and the supplied key history alone, that
 the authority delegated by the owner named in the result, whoever that
 actor is, covers this request at `at`* (§12.1). A result whose
-`key_snapshots` is not empty also rests on those key snapshots, for which
-whoever supplied them vouches (RFC-0002 §9.2). Anyone can create a key and
-issue a root, so VALID establishes nothing about a particular resource or
-server until the relying party has compared `owner` and `server` with the
-owner and the server it recognizes (§11.2, §11.9).
+`key_snapshots` is not empty, or whose embedded agreement run used key
+snapshots (§9.2), also rests on them, and whoever supplied them vouches for
+them (RFC-0002 §9.2). Anyone can create a key and issue a root, so VALID
+establishes nothing about a particular resource or server until the relying
+party has compared `owner` and `server` with the owner and the server it
+recognizes (§11.2, §11.9).
 
 **INVALID** — the bundle contains something that is wrong: malformed or
 non-canonicalizable input, a schema violation (including an embedded
@@ -814,7 +816,10 @@ the usable checkpoints of the request bundle, and `at`, and `key_snapshots`
 lists the supplied key snapshots whose `identity` has a report in
 `identities`. For a bundle in which every actor is a `did:key`, the four
 are `[]`. The embedded agreement run reports its own key state, freshness
-and key snapshots, which the summary below does not repeat.
+and key snapshots, which the summary below does not repeat. So
+`key_snapshots` does not list a key snapshot of an identity that only that
+run judged, for example the counterparty: VerifyBundle on the embedded
+bundle, at the same `at` and with the same key history, names it.
 
 The `agreement` summary, when QA ran, has exactly the keys `verdict`,
 `error`, `version_id` and `window`, copied from the embedded result `r`;
@@ -1090,10 +1095,11 @@ result reads "VALID on the bytes held at `at`".
 The documents of a supplied key history rarely change between two requests.
 A server can keep each document once, and name it in each record by the
 SHA-256 digest of its bytes, in the order in which it supplied them
-(RFC-0002 §9.7). A record whose result lists `key_snapshots` rests on them:
-the server keeps the key event logs that they summarize as well, so that
-whoever checks the record can make each key snapshot again and compare
-`snapshot_id` (RFC-0002 §8.2), or supply the logs instead.
+(RFC-0002 §9.7). A record whose result rests on key snapshots, listed in it
+or used by the embedded agreement run (§9.2), rests on them too: the server
+keeps the key event logs that they summarize as well, so that whoever checks
+the record can make each key snapshot again and compare `snapshot_id`
+(RFC-0002 §8.2), or supply the logs instead.
 
 The recorded bytes are exactly the bytes the server verified: a server that
 verified a bundle without the arguments object (§11.3) records it without
@@ -1126,9 +1132,10 @@ is outside VerifyRequest, whose result depends only on the bytes, `at` and
 the supplied key history.
 
 Nor does such a party take over the trust of another in a key snapshot. A
-result whose `key_snapshots` is not empty is evidence for it only after it
-verified again with key event logs, or with key snapshots that it made from
-them (RFC-0002 §5.12, §9.7).
+result that rests on one is evidence for it only after it verified again
+with key event logs, or with key snapshots that it made from them (RFC-0002
+§5.12, §9.7). For a bound request, an empty `key_snapshots` does not show
+that the result rests on none (§9.2).
 
 ## 12. Meaning and limits
 
@@ -1305,8 +1312,9 @@ the same user."
   makes its own, never takes one that came with a request (§11.1), and
   protects the stored ones as it protects the owner identifier that it
   recognizes (§11.2): changing either lets someone else sign for the owner.
-  `key_snapshots` in the result names those it rests on. Key event logs
-  need no such trust.
+  `key_snapshots` in the result names those that the run of the request
+  itself used, not those that only the embedded agreement run used (§9.2).
+  Key event logs need no such trust.
 - **Rollback of the server's store.** A server whose store is rolled back
   to before a revocation keeps accepting the revoked delegation only until
   the delegation's last positive status is older than `max_age`, or its

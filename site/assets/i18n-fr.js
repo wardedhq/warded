@@ -20,9 +20,9 @@ window.WARD_I18N = {
   "Available": "Disponible",
   "In progress": "En cours",
   "Planned": "Prévu",
-  "Specification warded/0.7": "Spécification warded/0.7",
-  "Six RFCs and ten recorded design decisions: identity, delegation and revocation, agreements, negotiation, canonical JSON and signatures, resource requests.":
-    "Six RFC et dix décisions d'architecture consignées : identité, délégation et révocation, accords, négociation, JSON canonique et signatures, requêtes sur ressources.",
+  "Specification warded/0.8": "Spécification warded/0.8",
+  "Six RFCs and thirteen recorded design decisions: identity, delegation and revocation, agreements, negotiation, canonical JSON and signatures, resource requests.":
+    "Six RFC et treize décisions d'architecture consignées : identité, délégation et révocation, accords, négociation, JSON canonique et signatures, requêtes sur ressources.",
   "Available now · CC-BY-4.0": "Disponible · CC-BY-4.0",
   "Go reference verifier": "Vérificateur de référence en Go",
   "A library and the warded-verify command, standard library only. Verifies agreements, negotiations, key event logs and agent requests.":
@@ -32,13 +32,13 @@ window.WARD_I18N = {
   "Written from the specification alone, without reading the Go code. Runs on Node.js 24 with no dependencies.":
     "Écrit à partir de la seule spécification, sans lire le code Go. Tourne sur Node.js 24, sans dépendance.",
   "Shared test vectors": "Vecteurs de test partagés",
-  "1227 positive, negative and adversarial cases. CI fails unless both verifiers agree with each other and with the expected result.":
-    "1227 cas positifs, négatifs et adverses. La CI échoue si les deux vérificateurs ne s'accordent pas entre eux et avec le résultat attendu.",
+  "1644 positive, negative and adversarial cases. CI fails unless both verifiers agree with each other and with the expected result.":
+    "1644 cas positifs, négatifs et adverses. La CI échoue si les deux vérificateurs ne s'accordent pas entre eux et avec le résultat attendu.",
   "Available now · CC0": "Disponible · CC0",
   "warded-mcp enforcement": "Contrôle dans warded-mcp",
   "The first resource server: before reading chats or sending a message, it checks the agent's signed request against the owner's grant, on top of its own policy and human confirmation. One command revokes an agent.":
     "Le premier serveur de ressources : avant de lire des conversations ou d'envoyer un message, il vérifie la requête signée de l'agent contre l'autorisation du propriétaire, en plus de sa propre politique et de la confirmation humaine. Une seule commande révoque un agent.",
-  "In progress · completes milestone M5": "En cours · termine le jalon M5",
+  "Merged, off by default · completes milestone M5": "Intégré, désactivé par défaut · termine le jalon M5",
   "MCP adapter": "Adaptateur MCP",
   "The same check, packaged for any MCP server: the request travels in the tool call metadata, the adapter verifies it and hands your server a decision.":
     "Le même contrôle, prêt pour n'importe quel serveur MCP : la requête voyage dans les métadonnées de l'appel d'outil, l'adaptateur la vérifie et transmet une décision à votre serveur.",
@@ -60,10 +60,17 @@ window.WARD_I18N = {
   "A negotiation-scoped delegation, so an agent can propose, invite and reject for its principal, not only consent.":
     "Une délégation limitée à une négociation : un agent peut proposer, inviter et refuser pour son mandant, pas seulement consentir.",
   "Planned · milestone M3.1": "Prévu · jalon M3.1",
+  "Agreement continuity": "Continuité des accords",
+  "An agreement keeps its identity when the protocol version changes. Its parties carry it forward with an amendment, signed under the new rules, and the evidence keeps the earlier versions unchanged.":
+    "Un accord garde son identité quand la version du protocole change. Ses parties le reconduisent par un avenant, signé selon les nouvelles règles, et la preuve conserve les versions antérieures sans les modifier.",
+  "Available now · milestone M6": "Disponible · jalon M6",
   "Witness checkpoints": "Points de contrôle témoins",
   "Optional witnesses that bound how old the key events behind a result may be, so a withheld rotation cannot hide for long.":
     "Des témoins facultatifs qui bornent l'âge des événements de clés derrière un résultat : une rotation dissimulée ne peut pas rester cachée longtemps.",
-  "Planned · milestone M2b.1": "Prévu · jalon M2b.1",
+  "Available now · milestones M2b.1 and M6": "Disponible · jalons M2b.1 et M6",
+  "Key snapshots": "Instantanés de clés",
+  "A verifier can add the key history it already holds, or a snapshot it made itself, so a long history does not have to travel with every piece of evidence.":
+    "Un vérificateur peut ajouter l'historique de clés qu'il détient déjà, ou un instantané qu'il a produit lui-même : un long historique n'a plus à accompagner chaque preuve.",
   "Optional shared registries": "Registres partagés facultatifs",
   "Revocation and agreement registries with inclusion proofs, for those who want a common place to publish. The protocol keeps working without them.":
     "Des registres de révocations et d'accords avec preuves d'inclusion, pour qui veut un lieu commun de publication. Le protocole fonctionne sans eux.",

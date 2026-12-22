@@ -35,6 +35,7 @@ import { SPEC, TAG_CONSENT, UsageError, resultToJson, verifyBundle } from "../sr
 import type { Result } from "../src/verify.ts";
 import { KeyFreshness, runCheckpoints } from "../src/witness.ts";
 import {
+  Rng,
   agreementVersionId,
   ascii,
   bytesOf,
@@ -902,35 +903,6 @@ describe("the same history in every run of a call (RFC-0005 §9.8, RFC-0007 §8.
 
 // ---------------------------------------------------------------------------
 describe("properties on histories and bundles drawn from a pool (RFC-0002 §5.12, E1, E2, F; §6.4)", () => {
-  /** A deterministic generator (xorshift32). */
-  class Rng {
-    private s: number;
-    constructor(seed: number) {
-      this.s = (seed * 2654435761) >>> 0 || 1;
-      for (let i = 0; i < 8; i++) this.int(2);
-    }
-    int(n: number): number {
-      this.s ^= this.s << 13;
-      this.s >>>= 0;
-      this.s ^= this.s >>> 17;
-      this.s ^= this.s << 5;
-      this.s >>>= 0;
-      return this.s % n;
-    }
-    pick<T>(xs: readonly T[]): T {
-      return xs[this.int(xs.length)]!;
-    }
-    /** A subset, in a random order. */
-    some<T>(xs: readonly T[], per10: number): T[] {
-      const out = xs.filter(() => this.int(10) < per10);
-      for (let i = out.length - 1; i > 0; i--) {
-        const j = this.int(i + 1);
-        [out[i], out[j]] = [out[j]!, out[i]!];
-      }
-      return out;
-    }
-  }
-
   // Seals of alice-w's hard rotation: the consent, delegation and status below.
   const d0 = makeDelegationOf(ALICE, aliceOp[0], agentA, { agreements: [VC] });
   const seals = [

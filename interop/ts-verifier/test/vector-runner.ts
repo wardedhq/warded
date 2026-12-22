@@ -22,9 +22,8 @@ import {
 } from "../src/snapshot.ts";
 import { SPEC, UsageError, checkAgreement, resultToJson, TAG_AGREEMENT_VERSION, verifyBundle } from "../src/verify.ts";
 
-function readText(path: string): string {
-  const b = readFileSync(path);
-  if (firstInvalidUtf8(b) >= 0) throw new Error("descriptor is not UTF-8: " + path);
+function textOf(b: Uint8Array): string {
+  if (firstInvalidUtf8(b) >= 0) throw new Error("not UTF-8");
   let s = "";
   for (let i = 0; i < b.length; ) {
     const c = b[i]!;
@@ -41,9 +40,20 @@ function readText(path: string): string {
   return s;
 }
 
-// Descriptors are test metadata, not inputs under test: JSON.parse is fine.
+/**
+ * The JSON value of a file that a test reads by itself. Descriptors are test
+ * metadata, not inputs under test: JSON.parse is fine.
+ */
+export function jsonOf(b: Uint8Array): any {
+  return JSON.parse(textOf(b));
+}
+
 export function readJson(path: string): any {
-  return JSON.parse(readText(path));
+  try {
+    return jsonOf(readFileSync(path));
+  } catch (e) {
+    throw new Error(`${path}: ${String(e)}`);
+  }
 }
 
 function bytesEqual(a: Uint8Array, b: Uint8Array): boolean {

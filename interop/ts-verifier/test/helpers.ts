@@ -541,3 +541,35 @@ export function makeStatusOf(
   };
   return envelope(signer, payload, TAG_REVOCATION_STATUS, { alg: opts.alg });
 }
+
+// ---------------------------------------------------------------------------
+// Random inputs
+
+/** A deterministic generator (xorshift32): each seed always draws the same input. */
+export class Rng {
+  private s: number;
+  constructor(seed: number) {
+    this.s = (seed * 2654435761) >>> 0 || 1;
+    for (let i = 0; i < 8; i++) this.int(2);
+  }
+  int(n: number): number {
+    this.s ^= this.s << 13;
+    this.s >>>= 0;
+    this.s ^= this.s >>> 17;
+    this.s ^= this.s << 5;
+    this.s >>>= 0;
+    return this.s % n;
+  }
+  pick<T>(xs: readonly T[]): T {
+    return xs[this.int(xs.length)]!;
+  }
+  /** A subset, in a random order. */
+  some<T>(xs: readonly T[], per10: number): T[] {
+    const out = xs.filter(() => this.int(10) < per10);
+    for (let i = out.length - 1; i > 0; i--) {
+      const j = this.int(i + 1);
+      [out[i], out[j]] = [out[j]!, out[i]!];
+    }
+    return out;
+  }
+}

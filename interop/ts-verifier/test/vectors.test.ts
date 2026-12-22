@@ -53,14 +53,17 @@ describe("properties of the supplied key history and of key snapshots (RFC-0002 
       assert.ok(p.checks > 0, "no input for this property");
     });
   }
-  test("no vector but kel-history-* and history-usage-* has a key_history; both outcomes occur", () => {
+  test("only the vectors named kel-history-*, history-usage-* and those of the M6 integration have a key_history; both outcomes occur", () => {
+    // testvectors/README.md, "Required coverage for M6 key snapshots" and "…
+    // for M6 integration", whose names start with `x-` but for one.
+    const named = /\/\d+-(kel-history-|history-usage-|x-|cont-carry-forward-f3-snapshots$)/;
     let results = 0;
     let usageErrors = 0;
     for (const category of ["agreement", "negotiation", "request"] as const) {
       for (const id of index[category]) {
         const desc = readJson(join(root, id, "vector.json"));
         if (!("key_history" in desc)) continue;
-        assert.match(id, /\/\d+-(kel-history|history-usage)-/);
+        assert.match(id, named);
         if (desc.expected_usage_error === true) usageErrors++;
         else results++;
       }

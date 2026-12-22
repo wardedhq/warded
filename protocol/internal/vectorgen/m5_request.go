@@ -211,6 +211,7 @@ func (g *gen) requestVectors() []reqVector {
 	r.continuity()
 	r.witnesses()
 	r.histories()
+	r.crosses()
 	for i := range r.vs {
 		if !r.vs[i].usageError {
 			defaultReqFreshness(&r.vs[i].exp, r.vs[i].history.with(r.vs[i].bundle), "request "+r.vs[i].name)

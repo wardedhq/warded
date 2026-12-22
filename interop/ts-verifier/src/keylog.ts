@@ -509,6 +509,11 @@ function ancestors(P: KeyNode, nodes: ReadonlyMap<string, KeyNode>): KeyNode[] {
   return anc;
 }
 
+/** Clause 1 of K9: `R` continues the chain of its parent `P`. It reads no other ancestor. */
+function continuesChain(R: KeyEvent, P: KeyNode): boolean {
+  return R.identity === P.identity && R.sequence === P.sequence + 1 && !isTerminal(P);
+}
+
 /**
  * K9 for one resolved rotation `R` with parent `P`: the four clauses in
  * order, and the code of the first that fails, or null. No clause compares
@@ -517,7 +522,7 @@ function ancestors(P: KeyNode, nodes: ReadonlyMap<string, KeyNode>): KeyNode[] {
  */
 function checkRotation(R: KeyEvent, P: KeyNode, nodes: ReadonlyMap<string, KeyNode>): string | null {
   // Clause 1.
-  if (R.identity !== P.identity || R.sequence !== P.sequence + 1 || isTerminal(P)) return "E_KEL";
+  if (!continuesChain(R, P)) return "E_KEL";
   const anc = ancestors(P, nodes);
   const ancKeys = new Set<string>();
   for (const a of anc) if (a.key !== null) ancKeys.add(a.key);
@@ -570,6 +575,14 @@ function checkRotation(R: KeyEvent, P: KeyNode, nodes: ReadonlyMap<string, KeyNo
  * same members, whether an element or a record stands for it. The set holds
  * the event objects of the history, so a copy that the bundle holds, whose
  * signers may differ, is always checked.
+ *
+ * Conflict marks form a set, and do not depend on the order of the checks
+ * (§6.3). So an anchored rotation is not examined once the identities that it
+ * would mark are both in conflict, and where KC marked one, the marks of
+ * clause 1 come first. This keeps every run within the bounds of §6.4:
+ * elements that contradict false key snapshots can join the chains of all of
+ * them into one, but a rotation that is still examined then descends from
+ * elements and from the records of one key snapshot at most.
  */
 export function resolveKeyEvents(
   usable: readonly KeyEvent[],
@@ -621,16 +634,27 @@ export function resolveKeyEvents(
 
   // K9: each resolved rotation that is an element, in the order of U, all
   // four clauses before the next rotation.
-  const recheck = conflicts.size > 0;
-  for (const R of usable) {
-    if (R.kind !== "rotation" || !nodes.has(R.id)) continue;
-    if (!recheck && examined.has(R)) continue;
-    const P = nodes.get(R.prev!)!;
-    const code = checkRotation(R, P, nodes);
-    if (code === null) continue;
-    if (r0.has(R.id)) return { ok: false, code };
+  const rotations = usable.filter((e) => e.kind === "rotation" && nodes.has(e.id));
+  const mark = (R: KeyEvent, P: KeyNode): void => {
     conflicts.add(R.identity);
     conflicts.add(P.identity);
+  };
+  const contradicted = conflicts.size > 0;
+  if (contradicted) {
+    for (const R of rotations) {
+      const P = nodes.get(R.prev!)!;
+      if (!r0.has(R.id) && !continuesChain(R, P)) mark(R, P);
+    }
+  }
+  for (const R of rotations) {
+    if (!contradicted && examined.has(R)) continue;
+    const P = nodes.get(R.prev!)!;
+    const anchored = !r0.has(R.id);
+    if (anchored && conflicts.has(R.identity) && conflicts.has(P.identity)) continue;
+    const code = checkRotation(R, P, nodes);
+    if (code === null) continue;
+    if (!anchored) return { ok: false, code };
+    mark(R, P);
   }
 
   const dangling = usable.filter((e) => !nodes.has(e.id));

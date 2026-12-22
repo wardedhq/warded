@@ -6,6 +6,9 @@ package main
 import (
 	"bytes"
 	"encoding/json"
+	"os"
+	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -58,10 +61,11 @@ func TestRequestCoverage(t *testing.T) {
 	}
 	// The continuity vectors (cont-*) are TestContinuityCoverage's, the
 	// witness vectors (witness-*) TestWitnessCoverage's, those of a supplied
-	// key history (kel-history-*, history-usage-*) TestSnapshotCoverage's.
+	// key history (kel-history-*, history-usage-*) TestSnapshotCoverage's,
+	// the integration vectors (x-*) TestIntegrationCoverage's.
 	for _, v := range vs {
 		if _, ok := requestChecklist[v.name]; !ok && !strings.HasPrefix(v.name, "twin-") && !strings.HasPrefix(v.name, "cont-") &&
-			!strings.HasPrefix(v.name, "witness-") && !strings.HasPrefix(v.name, "kel-history-") && !v.usageError {
+			!strings.HasPrefix(v.name, "witness-") && !strings.HasPrefix(v.name, "kel-history-") && !strings.HasPrefix(v.name, "x-") && !v.usageError {
 			t.Errorf("request vector %s is not in the request checklist", v.name)
 		}
 	}
@@ -387,9 +391,59 @@ func TestM5AgreementCoverage(t *testing.T) {
 	}
 }
 
+// TestRequestCodeSteps checks requestCodeSteps against the table of RFC-0007
+// §10 that it copies: the same codes at the same steps, both ways, and each
+// vector with the verdict of the code's class. A step that a milestone adds
+// to the RFC therefore needs a request/ vector.
+func TestRequestCodeSteps(t *testing.T) {
+	raw, err := os.ReadFile(filepath.Join("..", "..", "..", "spec", "RFC-0007-resource-requests.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, rest, ok := strings.Cut(string(raw), "\n## 10. Error codes\n")
+	table, _, end := strings.Cut(rest, "\n## 11.")
+	if !ok || !end {
+		t.Fatal("RFC-0007 has no section 10 before a section 11")
+	}
+	// class maps "code step" to the class of the code.
+	class := map[string]string{}
+	aside := regexp.MustCompile(`\([^)]*\)`)
+	for _, line := range strings.Split(table, "\n") {
+		cells := strings.Split(line, "|")
+		if len(cells) != 5 || !strings.Contains(cells[1], "`E_") {
+			continue
+		}
+		steps := strings.FieldsFunc(aside.ReplaceAllString(cells[3], ""), func(r rune) bool { return strings.ContainsRune(",; ", r) })
+		for _, code := range strings.Split(cells[1], ",") {
+			for _, step := range steps {
+				class[strings.Trim(code, " `")+" "+step] = strings.TrimSpace(aside.ReplaceAllString(cells[2], ""))
+			}
+		}
+	}
+	verdicts := map[string]string{}
+	for _, v := range newGen().requestVectors() {
+		verdicts[v.name] = v.exp.Verdict
+	}
+	for _, cs := range requestCodeSteps {
+		at := cs.code + " " + cs.step
+		want, ok := class[at]
+		if !ok {
+			t.Errorf("%s: twice in requestCodeSteps, or not in the table of RFC-0007 §10", at)
+			continue
+		}
+		if verdicts[cs.vector] != want {
+			t.Errorf("%s: %s is %q, RFC-0007 §10 says %q", at, cs.vector, verdicts[cs.vector], want)
+		}
+		delete(class, at)
+	}
+	for at := range class {
+		t.Errorf("%s: in the table of RFC-0007 §10, without a request/ vector", at)
+	}
+}
+
 // requestCodeSteps lists, for each code of RFC-0007 §10 and each step the
 // table names for it, a request/ vector whose expected error is that code
-// raised at that step.
+// raised at that step (TestRequestCodeSteps).
 var requestCodeSteps = []struct{ code, step, vector string }{
 	{"E_SIZE", "P1", "p1-size"},
 	{"E_UTF8", "P1", "p1-utf8"},
@@ -403,15 +457,18 @@ var requestCodeSteps = []struct{ code, step, vector string }{
 	{"E_SCHEMA", "Q1", "schema-unknown-member"},
 	{"E_SCHEMA", "Q5", "q5-args-not-named"},
 	{"E_SCHEMA", "K1", "code-k1-schema"},
+	{"E_SCHEMA", "CP1", "witness-request-cp-schema"},
 	{"E_SCHEMA", "D1", "code-d1-schema"},
 	{"E_SCHEMA", "S1", "code-s1-schema"},
 	{"E_KEY", "Q2", "q2-issuer-key-rejected"},
 	{"E_KEY", "K2", "code-k2-key"},
+	{"E_KEY", "CP2", "witness-request-cp-key"},
 	{"E_KEY", "D2", "code-d2-key"},
 	{"E_KEY", "D5", "code-d5-key"},
 	{"E_KEY", "S2", "code-s2-key"},
 	{"E_KEY", "S4", "code-s4-key"},
 	{"E_SIGNER_MISMATCH", "Q2", "q2-signer-mismatch"},
+	{"E_SIGNER_MISMATCH", "CP4", "witness-request-cp-signer-mismatch"},
 	{"E_SIGNER_MISMATCH", "D5", "code-d5-signer-mismatch"},
 	{"E_SIGNER_MISMATCH", "S4", "code-s4-signer-mismatch"},
 	{"E_VALIDITY", "D3", "code-d3-validity"},
@@ -420,14 +477,17 @@ var requestCodeSteps = []struct{ code, step, vector string }{
 	{"E_KEL", "K9", "code-k9-kel"},
 	{"E_KEL_AUTHORITY", "K7", "code-k7-kel-authority"},
 	{"E_KEL_AUTHORITY", "K9", "warded-owner-unauthorized-rotation"},
+	{"E_DUPLICATE_CHECKPOINT", "CP3", "x-request-duplicate-checkpoint"},
 	{"E_DUPLICATE_DELEGATION", "D4", "code-d4-duplicate"},
 	{"E_DUPLICATE_REVOCATION", "S3", "code-s3-duplicate"},
 	{"E_SIGNATURE_ENCODING", "Q4", "q4-sig-s-equals-l"},
 	{"E_SIGNATURE_ENCODING", "K5", "code-k5-encoding"},
+	{"E_SIGNATURE_ENCODING", "CP6", "witness-request-cp-signature-encoding"},
 	{"E_SIGNATURE_ENCODING", "D7", "code-d7-encoding"},
 	{"E_SIGNATURE_ENCODING", "S6", "code-s6-encoding"},
 	{"E_SIGNATURE", "Q4", "q4-modified-after-signing"},
 	{"E_SIGNATURE", "K6", "code-k6-signature"},
+	{"E_SIGNATURE", "CP7", "witness-request-cp-signature"},
 	{"E_SIGNATURE", "D8", "code-d8-signature"},
 	{"E_SIGNATURE", "S7", "code-s7-signature"},
 	{"E_REQUEST_ARGS", "Q5", "q5-args-text-differs"},
@@ -441,6 +501,7 @@ var requestCodeSteps = []struct{ code, step, vector string }{
 	{"E_UNSUPPORTED_KEY_EVENT", "K1", "code-k1-reserved-type"},
 	{"E_UNSUPPORTED_ALG", "Q3", "q3-alg-x"},
 	{"E_UNSUPPORTED_ALG", "K4", "code-k4-alg"},
+	{"E_UNSUPPORTED_ALG", "CP5", "witness-request-cp-alg-unsupported"},
 	{"E_UNSUPPORTED_ALG", "D6", "code-d6-link-alg-x"},
 	{"E_UNSUPPORTED_ALG", "S5", "code-s5-alg"},
 	{"E_KEL_MISSING", "S8", "code-s8-kel-missing"},
