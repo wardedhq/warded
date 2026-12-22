@@ -12,6 +12,7 @@ declare module "node:crypto" {
     digest(encoding: "hex"): string;
   }
   export function createHash(algorithm: string): Hash;
+  export function randomBytes(size: number): { toString(encoding: "hex"): string };
 
   export interface KeyObject {
     readonly type: string;
@@ -72,7 +73,6 @@ declare module "node:process" {
   const process: {
     argv: string[];
     execPath: string;
-    pid: number;
     exitCode: number | undefined;
     stdout: WritableLike;
     stderr: WritableLike;

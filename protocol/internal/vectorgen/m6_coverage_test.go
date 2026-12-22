@@ -203,6 +203,7 @@ var contAgreementChecklist = map[string]string{
 var contNegChecklist = map[string]string{
 	"cont-proposed-f1-original-bundle":          "VALID",
 	"cont-proposed-f1-original-bundle-rejected": "VALID",
+	"cont-proposed-f1-relabelled-bundle":        "VALID",
 	"cont-proposed-carry-forward-origin":        "VALID",
 	"cont-event-spec-0-7":                       "INVALID E_SCHEMA",
 	"cont-conflict-f1-f4":                       "VALID",

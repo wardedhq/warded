@@ -245,8 +245,8 @@ go run ./internal/vectorgen -out ../testvectors   # regenerate the vectors
 ```
 
 The vector tests run the verifiers and the canonicalizer over every vector
-in `../testvectors` (117 canonical, 752 agreement, 277 negotiation,
-153 keys, 269 request, 76 snapshots) and require an exact match, all but
+in `../testvectors` (117 canonical, 772 agreement, 278 negotiation,
+154 keys, 270 request, 80 snapshots) and require an exact match, all but
 the canonical ones also through the command line; for
 every negotiation candidate
 they also check

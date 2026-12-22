@@ -54,6 +54,7 @@
 //       writes the exact canonical bytes to stdout and exits 0, or prints
 //       {"error":"E_..."} and exits 1. Usage errors exit 64.
 
+import { randomBytes } from "node:crypto";
 import { closeSync, fsyncSync, openSync, readSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import process from "node:process";
 import { canonicalize, MAX_INPUT_BYTES } from "./canonical.ts";
@@ -152,9 +153,12 @@ function readInputs(paths: readonly (string | undefined)[]): (Uint8Array | undef
 
 // replaceFile gives the file `path` the content `bytes`, as a whole or not at
 // all: the bytes go to a new file of the same directory, which then takes the
-// name `path`. A file that cannot be written is a usage error.
+// name `path`. The name of the new file is random, because a file that a
+// killed run left behind must not stop a later one, even with the same process
+// id (testvectors/README.md, "Key snapshot vector descriptor (M6)", --out). A
+// file that cannot be written is a usage error.
 function replaceFile(path: string, bytes: Uint8Array): void {
-  const name = `${path}.${process.pid}.tmp`;
+  const name = `${path}.${randomBytes(8).toString("hex")}.tmp`;
   let created = false;
   try {
     const fd = openSync(name, "wx");

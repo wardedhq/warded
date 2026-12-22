@@ -1,0 +1,16 @@
+{
+  "id": "080-snapshot-limit-anchor-unknown",
+  "description": "RFC-0002 §8.2 N4 before N5: the log and the base of snapshot-limit-1025, with the event_id of rotation 1 of keys/005-life-cycle as anchor, which is no event of this chain. The anchor is looked up before the limits are checked (E_KEL_MISSING).",
+  "category": "indeterminate",
+  "invariants": [],
+  "entry": "snapshot",
+  "identity": "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+  "anchor": "sha256:4b346012f9c12075e802e8811989b657c549ad128bb29cfa2f8e30a8e48cff3d",
+  "base": "base-snapshot.json",
+  "expected": {
+    "error": "E_KEL_MISSING",
+    "snapshot_id": null,
+    "sequence": null
+  },
+  "expected_snapshot": null
+}

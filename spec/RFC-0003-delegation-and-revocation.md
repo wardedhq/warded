@@ -1034,12 +1034,13 @@ keys. Identity keys are handled by RFC-0002:
   (C15.2; RFC-0004 C9b), so withholding a declaration stops helping
   `max_age` seconds after enough of them accepted it. RFC-0002 §9.3 states
   this bound and its limits: it holds for a holder that delivers its key
-  events and for witnesses that follow their rules, and not for the log
-  before an adoption of witnesses. A result whose counted participants are
-  all witnessed carries `"key_revocation": "fresh"`. For an identity
-  without witnesses nothing bounds the withholding, and a result whose
-  counted participants are all `did:warded` identities, at least one of
-  them unwitnessed, carries `"unchecked"`.
+  events and for witnesses that follow their rules, but not for the log
+  before an adoption of witnesses, nor under a fork at or below it. A result
+  whose counted participants are all witnessed carries
+  `"key_revocation": "fresh"`. For an identity without witnesses nothing
+  bounds the withholding, and a result whose counted participants are all
+  `did:warded` identities, at least one of them unwitnessed, carries
+  `"unchecked"`.
 - Rotation and revocation are independent. A rotation revokes no
   delegation, and a delegation signed by a superseded op key keeps
   counting until its issuer revokes it (§8) or declares that key

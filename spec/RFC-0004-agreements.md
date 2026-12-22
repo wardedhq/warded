@@ -1598,11 +1598,12 @@ produces them.
   §10). A relying party that needs more reads the `witnesses` of the
   presented key events and `witnessed_at`, and applies its own policy.
   Nothing requires a participant to be witnessed, and a bundle that
-  withholds the adoption of witnesses reports `"unchecked"`, never
-  `"fresh"` (RFC-0002 §9.3): a relying party that needs the bound requires
-  `key_revocation: "fresh"`. Freshness is a property of one `at`: a bundle
-  that is VALID becomes INDETERMINATE at a later `at` unless newer
-  checkpoints are added, and stays VALID at the earlier one.
+  withholds the adoption of witnesses, or adds a fork at or below it,
+  reports `"unchecked"`, never `"fresh"` (RFC-0002 §9.3): a relying party
+  that needs the bound requires `key_revocation: "fresh"`. Freshness is a
+  property of one `at`: a bundle that is VALID becomes INDETERMINATE at a
+  later `at` unless newer checkpoints are added, and stays VALID at the
+  earlier one.
 - **Trusted key snapshots.** A key snapshot is as good as whoever made it:
   a false one can make a forged consent count for the verifier that
   supplies it (RFC-0002 §10). A verifier supplies only those that it made

@@ -871,7 +871,27 @@
     "agreement/749-x-flip-fresh",
     "agreement/750-x-flip-stale",
     "agreement/751-x-flip-stale-before",
-    "agreement/752-cont-carry-forward-f3-snapshots"
+    "agreement/752-cont-carry-forward-f3-snapshots",
+    "agreement/753-witness-adoption-presented",
+    "agreement/754-witness-adoption-forked",
+    "agreement/755-kel-history-log-adoption-forked",
+    "agreement/756-kel-history-snapshot-adoption-forked",
+    "agreement/757-kel-history-log-adoption-forked-declared",
+    "agreement/758-witness-revoking-status-successor-stale",
+    "agreement/759-witness-revoking-status-successor-conflict",
+    "agreement/760-kel-history-snapshot-k9-threshold",
+    "agreement/761-kel-history-snapshot-k9-declared-key",
+    "agreement/762-kel-history-snapshot-k9-witness",
+    "agreement/763-kel-history-snapshot-k9-revealed-op-key",
+    "agreement/764-kel-history-snapshot-kc-threshold",
+    "agreement/765-kel-history-snapshot-kc-witnesses-max-age",
+    "agreement/766-kel-history-snapshot-kc-witnesses-keys",
+    "agreement/767-kel-history-snapshot-kc-witnesses-added",
+    "agreement/768-witness-cp-sequence-65535",
+    "agreement/769-witness-cp-sequence-negative",
+    "agreement/770-witness-cp-alg-malformed",
+    "agreement/771-witness-cp-value-malformed",
+    "agreement/772-history-usage-log-key-rejected"
   ],
   "negotiation": [
     "negotiation/001-mvp-resolved-self-signed",
@@ -1150,7 +1170,8 @@
     "negotiation/274-history-usage-negotiation",
     "negotiation/275-x-negotiation-conflicts",
     "negotiation/276-x-negotiation-flip-fresh",
-    "negotiation/277-x-negotiation-flip-stale"
+    "negotiation/277-x-negotiation-flip-stale",
+    "negotiation/278-cont-proposed-f1-relabelled-bundle"
   ],
   "keys": [
     "keys/001-fixed-identity",
@@ -1305,7 +1326,8 @@
     "keys/150-witnessed-fork",
     "keys/151-witnessed-k7-signer-first",
     "keys/152-witnessed-k9-older-ancestor-op-key",
-    "keys/153-witnessed-k9-parent-rotation-keys"
+    "keys/153-witnessed-k9-parent-rotation-keys",
+    "keys/154-witnessed-k9-signer-first"
   ],
   "request": [
     "request/001-valid-send",
@@ -1576,7 +1598,8 @@
     "request/266-witness-request-cp-schema",
     "request/267-witness-request-cp-key",
     "request/268-witness-request-cp-signer-mismatch",
-    "request/269-witness-request-cp-signature-encoding"
+    "request/269-witness-request-cp-signature-encoding",
+    "request/270-witness-owner-adoption-forked"
   ],
   "snapshots": [
     "snapshots/001-inception-only",
@@ -1654,7 +1677,11 @@
     "snapshots/073-snapshot-base-names-rotation",
     "snapshots/074-snapshot-gap-before-fork",
     "snapshots/075-snapshot-size-1048576",
-    "snapshots/076-snapshot-size-1048577"
+    "snapshots/076-snapshot-size-1048577",
+    "snapshots/077-snapshot-reserved-element-no-inception",
+    "snapshots/078-snapshot-other-identity-fork",
+    "snapshots/079-snapshot-limit-anchor-below",
+    "snapshots/080-snapshot-limit-anchor-unknown"
   ],
   "continuity": [
     "continuity/warded-0.7"

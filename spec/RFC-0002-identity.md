@@ -798,11 +798,11 @@ them; the bound of §9.3 holds for witnesses that follow them.
 - **WO-3. Monotonic.** The head of `X` only advances along `prev`: a
   witness never signs a head older than one it already signed for `X`, nor
   a different head at a sequence it already signed.
-- **WO-4. Fork.** Once a witness holds two authentic events of `X` with
-  the same `prev`, it never signs for `X` again. It keeps both events and
-  sends them to the holder as evidence of duplicity, so a forked identity
-  goes stale within `max_age`. Attesting the first branch seen would let a
-  presenter withhold the other.
+- **WO-4. Fork.** Once a witness holds two authentic events of `X` with the
+  same `prev`, it never signs for `X` again. It keeps both events and sends
+  them to the holder as evidence of duplicity, so a forked identity goes
+  stale within `max_age` (§7.6, Forks, which also gives the exception).
+  Attesting the first branch seen would let a presenter withhold the other.
 - **WO-5. Persist before signing.** A witness durably stores `head`,
   `sequence` and `issued_at` for `X` before it releases a checkpoint.
   After a restore that may have lost state, it signs nothing for `X` until
@@ -1598,7 +1598,11 @@ Properties:
   and a key introduced before it is gated by the witnesses in effect
   before the fork, whose checkpoints may name an event of any presented
   branch. Witnesses that follow WO-4 stop signing for a forked identity,
-  which goes stale within `max_age`.
+  which goes stale within `max_age`. The exception is a fork at or below the
+  rotation that adopted witnesses: the last event before the fork designates
+  none, so `X` is unwitnessed (KF1), even in a run that has the adopting
+  rotation. A key introduced before the fork then counts like any key of an
+  unwitnessed identity, and nothing goes stale (§9.3).
 
 Worked example. `W` designates `w1`, `w2` and `w3` with threshold 2 and
 `max_age` 86400; `at` is `2026-12-10T12:00:00Z`; the bundle holds
@@ -1913,21 +1917,31 @@ INDETERMINATE:
 `warded/0.8`, ADR-0013). Every run judges by the supplied key history as
 well as by the bundle (§6.6): a rotation, a declaration or a fork that the
 verifier supplies, or summarizes in a key snapshot, applies whatever the
-bundle leaves out. A verifier that keeps the key events it has accepted,
-and always supplies them, therefore has a **floor**: no presenter can take
-it back to an earlier state of an identity, witnessed or not. Above the
-floor nothing changes: an event that neither the bundle nor the verifier
-holds is missed, for a bounded time if the identity is witnessed (below),
-and without a bound otherwise. The floor is as durable as the verifier's
-storage: restoring an old copy lowers it.
+bundle leaves out. A verifier that keeps the key events it has accepted, and
+always supplies them, therefore has a **floor**: no presenter can take it
+back to an earlier state of an identity, witnessed or not, by leaving key
+events out. Above the floor nothing changes: an event that neither the
+bundle nor the verifier holds is missed, for a bounded time if the identity
+is witnessed (below), and without a bound otherwise. The floor is as durable
+as the verifier's storage: restoring an old copy lowers it.
+
+A **fork** is another matter: it is added, not left out. In every run that
+has one, the chain ends before it (§6.4, `Prefix(X)`), whatever the verifier
+holds. The keys introduced after the fork do not count (KS4); those
+introduced before it count as superseded unless some branch declares them
+compromised (KS5, KS6), and they are gated by the witnesses in effect before
+the fork, if there were any (§7.6). Only the rotation keys that a state
+committed can sign a second rotation from it, but they can do so for ever
+(§10, Retired rotation keys).
 
 **The bound for witnessed identities** (new in `warded/0.8`, ADR-0012). Let
-a run have, from the bundle and from the supplied key history, a chain of
-an identity `X` whose tip `P` designates the witnesses `K` with threshold
-`t` and maximum age `m`, and let it lack an authentic key event `E*` of `X`
-that comes after `P`. Let `H` be the witnesses of `K` that accepted `E*`,
-or a later event, at or before a time `τ`, and `D` the witnesses of `K`
-that do not follow WO-1 to WO-6 (§5.11). Then:
+a run have, from the bundle and from the supplied key history, a chain of an
+identity `X` whose tip `P` (`Tip(X)`, §6.4: the last event before the fork,
+if one is presented) designates the witnesses `K` with threshold `t` and
+maximum age `m`, and let it lack an authentic key event `E*` of `X` that
+comes after `P`. Let `H` be the witnesses of `K` that accepted `E*`, or a
+later event, at or before a time `τ`, and `D` the witnesses of `K` that do
+not follow WO-1 to WO-6 (§5.11). Then:
 
 - if `|K \ H| + |H ∩ D| < t`, KeyFresh(X, `at`) is not fresh for any `at`
   later than `τ + m`: every grant of `X` in that run is INDETERMINATE;
@@ -1961,8 +1975,20 @@ The bound does not cover:
   before it is judged as a key of an unwitnessed identity, so a statement
   can be VALID with `"unchecked"`, never with `"fresh"`. A witnessed
   inception leaves no such prefix (§11, HO-1), a verifier whose key history
-  holds or summarizes the adopting rotation has it in every run, and a
-  relying party that needs the bound requires `key_revocation: "fresh"`;
+  holds or summarizes the adopting rotation has it in every run (no help
+  against the fork of the next item), and a relying party that needs the
+  bound requires `key_revocation: "fresh"`;
+- **a fork at or below an adoption.** Whoever holds m of the rotation keys
+  that an earlier state without witnesses committed, spent or not, can sign
+  a second rotation from that state, beside the adopting rotation or below
+  it. In a run that has both rotations, `P` is that state and `X` is
+  unwitnessed: a key introduced before the fork is judged as in the previous
+  item, even if the bundle or the key history of the verifier holds the
+  adopting rotation. `identities` reports the fork. Destroying the rotation
+  keys of every state before the adoption prevents it, and declaring the op
+  keys of those states compromised, in the adopting rotation, closes it for
+  every run that has that rotation (§11, HO-2); a relying party can require
+  `key_revocation: "fresh"`, as above;
 - the outer record of a negotiation, which reads no verification time
   (RFC-0005 §9.1);
 - the `revoked` lists of statuses, which count whether or not their issuer
@@ -2076,7 +2102,7 @@ did earlier. Compared with the whole history (informative):
 | duplicity | seen when both branches are presented | seen when a presented rotation forks from any record; a fork is never summarized |
 | witnesses and freshness (§7.6) | exact | exact: records keep `witnesses`, and a checkpoint may name a summarized event |
 | seals | exact | only those of the rotations that are presented (§5.12, Seals on demand) |
-| return to a state older than what the verifier holds | impossible (§9.3) | impossible |
+| return to a state older than what the verifier holds | impossible by leaving key events out, possible with a fork from that state (§9.3) | the same |
 | withholding of later events | not detected, or bounded by witnesses (§9.3) | the same |
 | INVALID | reproducible from the bundle and the logs | no K step fails because of a record; its judgements act on delegation chains and revocations as those of the logs do (RFC-0004 §9.1) |
 
@@ -2156,10 +2182,15 @@ key snapshot with more records would be another `type` (§5.8).
   after it (`Seals` covers the prefix only), and its branch can declare
   compromised any op key up to the fork, since declarations count on every
   branch. Whoever gathers m rotation keys of any past state can therefore
-  freeze the identity's later keys and repudiate its unsealed statements,
-  at any time. Holders SHOULD commit fresh rotation keys in every rotation,
-  and SHOULD destroy every rotation key that a state committed, revealed or
-  not, as soon as a rotation from that state is published.
+  freeze the identity's later keys and repudiate its unsealed statements, at
+  any time. If that state designates no witnesses, because it is older than
+  the rotation that adopted them, the fork also takes the op keys introduced
+  up to that state out of the reach of the witnesses, in every run that has
+  the fork: hiding a later declaration that one of them is compromised is
+  then unbounded again (§9.3). Holders SHOULD commit fresh rotation keys in
+  every rotation, and SHOULD destroy every rotation key that a state
+  committed, revealed or not, as soon as a rotation from that state is
+  published.
 - **Loss.** Losing the op key: if it is known to be destroyed, a soft
   rotation by the rotation keys suffices, and nothing is lost; if it was
   lost with a device, a backup or a synchronized keychain that someone
@@ -2272,18 +2303,19 @@ key snapshot with more records would be another `type` (§5.8).
     the rotation that replaced the witnesses reverts to the former ones:
     if `threshold` of them are hostile, or their keys stolen, they vouch
     for the former head (R3; WO-2, WO-8 and HO-3 limit it). The log before
-    an adoption can be presented alone (R4, §9.3). Whoever holds m
-    rotation keys controls the identity and its witnesses, and no rule
-    picks a winner (R5; Rotation key theft, above). If the witnesses are
-    unreachable for longer than `max_age`, every grant of the identity is
-    INDETERMINATE at a current `at`; archival verification uses the bundle
-    as it was verified, with its checkpoints, since a key event log later
-    extended by a rotation that changes the witnesses makes the older
-    checkpoints irrelevant (R6). Without gossip between witnesses, one can
-    show different heads to different relying parties, which is detected
-    only where both checkpoints meet (R7). A witness that was never given
-    an event honestly keeps vouching for the state before it: delivery is
-    the duty of the holder (R8, HO-3).
+    an adoption can be presented alone, and a fork at or below the adoption
+    has the same effect even where the adopting rotation is known (R4,
+    §9.3). Whoever holds m rotation keys controls the identity and its
+    witnesses, and no rule picks a winner (R5; Rotation key theft, above).
+    If the witnesses are unreachable for longer than `max_age`, every grant
+    of the identity is INDETERMINATE at a current `at`; archival
+    verification uses the bundle as it was verified, with its checkpoints,
+    since a key event log later extended by a rotation that changes the
+    witnesses makes the older checkpoints irrelevant (R6). Without gossip
+    between witnesses, one can show different heads to different relying
+    parties, which is detected only where both checkpoints meet (R7). A
+    witness that was never given an event honestly keeps vouching for the
+    state before it: delivery is the duty of the holder (R8, HO-3).
   - *Keys.* K7 and K9 clause 4 keep a witness key apart from the op keys
     of the chain that designates it, and from the rotation keys that the
     designating event commits to, so that one stolen hot key never both
@@ -2460,11 +2492,15 @@ identity:
 - **HO-1.** Prefer a witnessed inception. No unwitnessed prefix of the log
   then exists (§9.3), and a verifier that predates `warded/0.8` cannot
   resolve the identity at all (K1).
-- **HO-2.** To adopt witnesses on an existing identity, use a rotation
-  that also names a new op key, and a hard rotation if the old key may
-  survive. Statements by a key introduced at or after the adoption cannot
-  be presented without the adopting rotation (KS3); those of an earlier
-  key can, as `"unchecked"`.
+- **HO-2.** To adopt witnesses on an existing identity, use a rotation that
+  also names a new op key, and a hard rotation if the old key may survive.
+  Statements by a key introduced at or after the adoption cannot be
+  presented without the adopting rotation (KS3); those of an earlier key
+  can, as `"unchecked"`. Then destroy the rotation keys that every state
+  before the adoption committed: m of them can sign a fork at or below it,
+  and the keys introduced before the fork then count as `"unchecked"` even
+  for a verifier that holds the adopting rotation (§9.3), unless a rotation
+  that it holds declares them compromised.
 - **HO-3.** Deliver every key event, before relying on it, to each witness
   that it designates and to each witness that its parent designates. The
   bound of §9.3 needs `n − t + 1` of the parent's witnesses; after a
@@ -2513,7 +2549,15 @@ or any other verifier that meets the same identities again:
    and supply it from now on, so that every run sees both branches.
    `E_KEY_SNAPSHOT_CONFLICT`: the log holds a rotation that the summarized
    chain does not authorize; drop it. `E_KEY_SNAPSHOT_LIMIT`: supply the
-   later events as logs (§9.7). Any other code: drop the log.
+   later events as logs (§9.7). `E_UNSUPPORTED_KEY_EVENT` or
+   `E_UNSUPPORTED_ALG`: the log is not defective, but it holds an element of
+   a format that this version does not support, which may declare a key of
+   the identity compromised. Set the log aside without supplying it (§6.6),
+   and take it in with a verifier that supports the element; until then, the
+   history may lack a declaration. `E_KEY_SNAPSHOT`: the file given as
+   `base` is not a key snapshot of the identity, and the log is not in
+   question; make the key snapshot again from the logs. Any other code is
+   that of a defective log: drop it.
 4. At each verification, supply the history of the identities that the
    bundle may judge. Logs alone need no trust, and suffice up to 768 key
    events in all. Otherwise supply the key snapshot, with the logs of the
@@ -2549,10 +2593,10 @@ or any other verifier that meets the same identities again:
 - A bundle that relies on a verifier's key snapshot lacks the seals of the
   summarized rotations: include, or deliver as logs, each older rotation
   that seals a statement of the bundle (§5.9).
-- A key event that this version does not support, once it is in the
-  supplied key history, makes every result INDETERMINATE (§6.6); one that
-  is not authorized makes every call a usage error. SnapshotKeyEvents
-  refuses both.
+- A key event that this version does not support, once it is in the supplied
+  key history, makes every result INDETERMINATE (§6.6); one that is not
+  authorized makes every call a usage error. SnapshotKeyEvents refuses both:
+  set the first aside, and drop the second (Keeping key history, item 3).
 
 ## 12. Version history
 

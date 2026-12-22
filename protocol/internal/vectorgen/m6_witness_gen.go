@@ -337,6 +337,11 @@ func (g *gen) witnessKeyVectors() []keyVector {
 	add("witnessed-k9-parent-rotation-keys", "valid",
 		"RFC-0002 K9 clause 4, §5.10, ADR-0012 (clarification 8): the witnessed inception of alice-x, committing to alice-rot-1 to alice-rot-3, then a witnessed rotation 1 (alice-op-2, committing to alice-rot-4 to alice-rot-6, signed by alice-rot-1, alice-rot-2 and alice-op-2) whose witnesses are alice-rot-1, which it reveals, alice-rot-3, which only its parent committed to, and witness-1. Clause 4 reads the commitments of the rotation alone, not those of its ancestors; WO-8 forbids a witness to use such a key, and verifiers do not check it. VALID, sequence 1.",
 		keyLog(ax.env, xParent.env), keyValid(g.report(xParent, -1)))
+	xOwn := g.rotate(ax, rot{label: "alice-x rotation 1 witnessed-k9-new-op-key", op: "alice-op-2", rots: rots(4, 6),
+		witnesses: g.wit(2, 86400, "alice-op-2", "witness-1", "witness-2"), signers: sig("alice-rot-1", "alice-rot-2", "alice-op-2", "mallory-op")})
+	add("witnessed-k9-signer-first", "invalid",
+		"RFC-0002 K9 clause 2 before clause 4: the witnessed inception of alice-x and the rotation 1 of witnessed-k9-new-op-key, whose witness alice-op-2 is its own op key (E_KEL), also signed by mallory-op, which is neither a rotation key that it reveals nor its op key. Clause 2 checks the signers before clause 4 checks role separation: INVALID E_KEL_AUTHORITY.",
+		keyLog(ax.env, xOwn.env), keyInvalid("E_KEL_AUTHORITY"))
 	return vs
 }
 

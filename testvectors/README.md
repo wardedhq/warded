@@ -8,8 +8,8 @@ continuity), RFC-0005 (negotiation), RFC-0007 (resource requests). Protocol
 version: `warded/0.8`.
 
 The vectors committed in this directory are the `warded/0.8` vectors: 117
-`canonical/`, 752 `agreement/`, 277 `negotiation/`, 153 `keys/`, 269
-`request/` and 76 `snapshots/` vectors, with the five frozen `warded/0.7`
+`canonical/`, 772 `agreement/`, 278 `negotiation/`, 154 `keys/`, 270
+`request/` and 80 `snapshots/` vectors, with the five frozen `warded/0.7`
 agreement objects of `continuity/warded-0.7/` that continuity vectors carry
 forward ("Continuity fixtures"). The 523 `agreement/`, 245 `negotiation/`
 and 229 `request/` vectors of M5 (`warded/0.7`) are re-minted under
@@ -152,7 +152,7 @@ re-minted (RFC-0004 §4.1.1 S5).
 **`keys/` outputs are monotone across protocol versions** (RFC-0002
 §5.8): a later version may decide what an earlier one noted, never the
 reverse. The 117 `keys/` vectors of M2b are byte for byte those of
-`warded/0.7`, expected results included, and stay so. The 36 vectors that
+`warded/0.7`, expected results included, and stay so. The 37 vectors that
 M6 adds hold key events of the witnessed type (RFC-0002 §5.10), a type
 that verifiers of `warded/0.6` and `warded/0.7` do not define and note
 `E_UNSUPPORTED_KEY_EVENT`: `warded/0.8` decides them. The corpus is
@@ -2462,7 +2462,11 @@ each agreement is embedded in its own bundle:
   INDETERMINATE `E_UNSUPPORTED_SPEC` (B1), and `participants` [alice,
   bob], `version: 1` and `agreement_id` vid(F1), which `Structure` reads
   in continuity mode; the same plus `alice`'s `reject` of the proposal →
-  the candidate REJECTED, outer NO_AGREEMENT (two vectors);
+  the candidate REJECTED, outer NO_AGREEMENT; the first of these with
+  `"warded/0.8"` as the `spec` of F1's bundle, which has nothing else
+  changed → the candidate still PENDING with the same `participants`,
+  `version` and `agreement_id`, its inner result INVALID `E_SCHEMA`: its
+  run passes B1 and fails at A1 (three vectors);
 - a genesis whose `origin` lists vid(F1), and `bob` proposing CF, fully
   consented → outer RESOLVED; CF ACCEPTED, inner VALID, `version: 2`,
   `agreement_id` vid(F1), `amends_origin: true`; the same with `bob`'s
@@ -2573,7 +2577,7 @@ An **unknown head** is a `head` that is the `event_id` of no key event of
 the bundle, at `sequence` 1. Each item is one vector unless it lists
 several.
 
-Key event logs (`keys/`; RFC-0002 §5.10, K1, K2, K7, K9), 36 vectors:
+Key event logs (`keys/`; RFC-0002 §5.10, K1, K2, K7, K9), 37 vectors:
 
 - **fixed witnessed identity**: the inception of `alice-x` alone → VALID,
   one report with `sequence: 0`. The description quotes its payload, its
@@ -2605,7 +2609,8 @@ Key event logs (`keys/`; RFC-0002 §5.10, K1, K2, K7, K9), 36 vectors:
   commits to; a witnessed rotation 2 one of whose witnesses is the op key
   of the inception, an ancestor that is not its parent; a witnessed
   terminal rotation one of whose witnesses is the op key of its parent
-  (five vectors);
+  (five vectors); the first of these also signed by `mallory-op` →
+  `E_KEL_AUTHORITY` (clause 2 before clause 4);
 - the reach of clause 4 (RFC-0002 §5.10): a witnessed rotation 1 whose
   witnesses include a rotation key that it reveals and one that only its
   parent committed to → VALID;
@@ -2623,7 +2628,7 @@ Key event logs (`keys/`; RFC-0002 §5.10, K1, K2, K7, K9), 36 vectors:
   `E_KEL_DUPLICITY`, `fork: 1`, `tip` the inception.
 
 Agreements (`agreement/`; RFC-0004 B2, §8.4a and C9b, RFC-0003 C15,
-RFC-0002 §7.5, §7.6 and §9.4), 83 vectors. Unless stated otherwise the
+RFC-0002 §7.5, §7.6 and §9.4), 91 vectors. Unless stated otherwise the
 participants are `alice-x` and `bob` (a `did:key`), both consents are
 self-signed, `alice-x`'s by `alice-op-1`, `key_events` holds her
 inception, and `witness_checkpoints` holds the fresh checkpoints of that
@@ -2699,6 +2704,12 @@ inception and its fresh checkpoints, and his consent is self-signed by
     (KF1: an identity that no presented tip shows as witnessed has no
     relevant checkpoint); her consent signed by `alice-op-2`, which the
     withheld rotation introduces → `E_KEY_UNKNOWN` (three vectors);
+  - the adoption presented, that bundle with her witnessed rotation 1 and
+    still no checkpoints → `E_KEY_STATE_STALE`; the same and another
+    rotation 1, signed by two of the rotation keys that her inception
+    committed to → VALID, `fork: 1`, `key_revocation: "unchecked"`,
+    `key_freshness: []`: the last key event before the fork designates no
+    witnesses (RFC-0002 §9.3, ADR-0012 clarification 9) (two vectors);
 - delegated consents and statuses (RFC-0003 C14, C15), with `alice-x`'s
   consent given by `agent-a` under a one-link chain (`check=status`) and a
   fresh status, the delegation and the status issued by `alice-x` and
@@ -2716,7 +2727,11 @@ inception and its fresh checkpoints, and his consent is self-signed by
   - polarity (RFC-0002 §7.4): a status of `alice-x` that lists the link in
     `revoked` → INVALID `E_REVOKED` with fresh checkpoints, in the same
     bundle verified a day later, when she is stale, and with an unknown
-    head added, when she is in conflict (three vectors);
+    head added, when she is in conflict (three vectors); a status signed by
+    `alice-op-2`, which her witnessed rotation 1 introduces, that lists the
+    link signed by `alice-op-1` → INVALID `E_REVOKED` when she is stale and
+    when she is in conflict: a status revokes what any key of its issuer
+    signed, whether or not the issuer is fresh (two vectors);
   - identities on which no grant relies: an agreement between `alice` and
     `bob`, both `did:key`s, with a status of `alice-x`, her inception and
     no checkpoints → VALID, `key_freshness` with her entry `"stale"` (S8
@@ -2760,7 +2775,11 @@ inception and its fresh checkpoints, and his consent is self-signed by
     member; a `witness` that is a `did:warded`; an `identity` that is a
     `did:key`; `sequence` 65536; a `head` that is the identifier of
     `alice-x`, not a hashref; another payload `type`; an `issued_at` with
-    an offset; a `signature.key` that is a `did:warded` (nine vectors);
+    an offset; a `signature.key` that is a `did:warded`; `sequence` -1; a
+    `signature.alg` with a space and a `signature.value` that ends in `=`,
+    which the syntax of RFC-0004 §6.2 excludes (twelve vectors);
+  - the greatest `sequence`, 65535, with an unknown head → INDETERMINATE
+    `E_KEY_STATE_CONFLICT`: the element passes CP1, so its evidence counts;
   - `E_KEY` (CP2): a witness key in the RFC-0006 §6.5 list;
   - `E_DUPLICATE_CHECKPOINT` (CP3): the same checkpoint twice; a
     checkpoint, then the same payload with `alg: "X"`; a checkpoint with
@@ -2798,7 +2817,7 @@ inception and its fresh checkpoints, and his consent is self-signed by
   `agreement_id` vid(F3) ("Required coverage for M6 integration" adds a
   third, with these key events in supplied key snapshots).
 
-Requests (`request/`; RFC-0007 QB2, §8.5, QA, QT), 16 vectors. Unless
+Requests (`request/`; RFC-0007 QB2, §8.5, QA, QT), 17 vectors. Unless
 stated otherwise the root is issued by `alice-x` to `agent-a` and signed
 by `alice-op-1`, as is her status, `key_events` holds her inception, and
 `witness_checkpoints` holds two checkpoints of it, by `witness-1` issued
@@ -2815,6 +2834,12 @@ at `2026-12-10T08:00:00Z` and by `witness-2` at `2026-12-10T08:30:00Z`:
   `E_SCHEMA` (QB2); a third checkpoint, by `witness-3`, with `alg: "X"` →
   INDETERMINATE `E_UNSUPPORTED_ALG` (CP5), the chain still counted
   (`key_revocation: "fresh"`) (three vectors);
+- an owner whose adoption is forked: the root issued by `alice-w` and
+  signed, like her status, by `alice-op-1`, the op key of her plain
+  inception; `key_events` with that inception, her witnessed rotation 1 and
+  another rotation 1, signed by two of the rotation keys that the inception
+  committed to; no checkpoints → VALID, `owner` `alice-w`, `fork: 1`,
+  `key_revocation: "unchecked"`, `key_freshness: []` (RFC-0002 §9.3);
 - the other codes that RFC-0007 §10 lists at a checkpoint step, each with a
   third checkpoint, by `witness-3` issued at `2026-12-10T08:45:00Z`: a
   seventh payload member → `E_SCHEMA` (CP1); a `witness` and
@@ -3058,9 +3083,10 @@ given to `keys` as `./snapshot`, and so on.
     nothing else, when the command exits 0 and only then. The file is
     replaced as a whole or not at all, so that a relying party can extend
     its own key snapshot in place, with one file as `--base` and `--out`.
-    A symbolic link is replaced, not followed. `--out -` is a usage error,
-    and so is a file that cannot be written, but only when the command
-    would write it: one that exits 1 does not try.
+    A symbolic link is replaced, not followed. A temporary file that an
+    interrupted run left behind never stops a later one. `--out -` is a
+    usage error, and so is a file that cannot be written, but only when the
+    command would write it: one that exits 1 does not try.
   - `--check` names a key snapshot to audit (RFC-0002 §8.2): when `error`
     is `null`, the command compares its `snapshot_id` with that of the key
     snapshot it made, and exits 1, with a line on standard error, if they
@@ -3134,7 +3160,7 @@ inception of `alice-w`, soft rotation 1, hard rotation 2, which declares
   that fails S2 and the identifier of `bob-w` → `E_KEY` (S2 before S3) (two
   vectors).
 
-`SnapshotKeyEvents` (`snapshots/`; RFC-0002 §8.2), 35 vectors. `identity`
+`SnapshotKeyEvents` (`snapshots/`; RFC-0002 §8.2), 39 vectors. `identity`
 is `alice-w`, `anchor` and `base` are `null`, and a success gives the exact
 bytes, unless an item says otherwise.
 
@@ -3150,8 +3176,9 @@ bytes, unless an item says otherwise.
   the base again; a `base` up to rotation 2, an empty log and the inception
   as `anchor` → one record (three vectors);
 - the inception and rotation 1 of `alice-w`, and rotation 2 of `bob-w`
-  without its parent → two records: a gap of another identity does not
-  matter;
+  without its parent, or the inception and two rotations 1 of `bob-w` → two
+  records: a gap or a fork of another identity does not matter (two
+  vectors);
 - the log of `alice-x`'s witnessed inception, witnessed rotation 1 and
   plain rotation 2 → `witnesses` in records 0 and 1, none in record 2; the
   snapshot of her inception as `base` and the same log → the same bytes
@@ -3160,7 +3187,9 @@ bytes, unless an item says otherwise.
   `sequence: 1023`; a `base` of 1024 records and the next rotation →
   `E_KEY_SNAPSHOT_LIMIT`; a `base` of 445 large records and a terminal
   rotation → a key snapshot of exactly 1 048 576 bytes; one byte more →
-  `E_KEY_SNAPSHOT_LIMIT` (four vectors);
+  `E_KEY_SNAPSHOT_LIMIT`; that `base` of 1024 records and the next rotation,
+  with rotation 1 as `anchor` → two records: the limit counts the events up
+  to the anchor, not up to the tip (five vectors);
 - `E_KEY_SNAPSHOT` (N0): a key snapshot of `bob-w` as `base`; a `base` with
   a `spec` member and a log that is not JSON (N0 has one code, and runs
   before the log is read) (two vectors);
@@ -3172,7 +3201,8 @@ bytes, unless an item says otherwise.
   `"warded.key-event.witness"` → `E_UNSUPPORTED_KEY_EVENT`; the inception
   and rotation 1 with `alg: "X"` → `E_UNSUPPORTED_ALG`; the last log
   followed by that reserved element → `E_UNSUPPORTED_KEY_EVENT` (a mark of
-  K1 before one of K4) (eight vectors);
+  K1 before one of K4); rotation 1 without the inception, and the reserved
+  element → `E_UNSUPPORTED_KEY_EVENT` (N1 before N2) (nine vectors);
 - `E_KEL_MISSING`: rotation 1 without the inception (N2); the inception and
   rotation 2, with the inception as `anchor` (N3, a gap); an `anchor` that
   neither the log nor a base has, and one that is the inception of `bob-w`,
@@ -3180,7 +3210,9 @@ bytes, unless an item says otherwise.
   1's `event_id`, a `base` whose only record is that rotation, and a log of
   the inception and rotation 1 (N2 is reported before the conflict that KC
   marks); the inception, two rotations 1 and a rotation 3 whose parent is
-  missing (N3, a gap before a fork) (six vectors);
+  missing (N3, a gap before a fork); a `base` of 1024 records and the next
+  rotation, with an `anchor` that neither has (N4 before N5) (seven
+  vectors);
 - `E_KEL_DUPLICITY` (N3, a fork): the inception and two rotations 1, with
   the inception as `anchor`; a `base` up to one rotation 1 and a log of the
   other (two vectors);
@@ -3231,7 +3263,7 @@ usage errors, the bundle is that of `kel-baseline`: the participants are
   INDETERMINATE `E_UNSUPPORTED_KEY_EVENT`, the consents counted.
 
 Agreements with supplied key snapshots (`agreement/`; RFC-0002 §5.12,
-§6.2–§6.4, §7), 44 vectors:
+§6.2–§6.4, §7), 49 vectors:
 
 - **fixed key snapshot in a result**: no `key_events`, and the snapshot of
   the inception → VALID, `key_snapshots` with its `snapshot_id`; the
@@ -3255,28 +3287,37 @@ Agreements with supplied key snapshots (`agreement/`; RFC-0002 §5.12,
   record 0 (three vectors);
 - a rotation that fails K9: the takeover rotation in `key_events`, with the
   inception known only from the snapshot → INDETERMINATE
-  `E_KEY_SNAPSHOT_CONFLICT`, `alice-w` missing, her report in the null
-  form, the snapshot listed; with the inception in `key_events` in place of
-  the snapshot, and beside it → INVALID `E_KEL_AUTHORITY`; the key events
-  of `kel-promotion` with all but the last known only from the snapshot →
-  `E_KEY_SNAPSHOT_CONFLICT` (clause 3 reads every record); the first of
-  these vectors with `bob-w`'s inception and a rotation 1 of `bob-w` that
-  declares `mallory-op` → INVALID `E_KEL` (K9 goes on after a conflict);
-  the inception in `key_events`, the takeover rotation in a supplied log,
-  and a snapshot whose record of the inception commits to `mallory-rot-1` →
-  INVALID `E_KEL_AUTHORITY` (the history passes H6, and K9 runs again in a
-  run where KC marks a conflict) (six vectors);
+  `E_KEY_SNAPSHOT_CONFLICT`, `alice-w` missing, her report in the null form,
+  the snapshot listed; with the inception in `key_events` in place of the
+  snapshot, and beside it → INVALID `E_KEL_AUTHORITY`; the key events of
+  `kel-promotion` with all but the last known only from the snapshot →
+  `E_KEY_SNAPSHOT_CONFLICT` (clause 3: no promotion of a key that a record
+  committed to); the first of these vectors with `bob-w`'s inception and a
+  rotation 1 of `bob-w` that declares `mallory-op` → INVALID `E_KEL` (K9 goes
+  on after a conflict); the inception in `key_events`, the takeover rotation
+  in a supplied log, and a snapshot whose record of the inception commits to
+  `mallory-rot-1` → INVALID `E_KEL_AUTHORITY` (the history passes H6, and K9
+  runs again in a run where KC marks a conflict) (six vectors);
+- the other clauses of K9 read every record as they read a key event. The
+  last rotation, which breaks one clause, is alone in `key_events`, and its
+  ancestors are known only from the snapshot → `E_KEY_SNAPSHOT_CONFLICT`,
+  with the result of the first vector of the item above: a rotation 1 that
+  reveals one rotation key where the inception requires two (clause 2, signer
+  rule 1); a rotation 2 that reveals the op key of record 0, to which record
+  1 committed as a rotation key (signer rule 4); a rotation 2 that names the
+  op key which record 1 declares (clause 3); a witnessed rotation 2 one of
+  whose witnesses is the op key of record 1 (clause 4) (four vectors);
 - a record that differs from the event that covers it (KC) →
-  `E_KEY_SNAPSHOT_CONFLICT`: another `key`; no `compromised` where the
-  event declares a key; records 1 and 2 in the wrong order, so that the
-  parents of rotation 2 form a loop, on which a verifier must still end;
-  another `nonce`; a snapshot up to rotation 2 whose record 1 names a
-  made-up event, so that only the `prev` of rotation 2 differs, with
-  rotations 1 and 2 in `key_events`, and with rotation 2 alone (a dangling
-  element covers its record, and KS0 comes before the gap of KS2); a second
-  record that is `bob-w`'s rotation 1, which `key_events` holds with his
-  inception → `alice-w` missing, `bob-w`'s consent counted (KC marks one
-  identity) (seven vectors);
+  `E_KEY_SNAPSHOT_CONFLICT`: another `key`; another `next.threshold`, with
+  the same `digests`; no `compromised` where the event declares a key;
+  records 1 and 2 in the wrong order, so that the parents of rotation 2 form
+  a loop, on which a verifier must still end; another `nonce`; a snapshot up
+  to rotation 2 whose record 1 names a made-up event, so that only the `prev`
+  of rotation 2 differs, with rotations 1 and 2 in `key_events`, and with
+  rotation 2 alone (a dangling element covers its record, and KS0 comes
+  before the gap of KS2); a second record that is `bob-w`'s rotation 1, which
+  `key_events` holds with his inception → `alice-w` missing, `bob-w`'s
+  consent counted (KC marks one identity) (eight vectors);
 - a snapshot is trusted: one that summarizes the takeover rotation after
   the inception, and a consent signed by `mallory-op` → VALID; only making
   the snapshot again exposes it;
@@ -3324,7 +3365,7 @@ Agreements with supplied key snapshots (`agreement/`; RFC-0002 §5.12,
   with a `key_snapshots` member → INVALID `E_SCHEMA` (B2) (two vectors).
 
 Agreements of witnessed identities with a supplied history (`agreement/`;
-RFC-0002 §5.10, §6.4, §7.6), 11 vectors. Unless stated otherwise, the
+RFC-0002 §5.10, §6.4, §7.6), 17 vectors. Unless stated otherwise, the
 participants are `alice-x` and `bob-x`, both consents are self-signed by
 the op keys of their inceptions, `key_events` holds `bob-x`'s inception,
 and `witness_checkpoints` holds its fresh checkpoints and those of
@@ -3336,9 +3377,11 @@ and `witness_checkpoints` holds its fresh checkpoints and those of
   checkpoint that names record 0 and two that name record 1 → VALID, fresh
   (three vectors);
 - KC reads `witnesses`: her inception in `key_events` too, and a record
-  with another `threshold`, or without `witnesses` →
-  `E_KEY_SNAPSHOT_CONFLICT`, and no entry for `alice-x` in `key_freshness`
-  (two vectors);
+  with another `threshold`, with another `max_age`, with one witness key
+  fewer, or without `witnesses` → `E_KEY_SNAPSHOT_CONFLICT`, and no entry
+  for `alice-x` in `key_freshness`; the bundle of `kel-baseline`, and a
+  record of `alice-w`'s plain inception with `witnesses` → the same code
+  (absent equals only absent) (five vectors);
 - her inception in `key_events`, and checkpoints that name her rotation 1:
   with rotation 1 in a supplied log → VALID, fresh; without →
   `E_KEY_STATE_CONFLICT` (two vectors);
@@ -3347,9 +3390,18 @@ and `witness_checkpoints` holds its fresh checkpoints and those of
   `E_KEY_STATE_STALE`; a plain key event → VALID, `key_revocation:
   "unchecked"`, no entry for her (three vectors);
 - the bundle of `kel-baseline` and a supplied witnessed rotation 1 of
-  `alice-w` → `E_KEY_STATE_STALE`.
+  `alice-w` → `E_KEY_STATE_STALE`;
+- a supplied adoption and a fork (RFC-0002 §9.3): the participants are
+  `alice-w` and `bob-w`, who consent with the op keys of their inceptions;
+  `key_events` holds these inceptions and another rotation 1 of `alice-w`,
+  signed by two of the rotation keys that hers committed to; no
+  checkpoints. Her witnessed rotation 1 supplied in a log, or in the
+  snapshot of it and the inception → VALID, `fork: 1`, `key_revocation:
+  "unchecked"`, `key_freshness: []`; supplied in a log with a rotation 2
+  after it that declares `alice-op-1` → `E_KEY_COMPROMISED`, still `fork:
+  1`: a declaration counts on every branch (three vectors).
 
-Usage errors (`agreement/`; RFC-0002 §6.6), 18 vectors:
+Usage errors (`agreement/`; RFC-0002 §6.6), 19 vectors:
 
 - H1: 17 logs; 17 key snapshots (two vectors);
 - H2: an array of key events; a key snapshot; a log with two `type`
@@ -3357,9 +3409,10 @@ Usage errors (`agreement/`; RFC-0002 §6.6), 18 vectors:
 - H3: a key snapshot with an unknown member; two key snapshots of
   `alice-w`, one of which extends the other; key snapshots of `alice-w` and
   `bob-w` with a record of the same event (three vectors);
-- H4: an inception with an unknown payload member (K1); a rotation with a
-  forged signature (K6), without its parent; two authentic copies of
-  rotation 1 with different signatures (three vectors);
+- H4: an inception with an unknown payload member (K1); a rotation, without
+  its parent, that declares a key in the RFC-0006 §6.5 list (K2); one with
+  a forged signature (K6), also without its parent; two authentic copies of
+  rotation 1 with different signatures (four vectors);
 - H5: 769 elements after merging;
 - H6: the inception and the takeover rotation in one log, in two logs, and
   in a key snapshot and a log; a log with rotation 1 and a key snapshot

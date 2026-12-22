@@ -225,6 +225,7 @@ var witnessKeysChecklist = map[string]string{
 	"witnessed-k7-signer-first":             "INVALID E_KEL_AUTHORITY",
 	"witnessed-k9-older-ancestor-op-key":    "INVALID E_KEL",
 	"witnessed-k9-parent-rotation-keys":     "VALID",
+	"witnessed-k9-signer-first":             "INVALID E_KEL_AUTHORITY",
 }
 
 // witnessAgreementChecklist maps each agreement/ item of the README
@@ -313,6 +314,18 @@ var witnessAgreementChecklist = map[string]string{
 	"witness-cp-duplicate-before-signer":       "INVALID E_DUPLICATE_CHECKPOINT",
 	"witness-cp-signer-before-alg":             "INVALID E_SIGNER_MISMATCH",
 	"witness-equal-times":                      "VALID",
+	// A fork at or below an adoption (ADR-0012, clarification 9); with a
+	// supplied key history, see snapshotAgreementChecklist.
+	"witness-adoption-presented": "INDETERMINATE E_KEY_STATE_STALE",
+	"witness-adoption-forked":    "VALID",
+	// A revocation by another key than the one that signed the link.
+	"witness-revoking-status-successor-stale":    "INVALID E_REVOKED",
+	"witness-revoking-status-successor-conflict": "INVALID E_REVOKED",
+	// Bounds and signature syntax at CP1.
+	"witness-cp-sequence-65535":    "INDETERMINATE E_KEY_STATE_CONFLICT",
+	"witness-cp-sequence-negative": "INVALID E_SCHEMA",
+	"witness-cp-alg-malformed":     "INVALID E_SCHEMA",
+	"witness-cp-value-malformed":   "INVALID E_SCHEMA",
 }
 
 // witnessRequestChecklist maps each request/ item of the README "Required
@@ -336,6 +349,8 @@ var witnessRequestChecklist = map[string]string{
 	"witness-request-cp-key":                "INVALID E_KEY",
 	"witness-request-cp-signer-mismatch":    "INVALID E_SIGNER_MISMATCH",
 	"witness-request-cp-signature-encoding": "INVALID E_SIGNATURE_ENCODING",
+	// A fork at or below an adoption (ADR-0012, clarification 9).
+	"witness-owner-adoption-forked": "VALID",
 }
 
 // witnessNegChecklist maps each negotiation/ item of the README "Required

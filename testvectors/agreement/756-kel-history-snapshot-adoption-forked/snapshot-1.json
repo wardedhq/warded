@@ -1,0 +1,41 @@
+{
+  "type": "warded.key-snapshot",
+  "identity": "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+  "records": [
+    {
+      "event": "sha256:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+      "nonce": "11LY9Uefh8RfC_q8b2fRQg",
+      "key": "did:key:z6MkjSDm18AH9M8X87e2aiAHiP2DgdKq3GzV8v5mpe242duW",
+      "next": {
+        "threshold": 2,
+        "digests": [
+          "sha256:4d86682a964eecdd02d7de1e4eff3525ba4cbff1ce826f59423c8c8846268646",
+          "sha256:aecae7e7d0f56a005e771cf53520e97d5d919a21164f2814c8ec27199b29ab43",
+          "sha256:ce2c2599b6fbbb712cff652456d668496323bace5eec3626cdda82359d42d591"
+        ]
+      }
+    },
+    {
+      "event": "sha256:66c663c80ca0731e85c84bb1ed19bc224ab9ca4e5193d724563d1cb55571844d",
+      "nonce": "BCg_OrajGXY1rN3egBK6OA",
+      "key": "did:key:z6MkngqzeyT2LdMPaw1gUgpXNSrEW4G8DdtJs3EczCqoCLyc",
+      "next": {
+        "threshold": 2,
+        "digests": [
+          "sha256:3a43edca7707ae54bcfac73dbea30705841b4151e4cb0b6a7a93315cb46028a7",
+          "sha256:7a368dc334ea25a6bcf4b0769af6d14c002da87951d7ccb98a4808707f9c6fd6",
+          "sha256:b508404d299b37d38dc2c5dae463d3f039021bb4e4f0e9f979cfb94749dfdb40"
+        ]
+      },
+      "witnesses": {
+        "threshold": 2,
+        "keys": [
+          "did:key:z6MkgH4KGPMGngsxAyaKnTdj6mNBsEb6eifKSQxfHhgsgNZu",
+          "did:key:z6MkkwGj4kS4bGB5ARQzUccj3txMtSF1j2jY5obJxKsyfGKq",
+          "did:key:z6Mkoh57NMfi53i8ZknEsUicENU1kP5CgScApgMKhrHZksWD"
+        ],
+        "max_age": 86400
+      }
+    }
+  ]
+}

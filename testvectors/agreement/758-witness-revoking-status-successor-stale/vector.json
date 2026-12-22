@@ -1,0 +1,27 @@
+{
+  "id": "758-witness-revoking-status-successor-stale",
+  "description": "RFC-0003 C14 before C15, RFC-0002 §7.4, §7.6 (KeyFresh is never called for a status): alice-x's root to agent-a is signed by alice-op-1; her witnessed rotation 1 names alice-op-2, which signs her status that lists the root in revoked; no checkpoints, so she is stale. The status is judged ok by KeyState alone and revokes in full, not only what alice-op-2 itself signed: INVALID E_REVOKED.",
+  "category": "invalid",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_REVOKED",
+    "agreement_id": null,
+    "version_id": null,
+    "lineage": null,
+    "depends_on": null,
+    "state": null,
+    "missing_consents": null,
+    "window": null,
+    "key_revocation": "unsupported",
+    "identities": null,
+    "key_basis": null,
+    "key_freshness": null,
+    "key_snapshots": null,
+    "delegation_revocation": null,
+    "authority": null,
+    "dependency_check": "unsupported",
+    "supersession": "unchecked"
+  }
+}

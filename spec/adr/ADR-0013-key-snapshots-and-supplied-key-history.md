@@ -155,8 +155,9 @@ RFC-0002 §5.12 states three properties, which the conformance suite tests:
   verifier's own store never touches an unrelated bundle.
 
 A fourth one follows for the verifier that keeps what it accepted: nobody
-can take it back to an older state of an identity, witnessed or not (the
-floor of RFC-0002 §9.3).
+can take it back to an older state of an identity, witnessed or not, by
+leaving key events out (the floor of RFC-0002 §9.3; clarification 24 for a
+fork).
 
 ## Maintainer decisions (2026-12-10)
 
@@ -293,9 +294,9 @@ Taken as the design recommended; each can be revisited only under a new
 | Threat | Outcome |
 |---|---|
 | A presenter withholds the newest key events | Unchanged above what the verifier holds: bounded for witnessed identities (ADR-0012), unbounded otherwise |
-| A presenter shows an older chain to a verifier that knows a newer one | Closed: what the verifier supplies is in every run |
+| A presenter shows an older chain to a verifier that knows a newer one | Closed: what the verifier supplies is in every run. An older chain with a fork is the case of old rotation keys, below |
 | Someone gives a verifier a false key snapshot | A matter of trust: the verifier makes its own. A false one can be caught by real events (conflict, or a fork), is named in the result, and does not survive an audit from the logs |
-| A holder of old rotation keys forks the identity below the anchor | Detected and judged as in a full verification: the branch attaches to a record |
+| A holder of old rotation keys forks the identity below the anchor | Detected and judged as in a full verification: the branch attaches to a record. The keys introduced before the fork still count, and without the witnesses if these were adopted later (clarification 24) |
 | A thief gets its branch summarized first | The owner's branch is then seen as a fork (`E_KEL_DUPLICITY`), never replaced silently |
 | A stolen op key is promoted to rotation key, or the reverse | The checks stay exact over all the ancestors, summarized or not |
 | Junk attached to a summarized event | A conflict of the identities concerned, and of no other |
@@ -372,9 +373,9 @@ Not guaranteed:
 
 None changes a decision above. Clarifications 15 to 19 were made when the
 Go reference verifier and the clean-room TypeScript verifier, written
-independently from the text, were compared, and 20 to 23 when the three
+independently from the text, were compared, 20 to 23 when the three
 parts of `warded/0.8` (ADR-0011, ADR-0012 and this one) were tested
-together in the same way.
+together in the same way, and 24 when the whole was reviewed.
 
 1. **Records can lie, so chains can loop.** A false key snapshot and a real
    event can together make `prev` links that form a cycle. `Anc(R)` is
@@ -502,6 +503,17 @@ together in the same way.
 23. **C10 to C14 read the supplied key history.** RFC-0007 §8.6 still said
     that they depend only on the bytes. It now says the same as RFC-0003
     §10.4 and RFC-0007 §9.1.
+24. **The floor and forks.** RFC-0002 §9.3 and §9.7 and this ADR said that
+    no presenter can take a verifier back to an earlier state than the one
+    it holds. That is true of leaving key events out, not of adding one: a
+    fork signed by m rotation keys of an earlier state ends the chain at
+    that state in every run that has it, whatever the verifier supplies. The
+    keys introduced up to it count as superseded, as without a history
+    (ADR-0009, scenario S5), and without the witnesses that a later rotation
+    adopted (ADR-0012, clarification 9); a declaration that the verifier
+    holds still applies. The texts now say so. RFC-0002 §11 also says to set
+    aside a log that holds an element of a later format, where it said to
+    drop it: the element may be a declaration.
 
 ## Deferred items
 

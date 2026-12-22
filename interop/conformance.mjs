@@ -25,7 +25,7 @@
 
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { copyFileSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -834,7 +834,8 @@ if ([onlyId, inlineId, tipId, rollingId].includes(undefined)) {
 
   // --out and --check: a snapshot is extended in place (one file as --base
   // and --out); the file keeps its content, and none is created, when the
-  // command does not exit 0; and the result printed does not depend on
+  // command does not exit 0; a temporary file that an interrupted run left
+  // behind changes nothing; and the result printed does not depend on
   // either option.
   for (const [name, impl] of Object.entries(impls)) {
     total++;
@@ -854,6 +855,13 @@ if ([onlyId, inlineId, tipId, rollingId].includes(undefined)) {
     const none = join(tmp, `${name}-none.json`);
     const run4 = impl(['keys', 'snapshot', '--identity', X, '--out', none, '--check', base, life]);
     if (run4.code !== 1 || existsSync(none)) fail(id, `${name}: exit ${run4.code}, or a file is created when --check differs`);
+    const left = `${own}.tmp`;
+    writeFileSync(left, 'x');
+    copyFileSync(base, own);
+    const run5 = impl(['keys', 'snapshot', '--identity', X, '--base', own, '--out', own, life]);
+    if (run5.code !== 0 || !readFileSync(own).equals(readFileSync(whole))) fail(id, `${name}: exit ${run5.code}, or the snapshot is not extended beside a leftover ${left}`);
+    const beside = readdirSync(tmp).filter((f) => f.startsWith(`${name}-own-snapshot.json`));
+    if (beside.length !== 2 || readFileSync(left, 'utf8') !== 'x') fail(id, `${name}: --out leaves ${beside.join(', ')}, or changes a file that is not its own`);
   }
 }
 

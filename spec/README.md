@@ -210,8 +210,8 @@ chose, as leaving out a delegation revocation does (RFC-0003 §9), with no
 server, registry or clock in the verifier. An identity designates
 witnesses and a maximum age in its own key events; what it grants counts
 only if enough of those witnesses have vouched, recently enough at the
-verification time, for key events that the bundle holds. Withdrawing
-never needs a witness.
+verification time, for key events that the bundle, or the key history that
+the verifier supplies, holds. Withdrawing never needs a witness.
 
 State: specified (`warded/0.8`); design and maintainer decisions M6-4,
 M6-5 and the part of M6-9 on key freshness recorded in ADR-0012
@@ -228,7 +228,7 @@ every `did:key`, is judged as before.
 | [RFC-0003](RFC-0003-delegation-and-revocation.md) | Step C15.2: the root issuer of a chain, if witnessed, must be fresh; revocation unchanged; §15 | Draft, normative for M2 to M6 and M2b |
 | [RFC-0007](RFC-0007-resource-requests.md) | Request bundle `witness_checkpoints`; steps CP1–CP7, and C15.2 at QT.2; `key_freshness`; what a server does with the checkpoints it holds (§11.1); §16 | Draft, normative for M5 and M6 |
 | [RFC-0005](RFC-0005-negotiation.md) | No checkpoints in the outer record, which reads no verification time and never says `"fresh"`; each embedded bundle carries its own; candidate results gain `key_freshness`; §21.1 | Draft, normative for M3, M4, M2b and M6 |
-| [ADR-0012](adr/ADR-0012-witness-checkpoints.md) | Context, prior art, decisions M6-4, M6-5 and M6-9 (part) and the options rejected, designer choices, residual risks R1–R8, explicit statements, clarifications 1–8, deferred items, debt | Accepted |
+| [ADR-0012](adr/ADR-0012-witness-checkpoints.md) | Context, prior art, decisions M6-4, M6-5 and M6-9 (part) and the options rejected, designer choices, residual risks R1–R8, explicit statements, clarifications 1–9, deferred items, debt | Accepted |
 | [testvectors/README.md](../testvectors/README.md) | `key_freshness` in every result, `keys/` outputs monotone across versions, required coverage for M6 witnesses | Draft |
 
 ### Key snapshots and supplied key history
@@ -255,7 +255,7 @@ verifier that supplies nothing judges every bundle as before.
 | [RFC-0005](RFC-0005-negotiation.md) | The same input for VerifyNegotiation, passed to every embedded run (O4); an embedded result equals the standalone one with the same `at` and the same history (§3); outer and candidate `key_snapshots`; §21.1 | Draft, normative for M3, M4, M2b and M6 |
 | [RFC-0007](RFC-0007-resource-requests.md) | The same input for VerifyRequest, passed to the run of QA step 2; `key_snapshots`; what a server holds, supplies and records (§11.1, §11.5, §11.8); §16 | Draft, normative for M5 and M6 |
 | [RFC-0003](RFC-0003-delegation-and-revocation.md) | Keys of issuers are judged from the presented key events, supplied ones included; no object and no step changes; §15 | Draft, normative for M2 to M6 and M2b |
-| [ADR-0013](adr/ADR-0013-key-snapshots-and-supplied-key-history.md) | Context, why a trust input is unavoidable, prior art, decisions M6-6 to M6-8 and M6-9 (part) and the options rejected, designer choices, threats, residual limits, explicit statements, clarifications 1–19, deferred items, debt discharged | Accepted |
+| [ADR-0013](adr/ADR-0013-key-snapshots-and-supplied-key-history.md) | Context, why a trust input is unavoidable, prior art, decisions M6-6 to M6-8 and M6-9 (part) and the options rejected, designer choices, threats, residual limits, explicit statements, clarifications 1–24, deferred items, debt discharged | Accepted |
 | [testvectors/README.md](../testvectors/README.md) | `key_history` in descriptors, usage errors, `key_snapshots` in every result, `snapshots/` category, required coverage for M6 key snapshots | Draft |
 
 ## Decisions

@@ -1,0 +1,11 @@
+{
+  "id": "154-witnessed-k9-signer-first",
+  "description": "RFC-0002 K9 clause 2 before clause 4: the witnessed inception of alice-x and the rotation 1 of witnessed-k9-new-op-key, whose witness alice-op-2 is its own op key (E_KEL), also signed by mallory-op, which is neither a rotation key that it reveals nor its op key. Clause 2 checks the signers before clause 4 checks role separation: INVALID E_KEL_AUTHORITY.",
+  "category": "invalid",
+  "invariants": [],
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_KEL_AUTHORITY",
+    "identities": null
+  }
+}
