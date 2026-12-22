@@ -4,6 +4,7 @@
 package main
 
 import (
+	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -216,5 +217,51 @@ func TestKeysAcrossVersions(t *testing.T) {
 	}
 	if want := fmt.Sprintf("Of the %d vectors that M6 adds, %d hold key events of the witnessed type", added, witnessed); !strings.Contains(text, want) {
 		t.Errorf("testvectors/README.md does not say: %s", want)
+	}
+}
+
+// TestVectorCounts checks the numbers of vectors that the READMEs and the
+// site state against testvectors/index.json. The site's text for the vectors
+// node is looked up in i18n-fr.js by the exact English string, so the key and
+// its translation must change with page.js.
+func TestVectorCounts(t *testing.T) {
+	root := filepath.Join("..", "..", "..")
+	read := func(file string) string {
+		t.Helper()
+		raw, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(file)))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return oneLine(string(raw))
+	}
+	var index struct {
+		Canonical, Agreement, Negotiation, Keys, Request, Snapshots []string
+	}
+	if err := json.Unmarshal([]byte(read("testvectors/index.json")), &index); err != nil {
+		t.Fatal(err)
+	}
+	c, a, n := len(index.Canonical), len(index.Agreement), len(index.Negotiation)
+	k, r, s := len(index.Keys), len(index.Request), len(index.Snapshots)
+	total := c + a + n + k + r + s
+	english := fmt.Sprintf("%d positive, negative and adversarial cases. CI fails", total)
+	for _, want := range []struct{ file, text string }{
+		{"testvectors/README.md", fmt.Sprintf("%d `canonical/`, %d `agreement/`, %d `negotiation/`, %d `keys/`, %d `request/` and %d `snapshots/` vectors", c, a, n, k, r, s)},
+		{"README.md", fmt.Sprintf("([`testvectors/`](testvectors/)): %d ", total)},
+		{"README.md", fmt.Sprintf("%d negotiation and declared conflicts; %d key event logs; %d resource requests; %d key snapshots)", n, k, r, s)},
+		{"README.md", fmt.Sprintf("(%d canonicalization; %d agreement,", c, a)},
+		{"protocol/README.md", fmt.Sprintf("(%d canonical, %d agreement, %d negotiation, %d keys, %d request, %d snapshots)", c, a, n, k, r, s)},
+		{"site/index.html", fmt.Sprintf("<dd>%d shared, all agree</dd>", total)},
+		{"site/index.html", fmt.Sprintf("<b>%d</b><span>shared test vectors", total)},
+		{"site/index.html", fmt.Sprintf("</i>%d test vectors</button>", total)},
+		{"site/fr/index.html", fmt.Sprintf("<dd>%d partagés, tous d'accord</dd>", total)},
+		{"site/fr/index.html", fmt.Sprintf("<b>%d</b><span>vecteurs de test partagés", total)},
+		{"site/fr/index.html", fmt.Sprintf("</i>%d vecteurs de test</button>", total)},
+		{"site/assets/page.js", `"` + english},
+		{"site/assets/i18n-fr.js", `"` + english},
+		{"site/assets/i18n-fr.js", fmt.Sprintf(`"%d cas positifs, négatifs et adverses.`, total)},
+	} {
+		if !strings.Contains(read(want.file), want.text) {
+			t.Errorf("%s does not say: %s", want.file, want.text)
+		}
 	}
 }

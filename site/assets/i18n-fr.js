@@ -32,8 +32,8 @@ window.WARD_I18N = {
   "Written from the specification alone, without reading the Go code. Runs on Node.js 24 with no dependencies.":
     "Écrit à partir de la seule spécification, sans lire le code Go. Tourne sur Node.js 24, sans dépendance.",
   "Shared test vectors": "Vecteurs de test partagés",
-  "1671 positive, negative and adversarial cases. CI fails unless both verifiers agree with each other and with the expected result.":
-    "1671 cas positifs, négatifs et adverses. La CI échoue si les deux vérificateurs ne s'accordent pas entre eux et avec le résultat attendu.",
+  "1676 positive, negative and adversarial cases. CI fails unless both verifiers agree with each other and with the expected result.":
+    "1676 cas positifs, négatifs et adverses. La CI échoue si les deux vérificateurs ne s'accordent pas entre eux et avec le résultat attendu.",
   "Available now · CC0": "Disponible · CC0",
   "warded-mcp enforcement": "Contrôle dans warded-mcp",
   "The first resource server: before reading chats or sending a message, it checks the agent's signed request against the owner's grant, on top of its own policy and human confirmation. One command revokes an agent.":

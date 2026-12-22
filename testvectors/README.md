@@ -8,7 +8,7 @@ continuity), RFC-0005 (negotiation), RFC-0007 (resource requests). Protocol
 version: `warded/0.8`.
 
 The vectors committed in this directory are the `warded/0.8` vectors: 117
-`canonical/`, 772 `agreement/`, 278 `negotiation/`, 154 `keys/`, 270
+`canonical/`, 772 `agreement/`, 278 `negotiation/`, 154 `keys/`, 275
 `request/` and 80 `snapshots/` vectors, with the five frozen `warded/0.7`
 agreement objects of `continuity/warded-0.7/` that continuity vectors carry
 forward ("Continuity fixtures"). The 523 `agreement/`, 245 `negotiation/`
