@@ -1,0 +1,27 @@
+{
+  "id": "759-witness-revoking-status-successor-conflict",
+  "description": "RFC-0003 C14 before C15, RFC-0002 §7.4, §7.6: witness-revoking-status-successor-stale with checkpoints of rotation 1 (witness-1 at 2026-12-08T11:00:00Z, witness-2 at 2026-12-08T11:30:00Z) and witness-3's checkpoint at 2026-12-08T10:30:00Z naming at sequence 2 a head that no key event has, so that alice-x conflicts. INVALID E_REVOKED.",
+  "category": "invalid",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_REVOKED",
+    "agreement_id": null,
+    "version_id": null,
+    "lineage": null,
+    "depends_on": null,
+    "state": null,
+    "missing_consents": null,
+    "window": null,
+    "key_revocation": "unsupported",
+    "identities": null,
+    "key_basis": null,
+    "key_freshness": null,
+    "key_snapshots": null,
+    "delegation_revocation": null,
+    "authority": null,
+    "dependency_check": "unsupported",
+    "supersession": "unchecked"
+  }
+}

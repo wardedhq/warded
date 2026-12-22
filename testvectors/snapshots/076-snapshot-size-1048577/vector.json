@@ -1,0 +1,16 @@
+{
+  "id": "076-snapshot-size-1048577",
+  "description": "RFC-0002 §8.2 N5: snapshot-size-1048576 with one more byte in the base. The base is still a key snapshot, and the chain has far fewer than 1024 events, but the key snapshot would have 1048577 bytes, more than any verifier reads (E_KEY_SNAPSHOT_LIMIT).",
+  "category": "invalid",
+  "invariants": [],
+  "entry": "snapshot",
+  "identity": "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+  "anchor": null,
+  "base": "base-snapshot.json",
+  "expected": {
+    "error": "E_KEY_SNAPSHOT_LIMIT",
+    "snapshot_id": null,
+    "sequence": null
+  },
+  "expected_snapshot": null
+}

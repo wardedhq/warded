@@ -1,0 +1,68 @@
+{
+  "id": "258-kel-history-bound-witnessed-embedded-stale",
+  "description": "RFC-0007 §5.1, QA step 6: kel-history-bound-witnessed with no witness_checkpoints in the embedded bundle. The supplied history is shared by both runs, the checkpoints of the request bundle are not: the embedded run is INDETERMINATE E_KEY_STATE_STALE and the result INDETERMINATE E_AGREEMENT_UNCONFIRMED; the chain is still counted; agreement.key_snapshots [the snapshot_id].",
+  "category": "indeterminate",
+  "invariants": [],
+  "verification_time": "2026-12-10T09:03:00Z",
+  "key_history": {
+    "logs": [],
+    "snapshots": [
+      "snapshot-1.json"
+    ]
+  },
+  "expected": {
+    "verdict": "INDETERMINATE",
+    "error": "E_AGREEMENT_UNCONFIRMED",
+    "request_id": "sha256:dcac4b083440cefa83e238b389835ab3d882f3bd6a2b7e2a6c545b3edd16a75c",
+    "owner": "did:warded:7667a13ac2a43d188c7c2482a3c50d0eb86cc0e529652afe75492adfdd46f67a",
+    "agent": "did:key:z6MkeiBDeo3KRL84h69esRpTYb5jZ8BGC47Yg8BMRwpoNLho",
+    "server": "did:key:z6Mkgqkihigo2vWRRhsikHiyWwwSGdZfKfNNuNy87qB99tWS",
+    "action": "msg.send",
+    "resource": "wa:12025550101@s.whatsapp.net",
+    "resources": [
+      "wa:12025550101@s.whatsapp.net",
+      "wa:184467440737095@lid"
+    ],
+    "args": "verified",
+    "authority": {
+      "chain": [
+        "sha256:b22c3c019590db319bcf1038557c16e373a11ca5dbe8566021a2cdd680161cc8"
+      ],
+      "status_times": [
+        "2026-12-10T09:00:00Z"
+      ]
+    },
+    "delegation_revocation": "fresh",
+    "key_revocation": "fresh",
+    "identities": [
+      {
+        "identity": "did:warded:7667a13ac2a43d188c7c2482a3c50d0eb86cc0e529652afe75492adfdd46f67a",
+        "tip": "sha256:7667a13ac2a43d188c7c2482a3c50d0eb86cc0e529652afe75492adfdd46f67a",
+        "sequence": 0,
+        "terminal": false,
+        "fork": null,
+        "compromised": []
+      }
+    ],
+    "key_basis": [],
+    "key_freshness": [
+      {
+        "identity": "did:warded:7667a13ac2a43d188c7c2482a3c50d0eb86cc0e529652afe75492adfdd46f67a",
+        "freshness": "fresh",
+        "witnessed_at": "2026-12-10T08:00:00Z"
+      }
+    ],
+    "key_snapshots": [
+      "sha256:51b2c221d2b9b13411e1583f640cf93c696e5e23ac2d6da003ed394c8df148bd"
+    ],
+    "agreement": {
+      "verdict": "INDETERMINATE",
+      "error": "E_KEY_STATE_STALE",
+      "version_id": "sha256:21bd001912e012cbcb1cfb18406b9974b3e5add501dcdf2633c4d78a2d481b78",
+      "window": null,
+      "key_snapshots": [
+        "sha256:51b2c221d2b9b13411e1583f640cf93c696e5e23ac2d6da003ed394c8df148bd"
+      ]
+    }
+  }
+}

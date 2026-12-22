@@ -1,0 +1,33 @@
+{
+  "id": "684-kel-history-snapshot-at-independent",
+  "description": "RFC-0004 §8.1, §9.1: kel-history-snapshot-revoked-widens verified at 2031-01-01T00:00:00Z: INVALID E_REVOKED, whatever the verification time.",
+  "category": "adversarial",
+  "invariants": [],
+  "verification_time": "2031-01-01T00:00:00Z",
+  "key_history": {
+    "logs": [],
+    "snapshots": [
+      "snapshot-1.json"
+    ]
+  },
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_REVOKED",
+    "agreement_id": null,
+    "version_id": null,
+    "lineage": null,
+    "depends_on": null,
+    "state": null,
+    "missing_consents": null,
+    "window": null,
+    "key_revocation": "unsupported",
+    "identities": null,
+    "key_basis": null,
+    "key_freshness": null,
+    "key_snapshots": null,
+    "delegation_revocation": null,
+    "authority": null,
+    "dependency_check": "unsupported",
+    "supersession": "unchecked"
+  }
+}

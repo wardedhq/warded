@@ -163,18 +163,20 @@
 
   // ---------------------------------------------------------- integrations map
   const NODES = {
-    spec: ["now", "Specification warded/0.7", "Six RFCs and ten recorded design decisions: identity, delegation and revocation, agreements, negotiation, canonical JSON and signatures, resource requests.", "Available now · CC-BY-4.0"],
+    spec: ["now", "Specification warded/0.8", "Six RFCs and thirteen recorded design decisions: identity, delegation and revocation, agreements, negotiation, canonical JSON and signatures, resource requests.", "Available now · CC-BY-4.0"],
     go: ["now", "Go reference verifier", "A library and the warded-verify command, standard library only. Verifies agreements, negotiations, key event logs and agent requests.", "Available now · Apache-2.0"],
     ts: ["now", "TypeScript verifier", "Written from the specification alone, without reading the Go code. Runs on Node.js 24 with no dependencies.", "Available now · Apache-2.0"],
-    vectors: ["now", "Shared test vectors", "1227 positive, negative and adversarial cases. CI fails unless both verifiers agree with each other and with the expected result.", "Available now · CC0"],
-    mcp: ["prog", "warded-mcp enforcement", "The first resource server: before reading chats or sending a message, it checks the agent's signed request against the owner's grant, on top of its own policy and human confirmation. One command revokes an agent.", "In progress · completes milestone M5"],
+    vectors: ["now", "Shared test vectors", "1676 positive, negative and adversarial cases. CI fails unless both verifiers agree with each other and with the expected result.", "Available now · CC0"],
+    mcp: ["prog", "warded-mcp enforcement", "The first resource server: before reading chats or sending a message, it checks the agent's signed request against the owner's grant, on top of its own policy and human confirmation. One command revokes an agent.", "Merged, off by default · completes milestone M5"],
     mcpad: ["plan", "MCP adapter", "The same check, packaged for any MCP server: the request travels in the tool call metadata, the adapter verifies it and hands your server a decision.", "Planned · SDKs and interoperability"],
     http: ["plan", "HTTP adapter", "Middleware that verifies a signed Warded request carried with an HTTP call, so a web API gets the same per-call authority as an MCP tool.", "Planned · SDKs and interoperability"],
     "sdk-go": ["plan", "Go SDK", "Create, sign and assemble delegations, consents, requests and statuses, with the reference verifier underneath.", "Planned · SDKs and interoperability"],
     "sdk-ts": ["plan", "TypeScript SDK", "The same building blocks for Node.js, browsers and agent frameworks, on top of the clean-room verifier.", "Planned · SDKs and interoperability"],
     evidence: ["plan", "Evidence and receipts", "Signed lifecycle events, receipts of executed operations and agreement history, so the past stays provable after a revocation.", "Planned · evidence and lifecycle"],
     m31: ["plan", "Agents in negotiations", "A negotiation-scoped delegation, so an agent can propose, invite and reject for its principal, not only consent.", "Planned · milestone M3.1"],
-    m2b1: ["plan", "Witness checkpoints", "Optional witnesses that bound how old the key events behind a result may be, so a withheld rotation cannot hide for long.", "Planned · milestone M2b.1"],
+    cont: ["now", "Agreement continuity", "An agreement keeps its identity when the protocol version changes. Its parties carry it forward with an amendment, signed under the new rules, and the evidence keeps the earlier versions unchanged.", "Available now · milestone M6"],
+    m2b1: ["now", "Witness checkpoints", "Optional witnesses that bound how old the key events behind a result may be, so a withheld rotation cannot hide for long.", "Available now · milestones M2b.1 and M6"],
+    snap: ["now", "Key snapshots", "A verifier can add the key history it already holds, or a snapshot it made itself, so a long history does not have to travel with every piece of evidence.", "Available now · milestone M6"],
     registry: ["plan", "Optional shared registries", "Revocation and agreement registries with inclusion proofs, for those who want a common place to publish. The protocol keeps working without them.", "Planned, optional · network integration"],
   };
   const STL = { now: "Available", prog: "In progress", plan: "Planned" };

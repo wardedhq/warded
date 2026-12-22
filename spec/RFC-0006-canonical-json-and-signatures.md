@@ -2,10 +2,10 @@
 
 | | |
 |---|---|
-| Status | Draft (normative for milestones M1 to M6 and M2b) |
+| Status | Draft (normative for milestones M1 to M6, M2b and M2b.1) |
 | Protocol version | `warded/0.8` |
 | License | CC-BY-4.0 (see `spec/LICENSE`) |
-| Related | ADR-0003 (canonicalization), ADR-0004 (signature profile), ADR-0009 (identity rotation and recovery), ADR-0010 (resource requests), ADR-0011 (agreement continuity), RFC-0002, RFC-0003, RFC-0004, RFC-0005, RFC-0007 |
+| Related | ADR-0003 (canonicalization), ADR-0004 (signature profile), ADR-0009 (identity rotation and recovery), ADR-0010 (resource requests), ADR-0011 (agreement continuity), ADR-0012 (witness checkpoints), ADR-0013 (key snapshots and supplied key history), RFC-0002, RFC-0003, RFC-0004, RFC-0005, RFC-0007 |
 
 The key words MUST, MUST NOT, REQUIRED, SHALL, SHOULD, SHOULD NOT, MAY are to
 be interpreted as described in RFC 2119 and RFC 8174 when, and only when, they
@@ -35,6 +35,12 @@ invalid Unicode) cannot occur.
 A byte sequence is a valid `warded-json-v1` document if and only if every rule
 below holds. A verifier MUST check the rules in the order of §2.1, and report
 the error code of the first rule that fails.
+
+The rules, and their limits, apply to one document at a time: a bundle, a
+key event log, a key snapshot. Each log and each key snapshot of a supplied
+key history (RFC-0002 §6.6) is a document of its own, checked apart from
+the bundle and from the others: its size and its depth do not count against
+theirs.
 
 ### 2.1 Checks, in order
 
@@ -140,19 +146,20 @@ Examples (input → first error):
 - `[1.]`, `[1.0e]`, `[1e+]`, `[-]`, `[.5]`, `[+1]`, `[-a]` → `E_JSON`
 - `[9007199254740991]`, `[-9007199254740991]`, `[0]` → valid
 
-Rationale: protocol objects (M1 to M6 and M2b) contain no non-integer numbers. Rejecting fractions and
-exponents, even integral ones such as `1.0`, removes the ECMAScript
-number-formatting step of RFC 8785 §3.2.2.3 from the interoperability surface.
+Rationale: protocol objects (M1 to M6, M2b and M2b.1) contain no non-integer
+numbers. Rejecting fractions and exponents, even integral ones such as `1.0`,
+removes the ECMAScript number-formatting step of RFC 8785 §3.2.2.3 from the
+interoperability surface.
 
 ### 2.3 Strings
 
 - Strings carry any Unicode scalar value except noncharacters (§2.1).
 - **No Unicode normalization** is applied, ever. The one-code-point string
-  U+00E9 (LATIN SMALL LETTER E WITH ACUTE, escaped `"é"`) and the
-  two-code-point string U+0065 U+0301 (escaped `"é"`) render alike but
+  U+00E9 (LATIN SMALL LETTER E WITH ACUTE, escaped `"\u00e9"`) and the
+  two-code-point string U+0065 U+0301 (escaped `"e\u0301"`) render alike but
   are different strings, different member names, and produce different
   canonical bytes and hashes.
-- Escapes in the input are accepted in any valid form (`é`, `é`,
+- Escapes in the input are accepted in any valid form (`\u00e9`, `\u00E9`,
   `\/`, ...) and are decoded before any comparison; canonical output
   re-escapes per §3. Noncharacters are rejected whether written raw (as
   UTF-8, which passes the §2.1 UTF-8 check) or escaped.
@@ -215,11 +222,12 @@ can match before a trailing newline (Python `re`, PCRE, Perl, Ruby, Java
 ### 4.2 Integer time arithmetic
 
 Where a specification needs a duration between two timestamps (for
-example RFC-0003 freshness and the `check=none` window, and the request
-lifetime and step QT of RFC-0007), it uses the function `secs(t)`
-defined here, and nothing else. `secs(t)` maps a valid `timestamp` (§4.1) to
-the number of seconds elapsed since 0001-01-01T00:00:00Z in the proleptic
-Gregorian calendar, with no leap seconds.
+example RFC-0003 freshness and the `check=none` window, the key-state
+freshness of RFC-0002 §7.6 (KeyFresh), and the request lifetime and step
+QT of RFC-0007), it uses the function `secs(t)` defined here, and nothing
+else. `secs(t)` maps a valid `timestamp` (§4.1) to the number of seconds
+elapsed since 0001-01-01T00:00:00Z in the proleptic Gregorian calendar,
+with no leap seconds.
 
 For `t = YYYY-MM-DDThh:mm:ssZ`, read the decimal fields `Y` (year), `M`
 (month), `D` (day), `h`, `mi`, `s` as integers. Then:
@@ -280,6 +288,8 @@ Hash tags defined for `warded/0.8`:
 | `warded/v1/key-event-id` | Key event identifier `event_id`, over the key event payload; for an inception, also the hex part of the `did:warded` identifier (RFC-0002 §2.2, §5.5) |
 | `warded/v1/next-key` | Rotation-key commitment, over `{"key": k, "nonce": n}` with `n` the nonce of the committing key event (RFC-0002 §5.5) |
 | `warded/v1/statement-seal` | Statement seal, over `{"tag": T, "payload": P}` with `T` the signature tag (§6.2) of the sealed statement and `P` its payload (RFC-0002 §5.5) |
+| `warded/v1/witness-checkpoint-id` | Witness checkpoint identifier `checkpoint_id`, over the checkpoint payload (RFC-0002 §5.11) |
+| `warded/v1/key-snapshot-id` | Key snapshot identifier `snapshot_id`, over the key snapshot object (RFC-0002 §5.12) |
 | `warded/v1/request-id` | Request identifier `request_id`, over the request payload (RFC-0007 §6) |
 | `warded/v1/request-args` | Arguments digest `args` of a request, over the arguments object (RFC-0007 §6) |
 
@@ -300,15 +310,34 @@ are frozen for every later protocol version (RFC-0004 §4.1.1, S3): the
 the bundle `spec` value, which lets a later version carry an agreement
 forward (RFC-0004 §4.1, ADR-0011).
 
-Key events (RFC-0002 §5) carry **no `spec` member**: their format is fixed
-by their `type` together with the tags `warded/v1/key-event-id`,
-`warded/v1/next-key`, `warded/v1/statement-seal` (this section) and
-`warded/v1/key-event` (§6.2), and does not change with the bundle `spec`
-value. Every verifier of `warded/0.6` or of a later version accepts them
-unchanged; a different key event format needs a new `type`, taken from
-the reserved family `warded.key-event.*` that a verifier of `warded/0.6`
-or of a later version notes (`E_UNSUPPORTED_KEY_EVENT`) rather than rejects, and new tags
-(RFC-0002 §5.8, §6.1).
+Key events (RFC-0002 §5), witness checkpoints (RFC-0002 §5.11) and key
+snapshots (RFC-0002 §5.12) carry **no `spec` member**: their format is
+fixed by their `type` together with their tags, and does not change with
+the bundle `spec` value. The tags are:
+
+- for key events of both defined types, `"warded.key-event"` and
+  `"warded.key-event.witnessed"` (RFC-0002 §5.10):
+  `warded/v1/key-event-id`, `warded/v1/next-key` and
+  `warded/v1/statement-seal` (this section) and `warded/v1/key-event`
+  (§6.2). The two types use the same constructions, and never share an
+  identifier or a signing input, because `type` is inside every hashed and
+  signed payload;
+- for witness checkpoints: `warded/v1/witness-checkpoint-id` (this section)
+  and `warded/v1/witness-checkpoint` (§6.2);
+- for key snapshots: `warded/v1/key-snapshot-id` (this section) and no
+  signature tag, because a key snapshot is not signed (RFC-0002 §5.12).
+
+Every verifier of `warded/0.6` or of a later version accepts key events of
+type `"warded.key-event"` unchanged, and every verifier of `warded/0.8` or
+of a later version witnessed key events, witness checkpoints and key
+snapshots. A different key event format needs a new `type`, taken from the
+reserved family `warded.key-event.*` that a verifier notes
+(`E_UNSUPPORTED_KEY_EVENT`) rather than rejects when its version does not
+define it. A new type reuses an existing tag where it uses the same
+construction, and needs a new tag only where a construction changes
+(RFC-0002 §5.8, §6.1; RFC-0004 §4.1.1, S4). A different key snapshot format
+needs another `type` as well; it has no reserved family, because no bundle
+holds a key snapshot and a verifier supplies only those that it can read.
 
 ## 6. Signature profile `Ed25519-warded-v1`
 
@@ -339,7 +368,8 @@ Signature tags defined for `warded/0.8`:
 | `warded/v1/delegation` | Delegations (RFC-0003 §4) |
 | `warded/v1/revocation-status` | Revocation statuses (RFC-0003 §5) |
 | `warded/v1/negotiation-event` | Negotiation events (RFC-0005 §6.3) |
-| `warded/v1/key-event` | Key events: inceptions and rotations (RFC-0002 §5.6) |
+| `warded/v1/key-event` | Key events of both types: inceptions and rotations (RFC-0002 §5.6, §5.10) |
+| `warded/v1/witness-checkpoint` | Witness checkpoints (RFC-0002 §5.11) |
 | `warded/v1/request` | Resource requests (RFC-0007 §4.2) |
 
 ### 6.3 Encoding

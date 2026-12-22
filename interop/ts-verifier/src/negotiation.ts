@@ -6,10 +6,14 @@
 // per event, V9, G1, G2, O1–O3 per embedded bundle, O4, O5, Z1–Z5),
 // `Structure` (§9.8.1, with A1 in continuity mode), candidates and state
 // (§10), declared conflicts (§10.4), and the result object (§11.3). Each
-// embedded RFC-0004 bundle of a candidate is verified by the RFC-0004 entry
-// point (verify.ts) on its canonical bytes, with its own key events (the
-// outer `key_events` never apply to it); subjects are read for their
-// structure only.
+// embedded RFC-0004 bundle of a candidate is verified by RFC-0004
+// (verify.ts) on its canonical bytes, with its own key events and witness
+// checkpoints (the outer `key_events` never apply to it), and with the
+// supplied key history of the call (RFC-0002 §6.6), which reaches the outer
+// record and every candidate; subjects are read for their structure only.
+// The outer record reads no verification time and carries no checkpoints: V9
+// judges the key that signed an event, never the freshness of its actor
+// (§9.1).
 
 import { hashref, parse, serialize, taggedInput } from "./canonical.ts";
 import type { JsonObject, JsonValue } from "./canonical.ts";
@@ -17,7 +21,6 @@ import {
   checkSignatureEncoding,
   ed25519Verify,
   fullMatch,
-  isTimestamp,
   isValidKey,
   isWardedActor,
   parseDidKey,
@@ -40,12 +43,13 @@ import {
 import {
   MAX_LINEAGE,
   TAG_AGREEMENT_VERSION,
-  UsageError,
   checkAgreement,
+  checkInputs,
   checkLineage,
   resultToPlain,
-  verifyBundle,
+  runBundle,
 } from "./verify.ts";
+import type { KeyHistoryInput } from "./verify.ts";
 import { KeyLog, MAX_KEY_EVENTS, basisToPlain, reportToPlain, runKeyEvents, seal } from "./keylog.ts";
 import type { IdentityReport, KeyBasisEntry } from "./keylog.ts";
 
@@ -141,9 +145,12 @@ export interface NegotiationResult {
   ignored_agreements: string[] | null;
   candidates: Candidate[] | null;
   conflicts: Conflict[] | null;
+  /** Never `"fresh"`, even when every actor is witnessed (§11.3). */
   key_revocation: "unsupported" | "unchecked";
   identities: IdentityReport[] | null;
   key_basis: KeyBasisEntry[] | null;
+  /** `snapshot_id` of each supplied key snapshot of an identity judged at V9 (RFC-0002 §7.5). */
+  key_snapshots: string[] | null;
   conflict_check: "declared";
   time: "declared";
 }
@@ -333,6 +340,7 @@ function emptyResult(verdict: NegotiationVerdict, error: string, negotiationId: 
     key_revocation: "unsupported",
     identities: null,
     key_basis: null,
+    key_snapshots: null,
     conflict_check: "declared",
     time: "declared",
   };
@@ -341,11 +349,13 @@ function emptyResult(verdict: NegotiationVerdict, error: string, negotiationId: 
 const fail = (code: string): NegotiationResult => emptyResult("INVALID", code, null);
 
 /**
- * Verifies a negotiation bundle given as raw bytes at verification time `at`
- * (RFC-0005 §9). Throws UsageError if `at` is not a valid timestamp.
+ * Verifies a negotiation bundle given as raw bytes at verification time `at`,
+ * with the key history that the relying party supplies, if any (RFC-0005 §9).
+ * Throws UsageError if `at` is not a valid timestamp or if the history fails
+ * H1–H6 (RFC-0002 §6.6).
  */
-export function verifyNegotiation(input: Uint8Array, at: string): NegotiationResult {
-  if (!isTimestamp(at)) throw new UsageError("invalid verification time: " + JSON.stringify(at));
+export function verifyNegotiation(input: Uint8Array, at: string, historyInput?: KeyHistoryInput): NegotiationResult {
+  const history = checkInputs(at, historyInput);
 
   const notes: string[] = [];
 
@@ -358,7 +368,7 @@ export function verifyNegotiation(input: Uint8Array, at: string): NegotiationRes
   if (!isObject(bundle) || !isString(bundle.get("spec"))) return fail("E_SCHEMA");
   if (bundle.get("spec") !== SPEC) return emptyResult("INDETERMINATE", "E_UNSUPPORTED_SPEC", null);
 
-  // B2
+  // B2 (§7.1: a `witness_checkpoints` member is not allowed here).
   if (!hasExactMembers(bundle, ["type", "spec", "negotiation", "events"], ["agreements", "key_events"])) {
     return fail("E_SCHEMA");
   }
@@ -402,9 +412,10 @@ export function verifyNegotiation(input: Uint8Array, at: string): NegotiationRes
     return emptyResult("INDETERMINATE", "E_UNSUPPORTED_ADMISSION_POLICY", negotiationId);
   }
 
-  // K1–K9 (RFC-0002 §6) on the outer `key_events`: pending notes once K1–K7
-  // have run for every element. The derived state is used by V9 only.
-  const kel = runKeyEvents(keyEventElements);
+  // K1–K9 (RFC-0002 §6) on the outer `key_events`, then the supplied ones:
+  // pending notes once K1–K7 have run for every element. The derived state is
+  // used by V9 only.
+  const kel = runKeyEvents(keyEventElements, history);
   if (!kel.ok) return fail(kel.code);
   notes.push(...kel.notes);
   const keyLog: KeyLog = kel.log;
@@ -632,7 +643,7 @@ export function verifyNegotiation(input: Uint8Array, at: string): NegotiationRes
       notes.push("E_PROPOSAL_CONTENT_MISSING");
       results.set(v, null);
     } else {
-      results.set(v, resultToPlain(verifyBundle(serialize(a), at)));
+      results.set(v, resultToPlain(runBundle(serialize(a), at, history)));
     }
   }
 
@@ -795,7 +806,8 @@ export function verifyNegotiation(input: Uint8Array, at: string): NegotiationRes
 
   // `key_revocation` over the actors of the established events (RFC-0002
   // §9.4): "unchecked" if there is one and every such actor is a
-  // `did:warded`.
+  // `did:warded`, witnessed or not; never "fresh", since the withholding of
+  // key events from the outer record is not bounded (§11.2).
   const established = events.filter((ev) => ev.established);
   const keyRevocation =
     established.length > 0 && established.every((ev) => isWardedActor(ev.actor)) ? "unchecked" : "unsupported";
@@ -814,6 +826,7 @@ export function verifyNegotiation(input: Uint8Array, at: string): NegotiationRes
     key_revocation: keyRevocation,
     identities: keyLog.judgedReports(),
     key_basis: keyLog.keyBasis(),
+    key_snapshots: keyLog.judgedSnapshots(),
     conflict_check: "declared",
     time: "declared",
   };
@@ -873,6 +886,7 @@ export function negotiationResultToJson(r: NegotiationResult): string {
     key_revocation: r.key_revocation,
     identities: r.identities === null ? null : r.identities.map(reportToPlain),
     key_basis: r.key_basis === null ? null : r.key_basis.map(basisToPlain),
+    key_snapshots: r.key_snapshots,
     conflict_check: r.conflict_check,
     time: r.time,
   });

@@ -1,0 +1,42 @@
+{
+  "id": "608-witness-reconfigured",
+  "description": "RFC-0002 §6.4 Witnesses(X): as witness-reconfigured-old-witness with checkpoints of rotation 1 by witness-2 at 2026-12-08T11:30:00Z and witness-4 at 2026-12-08T11:00:00Z. VALID; key_freshness [{alice-x, fresh, 2026-12-08T11:00:00Z}].",
+  "category": "valid",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "VALID",
+    "error": null,
+    "agreement_id": "sha256:eb11c2698f29a9cc110218ecea74b48347cc236bbe1c1016bbf60f1298d3a7b2",
+    "version_id": "sha256:eb11c2698f29a9cc110218ecea74b48347cc236bbe1c1016bbf60f1298d3a7b2",
+    "lineage": [],
+    "depends_on": [],
+    "state": "ACCEPTED",
+    "missing_consents": [],
+    "window": "WITHIN_VALIDITY",
+    "key_revocation": "unsupported",
+    "identities": [
+      {
+        "identity": "did:warded:7667a13ac2a43d188c7c2482a3c50d0eb86cc0e529652afe75492adfdd46f67a",
+        "tip": "sha256:e82a50d6b786e9eca8e5c987b64d177879ce2c16fd0a19549540796b2fd0e533",
+        "sequence": 1,
+        "terminal": false,
+        "fork": null,
+        "compromised": []
+      }
+    ],
+    "key_basis": [],
+    "key_freshness": [
+      {
+        "identity": "did:warded:7667a13ac2a43d188c7c2482a3c50d0eb86cc0e529652afe75492adfdd46f67a",
+        "freshness": "fresh",
+        "witnessed_at": "2026-12-08T11:00:00Z"
+      }
+    ],
+    "key_snapshots": [],
+    "delegation_revocation": "none",
+    "authority": [],
+    "dependency_check": "unsupported",
+    "supersession": "unchecked"
+  }
+}

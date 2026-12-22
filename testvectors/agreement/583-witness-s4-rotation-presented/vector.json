@@ -1,0 +1,59 @@
+{
+  "id": "583-witness-s4-rotation-presented",
+  "description": "RFC-0004 C9a, C9b: witness-s4-conflict with the hard rotation 1 added to key_events. C9a runs first: alice-op-1 is declared, E_KEY_COMPROMISED. Every checkpoint is now consistent; per witness, the latest is witness-1's 11:45:00Z and witness-2's 2026-12-08T11:30:00Z: fresh(2026-12-08T11:30:00Z). INDETERMINATE E_KEY_COMPROMISED, missing [alice-x]; report sequence 1, compromised [alice-op-1]; key_freshness alice-x fresh at 2026-12-08T11:30:00Z.",
+  "category": "indeterminate",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "INDETERMINATE",
+    "error": "E_KEY_COMPROMISED",
+    "agreement_id": "sha256:c947c0c226fdc39b5a6b65c7f045583f78c223c6d63fda059aa62d2affd2de3d",
+    "version_id": "sha256:c947c0c226fdc39b5a6b65c7f045583f78c223c6d63fda059aa62d2affd2de3d",
+    "lineage": [],
+    "depends_on": [],
+    "state": "PROPOSED",
+    "missing_consents": [
+      "did:warded:7667a13ac2a43d188c7c2482a3c50d0eb86cc0e529652afe75492adfdd46f67a"
+    ],
+    "window": null,
+    "key_revocation": "fresh",
+    "identities": [
+      {
+        "identity": "did:warded:6cd10cd0e11893320991f918a700969240bb5219addd26ab34ac1ad129a3a432",
+        "tip": "sha256:6cd10cd0e11893320991f918a700969240bb5219addd26ab34ac1ad129a3a432",
+        "sequence": 0,
+        "terminal": false,
+        "fork": null,
+        "compromised": []
+      },
+      {
+        "identity": "did:warded:7667a13ac2a43d188c7c2482a3c50d0eb86cc0e529652afe75492adfdd46f67a",
+        "tip": "sha256:bf970b09dfdfe9c181059b205bc0cda4945825b732fcd6bc69533f00837ff317",
+        "sequence": 1,
+        "terminal": false,
+        "fork": null,
+        "compromised": [
+          "did:key:z6MkjSDm18AH9M8X87e2aiAHiP2DgdKq3GzV8v5mpe242duW"
+        ]
+      }
+    ],
+    "key_basis": [],
+    "key_freshness": [
+      {
+        "identity": "did:warded:6cd10cd0e11893320991f918a700969240bb5219addd26ab34ac1ad129a3a432",
+        "freshness": "fresh",
+        "witnessed_at": "2026-12-08T11:00:00Z"
+      },
+      {
+        "identity": "did:warded:7667a13ac2a43d188c7c2482a3c50d0eb86cc0e529652afe75492adfdd46f67a",
+        "freshness": "fresh",
+        "witnessed_at": "2026-12-08T11:30:00Z"
+      }
+    ],
+    "key_snapshots": [],
+    "delegation_revocation": "none",
+    "authority": [],
+    "dependency_check": "unsupported",
+    "supersession": "unchecked"
+  }
+}

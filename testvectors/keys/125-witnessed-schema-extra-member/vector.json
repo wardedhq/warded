@@ -1,0 +1,11 @@
+{
+  "id": "125-witnessed-schema-extra-member",
+  "description": "RFC-0002 K1, §5.10: the inception of alice-x whose witnesses object has a fourth member (E_SCHEMA).",
+  "category": "invalid",
+  "invariants": [],
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_SCHEMA",
+    "identities": null
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "id": "674-kel-history-snapshot-forged-rotation-inline",
+  "description": "RFC-0002 §5.12 (E2): kel-history-snapshot-forged-rotation with the inception in key_events in place of the snapshot. The same rotation now fails K9 against an element: INVALID E_KEL_AUTHORITY.",
+  "category": "invalid",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_KEL_AUTHORITY",
+    "agreement_id": null,
+    "version_id": null,
+    "lineage": null,
+    "depends_on": null,
+    "state": null,
+    "missing_consents": null,
+    "window": null,
+    "key_revocation": "unsupported",
+    "identities": null,
+    "key_basis": null,
+    "key_freshness": null,
+    "key_snapshots": null,
+    "delegation_revocation": null,
+    "authority": null,
+    "dependency_check": "unsupported",
+    "supersession": "unchecked"
+  }
+}

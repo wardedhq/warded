@@ -1,0 +1,12 @@
+{
+  "id": "030-schema-witnesses-9-keys",
+  "description": "RFC-0002 §5.10, §8.1 S1: the same with nine witness keys; at most 8 (E_SCHEMA).",
+  "category": "invalid",
+  "invariants": [],
+  "entry": "check-snapshot",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_SCHEMA",
+    "snapshot_id": null
+  }
+}

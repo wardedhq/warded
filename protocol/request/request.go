@@ -119,7 +119,10 @@ type Bundle struct {
 	Delegations []canonical.Value // signed delegation envelopes: the chain
 	Revocations []canonical.Value // signed revocation status envelopes
 	KeyEvents   []canonical.Value // signed key event envelopes
-	Agreement   *canonical.Value  // the RFC-0004 bundle of the bound agreement
+	// WitnessCheckpoints are signed witness checkpoint envelopes
+	// (RFC-0002 §5.11); nil omits the member.
+	WitnessCheckpoints []canonical.Value
+	Agreement          *canonical.Value // the RFC-0004 bundle of the bound agreement
 }
 
 // Value returns the request bundle, members in the order of RFC-0007
@@ -140,6 +143,9 @@ func (b Bundle) Value() canonical.Value {
 	}
 	if b.KeyEvents != nil {
 		v.Set("key_events", canonical.Array(b.KeyEvents...))
+	}
+	if b.WitnessCheckpoints != nil {
+		v.Set("witness_checkpoints", canonical.Array(b.WitnessCheckpoints...))
 	}
 	if b.Agreement != nil {
 		v.Set("agreement", *b.Agreement)

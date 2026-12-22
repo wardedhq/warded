@@ -1,0 +1,94 @@
+{
+  "id": "268-kel-history-outer-events-still-excluded",
+  "description": "RFC-0005 §7.2, ADR-0009 confirmation 9: as kel-history-snapshot-embedded without a supplied history and with alice-w's inception in the outer key_events only. Key events of the outer record never reach an embedded bundle; only the verifier's own history does: outer VALID, inner INDETERMINATE E_KEL_MISSING (missing [alice-w]), V2 PENDING, UNDER_DISCUSSION.",
+  "category": "indeterminate",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "VALID",
+    "error": null,
+    "negotiation_id": "sha256:8918534bc86c0ca4d53fba0bc983622e5b72fa5fef4d8c43d0806d82330dd33f",
+    "state": "UNDER_DISCUSSION",
+    "members": [
+      "did:key:z6MkgWu8FzVU3VdKyakFy1ggFHTqeQYKKAJMg1P5YzDBuVWe",
+      "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp",
+      "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0"
+    ],
+    "heads": [
+      "sha256:f257dda23007f04fe2e0a9e31edff7ff54c6a9bfcf5fb535fb19d328231ce6b9"
+    ],
+    "inert": [],
+    "ignored_agreements": [],
+    "candidates": [
+      {
+        "version_id": "sha256:3f8d10e7ecb179ff16f77ba91d434b46fab3ca36648024f81703c146dd1023c2",
+        "version": 1,
+        "agreement_id": "sha256:3f8d10e7ecb179ff16f77ba91d434b46fab3ca36648024f81703c146dd1023c2",
+        "amends_origin": false,
+        "proposals": [
+          "sha256:580de3ec15b523659c37b15ac0156dace38ab5888a6eca006e10ebd9ccb2ce6d"
+        ],
+        "proposers": [
+          "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp"
+        ],
+        "counters": [],
+        "participants": [
+          "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+          "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp",
+          "did:key:z6MkgWu8FzVU3VdKyakFy1ggFHTqeQYKKAJMg1P5YzDBuVWe"
+        ],
+        "unadmitted": [],
+        "rejected_by": [],
+        "withdrawn": false,
+        "status": "PENDING",
+        "result": {
+          "verdict": "INDETERMINATE",
+          "error": "E_KEL_MISSING",
+          "agreement_id": "sha256:3f8d10e7ecb179ff16f77ba91d434b46fab3ca36648024f81703c146dd1023c2",
+          "version_id": "sha256:3f8d10e7ecb179ff16f77ba91d434b46fab3ca36648024f81703c146dd1023c2",
+          "lineage": [],
+          "depends_on": [],
+          "state": "PROPOSED",
+          "missing_consents": [
+            "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0"
+          ],
+          "window": null,
+          "key_revocation": "unsupported",
+          "identities": [
+            {
+              "identity": "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+              "tip": null,
+              "sequence": null,
+              "terminal": null,
+              "fork": null,
+              "compromised": []
+            }
+          ],
+          "key_basis": [],
+          "key_freshness": [],
+          "key_snapshots": [],
+          "delegation_revocation": "none",
+          "authority": [],
+          "dependency_check": "unsupported",
+          "supersession": "unchecked"
+        }
+      }
+    ],
+    "conflicts": [],
+    "key_revocation": "unsupported",
+    "identities": [
+      {
+        "identity": "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+        "tip": "sha256:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+        "sequence": 0,
+        "terminal": false,
+        "fork": null,
+        "compromised": []
+      }
+    ],
+    "key_basis": [],
+    "key_snapshots": [],
+    "conflict_check": "declared",
+    "time": "declared"
+  }
+}

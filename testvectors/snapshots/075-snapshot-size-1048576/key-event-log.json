@@ -1,0 +1,27 @@
+{
+  "type": "warded.key-event-log",
+  "key_events": [
+    {
+      "payload": {
+        "type": "warded.key-event",
+        "kind": "rotation",
+        "identity": "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+        "sequence": 445,
+        "prev": "sha256:5168b0b9290f1abed6bd1847a149d1c27baa7d4df9c5c0202e92be5fe5f05166",
+        "nonce": "k7tQ5fcjnhBWqY-Q92v4DA"
+      },
+      "signatures": [
+        {
+          "alg": "Ed25519",
+          "key": "did:key:z6MkqhXuvSiiWxUGX84hLgFeN5hWC6a9RY2JufeGYDZAE6zD",
+          "value": "234jw94jVo6K6GnBWFOSD4ySKX88AV6amR9DC0hZBatrzNXuSqKW8JsFKE2YUSXj_AR8fhtP6h7t0LcDFjcICg"
+        },
+        {
+          "alg": "Ed25519",
+          "key": "did:key:z6MksbXQekU7F7vznHv1YMVPpANREAHLPdkbu2UhyaEExWvk",
+          "value": "qYAS3yPRT07yYC52Y8g9zVjpeiulRy5ZzuhW47mJaz8009j0OlfKOK-MtuwJZ2ZLFQjQZbQ6KljbzDlOp5m5DQ"
+        }
+      ]
+    }
+  ]
+}

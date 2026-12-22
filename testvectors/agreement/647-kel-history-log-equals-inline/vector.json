@@ -1,0 +1,48 @@
+{
+  "id": "647-kel-history-log-equals-inline",
+  "description": "RFC-0002 §6, §5.12 (E1): the bundle of kel-soft-rotation without its key_events; the same two key events, alice-w's inception and soft rotation 1 (alice-op-2), are supplied as one key event log. The result is that of kel-soft-rotation: VALID, key_basis [{alice-w, alice-op-1, superseded}], report sequence 1; key_snapshots [].",
+  "category": "valid",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "key_history": {
+    "logs": [
+      "log-1.json"
+    ],
+    "snapshots": []
+  },
+  "expected": {
+    "verdict": "VALID",
+    "error": null,
+    "agreement_id": "sha256:193d3fdabe3ce80e2da81be58470362a1aac5e4677be10fe4106c506107e3960",
+    "version_id": "sha256:193d3fdabe3ce80e2da81be58470362a1aac5e4677be10fe4106c506107e3960",
+    "lineage": [],
+    "depends_on": [],
+    "state": "ACCEPTED",
+    "missing_consents": [],
+    "window": "WITHIN_VALIDITY",
+    "key_revocation": "unsupported",
+    "identities": [
+      {
+        "identity": "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+        "tip": "sha256:4b346012f9c12075e802e8811989b657c549ad128bb29cfa2f8e30a8e48cff3d",
+        "sequence": 1,
+        "terminal": false,
+        "fork": null,
+        "compromised": []
+      }
+    ],
+    "key_basis": [
+      {
+        "actor": "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+        "key": "did:key:z6MkjSDm18AH9M8X87e2aiAHiP2DgdKq3GzV8v5mpe242duW",
+        "basis": "superseded"
+      }
+    ],
+    "key_freshness": [],
+    "key_snapshots": [],
+    "delegation_revocation": "none",
+    "authority": [],
+    "dependency_check": "unsupported",
+    "supersession": "unchecked"
+  }
+}

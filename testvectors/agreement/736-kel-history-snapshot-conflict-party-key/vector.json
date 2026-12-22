@@ -1,0 +1,55 @@
+{
+  "id": "736-kel-history-snapshot-conflict-party-key",
+  "description": "RFC-0003 C14a, RFC-0002 §6.4 (OpKeys under a conflict): participants alice-w and bob-w; alice-w consents through agent-a, bob-w signs himself. The supplied key snapshot of bob-w summarizes his inception and a rotation 1 whose op key is agent-a; key_events holds alice-w's inception and a rotation 1 of bob-w that fails K9 against his record 0. bob-w is in conflict, but his op keys stay known: C14a notes E_PARTY_KEY for alice-w's consent, then C9a E_KEY_SNAPSHOT_CONFLICT for bob-w's. INDETERMINATE E_PARTY_KEY, missing [alice-w, bob-w]; bob-w's report in the null form.",
+  "category": "adversarial",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "key_history": {
+    "logs": [],
+    "snapshots": [
+      "snapshot-1.json"
+    ]
+  },
+  "expected": {
+    "verdict": "INDETERMINATE",
+    "error": "E_PARTY_KEY",
+    "agreement_id": "sha256:51a530ef4df69d12f5a69ffc26dcacea8bc07f310ee9afadce61212dbbb625bc",
+    "version_id": "sha256:51a530ef4df69d12f5a69ffc26dcacea8bc07f310ee9afadce61212dbbb625bc",
+    "lineage": [],
+    "depends_on": [],
+    "state": "PROPOSED",
+    "missing_consents": [
+      "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+      "did:warded:ae5ba34f346856edc509703d0424585453b6645ac8d5e2823319a3fe8d3ca251"
+    ],
+    "window": null,
+    "key_revocation": "unsupported",
+    "identities": [
+      {
+        "identity": "did:warded:ae5ba34f346856edc509703d0424585453b6645ac8d5e2823319a3fe8d3ca251",
+        "tip": null,
+        "sequence": null,
+        "terminal": null,
+        "fork": null,
+        "compromised": []
+      },
+      {
+        "identity": "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+        "tip": "sha256:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+        "sequence": 0,
+        "terminal": false,
+        "fork": null,
+        "compromised": []
+      }
+    ],
+    "key_basis": [],
+    "key_freshness": [],
+    "key_snapshots": [
+      "sha256:d37e569d9b873b13db9db7e44fad096b40c9c2b5fac009c8ceb9c19e0bd0c9e8"
+    ],
+    "delegation_revocation": "none",
+    "authority": [],
+    "dependency_check": "unsupported",
+    "supersession": "unchecked"
+  }
+}

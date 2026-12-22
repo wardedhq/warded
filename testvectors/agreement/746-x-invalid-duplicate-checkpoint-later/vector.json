@@ -1,0 +1,33 @@
+{
+  "id": "746-x-invalid-duplicate-checkpoint-later",
+  "description": "RFC-0004 §9.1 (X11): x-invalid-duplicate-checkpoint verified at 2031-01-01T00:00:00Z, when no checkpoint is in any window. INVALID and its code depend on the bundle bytes and the supplied key history only: the same result.",
+  "category": "invalid",
+  "invariants": [],
+  "verification_time": "2031-01-01T00:00:00Z",
+  "key_history": {
+    "logs": [],
+    "snapshots": [
+      "snapshot-1.json"
+    ]
+  },
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_DUPLICATE_CHECKPOINT",
+    "agreement_id": null,
+    "version_id": null,
+    "lineage": null,
+    "depends_on": null,
+    "state": null,
+    "missing_consents": null,
+    "window": null,
+    "key_revocation": "unsupported",
+    "identities": null,
+    "key_basis": null,
+    "key_freshness": null,
+    "key_snapshots": null,
+    "delegation_revocation": null,
+    "authority": null,
+    "dependency_check": "unsupported",
+    "supersession": "unchecked"
+  }
+}

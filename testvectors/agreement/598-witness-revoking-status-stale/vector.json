@@ -1,0 +1,27 @@
+{
+  "id": "598-witness-revoking-status-stale",
+  "description": "RFC-0003 C14 before C15, ADR-0012 (polarity): the bundle of witness-revoking-status-fresh verified at 2026-12-09T12:00:00Z, when alice-x is stale (her checkpoints are more than max_age old). Staleness never weakens a revocation: INVALID E_REVOKED.",
+  "category": "invalid",
+  "invariants": [],
+  "verification_time": "2026-12-09T12:00:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_REVOKED",
+    "agreement_id": null,
+    "version_id": null,
+    "lineage": null,
+    "depends_on": null,
+    "state": null,
+    "missing_consents": null,
+    "window": null,
+    "key_revocation": "unsupported",
+    "identities": null,
+    "key_basis": null,
+    "key_freshness": null,
+    "key_snapshots": null,
+    "delegation_revocation": null,
+    "authority": null,
+    "dependency_check": "unsupported",
+    "supersession": "unchecked"
+  }
+}

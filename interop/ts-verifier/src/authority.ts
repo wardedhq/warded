@@ -6,11 +6,12 @@
 // the two kinds of delegation (consent and resource, RFC-0003 §4.1, §7.8),
 // revocation and freshness semantics (RFC-0003 §8–§9, with the polarity of
 // RFC-0002 §7.4 for statuses unusable at S8), and steps C10–C15 with C14a
-// (RFC-0003 §10). Steps C10, C12, C14 and C15 are exported on their own for
+// (RFC-0003 §10), the key-state freshness of the root's issuer (C15.2)
+// included. Steps C10, C12, C14 and C15 are exported on their own for
 // RFC-0007 (VerifyRequest, request.ts), which runs them unchanged.
 
 import type { JsonObject, JsonValue } from "./canonical.ts";
-import { secs } from "./identity.ts";
+import { isWardedActor, secs } from "./identity.ts";
 import {
   SPEC,
   envelopeOk,
@@ -28,6 +29,7 @@ import {
   isTimestampValue,
   isUniqueStringArray,
 } from "./schema.ts";
+import type { KeyFreshness } from "./witness.ts";
 
 export const TAG_DELEGATION_ID = "warded/v1/delegation-id";
 export const TAG_REVOCATION_STATUS_ID = "warded/v1/revocation-status-id";
@@ -386,14 +388,30 @@ export type TimeOutcome =
 
 /**
  * C15. Time-dependent checks (the only part of VerifyChain that reads
- * `at`): the leaf window, then the freshness of every `check=status`
- * link; on success the `chain` and `status_times` of the authority entry
- * (RFC-0003 §10.3).
+ * `at`), at most one note: the leaf window; then, if the root's issuer is a
+ * `did:warded`, its key-state freshness (KeyFresh, RFC-0002 §7.6), whatever
+ * `revocation.check` the links have; then the freshness of every
+ * `check=status` link. On success, the `chain` and `status_times` of the
+ * authority entry (RFC-0003 §10.3).
  */
-export function chainTime(chain: readonly Delegation[], statuses: readonly RevocationStatus[], at: string): TimeOutcome {
+export function chainTime(
+  chain: readonly Delegation[],
+  statuses: readonly RevocationStatus[],
+  freshness: KeyFreshness,
+  at: string,
+): TimeOutcome {
+  // C15.1
   const leaf = chain[chain.length - 1]!;
   if (at < leaf.notBefore) return { kind: "note", code: "E_AUTHORITY_NOT_YET_VALID" };
   if (at >= leaf.notAfter) return { kind: "note", code: "E_AUTHORITY_EXPIRED" };
+  // C15.2: the root's issuer only; every other issuer is the audience of the
+  // previous link, hence a `did:key`, for which KeyFresh is never called.
+  const root = chain[0]!;
+  if (isWardedActor(root.issuer)) {
+    const code = freshness.note(root.issuer);
+    if (code !== null) return { kind: "note", code };
+  }
+  // C15.3
   const statusTimes: (string | null)[] = [];
   for (const l of chain) {
     if (l.check === "none") {
@@ -404,9 +422,15 @@ export function chainTime(chain: readonly Delegation[], statuses: readonly Revoc
     if (t === null) return { kind: "note", code: "E_REVOCATION_STALE" };
     statusTimes.push(t);
   }
+  // C15.4
   return { kind: "counted", chain: chain.map((l) => l.id), statusTimes };
 }
 
+/**
+ * VerifyChain (RFC-0003 §10). Its `checkpoints` input is `freshness`, which
+ * holds the usable witness checkpoints of the bundle with the derived key
+ * state: only C15.2 reads it.
+ */
 export function verifyChain(
   participant: string,
   signer: string,
@@ -414,6 +438,7 @@ export function verifyChain(
   delegations: ReadonlyMap<string, Delegation>,
   statuses: readonly RevocationStatus[],
   revokedSet: RevokedSet,
+  freshness: KeyFreshness,
   at: string,
 ): ChainOutcome {
   // C10. Resolve, from leaf to root.
@@ -468,8 +493,8 @@ export function verifyChain(
     if (context.partyOpKeys.has(l.audience)) return { kind: "note", code: "E_PARTY_KEY" };
   }
 
-  // C15. Time-dependent checks (the only steps that read `at`).
-  const t = chainTime(chain, statuses, at);
+  // C15. Time-dependent checks (the only steps of VerifyChain that read `at`).
+  const t = chainTime(chain, statuses, freshness, at);
   if (t.kind === "note") return t;
   return {
     kind: "counted",

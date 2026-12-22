@@ -1,0 +1,50 @@
+{
+  "id": "754-witness-adoption-forked",
+  "description": "ADR-0012 (R4, clarification 9), RFC-0002 §6.4 Witnesses(X), §7.6 (Forks), §9.3: witness-adoption-presented with one more key event, another rotation 1 of alice-w (mallory-op) signed by alice-rot-1 and alice-rot-2, the rotation keys that the inception committed to and the adoption revealed. Tip(alice-w) is the last event before the fork, the plain inception: she is unwitnessed although the adoption is presented, and alice-op-1, introduced before the fork, counts. VALID; report fork 1, tip the inception; key_basis [{alice-w, alice-op-1, superseded}]; key_revocation unchecked, never fresh; key_freshness [].",
+  "category": "adversarial",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "VALID",
+    "error": null,
+    "agreement_id": "sha256:51a530ef4df69d12f5a69ffc26dcacea8bc07f310ee9afadce61212dbbb625bc",
+    "version_id": "sha256:51a530ef4df69d12f5a69ffc26dcacea8bc07f310ee9afadce61212dbbb625bc",
+    "lineage": [],
+    "depends_on": [],
+    "state": "ACCEPTED",
+    "missing_consents": [],
+    "window": "WITHIN_VALIDITY",
+    "key_revocation": "unchecked",
+    "identities": [
+      {
+        "identity": "did:warded:ae5ba34f346856edc509703d0424585453b6645ac8d5e2823319a3fe8d3ca251",
+        "tip": "sha256:ae5ba34f346856edc509703d0424585453b6645ac8d5e2823319a3fe8d3ca251",
+        "sequence": 0,
+        "terminal": false,
+        "fork": null,
+        "compromised": []
+      },
+      {
+        "identity": "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+        "tip": "sha256:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+        "sequence": 0,
+        "terminal": false,
+        "fork": 1,
+        "compromised": []
+      }
+    ],
+    "key_basis": [
+      {
+        "actor": "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+        "key": "did:key:z6MkjSDm18AH9M8X87e2aiAHiP2DgdKq3GzV8v5mpe242duW",
+        "basis": "superseded"
+      }
+    ],
+    "key_freshness": [],
+    "key_snapshots": [],
+    "delegation_revocation": "none",
+    "authority": [],
+    "dependency_check": "unsupported",
+    "supersession": "unchecked"
+  }
+}

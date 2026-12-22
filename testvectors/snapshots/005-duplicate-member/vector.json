@@ -1,0 +1,12 @@
+{
+  "id": "005-duplicate-member",
+  "description": "RFC-0002 §8.1 P1: the snapshot of inception-only with two identity members (E_DUPLICATE_KEY).",
+  "category": "invalid",
+  "invariants": [],
+  "entry": "check-snapshot",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_DUPLICATE_KEY",
+    "snapshot_id": null
+  }
+}

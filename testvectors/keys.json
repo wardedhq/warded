@@ -46,5 +46,9 @@
   "alice-op-13": "did:key:z6MkrNLtnBHr2PuShoiSfCUvA4LN3ttbZwaDEkau1WoVTp1y",
   "alice-op-14": "did:key:z6Mkh48dQrSPCfHUDNGXXYGVCGRJt2ctKuFt7pYRT5QcfAEv",
   "alice-op-15": "did:key:z6Mkqh94pX91tiAmFBFrw2SLdKREZZfgLPamtkdghREnDoYX",
-  "alice-op-16": "did:key:z6MkuTSNK6RN76XcvTzuLc5DCdz9jwyRmhH79FfV6zg7QobU"
+  "alice-op-16": "did:key:z6MkuTSNK6RN76XcvTzuLc5DCdz9jwyRmhH79FfV6zg7QobU",
+  "witness-1": "did:key:z6MkgH4KGPMGngsxAyaKnTdj6mNBsEb6eifKSQxfHhgsgNZu",
+  "witness-2": "did:key:z6MkkwGj4kS4bGB5ARQzUccj3txMtSF1j2jY5obJxKsyfGKq",
+  "witness-3": "did:key:z6Mkoh57NMfi53i8ZknEsUicENU1kP5CgScApgMKhrHZksWD",
+  "witness-4": "did:key:z6Mkhq6MikEAj154uUStJaBZsbUq8qqBn3wvxjrTaJXihoUK"
 }

@@ -1,0 +1,33 @@
+{
+  "id": "748-x-invalid-joint-authority-later",
+  "description": "RFC-0004 §9.1 (X11): x-invalid-joint-authority verified at 2031-01-01T00:00:00Z, when alice-x and bob-x are stale. A key event that fails with the supplied key history fails at every verification time: the same result.",
+  "category": "invalid",
+  "invariants": [],
+  "verification_time": "2031-01-01T00:00:00Z",
+  "key_history": {
+    "logs": [
+      "log-1.json"
+    ],
+    "snapshots": []
+  },
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_KEL_AUTHORITY",
+    "agreement_id": null,
+    "version_id": null,
+    "lineage": null,
+    "depends_on": null,
+    "state": null,
+    "missing_consents": null,
+    "window": null,
+    "key_revocation": "unsupported",
+    "identities": null,
+    "key_basis": null,
+    "key_freshness": null,
+    "key_snapshots": null,
+    "delegation_revocation": null,
+    "authority": null,
+    "dependency_check": "unsupported",
+    "supersession": "unchecked"
+  }
+}

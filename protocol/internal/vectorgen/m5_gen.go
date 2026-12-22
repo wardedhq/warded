@@ -61,6 +61,8 @@ type reqVector struct {
 	at         string
 	bundle     []byte
 	exp        reqExpected
+	history    vecHistory
+	usageError bool // no result is expected (exp is unset)
 }
 
 // reqExpected is the result object of RFC-0007 §9.2, written by hand. Its
@@ -81,6 +83,8 @@ type reqExpected struct {
 	KeyRevocation        string        `json:"key_revocation"`
 	Identities           []idReport    `json:"identities"`
 	KeyBasis             []basisEntry  `json:"key_basis"`
+	KeyFreshness         []freshEntry  `json:"key_freshness"`
+	KeySnapshots         []string      `json:"key_snapshots"`
 	Agreement            *agrSummary   `json:"agreement"`
 }
 
@@ -91,12 +95,13 @@ type reqAuthority struct {
 }
 
 // agrSummary is the agreement summary of a request result: the verdict,
-// error, version_id and window of the embedded RFC-0004 run.
+// error, version_id, window and key_snapshots of the embedded RFC-0004 run.
 type agrSummary struct {
-	Verdict   *string `json:"verdict"`
-	Error     *string `json:"error"`
-	VersionID *string `json:"version_id"`
-	Window    *string `json:"window"`
+	Verdict      *string  `json:"verdict"`
+	Error        *string  `json:"error"`
+	VersionID    *string  `json:"version_id"`
+	Window       *string  `json:"window"`
+	KeySnapshots []string `json:"key_snapshots"`
 }
 
 // Argument states (RFC-0007 Q5).
@@ -176,7 +181,8 @@ func (e reqExpected) bound(s agrSummary) reqExpected {
 	return e
 }
 
-// summary is an agreement summary; "" is null.
+// summary is an agreement summary; "" is null. Its key_snapshots is unset:
+// snaps writes it, or defaultSummarySnapshots.
 func summary(verdict, code, vid, window string) agrSummary {
 	p := func(s string) *string {
 		if s == "" {
@@ -244,11 +250,13 @@ type rqSpec struct {
 	dels  []canonical.Value
 	stats []canonical.Value
 	kes   []canonical.Value
+	cps   []canonical.Value // witness_checkpoints; nil omits the member
 	agr   *canonical.Value
 }
 
 func (s rqSpec) value() canonical.Value {
-	return request.Bundle{Request: s.env, Args: s.args, Delegations: s.dels, Revocations: s.stats, KeyEvents: s.kes, Agreement: s.agr}.Value()
+	return request.Bundle{Request: s.env, Args: s.args, Delegations: s.dels, Revocations: s.stats, KeyEvents: s.kes,
+		WitnessCheckpoints: s.cps, Agreement: s.agr}.Value()
 }
 
 func (s rqSpec) bytes() []byte { return pretty(s.value()) }

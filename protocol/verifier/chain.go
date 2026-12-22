@@ -6,6 +6,7 @@ package verifier
 import (
 	"github.com/wardedhq/warded/protocol/authority"
 	"github.com/wardedhq/warded/protocol/canonical"
+	"github.com/wardedhq/warded/protocol/identity"
 )
 
 // chainContext holds the inputs of VerifyChain (RFC-0003 §10.1) that do
@@ -19,6 +20,7 @@ type chainContext struct {
 	statuses       []*parsedStatus // usable statuses only
 	revoked        map[[2]string]bool
 	partyKeys      map[string]bool // OpKeys(p) of every did:warded participant p
+	judge          *keyJudge       // the key state and checkpoints, for C15.2
 	at             string
 }
 
@@ -82,7 +84,7 @@ func (c *chainContext) verifyChain(participant, signer, leafID, role string) cha
 	}
 
 	// C15. Time-dependent checks: the only steps that read at.
-	ids, times, unchecked, code := timeChecks(chain, c.statuses, c.at)
+	ids, times, unchecked, code := timeChecks(chain, c.statuses, c.judge, c.at)
 	if code != "" {
 		return noteOutcome(code)
 	}
@@ -178,18 +180,26 @@ func isRevoked(chain []*parsedDelegation, revoked map[[2]string]bool) bool {
 }
 
 // timeChecks is step C15 of RFC-0003 §10.2, the only part of VerifyChain
-// that reads at: the leaf window (C15.1), then the freshness of every
-// check=status link (C15.2), with statuses the usable statuses. It
-// returns the code to note, or, when the chain is counted (C15.3), the
-// chain and status_times of the authority entry (§10.3) and whether some
-// link has check=none.
-func timeChecks(chain []*parsedDelegation, statuses []*parsedStatus, at string) (ids []string, times []*string, unchecked bool, code string) {
+// that reads at: the leaf window (C15.1), then the key-state freshness of
+// a did:warded root issuer (C15.2, RFC-0002 §7.6), then the freshness of
+// every check=status link (C15.3), with statuses the usable statuses. It
+// returns the code to note, at most one, or, when the chain is counted
+// (C15.4), the chain and status_times of the authority entry (§10.3) and
+// whether some link has check=none.
+func timeChecks(chain []*parsedDelegation, statuses []*parsedStatus, judge *keyJudge, at string) (ids []string, times []*string, unchecked bool, code string) {
 	leaf := chain[len(chain)-1]
 	if at < leaf.notBefore {
 		return nil, nil, false, EAuthorityNotYetValid
 	}
 	if at >= leaf.notAfter {
 		return nil, nil, false, EAuthorityExpired
+	}
+	// C15.2. Only the root issuer can be a did:warded: every audience is a
+	// did:key, and C11 makes each later issuer the previous audience.
+	if root := chain[0].issuer; identity.IsWarded(root) {
+		if code := judge.freshCode(root); code != "" {
+			return nil, nil, false, code
+		}
 	}
 	ids, times = make([]string, len(chain)), make([]*string, len(chain))
 	for i, d := range chain {

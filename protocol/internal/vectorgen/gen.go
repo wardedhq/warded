@@ -26,7 +26,8 @@ var keyNames = []string{"alice", "agent-a", "agent-b", "agent-c", "bob", "charli
 // that adding an identity never changes an existing vector. The
 // did:warded identities of M2b (wardedNames) continue the sequence, and
 // the did:key identities of M2b (wardedKeyNames) follow them, then the
-// servers of M5 (m5Names), which sign nothing.
+// servers of M5 (m5Names), which sign nothing, then the witness keys of
+// M6 (witnessNames) and its witnessed identities (witnessedNames).
 var signerOrder = []string{"alice", "agent-a", "agent-b", "bob", "charlie", "mallory", "mixed-order", "agent-c", "dave"}
 
 // Fixed times used by the vectors.
@@ -88,6 +89,14 @@ func newGen() *gen {
 	}
 	for i, name := range m5Names {
 		add(name, len(signerOrder)+len(wardedNames)+len(wardedKeyNames)+i)
+	}
+	// The witness keys of M6, then its witnessed identities.
+	base := len(signerOrder) + len(wardedNames) + len(wardedKeyNames) + len(m5Names)
+	for i, name := range witnessNames {
+		add(name, base+i)
+	}
+	for i, w := range witnessedNames {
+		g.addWitnessed(w, base+len(witnessNames)+i)
 	}
 	fx, err := g.loadFixtures(continuityDir)
 	if err != nil {

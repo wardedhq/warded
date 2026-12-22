@@ -1,0 +1,12 @@
+{
+  "id": "022-schema-threshold-over-digests",
+  "description": "RFC-0002 §8.1 S1: life-cycle-terminal whose record 1 has next.threshold 4 and three digests (E_SCHEMA).",
+  "category": "invalid",
+  "invariants": [],
+  "entry": "check-snapshot",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_SCHEMA",
+    "snapshot_id": null
+  }
+}

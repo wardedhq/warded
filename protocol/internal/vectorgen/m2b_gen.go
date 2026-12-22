@@ -118,11 +118,12 @@ func (g *gen) incept(label, op string, m int64, rots ...string) kev {
 // "" is terminal (no key, no next).
 type rot struct {
 	label       string
-	op          string   // the new op key
-	m           int64    // threshold of the new commitment; 0 means 2
-	rots        []string // committed rotation keys
-	compromised []string // declared keys; sorted by rotate
-	seals       []string // seals; sorted by rotate
+	op          string            // the new op key
+	m           int64             // threshold of the new commitment; 0 means 2
+	rots        []string          // committed rotation keys
+	compromised []string          // declared keys; sorted by rotate
+	seals       []string          // seals; sorted by rotate
+	witnesses   *keylog.Witnesses // the witnessed type when set (RFC-0002 §5.10)
 	signers     []string
 }
 
@@ -146,6 +147,7 @@ func (g *gen) rotate(parent kev, r rot) kev {
 	if r.seals != nil {
 		e.Seals = sortedIDs(r.seals)
 	}
+	e.Witnesses = r.witnesses
 	return g.keyEvent(e, r.signers...)
 }
 

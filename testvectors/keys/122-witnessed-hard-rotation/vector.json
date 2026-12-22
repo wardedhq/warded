@@ -1,0 +1,22 @@
+{
+  "id": "122-witnessed-hard-rotation",
+  "description": "RFC-0002 §5.3, §5.10: the witnessed inception of alice-x, then a witnessed hard rotation 1 (alice-op-2) that declares alice-op-1 compromised and lists one seal. The members of the plain type keep their meaning in the witnessed type. VALID, sequence 1, compromised [alice-op-1].",
+  "category": "valid",
+  "invariants": [],
+  "expected": {
+    "verdict": "VALID",
+    "error": null,
+    "identities": [
+      {
+        "identity": "did:warded:7667a13ac2a43d188c7c2482a3c50d0eb86cc0e529652afe75492adfdd46f67a",
+        "tip": "sha256:794f993ad50076bd839d46edc99decd57fcbd36f83486c8d4f812f503fd7d096",
+        "sequence": 1,
+        "terminal": false,
+        "fork": null,
+        "compromised": [
+          "did:key:z6MkjSDm18AH9M8X87e2aiAHiP2DgdKq3GzV8v5mpe242duW"
+        ]
+      }
+    ]
+  }
+}

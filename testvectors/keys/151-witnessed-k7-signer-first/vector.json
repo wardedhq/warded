@@ -1,0 +1,11 @@
+{
+  "id": "151-witnessed-k7-signer-first",
+  "description": "RFC-0002 K7: the inception of witnessed-k7-op-key, whose witness alice-op-1 is its op key (E_KEL), signed by alice-op-1 and also by mallory-op. K7 checks the signers before role separation: INVALID E_KEL_AUTHORITY.",
+  "category": "invalid",
+  "invariants": [],
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_KEL_AUTHORITY",
+    "identities": null
+  }
+}

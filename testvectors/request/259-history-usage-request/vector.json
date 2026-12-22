@@ -1,0 +1,14 @@
+{
+  "id": "259-history-usage-request",
+  "description": "RFC-0007 §8.1, RFC-0002 §6.6 H6: the bundle of kel-history-owner-log with a supplied log that K9 rejects (alice-w's inception and a rotation 1 signed by keys it never committed to): a usage error, no result.",
+  "category": "usage",
+  "invariants": [],
+  "verification_time": "2026-12-10T09:03:00Z",
+  "key_history": {
+    "logs": [
+      "log-1.json"
+    ],
+    "snapshots": []
+  },
+  "expected_usage_error": true
+}

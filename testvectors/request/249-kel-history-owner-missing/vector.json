@@ -1,0 +1,36 @@
+{
+  "id": "249-kel-history-owner-missing",
+  "description": "RFC-0007 C10, RFC-0002 §7.1 KS1: the bundle of kel-history-owner-log without the log. INDETERMINATE E_KEL_MISSING; owner null (the chain is not resolved); alice-w's report in the null form.",
+  "category": "indeterminate",
+  "invariants": [],
+  "verification_time": "2026-12-10T09:03:00Z",
+  "expected": {
+    "verdict": "INDETERMINATE",
+    "error": "E_KEL_MISSING",
+    "request_id": "sha256:073e0cef04cd165cde87729a1c712e401f4beb6da7d7d168b3e07671fc163284",
+    "owner": null,
+    "agent": "did:key:z6MkeiBDeo3KRL84h69esRpTYb5jZ8BGC47Yg8BMRwpoNLho",
+    "server": "did:key:z6Mkgqkihigo2vWRRhsikHiyWwwSGdZfKfNNuNy87qB99tWS",
+    "action": "msg.send",
+    "resource": "wa:12025550101@s.whatsapp.net",
+    "resources": null,
+    "args": "verified",
+    "authority": null,
+    "delegation_revocation": null,
+    "key_revocation": "unsupported",
+    "identities": [
+      {
+        "identity": "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+        "tip": null,
+        "sequence": null,
+        "terminal": null,
+        "fork": null,
+        "compromised": []
+      }
+    ],
+    "key_basis": [],
+    "key_freshness": [],
+    "key_snapshots": [],
+    "agreement": null
+  }
+}

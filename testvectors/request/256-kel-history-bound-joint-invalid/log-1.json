@@ -1,0 +1,34 @@
+{
+  "type": "warded.key-event-log",
+  "key_events": [
+    {
+      "payload": {
+        "type": "warded.key-event",
+        "kind": "rotation",
+        "identity": "did:warded:ae5ba34f346856edc509703d0424585453b6645ac8d5e2823319a3fe8d3ca251",
+        "sequence": 1,
+        "prev": "sha256:ae5ba34f346856edc509703d0424585453b6645ac8d5e2823319a3fe8d3ca251",
+        "nonce": "Hvga52HhJdoeKq4cx_T7LQ",
+        "key": "did:key:z6MkjfffLokKQ2ueetos3jff8EWEjmVhDjhuUFuYBdF87EGE",
+        "next": {
+          "threshold": 1,
+          "digests": [
+            "sha256:92574dc16c3dde3640b193b1c86dc36772bb6ccdba94c1823894c3edd77fd4e5"
+          ]
+        }
+      },
+      "signatures": [
+        {
+          "alg": "Ed25519",
+          "key": "did:key:z6MkjfffLokKQ2ueetos3jff8EWEjmVhDjhuUFuYBdF87EGE",
+          "value": "qZFeC6ETVw_RW5lvC5YvNVR13QONaeN0B3rBxaF2jCNSXacwETBIoEaUlhBa54eYCuEyKmLjRM3HxZlkhrlfBg"
+        },
+        {
+          "alg": "Ed25519",
+          "key": "did:key:z6MkmEoEwaoYe7QSJ2wcfQ6q5YywDyn91y7HiYGYMzLu5G6n",
+          "value": "1_CyWhGzPZb6xZ5YIUTe0xgPDAPBf35pnXipvmhG9SostZIXxiGDSqwNObElF6LVulfN7V8YTfYx6TiQF1RUCQ"
+        }
+      ]
+    }
+  ]
+}

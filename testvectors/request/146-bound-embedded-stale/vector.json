@@ -33,11 +33,14 @@
     "key_revocation": "unsupported",
     "identities": [],
     "key_basis": [],
+    "key_freshness": [],
+    "key_snapshots": [],
     "agreement": {
       "verdict": "INDETERMINATE",
       "error": "E_REVOCATION_STALE",
       "version_id": "sha256:3d6095941ed5f128f789f3d91d514be9857fc5c67d3f3399edf1dd1f962a94a4",
-      "window": null
+      "window": null,
+      "key_snapshots": []
     }
   }
 }

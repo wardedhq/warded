@@ -1,0 +1,58 @@
+{
+  "id": "639-cont-carry-forward-f3-witnessed",
+  "description": "RFC-0004 §4.1, C9b, RFC-0002 §5.10 (X6): a warded/0.8 version 2 of the warded/0.7 fixture F3 (participants alice-w and bob-w), lineage [F3]; key_events are F3's key events, carried unchanged, then a witnessed rotation 1 of each (alice-op-2 and bob-op-2; witnesses witness-1 to witness-3, threshold 2, max_age 86400), whose new op keys sign the consents; witness_checkpoints holds, for each rotation, checkpoints by witness-1 at 2026-12-08T11:00:00Z and witness-2 at 2026-12-08T11:30:00Z. VALID; agreement_id = vid(F3); key_revocation fresh; key_freshness both fresh at 2026-12-08T11:00:00Z.",
+  "category": "valid",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "fixture": "continuity/warded-0.7/F3",
+  "expected": {
+    "verdict": "VALID",
+    "error": null,
+    "agreement_id": "sha256:8c8e48e7ec65d0830ee022d2ae0b57a2af0fdaaf620adbf5e4c3d49ad4aaee34",
+    "version_id": "sha256:39778ac94ae65a49ee61c7a1677f75f130bee22c19cda3f158a1d183fa1d461f",
+    "lineage": [
+      "sha256:8c8e48e7ec65d0830ee022d2ae0b57a2af0fdaaf620adbf5e4c3d49ad4aaee34"
+    ],
+    "depends_on": [],
+    "state": "ACCEPTED",
+    "missing_consents": [],
+    "window": "WITHIN_VALIDITY",
+    "key_revocation": "fresh",
+    "identities": [
+      {
+        "identity": "did:warded:ae5ba34f346856edc509703d0424585453b6645ac8d5e2823319a3fe8d3ca251",
+        "tip": "sha256:fb8ee0aeaadfcdacea577b4e0494e8a47f2b9379a26e1db0f27f81aaf7b9bf39",
+        "sequence": 1,
+        "terminal": false,
+        "fork": null,
+        "compromised": []
+      },
+      {
+        "identity": "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+        "tip": "sha256:66c663c80ca0731e85c84bb1ed19bc224ab9ca4e5193d724563d1cb55571844d",
+        "sequence": 1,
+        "terminal": false,
+        "fork": null,
+        "compromised": []
+      }
+    ],
+    "key_basis": [],
+    "key_freshness": [
+      {
+        "identity": "did:warded:ae5ba34f346856edc509703d0424585453b6645ac8d5e2823319a3fe8d3ca251",
+        "freshness": "fresh",
+        "witnessed_at": "2026-12-08T11:00:00Z"
+      },
+      {
+        "identity": "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+        "freshness": "fresh",
+        "witnessed_at": "2026-12-08T11:00:00Z"
+      }
+    ],
+    "key_snapshots": [],
+    "delegation_revocation": "none",
+    "authority": [],
+    "dependency_check": "unsupported",
+    "supersession": "unchecked"
+  }
+}

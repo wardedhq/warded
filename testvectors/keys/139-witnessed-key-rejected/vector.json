@@ -1,0 +1,11 @@
+{
+  "id": "139-witnessed-key-rejected",
+  "description": "RFC-0002 K2: the inception of alice-x whose witnesses.keys holds 0100000000000000000000000000000000000000000000000000000000000000 (RFC-0006 §6.5 entry 1) beside the keys of witness-1 and witness-2, ascending, re-signed by alice-op-1 (E_KEY).",
+  "category": "invalid",
+  "invariants": [],
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_KEY",
+    "identities": null
+  }
+}

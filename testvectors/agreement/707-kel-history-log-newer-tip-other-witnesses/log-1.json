@@ -1,0 +1,48 @@
+{
+  "type": "warded.key-event-log",
+  "key_events": [
+    {
+      "payload": {
+        "type": "warded.key-event.witnessed",
+        "kind": "rotation",
+        "identity": "did:warded:7667a13ac2a43d188c7c2482a3c50d0eb86cc0e529652afe75492adfdd46f67a",
+        "sequence": 1,
+        "prev": "sha256:7667a13ac2a43d188c7c2482a3c50d0eb86cc0e529652afe75492adfdd46f67a",
+        "nonce": "UUOPGAl_zus3GuUd53ob5w",
+        "key": "did:key:z6MkngqzeyT2LdMPaw1gUgpXNSrEW4G8DdtJs3EczCqoCLyc",
+        "next": {
+          "threshold": 2,
+          "digests": [
+            "sha256:66581e0a8bd9b9b8479cbef9bbebcf8f519229deb43d0c546a729862118dbee4",
+            "sha256:b0ff55b226d32fd2b6680518a339330516ce2f4954336d7e1f74f032d276c352",
+            "sha256:c77e35ef8029905ddb11a816988bf81c4006b333122f93e476dbe56b34165eae"
+          ]
+        },
+        "witnesses": {
+          "threshold": 1,
+          "keys": [
+            "did:key:z6Mkhq6MikEAj154uUStJaBZsbUq8qqBn3wvxjrTaJXihoUK"
+          ],
+          "max_age": 86400
+        }
+      },
+      "signatures": [
+        {
+          "alg": "Ed25519",
+          "key": "did:key:z6MkngqzeyT2LdMPaw1gUgpXNSrEW4G8DdtJs3EczCqoCLyc",
+          "value": "BOIXRN8t0UyeJu9luIwUgRqEl6l-yWkHEUPFjpPzQM6ntJUnIodpUoOkBNqOlI5rhDhD_zeus8ktVOX1cxlXAw"
+        },
+        {
+          "alg": "Ed25519",
+          "key": "did:key:z6MkqhXuvSiiWxUGX84hLgFeN5hWC6a9RY2JufeGYDZAE6zD",
+          "value": "cZjnaDZCz_Wm6vDnwv-pKV-pHDIQSWkybpSZwH4sqYdOyigtm5wn4SHBWwm9FrQ7X0Y0zipawpGGqWuzaB88Ag"
+        },
+        {
+          "alg": "Ed25519",
+          "key": "did:key:z6MksbXQekU7F7vznHv1YMVPpANREAHLPdkbu2UhyaEExWvk",
+          "value": "NHIivtgWQAevFvMx-ELgcqqTmJqPIC3QB6Az-y5jJqmR2R5DOBhd93yrc_QPQuYX90snhFDWW7pOlq5xjcW0Dw"
+        }
+      ]
+    }
+  ]
+}

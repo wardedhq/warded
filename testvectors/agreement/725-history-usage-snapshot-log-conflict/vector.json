@@ -1,0 +1,16 @@
+{
+  "id": "725-history-usage-snapshot-log-conflict",
+  "description": "RFC-0002 §6.6 H6: a supplied key snapshot of alice-w's inception, and a log with the rotation of kel-history-log-joint-authority, which fails K9 against the record: a conflict inside the history. The bundle is that of kel-baseline (VALID); the history is a usage error: no result.",
+  "category": "usage",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "key_history": {
+    "logs": [
+      "log-1.json"
+    ],
+    "snapshots": [
+      "snapshot-1.json"
+    ]
+  },
+  "expected_usage_error": true
+}

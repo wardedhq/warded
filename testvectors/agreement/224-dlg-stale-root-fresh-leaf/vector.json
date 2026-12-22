@@ -1,6 +1,6 @@
 {
   "id": "224-dlg-stale-root-fresh-leaf",
-  "description": "RFC-0003 C15.2: the same chain with a check=status leaf that has a fresh agent-a status; the root is still stale, E_REVOCATION_STALE.",
+  "description": "RFC-0003 C15.3: the same chain with a check=status leaf that has a fresh agent-a status; the root is still stale, E_REVOCATION_STALE.",
   "category": "indeterminate",
   "invariants": [
     "NEG-010"
@@ -21,6 +21,8 @@
     "key_revocation": "unsupported",
     "identities": [],
     "key_basis": [],
+    "key_freshness": [],
+    "key_snapshots": [],
     "delegation_revocation": "none",
     "authority": [],
     "dependency_check": "unsupported",

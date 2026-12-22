@@ -1,0 +1,44 @@
+{
+  "id": "680-kel-history-snapshot-forged-trusted",
+  "description": "RFC-0002 §5.12, §10: a supplied key snapshot is a trust input. This one summarizes, after the inception, the rotation of kel-history-snapshot-forged-rotation, which no committed key signed; a snapshot carries no signatures, so nothing in the bundle or the snapshot shows it. The consent is signed by mallory-op: VALID. SnapshotKeyEvents never makes this snapshot (the log fails K9), and making it again from the log exposes it.",
+  "category": "adversarial",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "key_history": {
+    "logs": [],
+    "snapshots": [
+      "snapshot-1.json"
+    ]
+  },
+  "expected": {
+    "verdict": "VALID",
+    "error": null,
+    "agreement_id": "sha256:193d3fdabe3ce80e2da81be58470362a1aac5e4677be10fe4106c506107e3960",
+    "version_id": "sha256:193d3fdabe3ce80e2da81be58470362a1aac5e4677be10fe4106c506107e3960",
+    "lineage": [],
+    "depends_on": [],
+    "state": "ACCEPTED",
+    "missing_consents": [],
+    "window": "WITHIN_VALIDITY",
+    "key_revocation": "unsupported",
+    "identities": [
+      {
+        "identity": "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+        "tip": "sha256:638832666dba78d805014df1fbcc70f4873f9a6059774f151b735002ba5c8824",
+        "sequence": 1,
+        "terminal": false,
+        "fork": null,
+        "compromised": []
+      }
+    ],
+    "key_basis": [],
+    "key_freshness": [],
+    "key_snapshots": [
+      "sha256:0e0d274bf566a1cfd81eb5bd37313f701d6186a536f6ff73cc59e9aa8f1f99e3"
+    ],
+    "delegation_revocation": "none",
+    "authority": [],
+    "dependency_check": "unsupported",
+    "supersession": "unchecked"
+  }
+}

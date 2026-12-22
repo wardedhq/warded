@@ -1,0 +1,46 @@
+{
+  "id": "760-kel-history-snapshot-k9-threshold",
+  "description": "RFC-0002 §6.3 K9 (anchored rotations), §7.1 KS0: the supplied key snapshot summarizes alice-w's inception; key_events holds her rotation 1 signed by alice-rot-1 and alice-op-2 only. Clause 2 (signer rule 1) reads the threshold of the record, 2: one revealed rotation key is too few. The rotation is chained to a record: a conflict, not a failure. INDETERMINATE E_KEY_SNAPSHOT_CONFLICT, missing [alice-w]; her report in the null form; key_snapshots lists the snapshot.",
+  "category": "adversarial",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "key_history": {
+    "logs": [],
+    "snapshots": [
+      "snapshot-1.json"
+    ]
+  },
+  "expected": {
+    "verdict": "INDETERMINATE",
+    "error": "E_KEY_SNAPSHOT_CONFLICT",
+    "agreement_id": "sha256:193d3fdabe3ce80e2da81be58470362a1aac5e4677be10fe4106c506107e3960",
+    "version_id": "sha256:193d3fdabe3ce80e2da81be58470362a1aac5e4677be10fe4106c506107e3960",
+    "lineage": [],
+    "depends_on": [],
+    "state": "PROPOSED",
+    "missing_consents": [
+      "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0"
+    ],
+    "window": null,
+    "key_revocation": "unsupported",
+    "identities": [
+      {
+        "identity": "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+        "tip": null,
+        "sequence": null,
+        "terminal": null,
+        "fork": null,
+        "compromised": []
+      }
+    ],
+    "key_basis": [],
+    "key_freshness": [],
+    "key_snapshots": [
+      "sha256:2446b68e2aadc5c733e20c16e86053b3937801490928c648ecf99246d48a0c6c"
+    ],
+    "delegation_revocation": "none",
+    "authority": [],
+    "dependency_check": "unsupported",
+    "supersession": "unchecked"
+  }
+}

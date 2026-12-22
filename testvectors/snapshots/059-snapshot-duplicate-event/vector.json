@@ -1,0 +1,16 @@
+{
+  "id": "059-snapshot-duplicate-event",
+  "description": "RFC-0002 §8.2 N1 (K3): the log holds alice-w's inception twice; its elements are own elements and none is merged (E_DUPLICATE_KEY_EVENT).",
+  "category": "invalid",
+  "invariants": [],
+  "entry": "snapshot",
+  "identity": "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+  "anchor": null,
+  "base": null,
+  "expected": {
+    "error": "E_DUPLICATE_KEY_EVENT",
+    "snapshot_id": null,
+    "sequence": null
+  },
+  "expected_snapshot": null
+}

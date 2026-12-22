@@ -1,0 +1,46 @@
+{
+  "id": "679-kel-history-snapshot-kc-loop",
+  "description": "RFC-0002 §6.2 K8a, §6.3 KC: a supplied key snapshot whose records are the inception, rotation 2 and rotation 1, in that order (well formed: CheckKeySnapshot cannot see it). key_events holds the inception and rotation 2, which covers record 1: its prev names record 2, whose prev names it, a loop. KC finds sequence 2 against record 1: INDETERMINATE E_KEY_SNAPSHOT_CONFLICT, missing [alice-w]. A verifier must terminate on such an input.",
+  "category": "adversarial",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "key_history": {
+    "logs": [],
+    "snapshots": [
+      "snapshot-1.json"
+    ]
+  },
+  "expected": {
+    "verdict": "INDETERMINATE",
+    "error": "E_KEY_SNAPSHOT_CONFLICT",
+    "agreement_id": "sha256:193d3fdabe3ce80e2da81be58470362a1aac5e4677be10fe4106c506107e3960",
+    "version_id": "sha256:193d3fdabe3ce80e2da81be58470362a1aac5e4677be10fe4106c506107e3960",
+    "lineage": [],
+    "depends_on": [],
+    "state": "PROPOSED",
+    "missing_consents": [
+      "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0"
+    ],
+    "window": null,
+    "key_revocation": "unsupported",
+    "identities": [
+      {
+        "identity": "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+        "tip": null,
+        "sequence": null,
+        "terminal": null,
+        "fork": null,
+        "compromised": []
+      }
+    ],
+    "key_basis": [],
+    "key_freshness": [],
+    "key_snapshots": [
+      "sha256:823319dd3ca03106a5bfffc0b681c053c383b3d707f73493c98da57de317f4af"
+    ],
+    "delegation_revocation": "none",
+    "authority": [],
+    "dependency_check": "unsupported",
+    "supersession": "unchecked"
+  }
+}

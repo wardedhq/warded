@@ -29,6 +29,8 @@
       }
     ],
     "key_basis": [],
+    "key_freshness": [],
+    "key_snapshots": [],
     "delegation_revocation": "fresh",
     "authority": [
       {

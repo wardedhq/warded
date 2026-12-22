@@ -32,11 +32,14 @@
     "key_revocation": "unsupported",
     "identities": [],
     "key_basis": [],
+    "key_freshness": [],
+    "key_snapshots": [],
     "agreement": {
       "verdict": "INDETERMINATE",
       "error": "E_LINEAGE_MISSING",
       "version_id": "sha256:3af1cb15bca6fcf7368c106008a0b267dbd9612827d71351cd89859d97f31af0",
-      "window": null
+      "window": null,
+      "key_snapshots": null
     }
   }
 }

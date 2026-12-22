@@ -1,0 +1,16 @@
+{
+  "id": "048-snapshot-empty-log-keeps-base",
+  "description": "RFC-0002 §8.2, §8 (L1): the base goes to rotation 1 and the log has no event. The snapshot is the base again.",
+  "category": "valid",
+  "invariants": [],
+  "entry": "snapshot",
+  "identity": "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+  "anchor": null,
+  "base": "base-snapshot.json",
+  "expected": {
+    "error": null,
+    "snapshot_id": "sha256:2cf94d7479b3f4c1000eeaaad04725d7c555a01842b34e8a761be2754ba00332",
+    "sequence": 1
+  },
+  "expected_snapshot": "expected-snapshot.json"
+}

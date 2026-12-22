@@ -1,0 +1,15 @@
+{
+  "id": "721-history-usage-copies-differ",
+  "description": "RFC-0002 §6.6 H4: two supplied logs hold alice-w's rotation 1 with different signatures: by alice-rot-1, alice-rot-2 and alice-op-2, and by alice-rot-1, alice-rot-3 and alice-op-2. Both copies are authentic and have one event_id; the relying party keeps one (keys merge does). The bundle is that of kel-baseline (VALID); the history is a usage error: no result.",
+  "category": "usage",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "key_history": {
+    "logs": [
+      "log-1.json",
+      "log-2.json"
+    ],
+    "snapshots": []
+  },
+  "expected_usage_error": true
+}

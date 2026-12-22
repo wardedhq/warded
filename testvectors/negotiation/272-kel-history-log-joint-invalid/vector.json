@@ -1,0 +1,31 @@
+{
+  "id": "272-kel-history-log-joint-invalid",
+  "description": "RFC-0005 §8, RFC-0002 §6.3: the MVP with alice-w's inception in the outer key_events; the supplied log holds only the rotation 1 of kel-history-snapshot-v9-conflict, dangling on its own. With the outer inception it fails K9: INVALID E_KEL_AUTHORITY.",
+  "category": "invalid",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "key_history": {
+    "logs": [
+      "log-1.json"
+    ],
+    "snapshots": []
+  },
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_KEL_AUTHORITY",
+    "negotiation_id": null,
+    "state": null,
+    "members": null,
+    "heads": null,
+    "inert": null,
+    "ignored_agreements": null,
+    "candidates": null,
+    "conflicts": null,
+    "key_revocation": "unsupported",
+    "identities": null,
+    "key_basis": null,
+    "key_snapshots": null,
+    "conflict_check": "declared",
+    "time": "declared"
+  }
+}

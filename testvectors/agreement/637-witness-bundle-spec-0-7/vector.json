@@ -1,0 +1,27 @@
+{
+  "id": "637-witness-bundle-spec-0-7",
+  "description": "RFC-0004 B1: the bundle of witness-did-key-participant with bundle spec \"warded/0.7\". B1 halts before any checkpoint is read: INDETERMINATE E_UNSUPPORTED_SPEC; every other member null.",
+  "category": "indeterminate",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "INDETERMINATE",
+    "error": "E_UNSUPPORTED_SPEC",
+    "agreement_id": null,
+    "version_id": null,
+    "lineage": null,
+    "depends_on": null,
+    "state": null,
+    "missing_consents": null,
+    "window": null,
+    "key_revocation": "unsupported",
+    "identities": null,
+    "key_basis": null,
+    "key_freshness": null,
+    "key_snapshots": null,
+    "delegation_revocation": null,
+    "authority": null,
+    "dependency_check": "unsupported",
+    "supersession": "unchecked"
+  }
+}

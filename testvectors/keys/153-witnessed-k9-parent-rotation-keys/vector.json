@@ -1,0 +1,20 @@
+{
+  "id": "153-witnessed-k9-parent-rotation-keys",
+  "description": "RFC-0002 K9 clause 4, §5.10, ADR-0012 (clarification 8): the witnessed inception of alice-x, committing to alice-rot-1 to alice-rot-3, then a witnessed rotation 1 (alice-op-2, committing to alice-rot-4 to alice-rot-6, signed by alice-rot-1, alice-rot-2 and alice-op-2) whose witnesses are alice-rot-1, which it reveals, alice-rot-3, which only its parent committed to, and witness-1. Clause 4 reads the commitments of the rotation alone, not those of its ancestors; WO-8 forbids a witness to use such a key, and verifiers do not check it. VALID, sequence 1.",
+  "category": "valid",
+  "invariants": [],
+  "expected": {
+    "verdict": "VALID",
+    "error": null,
+    "identities": [
+      {
+        "identity": "did:warded:7667a13ac2a43d188c7c2482a3c50d0eb86cc0e529652afe75492adfdd46f67a",
+        "tip": "sha256:ed3459ef81fe97cc80df20bee259882b90985968e4890884c67f37e80c3adcb4",
+        "sequence": 1,
+        "terminal": false,
+        "fork": null,
+        "compromised": []
+      }
+    ]
+  }
+}

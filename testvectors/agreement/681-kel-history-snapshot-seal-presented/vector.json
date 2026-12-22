@@ -1,0 +1,52 @@
+{
+  "id": "681-kel-history-snapshot-seal-presented",
+  "description": "RFC-0002 §5.12 (seals on demand), §6.4 (Seals), §7.1 KS5: the supplied key snapshot summarizes the inception and hard rotation 1, which declares alice-op-1 and seals alice-w's consent; key_events holds that rotation. The element covers the record, and its seals count: VALID, key_basis [{alice-w, alice-op-1, sealed}]; report sequence 1, compromised [alice-op-1].",
+  "category": "valid",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "key_history": {
+    "logs": [],
+    "snapshots": [
+      "snapshot-1.json"
+    ]
+  },
+  "expected": {
+    "verdict": "VALID",
+    "error": null,
+    "agreement_id": "sha256:193d3fdabe3ce80e2da81be58470362a1aac5e4677be10fe4106c506107e3960",
+    "version_id": "sha256:193d3fdabe3ce80e2da81be58470362a1aac5e4677be10fe4106c506107e3960",
+    "lineage": [],
+    "depends_on": [],
+    "state": "ACCEPTED",
+    "missing_consents": [],
+    "window": "WITHIN_VALIDITY",
+    "key_revocation": "unsupported",
+    "identities": [
+      {
+        "identity": "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+        "tip": "sha256:0d009e63585cdf29e927b7bdf723accc5e7f3820c1f0405602c13ccd1bcea26b",
+        "sequence": 1,
+        "terminal": false,
+        "fork": null,
+        "compromised": [
+          "did:key:z6MkjSDm18AH9M8X87e2aiAHiP2DgdKq3GzV8v5mpe242duW"
+        ]
+      }
+    ],
+    "key_basis": [
+      {
+        "actor": "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+        "key": "did:key:z6MkjSDm18AH9M8X87e2aiAHiP2DgdKq3GzV8v5mpe242duW",
+        "basis": "sealed"
+      }
+    ],
+    "key_freshness": [],
+    "key_snapshots": [
+      "sha256:1f80e5859266632558f917d7191ece6c74130437d5b151238eb626b03d3e1722"
+    ],
+    "delegation_revocation": "none",
+    "authority": [],
+    "dependency_check": "unsupported",
+    "supersession": "unchecked"
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "id": "047-snapshot-older-log-keeps-base",
+  "description": "RFC-0002 §8.2 (monotone): the base goes to rotation 2; the log holds only the inception and rotation 1. No anchor: the snapshot is the base again, sequence 2; it never goes back.",
+  "category": "valid",
+  "invariants": [],
+  "entry": "snapshot",
+  "identity": "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+  "anchor": null,
+  "base": "base-snapshot.json",
+  "expected": {
+    "error": null,
+    "snapshot_id": "sha256:04bef3568892672f510ca1d1f43c82c6ac6e76c2684f10b63cef3c28032c1f02",
+    "sequence": 2
+  },
+  "expected_snapshot": "expected-snapshot.json"
+}

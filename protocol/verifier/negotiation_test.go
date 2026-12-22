@@ -15,6 +15,7 @@ import (
 
 	"github.com/wardedhq/warded/protocol/agreement"
 	"github.com/wardedhq/warded/protocol/canonical"
+	"github.com/wardedhq/warded/protocol/keylog"
 	"github.com/wardedhq/warded/protocol/negotiation"
 )
 
@@ -22,8 +23,12 @@ type negDescriptor struct {
 	ID               string            `json:"id"`
 	VerificationTime string            `json:"verification_time"`
 	Expected         NegotiationResult `json:"expected"`
+	historyDescriptor
+	hist keylog.History // the supplied key history
 }
 
+// readNegVectors lists the negotiation vectors that expect a result
+// (TestHistoryUsageErrors runs the others).
 func readNegVectors(t *testing.T) []string {
 	t.Helper()
 	var index struct {
@@ -36,10 +41,16 @@ func readNegVectors(t *testing.T) []string {
 	if err := json.Unmarshal(raw, &index); err != nil {
 		t.Fatal(err)
 	}
-	if len(index.Negotiation) == 0 {
+	var out []string
+	for _, p := range index.Negotiation {
+		if d, _ := loadNegVector(t, p); !d.ExpectedUsageError {
+			out = append(out, p)
+		}
+	}
+	if len(out) == 0 {
 		t.Fatal("no negotiation vectors")
 	}
-	return index.Negotiation
+	return out
 }
 
 func loadNegVector(t *testing.T, path string) (negDescriptor, []byte) {
@@ -57,6 +68,7 @@ func loadNegVector(t *testing.T, path string) (negDescriptor, []byte) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	d.hist = d.history(t, dir)
 	return d, b
 }
 
@@ -64,14 +76,15 @@ func loadNegVector(t *testing.T, path string) (negDescriptor, []byte) {
 // vector and requires an exact match of every result field. For every
 // candidate, it also checks standalone versus embedded equivalence
 // (RFC-0005 §9.8, testvectors/README.md): the embedded element verified
-// alone with Verify, both from its original bytes in negotiation.json and
-// from its canonical bytes, gives exactly the hand-written result of the
-// candidate with that version_id in the vector's expected object.
+// alone with the same supplied key history, both from its original bytes in
+// negotiation.json and from its canonical bytes, gives exactly the
+// hand-written result of the candidate with that version_id in the vector's
+// expected object.
 func TestNegotiationVectors(t *testing.T) {
 	for _, path := range readNegVectors(t) {
 		t.Run(filepath.Base(path), func(t *testing.T) {
 			d, b := loadNegVector(t, path)
-			got, err := VerifyNegotiation(b, d.VerificationTime)
+			got, err := VerifyNegotiationWithHistory(b, d.VerificationTime, d.hist)
 			if err != nil {
 				t.Fatalf("malformed vector: %v", err)
 			}
@@ -122,7 +135,7 @@ func checkStandaloneEquivalence(t *testing.T, b []byte, d negDescriptor) {
 		}
 		v, _ := canonical.Parse(el)
 		for what, input := range map[string][]byte{"original bytes": el, "canonical bytes": canonical.Encode(v)} {
-			alone, err := Verify(input, d.VerificationTime)
+			alone, err := VerifyWithHistory(input, d.VerificationTime, d.hist)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -160,7 +173,7 @@ func TestNegotiationPermutations(t *testing.T) {
 					}
 				}
 			}
-			got, err := VerifyNegotiation(canonical.Encode(v), d.VerificationTime)
+			got, err := VerifyNegotiationWithHistory(canonical.Encode(v), d.VerificationTime, d.hist)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -175,19 +188,19 @@ func TestNegotiationPermutations(t *testing.T) {
 // TestNegotiationInvalidIndependentOfTime: INVALID and its code depend
 // only on the bytes (RFC-0005 §11.1); so do every field but state, the
 // candidates' status and result, and the conflicts' missing_instruments,
-// effective and status (§9.1), including key_revocation, identities and
-// key_basis (the key steps K1–K9 and V9 never read at).
+// effective and status (§9.1), including key_revocation, identities,
+// key_basis and key_snapshots (the key steps K1–K9 and V9 never read at).
 func TestNegotiationInvalidIndependentOfTime(t *testing.T) {
 	for _, path := range readNegVectors(t) {
 		d, b := loadNegVector(t, path)
 		for _, other := range []string{"0001-01-01T00:00:00Z", "9999-12-31T23:59:59Z"} {
-			got, _ := VerifyNegotiation(b, other)
+			got, _ := VerifyNegotiationWithHistory(b, other, d.hist)
 			if got.Verdict != d.Expected.Verdict || !reflect.DeepEqual(got.Error, d.Expected.Error) ||
 				!reflect.DeepEqual(got.NegotiationID, d.Expected.NegotiationID) || !reflect.DeepEqual(got.Members, d.Expected.Members) ||
 				!reflect.DeepEqual(got.Heads, d.Expected.Heads) || !reflect.DeepEqual(got.Inert, d.Expected.Inert) ||
 				!reflect.DeepEqual(got.IgnoredAgreements, d.Expected.IgnoredAgreements) || len(got.Candidates) != len(d.Expected.Candidates) ||
 				got.KeyRevocation != d.Expected.KeyRevocation || !reflect.DeepEqual(got.Identities, d.Expected.Identities) ||
-				!reflect.DeepEqual(got.KeyBasis, d.Expected.KeyBasis) {
+				!reflect.DeepEqual(got.KeyBasis, d.Expected.KeyBasis) || !reflect.DeepEqual(got.KeySnapshots, d.Expected.KeySnapshots) {
 				t.Fatalf("%s at %s: fields that depend only on the bytes changed", path, other)
 			}
 			for i, c := range got.Candidates {
@@ -606,6 +619,7 @@ func checkNegConsistent(t *testing.T, r NegotiationResult) {
 		(r.Identities != nil) != computed || (r.KeyBasis != nil) != computed {
 		t.Fatalf("computed fields must be set together: %+v", r)
 	}
+	checkSnapshots(t, r.Identities, r.KeySnapshots)
 	if r.KeyRevocation != KeyRevocationUnsupported && (r.KeyRevocation != KeyRevocationUnchecked || !computed) {
 		t.Fatalf("key_revocation: %+v", r)
 	}

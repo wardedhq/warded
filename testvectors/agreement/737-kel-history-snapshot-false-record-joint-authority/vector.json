@@ -1,0 +1,35 @@
+{
+  "id": "737-kel-history-snapshot-false-record-joint-authority",
+  "description": "RFC-0002 §6.4 (bounds), §5.12 (E1), §10 (Poisoning): the bundle and the log of kel-history-log-joint-authority, and a key snapshot of alice-w whose record of her inception commits to mallory-rot-1. The history passes H6, since the false record authorizes the rotation of the log. In the run, the inception of the bundle covers the record and contradicts it (KC), and the rotation is now chained to a presented event, which does not authorize it: K9 is checked again and fails. INVALID E_KEL_AUTHORITY, as without the key snapshot.",
+  "category": "invalid",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "key_history": {
+    "logs": [
+      "log-1.json"
+    ],
+    "snapshots": [
+      "snapshot-1.json"
+    ]
+  },
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_KEL_AUTHORITY",
+    "agreement_id": null,
+    "version_id": null,
+    "lineage": null,
+    "depends_on": null,
+    "state": null,
+    "missing_consents": null,
+    "window": null,
+    "key_revocation": "unsupported",
+    "identities": null,
+    "key_basis": null,
+    "key_freshness": null,
+    "key_snapshots": null,
+    "delegation_revocation": null,
+    "authority": null,
+    "dependency_check": "unsupported",
+    "supersession": "unchecked"
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "id": "004-noncanonical-encoding",
+  "description": "RFC-0002 §5.12, RFC-0006 §5: the key snapshot of life-cycle-terminal with the members of the snapshot in reverse order, one escaped character and extra whitespace. The snapshot_id is over the parsed value: VALID, with the snapshot_id of life-cycle-terminal.",
+  "category": "valid",
+  "invariants": [],
+  "entry": "check-snapshot",
+  "expected": {
+    "verdict": "VALID",
+    "error": null,
+    "snapshot_id": "sha256:e5ecc1acf4d190f554e4760e254bdd2cc84c014f04c47c18efe71dc320333787"
+  }
+}

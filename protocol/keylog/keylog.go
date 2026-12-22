@@ -3,16 +3,23 @@
 
 // Package keylog implements the key events of rotatable did:warded
 // identities (RFC-0002 §5–§8): builders for inceptions, rotations and
-// terminal rotations and their signed envelopes; the constructions
-// event_id, nextdigest and seal; the validation steps K1–K9 and the
-// derived key state (Check, State); the judgement of a signature made for
-// a did:warded actor (KeyState, InChain) and the identity reports; and
+// terminal rotations, plain or witnessed (§5.10), and their signed
+// envelopes; the constructions event_id, nextdigest and seal; the
+// validation steps K1–K9 and the derived key state (Check, State); the
+// judgement of a signature made for a did:warded actor (KeyState,
+// InChain) and the identity reports; witness checkpoints (§5.11), their
+// steps CP1–CP7 (§6.5) and KeyFresh (§7.6); key snapshots (§5.12) with
+// CheckKeySnapshot (§8.1) and SnapshotKeyEvents (§8.2); the key history a
+// verifier supplies (History, CheckHistory: H1–H6, §6.6), which
+// CheckWithHistory reads beside the key events of a bundle; and
 // VerifyKeyEvents, the entry point for a key event log.
 //
-// Key events carry no spec member (RFC-0002 §5.8): nothing in this package
-// depends on the protocol version of the bundles that carry them. The
-// builders do not validate what they build, so that negative test vectors
-// can be made; Check decides what a list of key events establishes.
+// Key events, witness checkpoints and key snapshots carry no spec member
+// (RFC-0002 §5.8): nothing in this package depends on the protocol version
+// of the bundles that carry or rely on them. The builders do not validate
+// what they build, so that negative test vectors can be made; Check,
+// CheckCheckpoints and CheckKeySnapshot decide what a list of key events,
+// a list of checkpoints or a snapshot establishes.
 package keylog
 
 import (
@@ -25,16 +32,22 @@ import (
 
 // Protocol constants (RFC-0002 §5, §8; RFC-0006 §5, §6.2).
 const (
-	TypeKeyEvent  = "warded.key-event"
-	TypeLog       = "warded.key-event-log"
-	KindInception = "inception"
-	KindRotation  = "rotation"
-	AlgEd25519    = "Ed25519"
+	TypeKeyEvent          = "warded.key-event"
+	TypeKeyEventWitnessed = "warded.key-event.witnessed" // RFC-0002 §5.10
+	TypeCheckpoint        = "warded.witness-checkpoint"  // RFC-0002 §5.11
+	TypeSnapshot          = "warded.key-snapshot"        // RFC-0002 §5.12
+	TypeLog               = "warded.key-event-log"
+	KindInception         = "inception"
+	KindRotation          = "rotation"
+	AlgEd25519            = "Ed25519"
 
-	TagEventID  = "warded/v1/key-event-id"   // hash, RFC-0006 §5
-	TagNextKey  = "warded/v1/next-key"       // hash, RFC-0006 §5
-	TagSeal     = "warded/v1/statement-seal" // hash, RFC-0006 §5
-	TagKeyEvent = "warded/v1/key-event"      // signature, RFC-0006 §6.2
+	TagEventID      = "warded/v1/key-event-id"          // hash, RFC-0006 §5
+	TagNextKey      = "warded/v1/next-key"              // hash, RFC-0006 §5
+	TagSeal         = "warded/v1/statement-seal"        // hash, RFC-0006 §5
+	TagKeyEvent     = "warded/v1/key-event"             // signature, RFC-0006 §6.2
+	TagCheckpointID = "warded/v1/witness-checkpoint-id" // hash, RFC-0006 §5
+	TagCheckpoint   = "warded/v1/witness-checkpoint"    // signature, RFC-0006 §6.2
+	TagSnapshotID   = "warded/v1/key-snapshot-id"       // hash, RFC-0006 §5
 
 	MaxEvents      = 256 // key_events of a bundle or a log
 	MaxSignatures  = 9
@@ -44,6 +57,15 @@ const (
 	MaxSequence    = 65535
 	MinNonce       = 16 // nonce bytes
 	MaxNonce       = 64
+	MaxWitnesses   = 8        // witnesses.keys (RFC-0002 §5.10)
+	MinMaxAge      = 60       // witnesses.max_age, seconds
+	MaxMaxAge      = 31536000 // witnesses.max_age, seconds
+	MaxCheckpoints = 256      // witness_checkpoints of a bundle (RFC-0004 §7, RFC-0007 §5.1)
+
+	MaxRecords        = 1024 // records of a key snapshot (RFC-0002 §5.12)
+	MaxSuppliedLogs   = 16   // H1
+	MaxSnapshots      = 16   // H1
+	MaxSuppliedEvents = 768  // H5: supplied elements, after merging
 )
 
 // Error codes of RFC-0002 §8 (and RFC-0004 §11, RFC-0005 §15).
@@ -61,6 +83,14 @@ const (
 	EKeyUnknown          = "E_KEY_UNKNOWN"
 	EKeyCompromised      = "E_KEY_COMPROMISED"
 	EKELDuplicity        = "E_KEL_DUPLICITY"
+	EDuplicateCheckpoint = "E_DUPLICATE_CHECKPOINT" // CP3
+	ESignerMismatch      = "E_SIGNER_MISMATCH"      // CP4
+	EKeyStateStale       = "E_KEY_STATE_STALE"      // KeyFresh stale (RFC-0004 C9b, RFC-0003 C15.2)
+	EKeyStateConflict    = "E_KEY_STATE_CONFLICT"   // KeyFresh conflict
+
+	EKeySnapshotConflict = "E_KEY_SNAPSHOT_CONFLICT" // KS0; SnapshotKeyEvents N3
+	EKeySnapshot         = "E_KEY_SNAPSHOT"          // CheckKeySnapshot S3, S4; SnapshotKeyEvents N0
+	EKeySnapshotLimit    = "E_KEY_SNAPSHOT_LIMIT"    // SnapshotKeyEvents N5
 )
 
 // Bases of an ok judgement (RFC-0002 §7.1).
@@ -78,11 +108,24 @@ type Next struct {
 	Digests   []string
 }
 
-// Event is a key event payload (RFC-0002 §5.2–§5.4). An inception has
-// Kind KindInception, Sequence 0, no Identity, Prev, Compromised or Seals.
-// A terminal rotation has Key "" and Next nil. Optional members are
-// omitted when empty (Identity, Prev, Key ""; Next, Compromised, Seals
-// nil). Value writes what it is given, in the order of RFC-0002 §5.4.
+// Witnesses is the witnesses member of a witnessed key event (RFC-0002
+// §5.10): the witnesses the event designates, how many of them must vouch
+// for the key state, and the greatest age of a checkpoint that counts.
+// Keys are written in the given order (strictly ascending in a valid
+// event).
+type Witnesses struct {
+	Threshold int64
+	Keys      []string
+	MaxAge    int64
+}
+
+// Event is a key event payload (RFC-0002 §5.2–§5.4, §5.10). An inception
+// has Kind KindInception, Sequence 0, no Identity, Prev, Compromised or
+// Seals. A terminal rotation has Key "" and Next nil. Optional members are
+// omitted when empty (Identity, Prev, Key ""; Next, Compromised, Seals,
+// Witnesses nil). An event with Witnesses is of type
+// "warded.key-event.witnessed", any other of type "warded.key-event".
+// Value writes what it is given, in the order of RFC-0002 §5.4.
 type Event struct {
 	Kind        string
 	Identity    string
@@ -93,6 +136,7 @@ type Event struct {
 	Next        *Next
 	Compromised []string
 	Seals       []string
+	Witnesses   *Witnesses
 }
 
 func strArray(list []string) canonical.Value {
@@ -104,10 +148,14 @@ func strArray(list []string) canonical.Value {
 }
 
 // Value returns the key event payload, members in the order of RFC-0002
-// §5.4. It carries no spec member (§5.8).
+// §5.4 (witnesses after next, §5.10). It carries no spec member (§5.8).
 func (e Event) Value() canonical.Value {
 	S, M := canonical.String, canonical.M
-	v := canonical.Object(M("type", S(TypeKeyEvent)), M("kind", S(e.Kind)))
+	typ := TypeKeyEvent
+	if e.Witnesses != nil {
+		typ = TypeKeyEventWitnessed
+	}
+	v := canonical.Object(M("type", S(typ)), M("kind", S(e.Kind)))
 	if e.Identity != "" {
 		v.Set("identity", S(e.Identity))
 	}
@@ -120,7 +168,10 @@ func (e Event) Value() canonical.Value {
 		v.Set("key", S(e.Key))
 	}
 	if e.Next != nil {
-		v.Set("next", canonical.Object(M("threshold", canonical.Int(e.Next.Threshold)), M("digests", strArray(e.Next.Digests))))
+		v.Set("next", e.Next.Value())
+	}
+	if e.Witnesses != nil {
+		v.Set("witnesses", e.Witnesses.Value())
 	}
 	if e.Compromised != nil {
 		v.Set("compromised", strArray(e.Compromised))
@@ -129,6 +180,19 @@ func (e Event) Value() canonical.Value {
 		v.Set("seals", strArray(e.Seals))
 	}
 	return v
+}
+
+// Value returns the next member {threshold, digests}.
+func (n Next) Value() canonical.Value {
+	M := canonical.M
+	return canonical.Object(M("threshold", canonical.Int(n.Threshold)), M("digests", strArray(n.Digests)))
+}
+
+// Value returns the witnesses member {threshold, keys, max_age}.
+func (w Witnesses) Value() canonical.Value {
+	M := canonical.M
+	return canonical.Object(M("threshold", canonical.Int(w.Threshold)), M("keys", strArray(w.Keys)),
+		M("max_age", canonical.Int(w.MaxAge)))
 }
 
 // EventID returns hashref("warded/v1/key-event-id", payload) (RFC-0002

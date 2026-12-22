@@ -77,6 +77,7 @@ type NegotiationResult struct {
 	KeyRevocation     string                  `json:"key_revocation"`
 	Identities        []keylog.IdentityReport `json:"identities"`
 	KeyBasis          []keylog.KeyBasis       `json:"key_basis"`
+	KeySnapshots      []string                `json:"key_snapshots"`
 	ConflictCheck     string                  `json:"conflict_check"`
 	Time              string                  `json:"time"`
 }
@@ -168,15 +169,25 @@ func (r *negRun) halt(code string) {
 }
 
 // VerifyNegotiation runs the RFC-0005 §9 algorithm on the raw negotiation
-// bundle bytes at verification time at. It returns ErrInvalidTime, and no
-// result, when at is not a valid timestamp. Like Verify, it is pure: the
-// result depends only on its two inputs.
+// bundle bytes at verification time at, with no supplied key history. It
+// returns ErrInvalidTime, and no result, when at is not a valid timestamp.
+// Like Verify, it is pure: the result depends only on its two inputs.
 func VerifyNegotiation(bundle []byte, at string) (NegotiationResult, error) {
-	if !canonical.IsTimestamp(at) {
-		return NegotiationResult{}, ErrInvalidTime
+	return VerifyNegotiationWithHistory(bundle, at, keylog.History{})
+}
+
+// VerifyNegotiationWithHistory is VerifyNegotiation with a supplied key
+// history (RFC-0005 §9.1), which the outer record and every embedded
+// agreement run share. It returns ErrInvalidTime, or an error that wraps
+// ErrInvalidHistory when the history fails one of H1–H6 (RFC-0002 §6.6),
+// and then no result.
+func VerifyNegotiationWithHistory(bundle []byte, at string, history keylog.History) (NegotiationResult, error) {
+	h, err := checkInputs(at, history)
+	if err != nil {
+		return NegotiationResult{}, err
 	}
 	r := &negRun{}
-	r.exec(bundle, at)
+	r.exec(bundle, at, h)
 	return r.result(), nil
 }
 
@@ -234,7 +245,7 @@ func structureOf(a canonical.Value) structure {
 	return st
 }
 
-func (r *negRun) exec(bundle []byte, at string) {
+func (r *negRun) exec(bundle []byte, at string, history *keylog.CheckedHistory) {
 	// P1. warded-json-v1 checks (RFC-0006 §2.1).
 	root, err := canonical.Parse(bundle)
 	if err != nil {
@@ -327,9 +338,12 @@ func (r *negRun) exec(bundle []byte, at string) {
 		return
 	}
 
-	// K1–K9. The bundle's own key events (RFC-0002 §6), used by V9 only;
-	// embedded bundles carry and validate their own.
-	judge, keyNotes, code := keySteps(keyElems)
+	// K1–K9. The bundle's own key events, then the supplied ones (RFC-0002
+	// §6), used by V9 only; embedded bundles carry and validate their own,
+	// and share the supplied ones. The outer record carries no witness
+	// checkpoints and reads no at: KeyFresh never runs on this state
+	// (RFC-0005 §9.1), so it gets no verification time.
+	judge, keyNotes, code := keySteps(keyElems, history, "")
 	if code != "" {
 		r.fail(code)
 		return
@@ -497,11 +511,7 @@ func (r *negRun) exec(bundle []byte, at string) {
 			r.note(EProposalContentMissing)
 			continue
 		}
-		res, err := Verify(canonical.Encode(el.value), at)
-		if err != nil { // unreachable: at was checked by VerifyNegotiation
-			r.fail(ESchema)
-			return
-		}
+		res := verifyAgreement(canonical.Encode(el.value), at, history)
 		results[v] = &res
 	}
 
@@ -991,6 +1001,7 @@ func (r *negRun) result() NegotiationResult {
 		res.KeyRevocation = r.keyRevocation
 		res.Identities = r.judge.identities()
 		res.KeyBasis = r.judge.keyBasis()
+		res.KeySnapshots = r.judge.keySnapshots(res.Identities)
 	}
 	if len(r.indeterminate) > 0 {
 		res.Verdict = Indeterminate

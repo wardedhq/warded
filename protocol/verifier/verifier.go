@@ -1,20 +1,29 @@
 // Package verifier implements the warded/0.8 validation algorithm of
 // RFC-0004 §8, including the lineage steps of amendments (A7), the key
-// event steps (K1–K9, RFC-0002 §6, through package keylog), the
-// delegation and revocation steps (D1–D9 for delegations of both kinds,
-// S1–S8), the judgement of did:warded signers (C9a, RFC-0002 §7) and the
-// VerifyChain sub-procedure of RFC-0003 §10 (C10–C15 with C14a), and the
-// verification result of RFC-0004 §9.3. VerifyNegotiation implements
-// RFC-0005 §9 (negotiation bundles, candidates and declared conflicts,
-// with V9). VerifyRequest implements RFC-0007 §8 (resource requests under
-// resource delegations, with the agreement binding of step QA), reusing
-// the same steps K1–K9, D1–D9, S1–S8, C10, C12, C14 and C15. CheckLink is
-// an experimental helper, not part of any specification, that checks one
-// delegation against statuses and key events with those same steps.
+// event steps (K1–K9, RFC-0002 §6, through package keylog), the witness
+// checkpoint steps (CP1–CP7, RFC-0002 §6.5), the delegation and
+// revocation steps (D1–D9 for delegations of both kinds, S1–S8), the
+// judgement of did:warded signers (C9a, RFC-0002 §7) and of the freshness
+// of their key state (C9b, RFC-0002 §7.6), the VerifyChain sub-procedure
+// of RFC-0003 §10 (C10–C15 with C14a and C15.2), and the verification
+// result of RFC-0004 §9.3. VerifyNegotiation implements RFC-0005 §9
+// (negotiation bundles, candidates and declared conflicts, with V9).
+// VerifyRequest implements RFC-0007 §8 (resource requests under resource
+// delegations, with the agreement binding of step QA), reusing the same
+// steps K1–K9, CP1–CP7, D1–D9, S1–S8, C10, C12, C14 and C15. CheckLink and
+// CheckLinkWith are experimental helpers, not part of any specification,
+// that check one delegation against statuses, key events and witness
+// checkpoints with those same steps.
 //
-// Verify, VerifyNegotiation, VerifyRequest and CheckLink are pure: their
-// results depend only on the bytes and the verification time they are
-// given. They read no clock, network or state.
+// VerifyWithHistory, VerifyNegotiationWithHistory, VerifyRequestWithHistory
+// and CheckLinkWith also take the key history that the verifier supplies
+// (RFC-0002 §6.6): key event logs and key snapshots, checked once per call
+// (H1–H6), and given to every embedded run.
+//
+// Verify, VerifyNegotiation, VerifyRequest and CheckLink, with or without a
+// history, are pure: their results depend only on the bytes, the
+// verification time and the history they are given. They read no clock,
+// network or state.
 package verifier
 
 import (
@@ -103,22 +112,24 @@ var ErrInvalidTime = errors.New("verifier: verification time is not a valid time
 // Result is the verification result of RFC-0004 §9.3. Nil pointers and nil
 // slices encode as JSON null; the JSON member order is the order of §9.3.
 type Result struct {
-	Verdict              string                  `json:"verdict"`
-	Error                *string                 `json:"error"`
-	AgreementID          *string                 `json:"agreement_id"`
-	VersionID            *string                 `json:"version_id"`
-	Lineage              []string                `json:"lineage"`
-	DependsOn            []Dependency            `json:"depends_on"`
-	State                *string                 `json:"state"`
-	MissingConsents      []string                `json:"missing_consents"`
-	Window               *string                 `json:"window"`
-	KeyRevocation        string                  `json:"key_revocation"`
-	Identities           []keylog.IdentityReport `json:"identities"`
-	KeyBasis             []keylog.KeyBasis       `json:"key_basis"`
-	DelegationRevocation *string                 `json:"delegation_revocation"`
-	Authority            []AuthorityEntry        `json:"authority"`
-	DependencyCheck      string                  `json:"dependency_check"`
-	Supersession         string                  `json:"supersession"`
+	Verdict              string                   `json:"verdict"`
+	Error                *string                  `json:"error"`
+	AgreementID          *string                  `json:"agreement_id"`
+	VersionID            *string                  `json:"version_id"`
+	Lineage              []string                 `json:"lineage"`
+	DependsOn            []Dependency             `json:"depends_on"`
+	State                *string                  `json:"state"`
+	MissingConsents      []string                 `json:"missing_consents"`
+	Window               *string                  `json:"window"`
+	KeyRevocation        string                   `json:"key_revocation"`
+	Identities           []keylog.IdentityReport  `json:"identities"`
+	KeyBasis             []keylog.KeyBasis        `json:"key_basis"`
+	KeyFreshness         []keylog.FreshnessReport `json:"key_freshness"`
+	KeySnapshots         []string                 `json:"key_snapshots"`
+	DelegationRevocation *string                  `json:"delegation_revocation"`
+	Authority            []AuthorityEntry         `json:"authority"`
+	DependencyCheck      string                   `json:"dependency_check"`
+	Supersession         string                   `json:"supersession"`
 }
 
 // Dependency is one entry of an agreement's depends_on, echoed in the
@@ -186,15 +197,33 @@ func (r *run) halt(code string) {
 }
 
 // Verify runs the RFC-0004 §8 algorithm on the raw bundle bytes at
-// verification time at. It returns ErrInvalidTime, and no result, when at
-// is not a valid timestamp.
+// verification time at, with no supplied key history. It returns
+// ErrInvalidTime, and no result, when at is not a valid timestamp.
 func Verify(bundle []byte, at string) (Result, error) {
-	if !canonical.IsTimestamp(at) {
-		return Result{}, ErrInvalidTime
+	return VerifyWithHistory(bundle, at, keylog.History{})
+}
+
+// VerifyWithHistory is Verify with a supplied key history (RFC-0004 §8.1).
+// The events of its logs count as if they were in the bundle, and its key
+// snapshots stand for the events they summarize (RFC-0002 §5.12); the
+// result lists the snapshots of the identities it judges in KeySnapshots.
+// It returns ErrInvalidTime, or an error that wraps ErrInvalidHistory when
+// the history fails one of H1–H6 (RFC-0002 §6.6), and then no result.
+func VerifyWithHistory(bundle []byte, at string, history keylog.History) (Result, error) {
+	h, err := checkInputs(at, history)
+	if err != nil {
+		return Result{}, err
 	}
+	return verifyAgreement(bundle, at, h), nil
+}
+
+// verifyAgreement runs the algorithm on inputs that checkInputs passed. The
+// embedded runs of VerifyNegotiation (O4) and VerifyRequest (QA) call it
+// with the history of their outer run.
+func verifyAgreement(bundle []byte, at string, history *keylog.CheckedHistory) Result {
 	r := &run{validConsents: map[string]bool{}}
-	r.exec(bundle, at)
-	return r.result(), nil
+	r.exec(bundle, at, history)
+	return r.result()
 }
 
 // parseCode is the code of a P1 failure (RFC-0006 §2.1).
@@ -220,7 +249,7 @@ func optArray(v canonical.Value, name string, max int) ([]canonical.Value, bool)
 	return m.Elems, true
 }
 
-func (r *run) exec(bundle []byte, at string) {
+func (r *run) exec(bundle []byte, at string, history *keylog.CheckedHistory) {
 	// P1. warded-json-v1 checks (RFC-0006 §2.1).
 	root, err := canonical.Parse(bundle)
 	if err != nil {
@@ -244,8 +273,9 @@ func (r *run) exec(bundle []byte, at string) {
 	}
 
 	// B2. Bundle members (§7). Absent lineage / delegations / revocations
-	// / key_events are [].
-	if !hasExactly(root, []string{"type", "spec", "agreement", "consents"}, []string{"lineage", "delegations", "revocations", "key_events"}) ||
+	// / key_events / witness_checkpoints are [].
+	if !hasExactly(root, []string{"type", "spec", "agreement", "consents"},
+		[]string{"lineage", "delegations", "revocations", "key_events", "witness_checkpoints"}) ||
 		!isExactly(root, "type", agreement.TypeBundle) {
 		r.fail(ESchema)
 		return
@@ -260,7 +290,8 @@ func (r *run) exec(bundle []byte, at string) {
 	delegationElems, ok1 := optArray(root, "delegations", maxDelegations)
 	revocationElems, ok2 := optArray(root, "revocations", maxRevocations)
 	keyElems, ok3 := optArray(root, "key_events", keylog.MaxEvents)
-	if !ok0 || !ok1 || !ok2 || !ok3 {
+	checkpointElems, ok4 := optArray(root, "witness_checkpoints", keylog.MaxCheckpoints)
+	if !ok0 || !ok1 || !ok2 || !ok3 || !ok4 {
 		r.fail(ESchema)
 		return
 	}
@@ -306,9 +337,10 @@ func (r *run) exec(bundle []byte, at string) {
 	}
 
 	// K1–K9. Key events (RFC-0002 §6): every element, in array order, then
-	// the pending notes (K1 first, then K4), then resolution and the chain
-	// checks. The derived state is fixed for the rest of the run.
-	judge, keyNotes, code := keySteps(keyElems)
+	// the supplied elements, then the pending notes (K1 first, then K4),
+	// then resolution and the chain checks. The derived state is fixed for
+	// the rest of the run.
+	judge, keyNotes, code := keySteps(keyElems, history, at)
 	if code != "" {
 		r.fail(code)
 		return
@@ -317,6 +349,12 @@ func (r *run) exec(bundle []byte, at string) {
 		r.note(n)
 	}
 	r.judge = judge
+
+	// CP1–CP7. Witness checkpoints (RFC-0004 §8.4a, RFC-0002 §6.5): every
+	// element, in array order, CP5 notes at once.
+	if !r.checkpointSteps(checkpointElems) {
+		return
+	}
 
 	// D1–D9 for each delegation, S1–S8 for each revocation status, each
 	// in array order (§8.5, §8.6), then RevokedSet.
@@ -343,10 +381,12 @@ func (r *run) exec(bundle []byte, at string) {
 		statuses:       ev.statuses,
 		revoked:        ev.revoked,
 		partyKeys:      partyKeys,
+		judge:          judge,
 		at:             at,
 	}
 
-	// C1–C15 (with C9a and C14a), for each consent in array order (§8.7).
+	// C1–C15 (with C9a, C9b and C14a), for each consent in array order
+	// (§8.7).
 	seen := map[string]bool{}
 	for _, e := range consents.Elems {
 		// C1. Envelope (§6.2) and payload (§6.1) schema.
@@ -433,9 +473,14 @@ func (r *run) exec(bundle []byte, at string) {
 			continue
 		}
 		// C9a. A self-signed consent of a did:warded participant counts if
-		// its key state is ok (RFC-0002 §7.1).
+		// its key state is ok (RFC-0002 §7.1), and C9b, if the
+		// participant is unwitnessed or fresh at at (RFC-0002 §7.6).
 		if pc.authority == "" {
 			if code := r.judge.keyState(pc.participant, pc.key, agreement.TagConsent, pc.payload); code != "" {
+				r.note(code)
+				continue
+			}
+			if code := r.judge.freshCode(pc.participant); code != "" {
 				r.note(code)
 				continue
 			}
@@ -644,6 +689,22 @@ type evidence struct {
 	byID        map[string]*parsedDelegation
 	statuses    []*parsedStatus
 	revoked     map[[2]string]bool
+}
+
+// checkpointSteps runs CP1–CP7 (RFC-0002 §6.5) on the elements of
+// witness_checkpoints, after K1–K9 and before D1, and appends the CP5
+// notes. It returns false when the run failed (r.invalid is set). RFC-0004
+// Verify, RFC-0007 VerifyRequest and CheckLinkWith all run it.
+func (r *core) checkpointSteps(elems []canonical.Value) bool {
+	notes, code := r.judge.checkpointSteps(elems)
+	if code != "" {
+		r.fail(code)
+		return false
+	}
+	for _, n := range notes {
+		r.note(n)
+	}
+	return true
 }
 
 // authoritySteps runs D1–D9 on every element of delegations, then S1–S8
@@ -865,9 +926,11 @@ func (r *run) result() Result {
 		for p := range r.validConsents {
 			counted = append(counted, p)
 		}
-		res.KeyRevocation = keyRevocation(counted)
+		res.KeyRevocation = r.judge.keyRevocation(counted)
 		res.Identities = r.judge.identities()
 		res.KeyBasis = r.judge.keyBasis()
+		res.KeyFreshness = r.judge.keyFreshness(res.Identities)
+		res.KeySnapshots = r.judge.keySnapshots(res.Identities)
 		// Entries ordered by the participant's position (§9.3).
 		sort.Slice(r.entries, func(i, j int) bool { return r.entries[i].position < r.entries[j].position })
 		res.Authority = []AuthorityEntry{}

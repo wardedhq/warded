@@ -1,0 +1,16 @@
+{
+  "id": "057-snapshot-invalid-log",
+  "description": "RFC-0002 §8.2 N1, §6.3: the log holds alice-w's inception and a rotation 1 signed by keys that it never committed to (E_KEL_AUTHORITY).",
+  "category": "invalid",
+  "invariants": [],
+  "entry": "snapshot",
+  "identity": "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+  "anchor": null,
+  "base": null,
+  "expected": {
+    "error": "E_KEL_AUTHORITY",
+    "snapshot_id": null,
+    "sequence": null
+  },
+  "expected_snapshot": null
+}

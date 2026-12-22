@@ -1,0 +1,27 @@
+{
+  "id": "625-witness-cp-element-order",
+  "description": "RFC-0002 §6.5 CP steps: alice-x's fresh checkpoints (witness-1, witness-2), then two defective elements: witness-cp-signature's checkpoint (CP7), then witness-3's checkpoint at 2026-12-08T11:30:00Z with a seventh payload member (CP1). CP1 to CP7 run for one element before the next is examined, so the first defective element decides (E_SIGNATURE).",
+  "category": "invalid",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_SIGNATURE",
+    "agreement_id": null,
+    "version_id": null,
+    "lineage": null,
+    "depends_on": null,
+    "state": null,
+    "missing_consents": null,
+    "window": null,
+    "key_revocation": "unsupported",
+    "identities": null,
+    "key_basis": null,
+    "key_freshness": null,
+    "key_snapshots": null,
+    "delegation_revocation": null,
+    "authority": null,
+    "dependency_check": "unsupported",
+    "supersession": "unchecked"
+  }
+}

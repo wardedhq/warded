@@ -1,0 +1,27 @@
+{
+  "id": "628-witness-step-order-key-event",
+  "description": "RFC-0004 §8.1 (step order): alice-x's inception and a witnessed rotation 1 signed by alice-rot-1 and alice-op-2 only, below the threshold of 2 (E_KEL_AUTHORITY at K9), with the forged checkpoint of witness-cp-signature (E_SIGNATURE at CP7). K1 to K9 run before CP1 to CP7: INVALID E_KEL_AUTHORITY.",
+  "category": "invalid",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_KEL_AUTHORITY",
+    "agreement_id": null,
+    "version_id": null,
+    "lineage": null,
+    "depends_on": null,
+    "state": null,
+    "missing_consents": null,
+    "window": null,
+    "key_revocation": "unsupported",
+    "identities": null,
+    "key_basis": null,
+    "key_freshness": null,
+    "key_snapshots": null,
+    "delegation_revocation": null,
+    "authority": null,
+    "dependency_check": "unsupported",
+    "supersession": "unchecked"
+  }
+}

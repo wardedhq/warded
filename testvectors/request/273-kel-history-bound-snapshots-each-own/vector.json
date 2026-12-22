@@ -1,0 +1,63 @@
+{
+  "id": "273-kel-history-bound-snapshots-each-own",
+  "description": "RFC-0007 §9.2, RFC-0002 §7.5: the version is between alice, a did:key, and bob-w, and the request bundle also holds a status by alice-w; the key snapshots of both inceptions are supplied. Each run judges one identity, and not the same one: VALID; key_snapshots [that of alice-w]; agreement.key_snapshots [that of bob-w].",
+  "category": "valid",
+  "invariants": [],
+  "verification_time": "2026-12-10T09:03:00Z",
+  "key_history": {
+    "logs": [],
+    "snapshots": [
+      "snapshot-1.json",
+      "snapshot-2.json"
+    ]
+  },
+  "expected": {
+    "verdict": "VALID",
+    "error": null,
+    "request_id": "sha256:b7f0ae4a4c9e12f9768aac4011cf16ff3357a0ac6e33748a751958932cb978d5",
+    "owner": "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7",
+    "agent": "did:key:z6MkeiBDeo3KRL84h69esRpTYb5jZ8BGC47Yg8BMRwpoNLho",
+    "server": "did:key:z6Mkgqkihigo2vWRRhsikHiyWwwSGdZfKfNNuNy87qB99tWS",
+    "action": "msg.send",
+    "resource": "wa:12025550101@s.whatsapp.net",
+    "resources": [
+      "wa:12025550101@s.whatsapp.net",
+      "wa:184467440737095@lid"
+    ],
+    "args": "verified",
+    "authority": {
+      "chain": [
+        "sha256:a55c2eb0163634beaf832849bad830899e722c7cf2d75472c87e9ee2080553a4"
+      ],
+      "status_times": [
+        "2026-12-10T09:00:00Z"
+      ]
+    },
+    "delegation_revocation": "fresh",
+    "key_revocation": "unsupported",
+    "identities": [
+      {
+        "identity": "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+        "tip": "sha256:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+        "sequence": 0,
+        "terminal": false,
+        "fork": null,
+        "compromised": []
+      }
+    ],
+    "key_basis": [],
+    "key_freshness": [],
+    "key_snapshots": [
+      "sha256:2446b68e2aadc5c733e20c16e86053b3937801490928c648ecf99246d48a0c6c"
+    ],
+    "agreement": {
+      "verdict": "VALID",
+      "error": null,
+      "version_id": "sha256:c25b1bf8627430253921ec30d23ad21824163ab0b6ff193e88abcaa62edabf47",
+      "window": "WITHIN_VALIDITY",
+      "key_snapshots": [
+        "sha256:cc400d031488644eca6d7ab55ad6003d464b21eeaca8b63cc37a55efee81af7e"
+      ]
+    }
+  }
+}

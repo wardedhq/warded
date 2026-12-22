@@ -1,0 +1,27 @@
+{
+  "id": "643-witness-cp-head-not-hashref",
+  "description": "RFC-0002 §6.5 CP steps: alice-x's fresh checkpoints (witness-1, witness-2), then witness-3's checkpoint whose payload.head is the did:warded identifier of alice-x (an event_id is a hashref) (E_SCHEMA).",
+  "category": "invalid",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_SCHEMA",
+    "agreement_id": null,
+    "version_id": null,
+    "lineage": null,
+    "depends_on": null,
+    "state": null,
+    "missing_consents": null,
+    "window": null,
+    "key_revocation": "unsupported",
+    "identities": null,
+    "key_basis": null,
+    "key_freshness": null,
+    "key_snapshots": null,
+    "delegation_revocation": null,
+    "authority": null,
+    "dependency_check": "unsupported",
+    "supersession": "unchecked"
+  }
+}

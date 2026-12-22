@@ -1,0 +1,12 @@
+{
+  "id": "010-schema-record-seals",
+  "description": "RFC-0002 §5.12, §8.1 S1: life-cycle-terminal whose record 1 has a seals member; a record summarizes no seals (E_SCHEMA).",
+  "category": "invalid",
+  "invariants": [],
+  "entry": "check-snapshot",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_SCHEMA",
+    "snapshot_id": null
+  }
+}

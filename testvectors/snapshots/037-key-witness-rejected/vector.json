@@ -1,0 +1,12 @@
+{
+  "id": "037-key-witness-rejected",
+  "description": "RFC-0002 §8.1 S2: the snapshot of alice-x's witnessed inception with the key of key-rejected in place of a witness (E_KEY).",
+  "category": "invalid",
+  "invariants": [],
+  "entry": "check-snapshot",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_KEY",
+    "snapshot_id": null
+  }
+}

@@ -1,0 +1,52 @@
+{
+  "id": "270-witness-owner-adoption-forked",
+  "description": "RFC-0007 QT2, RFC-0003 C15.2, RFC-0002 §6.4 Witnesses(X), §7.6 (Forks), §9.3, ADR-0012 (R4, clarification 9): the root is issued by alice-w to agent-a and signed, like her status, by alice-op-1, the op key of her plain inception; key_events also holds the witnessed rotation 1 by which she adopted witnesses and another rotation 1, signed by two of the rotation keys that the inception committed to; no checkpoints. The last event before the fork designates no witnesses, so QT2 finds her unwitnessed: VALID; owner alice-w; key_revocation unchecked, never fresh; report fork 1, tip the inception; key_basis [{alice-w, alice-op-1, superseded}]; key_freshness [].",
+  "category": "adversarial",
+  "invariants": [],
+  "verification_time": "2026-12-10T09:03:00Z",
+  "expected": {
+    "verdict": "VALID",
+    "error": null,
+    "request_id": "sha256:073e0cef04cd165cde87729a1c712e401f4beb6da7d7d168b3e07671fc163284",
+    "owner": "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+    "agent": "did:key:z6MkeiBDeo3KRL84h69esRpTYb5jZ8BGC47Yg8BMRwpoNLho",
+    "server": "did:key:z6Mkgqkihigo2vWRRhsikHiyWwwSGdZfKfNNuNy87qB99tWS",
+    "action": "msg.send",
+    "resource": "wa:12025550101@s.whatsapp.net",
+    "resources": [
+      "wa:12025550101@s.whatsapp.net",
+      "wa:184467440737095@lid"
+    ],
+    "args": "verified",
+    "authority": {
+      "chain": [
+        "sha256:d3a7135d67f4ed249b2c2fe2c00085a389218000fba3fd60cdff822d46124f0b"
+      ],
+      "status_times": [
+        "2026-12-10T09:00:00Z"
+      ]
+    },
+    "delegation_revocation": "fresh",
+    "key_revocation": "unchecked",
+    "identities": [
+      {
+        "identity": "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+        "tip": "sha256:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+        "sequence": 0,
+        "terminal": false,
+        "fork": 1,
+        "compromised": []
+      }
+    ],
+    "key_basis": [
+      {
+        "actor": "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+        "key": "did:key:z6MkjSDm18AH9M8X87e2aiAHiP2DgdKq3GzV8v5mpe242duW",
+        "basis": "superseded"
+      }
+    ],
+    "key_freshness": [],
+    "key_snapshots": [],
+    "agreement": null
+  }
+}

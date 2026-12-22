@@ -1,0 +1,12 @@
+{
+  "id": "036-key-compromised-rejected",
+  "description": "RFC-0002 §8.1 S2: life-cycle-terminal whose record 2 declares the key of key-rejected (E_KEY).",
+  "category": "invalid",
+  "invariants": [],
+  "entry": "check-snapshot",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_KEY",
+    "snapshot_id": null
+  }
+}

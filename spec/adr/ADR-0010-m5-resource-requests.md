@@ -565,7 +565,8 @@ behaviour is unchanged, and the new checks are off by default.
   and consent authority, and statuses, for both kinds, and nothing detects
   it; the way out is a new owner, or a `did:warded` owner (DID-only mode
   in M5, CLI in M5.1). Withheld key events stay unbounded until witness
-  checkpoints (M2b.1).
+  checkpoints (M2b.1). *Note (`warded/0.8`, M6): ADR-0012 bounds them for
+  an owner that designates witnesses.*
 - **A binding is not the counterparty's consent to an operation.** It
   shows that a VALID agreement version, which the server does not
   interpret, has the owner and the counterparty as participants, nothing
@@ -669,7 +670,8 @@ decisions above. Clarifications 30 and 31 were made while implementing
     `JCS(bundle.agreement)` at the same `at`, with its own key events; its
     notes are not the request's, and its `key_revocation` and identity
     reports are not merged. The result's `agreement` summary carries its
-    verdict, error, `version_id` and `window` only.
+    verdict, error, `version_id` and `window` only. *Note (M6): and, since
+    `warded/0.8`, its `key_snapshots` (ADR-0013, clarification 22).*
 14. **The 60-second allowance applies to `issued_at` only.** A request is
     within its lifetime while `issued_at − 60 s ≤ at < expires_at`, so it
     is usable for at most 360 seconds of the server's time; the server
@@ -751,7 +753,8 @@ decisions above. Clarifications 30 and 31 were made while implementing
     of its bytes (the schema requires unique elements, not an order). The
     `agreement` summary has exactly four keys, all `null` when QA ended at
     its step 1 (no embedded bundle), so that its key set never depends on
-    the path taken.
+    the path taken. *Note (M6): five since `warded/0.8`, with
+    `key_snapshots` (ADR-0013, clarification 22).*
 27. **The agent is a `did:key`.** The design restricts the request
     `issuer` to a `did:key` ("issuer: did:key only"). This follows from
     C11: a delegation's `audience` is always a `did:key` (RFC-0003 §4.1),
@@ -967,7 +970,7 @@ each point is kept below as it was put to the maintainer.
 | Wildcard or "every allowlisted chat" resources | Not planned; grants list resources explicitly (at most 64) |
 | Agent sub-delegation at the gateway (chains longer than one link) | Later; the specification already allows 8 links |
 | Creating and rotating `did:warded` owners from the gateway CLI (rotation-key ceremony) | M5.1 |
-| Witness checkpoints, bounding withheld key events | M2b.1 |
+| Witness checkpoints, bounding withheld key events | M2b.1; *answered by ADR-0012 (`warded/0.8`): a request counts only while the key state of a witnessed owner is fresh (RFC-0007 QT.2); support in warded-mcp follows its move to `warded/0.8`* |
 | A scheduled status renewer (launchd, systemd) | A product decision: it creates persistent system configuration |
 | The owner key in hardware or a wallet, or in a keychain item that is not backed up | Later; DID-only mode is the bridge |
 | Keyed digests of resource identifiers, keeping phone numbers out of evidence packs | Later, with selective disclosure |
@@ -978,7 +981,7 @@ each point is kept below as it was put to the maintainer.
 | Authority that waives human confirmation | Its own ADR and threat analysis |
 | Delegated negotiation events; a standalone result for consent authority | M3.1; ADR-0005 |
 | The separate informative profile `spec/profiles/warded-mcp-1.md`, and an explicit `spec/profiles/` line in `LICENSING.md` | The M5 implementation, documentation item (W6 of the design's ship plan) |
-| Compaction of key event logs | Required before 1.0 (shared with ADR-0009) |
+| Compaction of key event logs | Required before 1.0 (shared with ADR-0009); *done by ADR-0013 (`warded/0.8`): a server supplies the owner's key event logs, or a key snapshot that it made from them, beside the request bundle (RFC-0007 §8.1); support in warded-mcp follows its move to `warded/0.8`* |
 
 ## Debt recorded
 

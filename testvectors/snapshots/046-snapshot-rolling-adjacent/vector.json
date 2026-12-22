@@ -1,0 +1,16 @@
+{
+  "id": "046-snapshot-rolling-adjacent",
+  "description": "RFC-0002 §8.2 (rolling): the base is the snapshot of the inception and rotation 1; the log holds rotations 2 and 3 only. The same bytes as snapshot-tip.",
+  "category": "valid",
+  "invariants": [],
+  "entry": "snapshot",
+  "identity": "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+  "anchor": null,
+  "base": "base-snapshot.json",
+  "expected": {
+    "error": null,
+    "snapshot_id": "sha256:e5ecc1acf4d190f554e4760e254bdd2cc84c014f04c47c18efe71dc320333787",
+    "sequence": 3
+  },
+  "expected_snapshot": "expected-snapshot.json"
+}

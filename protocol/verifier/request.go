@@ -32,22 +32,24 @@ const (
 // and nil slices encode as JSON null; the JSON member order is the order
 // of §9.2.
 type RequestResult struct {
-	Verdict              string                  `json:"verdict"`
-	Error                *string                 `json:"error"`
-	RequestID            *string                 `json:"request_id"`
-	Owner                *string                 `json:"owner"`
-	Agent                *string                 `json:"agent"`
-	Server               *string                 `json:"server"`
-	Action               *string                 `json:"action"`
-	Resource             *string                 `json:"resource"`
-	Resources            []string                `json:"resources"`
-	Args                 *string                 `json:"args"`
-	Authority            *RequestAuthority       `json:"authority"`
-	DelegationRevocation *string                 `json:"delegation_revocation"`
-	KeyRevocation        string                  `json:"key_revocation"`
-	Identities           []keylog.IdentityReport `json:"identities"`
-	KeyBasis             []keylog.KeyBasis       `json:"key_basis"`
-	Agreement            *AgreementSummary       `json:"agreement"`
+	Verdict              string                   `json:"verdict"`
+	Error                *string                  `json:"error"`
+	RequestID            *string                  `json:"request_id"`
+	Owner                *string                  `json:"owner"`
+	Agent                *string                  `json:"agent"`
+	Server               *string                  `json:"server"`
+	Action               *string                  `json:"action"`
+	Resource             *string                  `json:"resource"`
+	Resources            []string                 `json:"resources"`
+	Args                 *string                  `json:"args"`
+	Authority            *RequestAuthority        `json:"authority"`
+	DelegationRevocation *string                  `json:"delegation_revocation"`
+	KeyRevocation        string                   `json:"key_revocation"`
+	Identities           []keylog.IdentityReport  `json:"identities"`
+	KeyBasis             []keylog.KeyBasis        `json:"key_basis"`
+	KeyFreshness         []keylog.FreshnessReport `json:"key_freshness"`
+	KeySnapshots         []string                 `json:"key_snapshots"`
+	Agreement            *AgreementSummary        `json:"agreement"`
 }
 
 // RequestAuthority is the authority member of a request result
@@ -60,14 +62,17 @@ type RequestAuthority struct {
 }
 
 // AgreementSummary is the agreement member of a request result
-// (RFC-0007 §9.2): the verdict, error, version_id and window of the
-// embedded RFC-0004 run of step QA, all nil when QA ended at its step 1
-// (no embedded bundle).
+// (RFC-0007 §9.2): the verdict, error, version_id, window and key_snapshots
+// of the embedded RFC-0004 run of step QA, all nil when QA ended at its step
+// 1 (no embedded bundle). KeySnapshots names the supplied key snapshots of
+// the identities that the embedded run judged, as RequestResult.KeySnapshots
+// does for the run of the request bundle; it is nil when that run halted.
 type AgreementSummary struct {
-	Verdict   *string `json:"verdict"`
-	Error     *string `json:"error"`
-	VersionID *string `json:"version_id"`
-	Window    *string `json:"window"`
+	Verdict      *string  `json:"verdict"`
+	Error        *string  `json:"error"`
+	VersionID    *string  `json:"version_id"`
+	Window       *string  `json:"window"`
+	KeySnapshots []string `json:"key_snapshots"`
 }
 
 // parsedRequest holds a request envelope that passed Q1. The optional
@@ -189,23 +194,32 @@ func (r *reqRun) halt(code string) {
 }
 
 // VerifyRequest runs the RFC-0007 §8 algorithm on the raw request bundle
-// bytes at verification time at. It returns ErrInvalidTime, and no
-// result, when at is not a valid timestamp.
+// bytes at verification time at, with no supplied key history. It returns
+// ErrInvalidTime, and no result, when at is not a valid timestamp.
 //
 // A VALID result names the owner whose authority it establishes, whoever
 // that actor is: the caller compares Owner and Server with the owner and
 // the server it recognizes (RFC-0007 §11.2, §11.9), and a server enforces
 // single use itself (§11.4).
 func VerifyRequest(bundle []byte, at string) (RequestResult, error) {
-	if !canonical.IsTimestamp(at) {
-		return RequestResult{}, ErrInvalidTime
+	return VerifyRequestWithHistory(bundle, at, keylog.History{})
+}
+
+// VerifyRequestWithHistory is VerifyRequest with a supplied key history
+// (RFC-0007 §8.1), which the request and its embedded agreement run share.
+// It returns ErrInvalidTime, or an error that wraps ErrInvalidHistory when
+// the history fails one of H1–H6 (RFC-0002 §6.6), and then no result.
+func VerifyRequestWithHistory(bundle []byte, at string, history keylog.History) (RequestResult, error) {
+	h, err := checkInputs(at, history)
+	if err != nil {
+		return RequestResult{}, err
 	}
 	r := &reqRun{}
-	r.exec(bundle, at)
+	r.exec(bundle, at, h)
 	return r.result(), nil
 }
 
-func (r *reqRun) exec(bundle []byte, at string) {
+func (r *reqRun) exec(bundle []byte, at string, history *keylog.CheckedHistory) {
 	// P1. warded-json-v1 checks (RFC-0006 §2.1).
 	root, err := canonical.Parse(bundle)
 	if err != nil {
@@ -228,10 +242,11 @@ func (r *reqRun) exec(bundle []byte, at string) {
 		return
 	}
 
-	// QB2. Bundle members (§5.1). Absent revocations and key_events are
-	// []; the elements are checked at Q1, K1, D1 and S1, the agreement
-	// bundle only at QA.
-	if !hasExactly(root, []string{"type", "spec", "request", "delegations"}, []string{"args", "revocations", "key_events", "agreement"}) ||
+	// QB2. Bundle members (§5.1). Absent revocations, key_events and
+	// witness_checkpoints are []; the elements are checked at Q1, K1, CP1,
+	// D1 and S1, the agreement bundle only at QA.
+	if !hasExactly(root, []string{"type", "spec", "request", "delegations"},
+		[]string{"args", "revocations", "key_events", "witness_checkpoints", "agreement"}) ||
 		!isExactly(root, "type", request.TypeBundle) {
 		r.fail(ESchema)
 		return
@@ -242,8 +257,9 @@ func (r *reqRun) exec(bundle []byte, at string) {
 	delegationElems, ok1 := optArray(root, "delegations", request.MaxDelegations)
 	revocationElems, ok2 := optArray(root, "revocations", request.MaxRevocations)
 	keyElems, ok3 := optArray(root, "key_events", request.MaxKeyEvents)
+	checkpointElems, ok4 := optArray(root, "witness_checkpoints", keylog.MaxCheckpoints)
 	if q.Kind != canonical.KindObject || (hasArgs && argsObj.Kind != canonical.KindObject) ||
-		(hasAgreement && agrBundle.Kind != canonical.KindObject) || !ok1 || !ok2 || !ok3 {
+		(hasAgreement && agrBundle.Kind != canonical.KindObject) || !ok1 || !ok2 || !ok3 || !ok4 {
 		r.fail(ESchema)
 		return
 	}
@@ -304,7 +320,7 @@ func (r *reqRun) exec(bundle []byte, at string) {
 
 	// K1–K9. Key events (RFC-0002 §6), as RFC-0004 §8.4: the derived
 	// state is fixed for the rest of the run.
-	judge, keyNotes, code := keySteps(keyElems)
+	judge, keyNotes, code := keySteps(keyElems, history, at)
 	if code != "" {
 		r.fail(code)
 		return
@@ -313,6 +329,13 @@ func (r *reqRun) exec(bundle []byte, at string) {
 		r.note(n)
 	}
 	r.judge = judge
+
+	// CP1–CP7. The request bundle's own witness checkpoints (RFC-0002
+	// §6.5); they never apply to the embedded agreement bundle, which
+	// carries its own.
+	if !r.checkpointSteps(checkpointElems) {
+		return
+	}
 
 	// D1–D9 for each delegation, S1–S8 for each status, each in array
 	// order, then RevokedSet: the steps of RFC-0004 §8.5–§8.6.
@@ -362,7 +385,7 @@ func (r *reqRun) exec(bundle []byte, at string) {
 	// QA. Agreement binding, only for a bound leaf.
 	if leaf.agreements != nil {
 		r.qaRan = true
-		if !r.agreementBinding(agrBundle, hasAgreement, pq.agreement, r.owner, leaf.counterparties[0], at) {
+		if !r.agreementBinding(agrBundle, hasAgreement, pq.agreement, r.owner, leaf.counterparties[0], at, history) {
 			return
 		}
 	}
@@ -375,8 +398,9 @@ func (r *reqRun) exec(bundle []byte, at string) {
 	case canonical.Secs(at) >= canonical.Secs(pq.expiresAt):
 		r.note(ERequestExpired)
 	}
-	// QT2. RFC-0003 C15 on the chain.
-	ids, times, unchecked, code := timeChecks(chain, ev.statuses, at)
+	// QT2. RFC-0003 C15 on the chain, key-state freshness of a
+	// did:warded owner (C15.2) included.
+	ids, times, unchecked, code := timeChecks(chain, ev.statuses, r.judge, at)
 	if code != "" {
 		r.note(code)
 		return
@@ -406,26 +430,23 @@ func requestInScope(leaf *parsedDelegation, pq parsedRequest) bool {
 // counterparty is counterparty, and the request naming the version
 // version: every failing condition is decided before any note that
 // depends on at. It returns false when the run failed.
-func (r *reqRun) agreementBinding(bundle canonical.Value, present bool, version, owner, counterparty, at string) bool {
+func (r *reqRun) agreementBinding(bundle canonical.Value, present bool, version, owner, counterparty, at string, history *keylog.CheckedHistory) bool {
 	// 1. No embedded bundle: the binding is not confirmed.
 	if !present {
 		r.note(EAgreementUnconfirmed)
 		return true
 	}
 	// 2. The RFC-0004 algorithm on the canonical bytes of the embedded
-	// bundle, at the same at: an independent run, with its own key events.
-	er, err := Verify(canonical.Encode(bundle), at)
-	if err != nil { // unreachable: at was checked
-		r.fail(EAgreement)
-		return false
-	}
+	// bundle, at the same at and with the same supplied history: an
+	// independent run, with its own key events and witness checkpoints.
+	er := verifyAgreement(canonical.Encode(bundle), at, history)
 	// 3. An INVALID embedded bundle.
 	if er.Verdict == Invalid {
 		r.fail(EAgreement)
 		return false
 	}
 	verdict := er.Verdict
-	r.summary = AgreementSummary{Verdict: &verdict, Error: copyPtr(er.Error), VersionID: copyPtr(er.VersionID), Window: copyPtr(er.Window)}
+	r.summary = AgreementSummary{Verdict: &verdict, Error: copyPtr(er.Error), VersionID: copyPtr(er.VersionID), Window: copyPtr(er.Window), KeySnapshots: er.KeySnapshots}
 	// 4. Halted at RFC-0004 B1 (an unsupported spec): not confirmed.
 	if er.VersionID == nil {
 		r.note(EAgreementUnconfirmed)
@@ -483,6 +504,8 @@ func (r *reqRun) result() RequestResult {
 		res.Args = ptr(r.args)
 		res.Identities = r.judge.identities()
 		res.KeyBasis = r.judge.keyBasis()
+		res.KeyFreshness = r.judge.keyFreshness(res.Identities)
+		res.KeySnapshots = r.judge.keySnapshots(res.Identities)
 	}
 	if r.resolved {
 		res.Owner = ptr(r.owner)
@@ -496,8 +519,9 @@ func (r *reqRun) result() RequestResult {
 		}
 		res.DelegationRevocation = ptr(dr)
 		// key_revocation relies on the owner only, and only when the
-		// chain was counted (RFC-0002 §9.4).
-		res.KeyRevocation = keyRevocation([]string{r.owner})
+		// chain was counted (RFC-0002 §9.4): "fresh" for a witnessed
+		// owner, which QT.2 found fresh.
+		res.KeyRevocation = r.judge.keyRevocation([]string{r.owner})
 	}
 	if r.qaRan {
 		s := r.summary

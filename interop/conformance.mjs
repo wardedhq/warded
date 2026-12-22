@@ -4,9 +4,12 @@
 // Cross-implementation conformance check: runs the Go and TypeScript
 // verifier CLIs on every shared test vector (canonical: `canonicalize`;
 // agreement: `verify`; negotiation: `verify-negotiation`, RFC-0005; keys:
-// `keys`, RFC-0002 §8; request: `verify-request`, RFC-0007) and fails if
+// `keys`, RFC-0002 §8; request: `verify-request`, RFC-0007; snapshots: `keys
+// check-snapshot` and `keys snapshot`, RFC-0002 §8.1 and §8.2) and fails if
 // their outputs or exit codes differ from each other or from the expected
-// results. For `verify-request` it also compares the owner and server
+// results. A vector with a supplied key history (RFC-0002 §6.6) is run with
+// `--key-events` and `--key-snapshot`, and may expect a usage error (exit
+// 64, no output). For `verify-request` it also compares the owner and server
 // labels that both CLIs print on stderr (RFC-0007 §11.9) and the exit code
 // 3 of a VALID result that names another owner or server. `keys merge`,
 // assembler tooling of the Go CLI only (RFC-0002 §5.9), is run on the Go
@@ -14,13 +17,16 @@
 // continuity fixtures that `index.json` lists under `continuity` (RFC-0004
 // §4.1.1 S5): their bytes against the manifest digests and version_ids,
 // both CLIs' `canonicalize` against their bytes, and the vectors that name
-// them in their descriptor's `fixture` member.
+// them in their descriptor's `fixture` member. Last, it checks the
+// properties of a supplied key history (testvectors/README.md, "Required
+// coverage for M6 key snapshots") on inputs built from the vectors.
 //
 // Usage: node interop/conformance.mjs <go-warded-verify-binary> [testvectors-dir]
 
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, readFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -51,16 +57,19 @@ const impls = {
 // plus an optional free-form `detail` that is never compared.
 const FIELDS = [
   'verdict', 'error', 'agreement_id', 'version_id', 'lineage', 'depends_on', 'state',
-  'missing_consents', 'window', 'key_revocation', 'identities', 'key_basis',
-  'delegation_revocation', 'authority', 'dependency_check', 'supersession',
+  'missing_consents', 'window', 'key_revocation', 'identities', 'key_basis', 'key_freshness',
+  'key_snapshots', 'delegation_revocation', 'authority', 'dependency_check', 'supersession',
 ];
 const OPTIONAL = new Set(['detail']);
-// RFC-0002 §7.5: an identity report and a `key_basis` element have exactly
-// these keys; RFC-0002 §8: a key event log result has exactly KEYS_FIELDS
-// (plus an optional `detail`, never compared).
+// RFC-0002 §7.5: an identity report, a `key_basis` element and a
+// `key_freshness` element have exactly these keys; RFC-0002 §8: a key event
+// log result has exactly KEYS_FIELDS (plus an optional `detail`, never
+// compared).
 const IDENTITY_FIELDS = ['identity', 'tip', 'sequence', 'terminal', 'fork', 'compromised'];
 const BASIS_FIELDS = ['actor', 'key', 'basis'];
+const KEY_FRESHNESS_FIELDS = ['identity', 'freshness', 'witnessed_at'];
 const KEYS_FIELDS = ['verdict', 'error', 'identities'];
+const HASHREF = /^sha256:[0-9a-f]{64}$/;
 // Canonical form for comparison: object members sorted by key, so member
 // order inside `authority` entries does not matter.
 const canon = (x) => JSON.stringify(x, (_k, val) =>
@@ -74,9 +83,14 @@ const sameKeys = (o, want, optional = new Set()) => {
   const ks = Object.keys(o).filter((k) => !optional.has(k));
   return ks.length === want.length && want.every((k) => ks.includes(k));
 };
-// Key sets of the `identities` and `key_basis` elements of a result (either
-// list may be null, and a key event log result has no `key_basis`): returns
-// the first mismatch, or null.
+// A list of distinct snapshot_ids in byte order (RFC-0002 §7.5).
+const isSnapshotList = (l) => Array.isArray(l) && l.every((x, i, a) => typeof x === 'string' && HASHREF.test(x) && (i === 0 || a[i - 1] < x));
+// Key sets of the `identities`, `key_basis` and `key_freshness` elements of
+// a result, and the form of its `key_snapshots`: null exactly when
+// `identities` is, otherwise distinct snapshot_ids in byte order, at most
+// one per identity report (each list may be null; a key event log result has
+// `identities` only, and a negotiation result has no `key_freshness`):
+// returns the first mismatch, or null.
 const keyReportShapeError = (r) => {
   if (r.identities !== null) {
     if (!Array.isArray(r.identities)) return 'identities is neither null nor an array';
@@ -90,13 +104,27 @@ const keyReportShapeError = (r) => {
       if (!isObj(x) || !sameKeys(x, BASIS_FIELDS)) return 'key_basis element key set is not the RFC-0002 §7.5 key set';
     }
   }
+  if ('key_freshness' in r && r.key_freshness !== null) {
+    if (!Array.isArray(r.key_freshness)) return 'key_freshness is neither null nor an array';
+    for (const x of r.key_freshness) {
+      if (!isObj(x) || !sameKeys(x, KEY_FRESHNESS_FIELDS)) return 'key_freshness element key set is not the RFC-0002 §7.5 key set';
+    }
+  }
+  if ('key_snapshots' in r) {
+    if ((r.key_snapshots === null) !== (r.identities === null)) return 'key_snapshots is not null exactly when identities is';
+    if (r.key_snapshots !== null) {
+      if (!Array.isArray(r.key_snapshots)) return 'key_snapshots is neither null nor an array';
+      if (!isSnapshotList(r.key_snapshots)) return 'key_snapshots does not hold distinct snapshot_ids in byte order';
+      if (r.key_snapshots.length > r.identities.length) return 'key_snapshots has more entries than identities';
+    }
+  }
   return null;
 };
 
 const index = JSON.parse(readFileSync(join(vecDir, 'index.json'), 'utf8'));
 // Every category must be present and non-empty, as the Go vector tests
 // require: a missing or misspelled key must fail the gate, not skip it.
-for (const cat of ['canonical', 'agreement', 'negotiation', 'keys', 'request']) {
+for (const cat of ['canonical', 'agreement', 'negotiation', 'keys', 'request', 'snapshots']) {
   if (!Array.isArray(index[cat]) || index[cat].length === 0) {
     console.error(`FAIL index: no ${cat} vectors in index.json`);
     process.exit(1);
@@ -106,6 +134,53 @@ for (const cat of ['canonical', 'agreement', 'negotiation', 'keys', 'request']) 
 let failures = 0;
 let total = 0;
 const fail = (id, msg) => { failures++; console.error(`FAIL ${id}: ${msg}`); };
+
+// A new directory for the files that the checks below write.
+const tmp = mkdtempSync(join(tmpdir(), 'warded-conformance-'));
+process.on('exit', () => rmSync(tmp, { recursive: true, force: true }));
+
+const descriptorOf = (id) => JSON.parse(readFileSync(join(vecDir, id, 'vector.json'), 'utf8'));
+const parsed = (bytes) => { try { return JSON.parse(Buffer.from(bytes).toString('utf8')); } catch { return undefined; } };
+
+// The supplied key history of a vector (RFC-0002 §6.6; testvectors/README.md,
+// "Supplied key history"), as the options that give its files to a CLI, in
+// order. A descriptor that expects a usage error has the category `usage`, a
+// history, and no expected result.
+const historyOf = (v) => {
+  const h = v.key_history;
+  const ok = isObj(h) && sameKeys(h, ['logs', 'snapshots']) && Array.isArray(h.logs) && Array.isArray(h.snapshots);
+  return ok && h.logs.length + h.snapshots.length > 0 ? h : null;
+};
+const historyArgs = (id, v) => {
+  const usage = v.expected_usage_error === true;
+  if (('expected_usage_error' in v) !== usage || (v.category === 'usage') !== usage || ('expected' in v) === usage) {
+    fail(id, 'descriptor: expected_usage_error true, category usage and no expected go together');
+  }
+  if (!('key_history' in v)) {
+    if (usage) fail(id, 'descriptor: a usage error without a key_history');
+    return [];
+  }
+  const h = historyOf(v);
+  if (h === null) {
+    fail(id, 'descriptor: key_history');
+    return [];
+  }
+  const args = [];
+  for (const [kind, option, files] of [['log', '--key-events', h.logs], ['snapshot', '--key-snapshot', h.snapshots]]) {
+    files.forEach((f, i) => {
+      if (f !== `${kind}-${i + 1}.json` || !existsSync(join(vecDir, id, f))) fail(id, `descriptor: key_history file ${f}`);
+      args.push(option, join(vecDir, id, String(f)));
+    });
+  }
+  return args;
+};
+// A usage error (RFC-0004 §8.1): exit 64 and nothing on stdout, on both CLIs.
+const checkUsageError = (id, args) => {
+  for (const [name, impl] of Object.entries(impls)) {
+    const r = impl(args);
+    if (r.code !== 64 || r.out.length !== 0) fail(id, `${name}: exit ${r.code} with ${r.out.length} bytes on stdout, want a usage error (exit 64, no output)`);
+  }
+};
 
 for (const id of index.canonical) {
   total++;
@@ -128,9 +203,11 @@ for (const id of index.agreement) {
   total++;
   const dir = join(vecDir, id);
   const v = JSON.parse(readFileSync(join(dir, 'vector.json'), 'utf8'));
+  const args = ['verify', '--at', v.verification_time, ...historyArgs(id, v), join(dir, 'bundle.json')];
+  if (v.expected_usage_error === true) { checkUsageError(id, args); continue; }
   const results = {};
   for (const [name, impl] of Object.entries(impls)) {
-    const r = impl(['verify', '--at', v.verification_time, join(dir, 'bundle.json')]);
+    const r = impl(args);
     let got;
     try { got = JSON.parse(Buffer.from(r.out).toString('utf8')); } catch { fail(id, `${name}: unparsable output`); continue; }
     results[name] = got;
@@ -167,7 +244,8 @@ for (const id of index.agreement) {
 // candidate result, has the keys of RFC-0002 §7.5.
 const NEG_FIELDS = [
   'verdict', 'error', 'negotiation_id', 'state', 'members', 'heads', 'inert', 'ignored_agreements',
-  'candidates', 'conflicts', 'key_revocation', 'identities', 'key_basis', 'conflict_check', 'time',
+  'candidates', 'conflicts', 'key_revocation', 'identities', 'key_basis', 'key_snapshots',
+  'conflict_check', 'time',
 ];
 const CANDIDATE_FIELDS = [
   'version_id', 'version', 'agreement_id', 'amends_origin', 'proposals', 'proposers', 'counters',
@@ -212,12 +290,14 @@ for (const id of index.negotiation) {
   total++;
   const dir = join(vecDir, id);
   const v = JSON.parse(readFileSync(join(dir, 'vector.json'), 'utf8'));
+  const args = ['verify-negotiation', '--at', v.verification_time, ...historyArgs(id, v), join(dir, 'negotiation.json')];
+  if (v.expected_usage_error === true) { checkUsageError(id, args); continue; }
   if (!sameKeys(v.expected, NEG_FIELDS)) fail(id, 'descriptor: expected key set is not the RFC-0005 §11.3 key set');
   const descriptorShape = nestedShapeError(v.expected);
   if (descriptorShape !== null) fail(id, `descriptor: ${descriptorShape}`);
   const results = {};
   for (const [name, impl] of Object.entries(impls)) {
-    const r = impl(['verify-negotiation', '--at', v.verification_time, join(dir, 'negotiation.json')]);
+    const r = impl(args);
     let got;
     try { got = JSON.parse(Buffer.from(r.out).toString('utf8')); } catch { fail(id, `${name}: unparsable output (exit ${r.code})`); continue; }
     if (!isObj(got)) { fail(id, `${name}: result is not an object`); continue; }
@@ -275,14 +355,20 @@ for (const id of index.keys) {
 // RFC-0007 §9.2 (warded/0.8): the request result object has exactly these
 // keys (plus an optional top-level `detail`, never compared); `authority`,
 // when set, has exactly `chain` and `status_times`; the `agreement`
-// summary, when set, exactly `verdict`, `error`, `version_id` and `window`;
-// every `identities` and `key_basis` element has the keys of RFC-0002 §7.5.
+// summary, when set, exactly `verdict`, `error`, `version_id`, `window` and
+// `key_snapshots`, the last one `null` exactly when the embedded run did not
+// take place (`verdict` null) or halted (RFC-0004 B1 or A7.1), otherwise
+// distinct snapshot_ids in byte order;
+// every `identities`, `key_basis` and `key_freshness` element has the keys
+// of RFC-0002 §7.5.
 const REQ_FIELDS = [
   'verdict', 'error', 'request_id', 'owner', 'agent', 'server', 'action', 'resource', 'resources',
-  'args', 'authority', 'delegation_revocation', 'key_revocation', 'identities', 'key_basis', 'agreement',
+  'args', 'authority', 'delegation_revocation', 'key_revocation', 'identities', 'key_basis', 'key_freshness',
+  'key_snapshots', 'agreement',
 ];
 const REQ_AUTHORITY_FIELDS = ['chain', 'status_times'];
-const AGREEMENT_SUMMARY_FIELDS = ['verdict', 'error', 'version_id', 'window'];
+const AGREEMENT_SUMMARY_FIELDS = ['verdict', 'error', 'version_id', 'window', 'key_snapshots'];
+const HALT_CODES = ['E_UNSUPPORTED_SPEC', 'E_LINEAGE_MISSING'];
 const requestShapeError = (r) => {
   const keys = keyReportShapeError(r);
   if (keys !== null) return keys;
@@ -291,6 +377,13 @@ const requestShapeError = (r) => {
   }
   if (r.agreement !== null && (!isObj(r.agreement) || !sameKeys(r.agreement, AGREEMENT_SUMMARY_FIELDS))) {
     return 'agreement summary key set is not the RFC-0007 §9.2 key set';
+  }
+  if (r.agreement !== null) {
+    const { verdict, error, key_snapshots: list } = r.agreement;
+    if ((list === null) !== (verdict === null || HALT_CODES.includes(error))) {
+      return 'agreement.key_snapshots is not null exactly when the embedded run is absent or halted';
+    }
+    if (list !== null && !isSnapshotList(list)) return 'agreement.key_snapshots does not hold distinct snapshot_ids in byte order';
   }
   return null;
 };
@@ -364,15 +457,20 @@ for (const id of index.request) {
   total++;
   const dir = join(vecDir, id);
   const v = JSON.parse(readFileSync(join(dir, 'vector.json'), 'utf8'));
+  const input = [...historyArgs(id, v), join(dir, 'request-bundle.json')];
+  if (v.expected_usage_error === true) {
+    checkUsageError(id, ['verify-request', '--at', v.verification_time, ...input]);
+    checkUsageError(`${id} (--owner, --server)`, ['verify-request', '--at', v.verification_time, '--owner', ALICE, '--server', SERVER_G, ...input]);
+    continue;
+  }
   if (!isObj(v.expected) || !sameKeys(v.expected, REQ_FIELDS)) fail(id, 'descriptor: expected key set is not the RFC-0007 §9.2 key set');
   const descriptorShape = isObj(v.expected) ? requestShapeError(v.expected) : null;
   if (descriptorShape !== null) fail(id, `descriptor: ${descriptorShape}`);
-  const file = join(dir, 'request-bundle.json');
   const code = EXIT[v.expected.verdict];
-  checkRequestRun(id, ['--at', v.verification_time, file], v.expected, code, [NOT_COMPARED('owner'), NOT_COMPARED('server')]);
+  checkRequestRun(id, ['--at', v.verification_time, ...input], v.expected, code, [NOT_COMPARED('owner'), NOT_COMPARED('server')]);
   const owner = v.expected.owner ?? ALICE;
   const server = v.expected.server ?? SERVER_G;
-  checkRequestRun(`${id} (--owner, --server)`, ['--at', v.verification_time, '--owner', owner, '--server', server, file], v.expected, code, [
+  checkRequestRun(`${id} (--owner, --server)`, ['--at', v.verification_time, '--owner', owner, '--server', server, ...input], v.expected, code, [
     v.expected.owner === null ? NAMES_NONE('owner') : MATCHES('owner'),
     v.expected.server === null ? NAMES_NONE('server') : MATCHES('server'),
   ]);
@@ -385,22 +483,23 @@ for (const id of index.request) {
 // server but no owner, and the first INVALID one, with mallory as the
 // expected owner, then as the expected server, then as both.
 {
-  const expectedOf = (id) => JSON.parse(readFileSync(join(vecDir, id, 'vector.json'), 'utf8')).expected;
-  const firstWhere = (pred) => index.request.find((id) => pred(expectedOf(id)));
+  const withResult = index.request.filter((id) => descriptorOf(id).expected_usage_error !== true);
+  const expectedOf = (id) => descriptorOf(id).expected;
+  const firstWhere = (pred) => withResult.find((id) => pred(expectedOf(id)));
   const ids = [...new Set([
-    ...index.request.filter((id) => expectedOf(id).verdict === 'VALID'),
+    ...withResult.filter((id) => expectedOf(id).verdict === 'VALID'),
     firstWhere((e) => e.verdict === 'INDETERMINATE' && e.owner !== null),
     firstWhere((e) => e.verdict === 'INDETERMINATE' && e.owner === null && e.server !== null),
     firstWhere((e) => e.verdict === 'INVALID'),
   ].filter((x) => x !== undefined))];
-  if (!index.request.some((id) => expectedOf(id).verdict === 'INDETERMINATE' && expectedOf(id).owner !== null)) {
+  if (!withResult.some((id) => expectedOf(id).verdict === 'INDETERMINATE' && expectedOf(id).owner !== null)) {
     total++;
     fail('verify-request', 'no INDETERMINATE request vector that names an owner');
   }
   for (const id of ids) {
     const dir = join(vecDir, id);
     const v = JSON.parse(readFileSync(join(dir, 'vector.json'), 'utf8'));
-    const file = join(dir, 'request-bundle.json');
+    const input = [...historyArgs(id, v), join(dir, 'request-bundle.json')];
     const label = (what, expected) => {
       const got = v.expected[what];
       if (got === null) return NAMES_NONE(what);
@@ -411,8 +510,76 @@ for (const id of index.request) {
       const mismatch = (v.expected.owner !== null && v.expected.owner !== owner) || (v.expected.server !== null && v.expected.server !== server);
       const code = v.expected.verdict === 'VALID' && mismatch ? 3 : EXIT[v.expected.verdict];
       checkRequestRun(`${id} (--owner ${owner === MALLORY ? 'mallory' : 'expected'}, --server ${server === MALLORY ? 'mallory' : 'expected'})`,
-        ['--at', v.verification_time, '--owner', owner, '--server', server, file], v.expected, code, [label('owner', owner), label('server', server)]);
+        ['--at', v.verification_time, '--owner', owner, '--server', server, ...input], v.expected, code, [label('owner', owner), label('server', server)]);
     }
+  }
+}
+
+// RFC-0002 §8.1 and §8.2: a snapshots/ vector names its entry point, `keys
+// check-snapshot` or `keys snapshot`. Neither takes a verification time nor
+// reads a `spec` value. For `keys snapshot` the descriptor gives --identity,
+// --anchor and --base; the bytes that --out receives must be those of
+// expected-snapshot.json, and nothing is written on an error.
+const CHECK_FIELDS = ['verdict', 'error', 'snapshot_id'];
+const MADE_FIELDS = ['error', 'snapshot_id', 'sequence'];
+const SNAPSHOT_DESCRIPTOR_FIELDS = ['id', 'description', 'category', 'invariants', 'entry', 'expected'];
+const resultWithoutDetail = (out) => {
+  const got = parsed(out);
+  return isObj(got) ? withoutDetail(got) : undefined;
+};
+// Runs `keys snapshot` with --out on one CLI: the exit code, the result
+// (undefined if it is not a JSON object) and the bytes written (null if the
+// file does not exist).
+const makeSnapshot = (impl, log, identity, { anchor = null, base = null } = {}) => {
+  const out = join(tmp, 'made-snapshot.json');
+  rmSync(out, { force: true });
+  const r = impl(['keys', 'snapshot', '--identity', identity, ...(anchor === null ? [] : ['--anchor', anchor]),
+    ...(base === null ? [] : ['--base', base]), '--out', out, log]);
+  return { code: r.code, result: resultWithoutDetail(r.out), bytes: existsSync(out) ? readFileSync(out) : null };
+};
+for (const id of index.snapshots) {
+  total++;
+  const dir = join(vecDir, id);
+  const v = descriptorOf(id);
+  const makes = v.entry === 'snapshot';
+  const fields = makes ? MADE_FIELDS : CHECK_FIELDS;
+  if (!makes && v.entry !== 'check-snapshot') { fail(id, `descriptor: entry ${v.entry}`); continue; }
+  if (!sameKeys(v, makes ? [...SNAPSHOT_DESCRIPTOR_FIELDS, 'identity', 'anchor', 'base', 'expected_snapshot'] : SNAPSHOT_DESCRIPTOR_FIELDS)) {
+    fail(id, `descriptor: key set ${Object.keys(v)}`);
+  }
+  if (!isObj(v.expected) || !sameKeys(v.expected, fields)) { fail(id, `descriptor: expected key set is not the RFC-0002 ${makes ? '§8.2' : '§8.1'} result key set`); continue; }
+  const success = v.expected.error === null;
+  const wantFile = join(dir, 'expected-snapshot.json');
+  if (makes && (v.expected_snapshot !== (success ? 'expected-snapshot.json' : null) || existsSync(wantFile) !== success)) {
+    fail(id, 'descriptor: expected_snapshot is "expected-snapshot.json" exactly when error is null');
+    continue;
+  }
+  const check = (name, what, r, want, wantCode) => {
+    if (r.code !== wantCode) fail(id, `${name}: ${what}: exit ${r.code}, want ${wantCode}`);
+    if (canon(r.result) !== canon(want)) fail(id, `${name}: ${what}: ${JSON.stringify(r.result)}, want ${JSON.stringify(want)}`);
+  };
+  const plain = (impl, args) => { const r = impl(args); return { code: r.code, result: resultWithoutDetail(r.out) }; };
+  for (const [name, impl] of Object.entries(impls)) {
+    if (!makes) {
+      check(name, 'keys check-snapshot', plain(impl, ['keys', 'check-snapshot', join(dir, 'key-snapshot.json')]), v.expected, EXIT[v.expected.verdict]);
+      continue;
+    }
+    const log = join(dir, 'key-event-log.json');
+    const base = v.base === null ? null : join(dir, v.base);
+    const r = makeSnapshot(impl, log, v.identity, { anchor: v.anchor, base });
+    check(name, 'keys snapshot', r, v.expected, success ? 0 : 1);
+    if (!success) {
+      if (r.bytes !== null) fail(id, `${name}: keys snapshot writes a file on an error`);
+      continue;
+    }
+    if (r.bytes === null || !r.bytes.equals(readFileSync(wantFile))) fail(id, `${name}: keys snapshot: the bytes of the key snapshot differ`);
+    // The snapshot is one: `keys check-snapshot` accepts it, and --check
+    // finds that the log gives it again.
+    const snapshotID = v.expected.snapshot_id;
+    check(name, 'keys check-snapshot on expected-snapshot.json', plain(impl, ['keys', 'check-snapshot', wantFile]),
+      { verdict: 'VALID', error: null, snapshot_id: snapshotID }, 0);
+    check(name, 'keys snapshot --check', plain(impl, ['keys', 'snapshot', '--identity', v.identity, ...(v.anchor === null ? [] : ['--anchor', v.anchor]),
+      ...(base === null ? [] : ['--base', base]), '--check', wantFile, log]), v.expected, 0);
   }
 }
 
@@ -457,7 +624,7 @@ for (const [command, file] of [['verify', sample], ['verify-negotiation', negSam
 // not applied, so a small-order did:key is accepted). The sample is VALID
 // at its time (exit 0), names alice and server-g, and exits 3 with another
 // owner or server.
-const reqSampleId = index.request.find((id) => JSON.parse(readFileSync(join(vecDir, id, 'vector.json'), 'utf8')).expected.verdict === 'VALID');
+const reqSampleId = index.request.find((id) => descriptorOf(id).expected?.verdict === 'VALID');
 const reqSample = reqSampleId === undefined ? undefined : join(vecDir, reqSampleId, 'request-bundle.json');
 const reqAt = reqSampleId === undefined ? undefined : JSON.parse(readFileSync(join(vecDir, reqSampleId, 'vector.json'), 'utf8')).verification_time;
 // A did:key that satisfies rules 1–4 but names a small-order point, which
@@ -553,23 +720,187 @@ if (!existsSync(keysSample)) {
   }
 }
 
+// The supplied key history on the command line (testvectors/README.md,
+// "Supplied key history"): --key-events and --key-snapshot, any number of
+// times, in any position, on the three verification commands and no other;
+// each with a value; `-` at most once over all the files of a command. The
+// samples stay VALID with the history of an identity that they do not name.
+// A usage error prints nothing on stdout.
+const checkArgs = (args, want) => {
+  total++;
+  for (const [name, impl] of Object.entries(impls)) {
+    const r = impl(args);
+    if (r.code !== want || (want === 64 && r.out.length !== 0)) {
+      fail(`args ${JSON.stringify(args)}`, `${name}: exit ${r.code} with ${r.out.length} bytes on stdout, want exit ${want}${want === 64 ? ' and no output' : ''}`);
+    }
+  }
+};
+const vectorNamed = (category, name) => index[category].find((id) => id.slice(category.length + 1).replace(/^\d+-/, '') === name);
+const absent = join(tmp, 'absent.json');
+const onlyId = vectorNamed('agreement', 'kel-history-snapshot-only'); // key snapshot of alice-w's inception
+const inlineId = vectorNamed('agreement', 'kel-history-log-equals-inline'); // log of alice-w's first two key events
+const tipId = vectorNamed('snapshots', 'snapshot-tip'); // log of alice-w's life cycle, and its key snapshot
+const rollingId = vectorNamed('snapshots', 'snapshot-rolling-overlap'); // key snapshot of its first two key events
+if ([onlyId, inlineId, tipId, rollingId].includes(undefined)) {
+  total++;
+  fail('supplied key history', 'vectors kel-history-snapshot-only, kel-history-log-equals-inline, snapshot-tip and snapshot-rolling-overlap required');
+} else {
+  const LOG = join(vecDir, inlineId, 'log-1.json');
+  const SNAP = join(vecDir, onlyId, 'snapshot-1.json');
+  const verifyCommands = [[['verify', '--at', AT], sample], [['verify-negotiation', '--at', AT], negSample]];
+  if (reqSample !== undefined) verifyCommands.push([['verify-request', '--at', reqAt], reqSample]);
+  for (const [command, file] of verifyCommands) {
+    for (const [args, want] of [
+      [['--key-events', LOG, file], 0],
+      [['--key-events=' + LOG, file], 0],
+      [[file, '--key-events', LOG], 0],
+      [['--key-snapshot', SNAP, file], 0],
+      [[file, '--key-snapshot=' + SNAP], 0],
+      [['--key-events', LOG, '--key-snapshot', SNAP, file, '--key-events=' + LOG], 0],
+      [['--key-events', LOG], 64],
+      [[file, '--key-events'], 64],
+      [[file, '--key-snapshot'], 64],
+      [['--key-events', LOG, file, file], 64],
+      [['--key-events=', file], 64],
+      [['--key-snapshot', '', file], 64],
+      [['--key-events', absent, file], 64],
+      [['--key-snapshot', absent, file], 64],
+      [['--key-events', '--key-snapshot', SNAP, file], 64],
+      [['-key-events', LOG, file], 64],
+      [['--Key-events', LOG, file], 64],
+      [['--key-event', LOG, file], 64],
+      [['--key-events-x', LOG, file], 64],
+      [['--key-snapshots', SNAP, file], 64],
+      [['--key-history', LOG, file], 64],
+      [['--key-events', '-', '-'], 64],
+      [['--key-events', '-', '--key-snapshot', '-', file], 64],
+      // H2, H3: each file must be what its option says, and no two key
+      // snapshots have one identity.
+      [['--key-events', SNAP, file], 64],
+      [['--key-snapshot', LOG, file], 64],
+      [['--key-snapshot', SNAP, '--key-snapshot', SNAP, file], 64],
+    ]) checkArgs([...command, ...args], want);
+  }
+  checkArgs(['keys', '--key-events', LOG, keysSample], 64);
+  checkArgs(['keys', '--key-snapshot', SNAP, keysSample], 64);
+  checkArgs(['canonicalize', '--key-events', LOG, sample], 64);
+
+  // `keys snapshot`: exactly one log; --identity once, a did:warded;
+  // --anchor (a hashref), --base, --out and --check at most once. `keys
+  // check-snapshot`: exactly one file and no option.
+  const X = descriptorOf(tipId).identity;
+  const A = descriptorOf(rollingId).expected.snapshot_id; // a hashref that is no event_id
+  const INCEPTION = 'sha256:' + X.slice('did:warded:'.length); // RFC-0002 §2.2
+  const life = join(vecDir, tipId, 'key-event-log.json');
+  const whole = join(vecDir, tipId, 'expected-snapshot.json');
+  const base = join(vecDir, rollingId, 'base-snapshot.json');
+  const wholeResult = descriptorOf(tipId).expected;
+  for (const [args, want] of [
+    [['--identity', X, life], 0],
+    [['--identity=' + X, life], 0],
+    [[life, '--identity', X], 0],
+    [['--identity', X, '--anchor', INCEPTION, life], 0],
+    [['--base', base, life, '--anchor=' + INCEPTION, '--identity', X], 0],
+    [['--identity', X, '--check', whole, life], 0],
+    [['--identity', X, '--check=' + base, life], 1],
+    [['--identity', X, '--check', life, life], 1],
+    [['--identity', X, '--anchor', A, life], 1],
+    [[], 64],
+    [[life], 64],
+    [['--identity', X], 64],
+    [['--identity', X, life, life], 64],
+    [[life, '--identity'], 64],
+    [['--identity', ALICE, life], 64],
+    [['--identity', X.toUpperCase(), life], 64],
+    [['--identity', X.slice(0, -1), life], 64],
+    [['--identity=', life], 64],
+    [['--identity', X, '--identity', X, life], 64],
+    [['--identity', X, '--anchor', INCEPTION.slice('sha256:'.length), life], 64],
+    [['--identity', X, '--anchor', INCEPTION.toUpperCase(), life], 64],
+    [['--identity', X, '--anchor=', life], 64],
+    [['--identity', X, '--anchor', INCEPTION, '--anchor', INCEPTION, life], 64],
+    [['--identity', X, '--base', base, '--base', base, life], 64],
+    [['--identity', X, '--check', whole, '--check', whole, life], 64],
+    [['--identity', X, '--base', absent, life], 64],
+    [['--identity', X, '--check', absent, life], 64],
+    [['--identity', X, absent], 64],
+    [['--identity', X, '--out', '-', life], 64],
+    [['--identity', X, '--out=', life], 64],
+    [['--identity', X, '--out', join(tmp, 'absent', 'out.json'), life], 64],
+    [['--identity', X, '--base', '-', '-'], 64],
+    [['--identity', X, '--at', AT, life], 64],
+    [['--identity', X, '--key-events', life, life], 64],
+    [['--identity', X, '-x', life], 64],
+  ]) checkArgs(['keys', 'snapshot', ...args], want);
+  for (const [args, want] of [
+    [[whole], 0],
+    [[life], 1],
+    [[], 64],
+    [[whole, whole], 64],
+    [[absent], 64],
+    [['--identity', X, whole], 64],
+    [['--at', AT, whole], 64],
+    [['-x', whole], 64],
+  ]) checkArgs(['keys', 'check-snapshot', ...args], want);
+
+  // --out and --check: a snapshot is extended in place (one file as --base
+  // and --out); the file keeps its content, and none is created, when the
+  // command does not exit 0; a temporary file that an interrupted run left
+  // behind changes nothing; and the result printed does not depend on
+  // either option.
+  for (const [name, impl] of Object.entries(impls)) {
+    total++;
+    const id = 'keys snapshot --out';
+    const own = join(tmp, `${name}-own-snapshot.json`);
+    copyFileSync(base, own);
+    const bad = join(tmp, 'not-a-log.json');
+    writeFileSync(bad, 'x');
+    const run1 = impl(['keys', 'snapshot', '--identity', X, '--base', own, '--out', own, bad]);
+    if (run1.code !== 1 || !readFileSync(own).equals(readFileSync(base))) fail(id, `${name}: exit ${run1.code} on a log that is not JSON, or the file is changed`);
+    const run2 = impl(['keys', 'snapshot', '--identity', X, '--base', own, '--out', own, '--check', base, life]);
+    if (run2.code !== 1 || !readFileSync(own).equals(readFileSync(base))) fail(id, `${name}: exit ${run2.code} when --check differs, or the file is changed`);
+    if (canon(resultWithoutDetail(run2.out)) !== canon(wholeResult)) fail(id, `${name}: another result when --check differs`);
+    const run3 = impl(['keys', 'snapshot', '--identity', X, '--base', own, '--out', own, '--check', whole, life]);
+    if (run3.code !== 0 || !readFileSync(own).equals(readFileSync(whole))) fail(id, `${name}: exit ${run3.code}, or the snapshot is not extended in place`);
+    if (canon(resultWithoutDetail(run3.out)) !== canon(wholeResult)) fail(id, `${name}: another result with --out`);
+    const none = join(tmp, `${name}-none.json`);
+    const run4 = impl(['keys', 'snapshot', '--identity', X, '--out', none, '--check', base, life]);
+    if (run4.code !== 1 || existsSync(none)) fail(id, `${name}: exit ${run4.code}, or a file is created when --check differs`);
+    const left = `${own}.tmp`;
+    writeFileSync(left, 'x');
+    copyFileSync(base, own);
+    const run5 = impl(['keys', 'snapshot', '--identity', X, '--base', own, '--out', own, life]);
+    if (run5.code !== 0 || !readFileSync(own).equals(readFileSync(whole))) fail(id, `${name}: exit ${run5.code}, or the snapshot is not extended beside a leftover ${left}`);
+    const beside = readdirSync(tmp).filter((f) => f.startsWith(`${name}-own-snapshot.json`));
+    if (beside.length !== 2 || readFileSync(left, 'utf8') !== 'x') fail(id, `${name}: --out leaves ${beside.join(', ')}, or changes a file that is not its own`);
+  }
+}
+
 // Cross-mode inputs: an agreement bundle given to verify-negotiation and a
 // negotiation bundle or a key event log given to verify all fail B2, and an
 // agreement bundle given to keys fails L1 (E_SCHEMA, exit 1); a request
 // bundle fails B2 of verify and verify-negotiation and L1 of keys, and an
 // agreement bundle, a negotiation bundle or a key event log given to
-// verify-request fails QB1 or QB2 (E_SCHEMA, exit 1); the two tools print
-// the same result.
+// verify-request fails QB1 or QB2 (E_SCHEMA, exit 1); a key snapshot fails
+// B2, QB2 and L1 of these commands, and each of the other inputs fails S1 of
+// keys check-snapshot (E_SCHEMA, exit 1); the two tools print the same
+// result.
 const crossMode = [['verify-negotiation', sample], ['verify', negSample], ['verify', keysSample], ['keys', sample]];
 if (reqSample !== undefined) {
   crossMode.push(['verify', reqSample], ['verify-negotiation', reqSample], ['keys', reqSample]);
   crossMode.push(['verify-request', sample], ['verify-request', negSample], ['verify-request', keysSample]);
 }
+if (tipId !== undefined) {
+  const snapSample = join(vecDir, tipId, 'expected-snapshot.json');
+  crossMode.push(['verify', snapSample], ['verify-negotiation', snapSample], ['verify-request', snapSample], ['keys', snapSample]);
+  crossMode.push(['keys check-snapshot', sample], ['keys check-snapshot', negSample], ['keys check-snapshot', keysSample]);
+  if (reqSample !== undefined) crossMode.push(['keys check-snapshot', reqSample]);
+}
 for (const [command, file] of crossMode) {
   total++;
   const outs = {};
   for (const [name, impl] of Object.entries(impls)) {
-    const r = impl(command === 'keys' ? [command, file] : [command, '--at', AT, file]);
+    const r = impl(command.startsWith('keys') ? [...command.split(' '), file] : [command, '--at', AT, file]);
     let got = null;
     try { got = JSON.parse(Buffer.from(r.out).toString('utf8')); } catch { /* reported below */ }
     if (r.code !== 1 || got?.error !== 'E_SCHEMA') fail(`cross-mode ${command}`, `${name}: exit ${r.code}, error ${got?.error}`);
@@ -593,6 +924,17 @@ for (const [name, cmd] of [['go', shellQuote(goBin)], ['ts', `${shellQuote(proce
   const r = spawnSync('sh', ['-c', `(sleep 0.3; cat ${shellQuote(keysSample)}) | ${cmd} keys -`]);
   const want = EXIT[JSON.parse(readFileSync(join(vecDir, keysSampleId, 'vector.json'), 'utf8')).expected.verdict];
   if (r.status !== want) fail('stdin-pipe keys', `${name}: exit ${r.status}, want ${want}`);
+  if (inlineId !== undefined && onlyId !== undefined && tipId !== undefined) {
+    // Bundles that are VALID with their history only, a log and a snapshot.
+    for (const [vid, option, file] of [[inlineId, '--key-events', 'log-1.json'], [onlyId, '--key-snapshot', 'snapshot-1.json']]) {
+      const s = spawnSync('sh', ['-c', `(sleep 0.3; cat ${shellQuote(join(vecDir, vid, file))}) | ${cmd} verify --at ${descriptorOf(vid).verification_time} ${option} - ${shellQuote(join(vecDir, vid, 'bundle.json'))}`]);
+      if (s.status !== 0) fail(`stdin-pipe verify ${option}`, `${name}: exit ${s.status}, want 0`);
+    }
+    for (const [command, file] of [[`keys snapshot --identity ${descriptorOf(tipId).identity}`, 'key-event-log.json'], ['keys check-snapshot', 'expected-snapshot.json']]) {
+      const s = spawnSync('sh', ['-c', `(sleep 0.3; cat ${shellQuote(join(vecDir, tipId, file))}) | ${cmd} ${command} -`]);
+      if (s.status !== 0) fail(`stdin-pipe ${command}`, `${name}: exit ${s.status}, want 0`);
+    }
+  }
 }
 
 // `keys merge` into a negotiation bundle, run on the Go CLI only (assembler
@@ -670,10 +1012,52 @@ if (boundId === undefined) {
         if (['verdict', 'error', 'agreement'].includes(f)) continue;
         if (canon(got[f]) !== canon(bv.expected[f])) fail(id, `${name}: ${f} = ${JSON.stringify(got[f])}, want ${JSON.stringify(bv.expected[f])}`);
       }
-      const want = { verdict: 'VALID', error: null, version_id: bv.expected.agreement?.version_id, window: 'WITHIN_VALIDITY' };
+      const want = { verdict: 'VALID', error: null, version_id: bv.expected.agreement?.version_id, window: 'WITHIN_VALIDITY', key_snapshots: [] };
       if (canon(got.agreement) !== canon(want)) fail(id, `${name}: agreement = ${JSON.stringify(got.agreement)}, want ${JSON.stringify(want)}`);
     }
     if (results.go && results.ts && canon(results.go) !== canon(results.ts)) fail(id, 'go/ts disagree on the merged request bundle');
+  }
+}
+
+// `keys merge` of witness checkpoints, run on the Go CLI only (assembler
+// tooling): negotiation/witness-negotiation-stale embeds a bundle of Vx
+// without witness_checkpoints, so its candidate is PENDING with inner
+// E_KEY_STATE_STALE. The second input, on standard input, is an object
+// whose witness_checkpoints are those of the embedded bundle of
+// negotiation/witness-negotiation-fresh. The merge pushes them, by the
+// identity they name, into the embedded bundle that judges alice-x and
+// bob-x, never into the outer record (RFC-0002 §5.9, RFC-0005 §7.1). Both
+// CLIs verify the merged bundle, must agree, and must give the candidates
+// of witness-negotiation-fresh (ACCEPTED, inner key_revocation fresh).
+const wStaleId = index.negotiation.find((id) => id.endsWith('-witness-negotiation-stale'));
+const wFreshId = index.negotiation.find((id) => id.endsWith('-witness-negotiation-fresh'));
+total++;
+if (wStaleId === undefined || wFreshId === undefined) {
+  fail('keys merge (checkpoints)', 'negotiation vectors witness-negotiation-stale and witness-negotiation-fresh required');
+} else {
+  const id = 'keys merge (checkpoints)';
+  const negFile = join(vecDir, wStaleId, 'negotiation.json');
+  const freshBundle = JSON.parse(readFileSync(join(vecDir, wFreshId, 'negotiation.json'), 'utf8'));
+  const fv = JSON.parse(readFileSync(join(vecDir, wFreshId, 'vector.json'), 'utf8'));
+  const input = JSON.stringify({ witness_checkpoints: freshBundle.agreements[0].witness_checkpoints });
+  const m = spawnSync(goBin, ['keys', 'merge', negFile, '-'], { input, maxBuffer: 8 << 20 });
+  let merged = null;
+  try { merged = JSON.parse(Buffer.from(m.stdout).toString('utf8')); } catch { /* reported below */ }
+  if (m.error || m.status !== 0 || !isObj(merged)) {
+    fail(id, `go: exit ${m.status}`);
+  } else if ('witness_checkpoints' in merged) {
+    fail(id, 'go: the merged negotiation bundle has an outer witness_checkpoints member');
+  } else {
+    const results = {};
+    for (const [name, cmd, pre] of [['go', goBin, []], ['ts', process.execPath, [tsCli]]]) {
+      const r = spawnSync(cmd, [...pre, 'verify-negotiation', '--at', fv.verification_time, '-'], { input: m.stdout, maxBuffer: 8 << 20 });
+      let got = null;
+      try { got = JSON.parse(Buffer.from(r.stdout).toString('utf8')); } catch { /* reported below */ }
+      if (r.status !== 0 || !isObj(got)) { fail(id, `${name}: exit ${r.status} on the merged bundle`); continue; }
+      results[name] = negView(got);
+      if (canon(results[name].candidates) !== canon(fv.expected.candidates)) fail(id, `${name}: candidates differ from ${wFreshId}`);
+    }
+    if (results.go && results.ts && canon(results.go) !== canon(results.ts)) fail(id, 'go/ts disagree on the merged bundle');
   }
 }
 
@@ -760,5 +1144,190 @@ for (const id of index.negotiation) {
   if (!ids.includes(f.agreement_id)) fail(id, `no candidate or subject with the agreement_id recorded for ${v.fixture}`);
 }
 
-console.log(`conformance: ${total} cases (canonical ${index.canonical.length}, agreement ${index.agreement.length}, negotiation ${index.negotiation.length}, keys ${index.keys.length}, request ${index.request.length}, continuity ${fixtures.size} fixtures named by ${fixtureRefs} vectors), ${failures} failures (go and ts)`);
+// Properties of a supplied key history (RFC-0002 §5.12, §6.6, §8.2), on
+// inputs built from the vectors as testvectors/README.md says ("Required
+// coverage for M6 key snapshots", "Properties"). Each CLI must give the
+// expected result, or that of the Go CLI on the inlined form, so the two are
+// compared with each other as well.
+const props = { inline: 0, inlineUsage: 0, cuts: 0, rolling: 0, orders: 0 };
+const KINDS = {
+  agreement: { command: 'verify', file: 'bundle.json', embedded: () => [] },
+  negotiation: { command: 'verify-negotiation', file: 'negotiation.json', embedded: (b) => (Array.isArray(b.agreements) ? b.agreements.filter(isObj) : []) },
+  request: { command: 'verify-request', file: 'request-bundle.json', embedded: (b) => (isObj(b.agreement) ? [b.agreement] : []) },
+};
+const tmpFile = (name, value) => {
+  const path = join(tmp, name);
+  writeFileSync(path, Buffer.isBuffer(value) ? value : JSON.stringify(value));
+  return path;
+};
+const logOf = (events) => ({ type: 'warded.key-event-log', key_events: events });
+const viewOf = (out) => {
+  const got = resultWithoutDetail(out);
+  return got === undefined ? null : negView(got);
+};
+// For well-formed input canon is warded-jcs-v1, so these are the event_id of
+// a payload (RFC-0002 §5.5) and the identity that a key event belongs to.
+const eventID = (payload) => 'sha256:' + sha256hex(Buffer.from('warded/v1/key-event-id\0' + canon(payload), 'utf8'));
+const identityOf = (payload) => payload.identity ?? 'did:warded:' + eventID(payload).slice('sha256:'.length);
+// The distinct key events of some bundles, in order of appearance; null when
+// a key_events member is no array, or when two copies of one event differ.
+const distinctEvents = (bundles) => {
+  const seen = new Map();
+  for (const b of bundles) {
+    if (!('key_events' in b)) continue;
+    if (!Array.isArray(b.key_events)) return null;
+    for (const e of b.key_events) {
+      const text = canon(e);
+      const key = isObj(e) && 'payload' in e ? `payload ${canon(e.payload)}` : `element ${text}`;
+      if (!seen.has(key)) seen.set(key, { e, text });
+      else if (seen.get(key).text !== text) return null;
+    }
+  }
+  return [...seen.values()].map((x) => x.e);
+};
+const checkProperty = (id, command, at, args, want) => {
+  for (const [name, impl] of Object.entries(impls)) {
+    const r = impl([command, '--at', at, ...args]);
+    const got = viewOf(r.out);
+    if (r.code !== EXIT[want.verdict] || canon(got) !== canon(want)) {
+      fail(id, `${name}: exit ${r.code}, ${JSON.stringify(got)?.slice(0, 400)}, want ${JSON.stringify(want).slice(0, 400)}`);
+    }
+  }
+};
+// The result r, when the only supplied key snapshot is the one with
+// snapshot_id sid, of the identity x: listed in each result object that has
+// a report of x (RFC-0002 §7.5). `inner` is the `identities` of the run of
+// the agreement embedded in a request, which its summary does not show.
+const withSnapshot = (r, x, sid, inner) => {
+  const listOf = (identities) => (identities === null ? null : identities.some((i) => i.identity === x) ? [sid] : []);
+  const list = (o) => ({ ...o, key_snapshots: listOf(o.identities) });
+  const out = list(r);
+  if (isObj(out.agreement)) out.agreement = { ...out.agreement, key_snapshots: listOf(inner) };
+  if (Array.isArray(out.candidates)) out.candidates = out.candidates.map((c) => (c.result === null ? c : { ...c, result: list(c.result) }));
+  return out;
+};
+const malformedCodes = new Set(index.canonical.map((id) => descriptorOf(id).expected_error).filter((e) => e !== null));
+for (const [kind, { command, file, embedded }] of Object.entries(KINDS)) {
+  for (const id of index[kind]) {
+    const v = descriptorOf(id);
+    // A descriptor without a result was reported above.
+    if ('key_history' in v || !isObj(v.expected) || malformedCodes.has(v.expected.error)) continue;
+    const input = parsed(readFileSync(join(vecDir, id, file)));
+    if (!isObj(input)) continue;
+    const bundles = [input, ...embedded(input)];
+    const events = distinctEvents(bundles);
+    if (events === null || events.length === 0 || events.length > 256) continue;
+
+    // E1: the key events as the key_events of every bundle, then in none and
+    // supplied as two logs, the second half first.
+    const inlined = kind === 'agreement' && events.length === input.key_events.length;
+    let want = v.expected;
+    if (!inlined) {
+      for (const b of bundles) b.key_events = events;
+      const text = JSON.stringify(input);
+      if (Buffer.byteLength(text) > 1 << 20) continue; // over the size limit of an input (RFC-0006 §2.1)
+      want = viewOf(impls.go([command, '--at', v.verification_time, tmpFile('inlined.json', Buffer.from(text))]).out);
+      if (want === null) { fail(id, 'E1: go: no result for the inlined form'); continue; }
+      checkProperty(`${id} (E1, inlined)`, command, v.verification_time, [join(tmp, 'inlined.json')], want);
+    }
+    // The identities that the run of an embedded agreement judges, from its
+    // standalone result: null without an agreement summary, or if it halted.
+    let inner = null;
+    if (kind === 'request' && isObj(want.agreement) && isObj(input.agreement)) {
+      const r = viewOf(impls.go(['verify', '--at', v.verification_time, tmpFile('embedded.json', { ...input.agreement, key_events: events })]).out);
+      if (r === null) { fail(id, 'E2: go: no result for the embedded agreement'); continue; }
+      inner = r.identities;
+    }
+    for (const b of bundles) delete b.key_events;
+    const bare = tmpFile('bare.json', input);
+    const all = tmpFile('all-events.json', logOf(events));
+    const half = events.length >> 1;
+    const logs = ['--key-events', tmpFile('second-half.json', logOf(events.slice(half))), '--key-events', tmpFile('first-half.json', logOf(events.slice(0, half)))];
+    const alone = parsed(impls.go(['keys', all]).out);
+    total++;
+    if (alone?.verdict === 'INVALID') {
+      props.inlineUsage++;
+      checkUsageError(`${id} (E1)`, [command, '--at', v.verification_time, ...logs, bare]);
+      continue;
+    }
+    props.inline++;
+    checkProperty(`${id} (E1)`, command, v.verification_time, [...logs, bare], want);
+
+    // E2: a key snapshot up to each event of each chain, with one log of the
+    // events that it does not summarize and of those that carry seals.
+    if (alone?.verdict !== 'VALID' || events.length > 32) continue;
+    for (const { identity, sequence } of alone.identities) {
+      for (let cut = 0; cut <= sequence; cut++) {
+        total++;
+        props.cuts++;
+        const own = (e) => identityOf(e.payload) === identity;
+        const anchor = eventID(events.find((e) => own(e) && e.payload.sequence === cut).payload);
+        const made = makeSnapshot(impls.go, all, identity, { anchor });
+        if (made.code !== 0 || made.bytes === null) { fail(`${id} (E2)`, `go: keys snapshot: exit ${made.code}`); continue; }
+        const rest = events.filter((e) => !own(e) || e.payload.sequence > cut || 'seals' in e.payload);
+        checkProperty(`${id} (E2, ${identity} up to ${cut})`, command, v.verification_time,
+          ['--key-snapshot', tmpFile('snapshot.json', made.bytes), '--key-events', tmpFile('rest.json', logOf(rest)), bare],
+          withSnapshot(want, identity, made.result.snapshot_id, inner));
+      }
+    }
+  }
+}
+// Rolling: a key snapshot extended with the later key events of its identity
+// has the bytes of the one made from the whole log.
+for (const id of index.keys) {
+  const v = descriptorOf(id);
+  if (v.expected.verdict !== 'VALID') continue;
+  const log = join(vecDir, id, 'key-event-log.json');
+  const events = parsed(readFileSync(log)).key_events;
+  for (const { identity, sequence } of v.expected.identities) {
+    const own = events.filter((e) => identityOf(e.payload) === identity);
+    const whole = Object.fromEntries(Object.entries(impls).map(([name, impl]) => [name, makeSnapshot(impl, log, identity).bytes]));
+    if (whole.go === null || whole.ts === null || !whole.go.equals(whole.ts)) fail(`${id} (rolling)`, `go/ts disagree on the key snapshot of ${identity}`);
+    for (let cut = 0; cut <= sequence; cut++) {
+      total++;
+      props.rolling++;
+      const anchor = eventID(own.find((e) => e.payload.sequence === cut).payload);
+      const rest = tmpFile('rest.json', logOf(own.filter((e) => e.payload.sequence > cut)));
+      for (const [name, impl] of Object.entries(impls)) {
+        const first = makeSnapshot(impl, log, identity, { anchor });
+        const second = first.bytes === null ? first : makeSnapshot(impl, rest, identity, { base: tmpFile('base.json', first.bytes) });
+        if (second.code !== 0 || second.bytes === null || whole.go === null || !second.bytes.equals(whole.go)) {
+          fail(`${id} (rolling, ${identity} from ${cut})`, `${name}: exit ${second.code}, or other bytes than from the whole log`);
+        }
+      }
+    }
+  }
+}
+// Order: the logs in reverse order, which may change the code of an INVALID
+// result only, then the key snapshots, which changes nothing.
+for (const [kind, { command, file }] of Object.entries(KINDS)) {
+  for (const id of index[kind]) {
+    const v = descriptorOf(id);
+    const h = historyOf(v);
+    if (h === null) continue; // no history, or a malformed one, reported above
+    const { logs, snapshots } = h;
+    for (const [what, given, ls, ss] of [['logs', logs, logs.toReversed(), snapshots], ['key snapshots', snapshots, logs, snapshots.toReversed()]]) {
+      if (given.length < 2) continue;
+      total++;
+      props.orders++;
+      const label = `${id} (order of the ${what})`;
+      const args = [...ls.flatMap((f) => ['--key-events', join(vecDir, id, f)]), ...ss.flatMap((f) => ['--key-snapshot', join(vecDir, id, f)]), join(vecDir, id, file)];
+      if (v.expected_usage_error === true) {
+        checkUsageError(label, [command, '--at', v.verification_time, ...args]);
+      } else if (what === 'key snapshots' || v.expected.verdict !== 'INVALID') {
+        checkProperty(label, command, v.verification_time, args, v.expected);
+      } else {
+        for (const [name, impl] of Object.entries(impls)) {
+          const got = viewOf(impl([command, '--at', v.verification_time, ...args]).out);
+          if (got?.verdict !== 'INVALID') fail(label, `${name}: ${got?.verdict}, want INVALID`);
+        }
+      }
+    }
+  }
+}
+for (const [name, n] of Object.entries(props)) {
+  if (n === 0) { total++; fail('supplied key history', `no input for the property check ${name}`); }
+}
+
+console.log(`conformance: ${total} cases (canonical ${index.canonical.length}, agreement ${index.agreement.length}, negotiation ${index.negotiation.length}, keys ${index.keys.length}, request ${index.request.length}, snapshots ${index.snapshots.length}, continuity ${fixtures.size} fixtures named by ${fixtureRefs} vectors; supplied key history: E1 ${props.inline} inputs and ${props.inlineUsage} usage errors, E2 ${props.cuts} cuts, rolling ${props.rolling}, order ${props.orders}), ${failures} failures (go and ts)`);
 process.exit(failures === 0 ? 0 : 1);

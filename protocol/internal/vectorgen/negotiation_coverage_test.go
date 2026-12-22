@@ -47,7 +47,9 @@ func TestNegotiationCoverage(t *testing.T) {
 		for _, c := range v.exp.Conflicts {
 			conflictStatuses[c.Status] = true
 		}
-		checkNegExpectedShape(t, v)
+		if !v.usageError { // TestSnapshotCoverage checks these
+			checkNegExpectedShape(t, v)
+		}
 	}
 	for _, s := range []string{cResolved, cUnresolved} {
 		if !conflictStatuses[s] {
@@ -175,7 +177,7 @@ func TestNegotiationCoverage(t *testing.T) {
 	// Spec version: every bundle declares warded/0.8 unless its point is
 	// another spec; INVALID vectors are exempt.
 	for _, v := range vs {
-		if v.exp.Verdict == "INVALID" || (v.exp.Error != nil && *v.exp.Error == "E_UNSUPPORTED_SPEC") {
+		if v.exp.Verdict == "INVALID" || v.usageError || (v.exp.Error != nil && *v.exp.Error == "E_UNSUPPORTED_SPEC") {
 			continue
 		}
 		if !bytes.Contains(v.bundle, []byte(`"spec": "warded/0.8"`)) {
@@ -206,7 +208,7 @@ func checkNegExpectedShape(t *testing.T, v negVector) {
 	halt := e.Error != nil && (*e.Error == "E_UNSUPPORTED_SPEC" || *e.Error == "E_UNSUPPORTED_ADMISSION_POLICY")
 	// key_revocation is computed, "unchecked" only on a run that did not
 	// halt; identities and key_basis are null exactly on INVALID and
-	// halted runs (§11.3), each sorted.
+	// halted runs (§11.3), each sorted; key_snapshots with identities.
 	if e.KeyRevocation != "unsupported" && (e.KeyRevocation != "unchecked" || e.Verdict == "INVALID" || halt) {
 		t.Errorf("%s: key_revocation %q", v.name, e.KeyRevocation)
 	}
@@ -215,6 +217,7 @@ func checkNegExpectedShape(t *testing.T, v negVector) {
 		t.Errorf("%s: identities and key_basis must be null exactly on INVALID and halted runs", v.name)
 	}
 	checkKeyReports(t, v.name, e.Identities, e.KeyBasis)
+	checkSnapshotIDs(t, v.name, e.Identities, e.KeySnapshots)
 	for _, c := range e.Candidates {
 		if c.Result != nil {
 			checkExpectedShape(t, agrVector{name: v.name + " candidate " + c.VersionID, exp: *c.Result})

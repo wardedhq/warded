@@ -1,0 +1,33 @@
+{
+  "id": "650-kel-history-log-own-duplicate",
+  "description": "RFC-0002 K3: key_events holds the inception twice; the same inception is also supplied. Only a supplied copy is merged: two elements of the bundle with one event_id are INVALID E_DUPLICATE_KEY_EVENT, as without the history.",
+  "category": "invalid",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "key_history": {
+    "logs": [
+      "log-1.json"
+    ],
+    "snapshots": []
+  },
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_DUPLICATE_KEY_EVENT",
+    "agreement_id": null,
+    "version_id": null,
+    "lineage": null,
+    "depends_on": null,
+    "state": null,
+    "missing_consents": null,
+    "window": null,
+    "key_revocation": "unsupported",
+    "identities": null,
+    "key_basis": null,
+    "key_freshness": null,
+    "key_snapshots": null,
+    "delegation_revocation": null,
+    "authority": null,
+    "dependency_check": "unsupported",
+    "supersession": "unchecked"
+  }
+}

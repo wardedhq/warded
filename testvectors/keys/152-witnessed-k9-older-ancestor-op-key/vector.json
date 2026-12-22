@@ -1,0 +1,11 @@
+{
+  "id": "152-witnessed-k9-older-ancestor-op-key",
+  "description": "RFC-0002 K9 clause 4: the witnessed inception of alice-x (alice-op-1), her witnessed rotation 1 (alice-op-2; witnesses witness-1 to witness-3) and a witnessed rotation 2 (alice-op-3, signed by alice-rot-4, alice-rot-5 and alice-op-3) whose witnesses are alice-op-1, witness-1 and witness-2: a witness is the op key of the inception, which is in Anc(rotation 2) although it is not its parent (E_KEL).",
+  "category": "invalid",
+  "invariants": [],
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_KEL",
+    "identities": null
+  }
+}

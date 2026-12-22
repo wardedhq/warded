@@ -36,6 +36,8 @@
         "basis": "sealed"
       }
     ],
+    "key_freshness": [],
+    "key_snapshots": [],
     "delegation_revocation": "none",
     "authority": [],
     "dependency_check": "unsupported",

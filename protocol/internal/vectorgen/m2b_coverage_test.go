@@ -123,8 +123,10 @@ func TestKeysCoverage(t *testing.T) {
 			t.Errorf("keys checklist: %s expects %q, checklist says %q", name, got, code)
 		}
 	}
+	// The witnessed key event vectors of M6 (witnessed-*) are
+	// TestWitnessCoverage's.
 	for name := range byName {
-		if _, ok := keysChecklist[name]; !ok {
+		if _, ok := keysChecklist[name]; !ok && !strings.HasPrefix(name, "witnessed-") {
 			t.Errorf("keys vector %s is not in the keys checklist", name)
 		}
 	}

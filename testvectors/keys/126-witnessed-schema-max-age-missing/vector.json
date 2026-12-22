@@ -1,0 +1,11 @@
+{
+  "id": "126-witnessed-schema-max-age-missing",
+  "description": "RFC-0002 K1, §5.10: the inception of alice-x whose witnesses object has no max_age (E_SCHEMA).",
+  "category": "invalid",
+  "invariants": [],
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_SCHEMA",
+    "identities": null
+  }
+}

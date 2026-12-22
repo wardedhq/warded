@@ -7,9 +7,9 @@
 //	go run ./internal/vectorgen -out ../testvectors
 //
 // It writes canonical/, agreement/, negotiation/, keys/, request/,
-// index.json and keys.json under the output directory, and removes stale
-// NNN-* vector directories under canonical/, agreement/, negotiation/,
-// keys/ and request/ only. It reads, and never writes, the frozen
+// snapshots/, index.json and keys.json under the output directory, and
+// removes stale NNN-* vector directories under these six category
+// directories only. It reads, and never writes, the frozen
 // warded/0.7 continuity fixtures (RFC-0004 §4.1.1 S5) of
 // <out>/continuity/warded-0.7, or of the directory given by -continuity,
 // and fails if any of them differs from its manifest.
@@ -20,12 +20,12 @@
 // mirroring them. Identifiers (agreement_id, version_id, delegation_id) in
 // expected results are computed with the agreement and authority package
 // hash functions; negotiation_id and event_id with the negotiation package;
-// key event identifiers, did:warded identifiers, commitments and seals
-// with the keylog package; request_id and arguments digests with the
-// request package. Before writing anything, the generator runs the
-// reference verifier over every agreement, negotiation, key event log and
-// request vector and fails if any result differs from the hand-written
-// expectation.
+// key event identifiers, did:warded identifiers, commitments, seals and
+// snapshot_ids with the keylog package; request_id and arguments digests
+// with the request package. Before writing anything, the generator runs the
+// reference verifier over every agreement, negotiation, key event log,
+// request and snapshots vector, with the key history it supplies, and fails
+// if any result differs from the hand-written expectation.
 package main
 
 import (
@@ -81,7 +81,8 @@ type canonVector struct {
 
 // agrVector is one verification vector. fixture, when set, names the
 // continuity fixture whose agreement_id the expected result carries
-// (testvectors/README.md, "Continuity fixtures").
+// (testvectors/README.md, "Continuity fixtures"). history is the supplied
+// key history. With usageError, no result is expected (exp is unset).
 type agrVector struct {
 	name       string
 	desc       string
@@ -91,6 +92,8 @@ type agrVector struct {
 	bundle     []byte
 	exp        expected
 	fixture    string
+	history    vecHistory
+	usageError bool
 }
 
 // keyVector is one key event log vector (RFC-0002 §8): no verification
@@ -126,6 +129,8 @@ type expected struct {
 	KeyRevocation        string       `json:"key_revocation"`
 	Identities           []idReport   `json:"identities"`
 	KeyBasis             []basisEntry `json:"key_basis"`
+	KeyFreshness         []freshEntry `json:"key_freshness"`
+	KeySnapshots         []string     `json:"key_snapshots"`
 	DelegationRevocation *string      `json:"delegation_revocation"`
 	Authority            []authEntry  `json:"authority"`
 	DependencyCheck      string       `json:"dependency_check"`
@@ -255,6 +260,10 @@ func withAuth(e expected, dr string, entries ...authEntry) expected {
 
 var vectorDir = regexp.MustCompile(`^[0-9]{3}-`)
 
+// categories are the directories of generated vectors, in the order of
+// index.json.
+var categories = []string{"canonical", "agreement", "negotiation", "keys", "request", "snapshots"}
+
 func generate(out string) error {
 	g := newGen()
 	cvs := canonicalVectors()
@@ -262,7 +271,11 @@ func generate(out string) error {
 	nvs := g.negotiationVectors()
 	kvs := g.keyVectors()
 	rvs := g.requestVectors()
+	svs := g.snapshotVectors()
 	if err := checkAgainstVerifier(avs, nvs, kvs, rvs...); err != nil {
+		return err
+	}
+	if err := checkSnapshotVectors(svs); err != nil {
 		return err
 	}
 
@@ -273,11 +286,12 @@ func generate(out string) error {
 		Negotiation []string `json:"negotiation"`
 		Keys        []string `json:"keys"`
 		Request     []string `json:"request"`
+		Snapshots   []string `json:"snapshots"`
 		Continuity  []string `json:"continuity"`
 	}{Spec: agreement.Spec, Canonical: []string{}, Agreement: []string{}, Negotiation: []string{}, Keys: []string{}, Request: []string{},
-		Continuity: []string{"continuity/warded-0.7"}}
+		Snapshots: []string{}, Continuity: []string{"continuity/warded-0.7"}}
 
-	for _, sub := range []string{"canonical", "agreement", "negotiation", "keys", "request"} {
+	for _, sub := range categories {
 		if err := clean(filepath.Join(out, sub)); err != nil {
 			return err
 		}
@@ -321,9 +335,16 @@ func generate(out string) error {
 			Invariants       []string `json:"invariants"`
 			VerificationTime string   `json:"verification_time"`
 			Fixture          string   `json:"fixture,omitempty"`
-			Expected         expected `json:"expected"`
-		}{id, v.desc, v.category, inv, v.at, v.fixture, v.exp}
+			historyDesc
+			Expected *expected `json:"expected,omitempty"`
+		}{id, v.desc, v.category, inv, v.at, v.fixture, v.history.desc(v.usageError), nil}
+		if !v.usageError {
+			desc.Expected = &v.exp
+		}
 		if err := writeFile(filepath.Join(dir, "bundle.json"), v.bundle); err != nil {
+			return err
+		}
+		if err := v.history.write(dir); err != nil {
 			return err
 		}
 		if err := writeJSON(filepath.Join(dir, "vector.json"), desc); err != nil {
@@ -339,15 +360,22 @@ func generate(out string) error {
 			inv = []string{}
 		}
 		desc := struct {
-			ID               string      `json:"id"`
-			Description      string      `json:"description"`
-			Category         string      `json:"category"`
-			Invariants       []string    `json:"invariants"`
-			VerificationTime string      `json:"verification_time"`
-			Fixture          string      `json:"fixture,omitempty"`
-			Expected         negExpected `json:"expected"`
-		}{id, v.desc, v.category, inv, v.at, v.fixture, v.exp}
+			ID               string   `json:"id"`
+			Description      string   `json:"description"`
+			Category         string   `json:"category"`
+			Invariants       []string `json:"invariants"`
+			VerificationTime string   `json:"verification_time"`
+			Fixture          string   `json:"fixture,omitempty"`
+			historyDesc
+			Expected *negExpected `json:"expected,omitempty"`
+		}{id, v.desc, v.category, inv, v.at, v.fixture, v.history.desc(v.usageError), nil}
+		if !v.usageError {
+			desc.Expected = &v.exp
+		}
 		if err := writeFile(filepath.Join(dir, "negotiation.json"), v.bundle); err != nil {
+			return err
+		}
+		if err := v.history.write(dir); err != nil {
 			return err
 		}
 		if err := writeJSON(filepath.Join(dir, "vector.json"), desc); err != nil {
@@ -385,14 +413,21 @@ func generate(out string) error {
 			inv = []string{}
 		}
 		desc := struct {
-			ID               string      `json:"id"`
-			Description      string      `json:"description"`
-			Category         string      `json:"category"`
-			Invariants       []string    `json:"invariants"`
-			VerificationTime string      `json:"verification_time"`
-			Expected         reqExpected `json:"expected"`
-		}{id, v.desc, v.category, inv, v.at, v.exp}
+			ID               string   `json:"id"`
+			Description      string   `json:"description"`
+			Category         string   `json:"category"`
+			Invariants       []string `json:"invariants"`
+			VerificationTime string   `json:"verification_time"`
+			historyDesc
+			Expected *reqExpected `json:"expected,omitempty"`
+		}{id, v.desc, v.category, inv, v.at, v.history.desc(v.usageError), nil}
+		if !v.usageError {
+			desc.Expected = &v.exp
+		}
 		if err := writeFile(filepath.Join(dir, "request-bundle.json"), v.bundle); err != nil {
+			return err
+		}
+		if err := v.history.write(dir); err != nil {
 			return err
 		}
 		if err := writeJSON(filepath.Join(dir, "vector.json"), desc); err != nil {
@@ -400,15 +435,22 @@ func generate(out string) error {
 		}
 		index.Request = append(index.Request, "request/"+id)
 	}
+	for i, v := range svs {
+		id := fmt.Sprintf("%03d-%s", i+1, v.name)
+		if err := v.write(filepath.Join(out, "snapshots", id), id); err != nil {
+			return err
+		}
+		index.Snapshots = append(index.Snapshots, "snapshots/"+id)
+	}
 	if err := writeJSON(filepath.Join(out, "index.json"), index); err != nil {
 		return err
 	}
 	// keys.json, in the order of testvectors/README.md: the M1–M4 names,
-	// the servers of M5, then the did:key names of M2b, whose last
-	// entries (alice-op-5 to alice-op-16) stay last (did:warded
-	// identifiers are not listed: they depend on an inception, not on a
-	// name).
-	names := append(append(append([]string{}, keyNames...), m5Names...), wardedKeyNames...)
+	// the servers of M5, the did:key names of M2b (alice-op-5 to
+	// alice-op-16 last among them), then the witness keys of M6
+	// (did:warded identifiers are not listed: they depend on an
+	// inception, not on a name).
+	names := append(append(append(append([]string{}, keyNames...), m5Names...), wardedKeyNames...), witnessNames...)
 	var kb bytes.Buffer
 	kb.WriteString("{\n")
 	for i, name := range names {

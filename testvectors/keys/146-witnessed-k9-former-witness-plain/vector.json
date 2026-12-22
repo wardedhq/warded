@@ -1,0 +1,20 @@
+{
+  "id": "146-witnessed-k9-former-witness-plain",
+  "description": "RFC-0002 K9, §5.10: the witnessed inception of alice-x, then a plain rotation 1 naming witness-1, a witness of the inception, as its op key (signed by alice-rot-1, alice-rot-2 and witness-1). Clause 4 applies to witnessed rotations only: VALID, sequence 1.",
+  "category": "valid",
+  "invariants": [],
+  "expected": {
+    "verdict": "VALID",
+    "error": null,
+    "identities": [
+      {
+        "identity": "did:warded:7667a13ac2a43d188c7c2482a3c50d0eb86cc0e529652afe75492adfdd46f67a",
+        "tip": "sha256:da45f80fb01746b14d4c464c4ab041c48212e849983d0b1945dc3a85f7eb0671",
+        "sequence": 1,
+        "terminal": false,
+        "fork": null,
+        "compromised": []
+      }
+    ]
+  }
+}

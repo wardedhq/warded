@@ -1,0 +1,14 @@
+{
+  "id": "274-history-usage-negotiation",
+  "description": "RFC-0005 §9.1, RFC-0002 §6.6 H6: a VALID negotiation bundle with a supplied log that K9 rejects (alice-w's inception and the rotation of kel-history-snapshot-v9-conflict): a usage error, no result.",
+  "category": "usage",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "key_history": {
+    "logs": [
+      "log-1.json"
+    ],
+    "snapshots": []
+  },
+  "expected_usage_error": true
+}

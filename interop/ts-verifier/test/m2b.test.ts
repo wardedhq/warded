@@ -59,7 +59,7 @@ import {
   toJson,
 } from "./helpers.ts";
 import type { Envelope, KeyEvent, Link, Plain, TestKey } from "./helpers.ts";
-import { loadIndex, readJson } from "./vector-runner.ts";
+import { loadIndex, readBundleVector } from "./vector-runner.ts";
 
 const AT = "2026-12-08T12:00:00Z";
 const T9 = "2026-12-08T09:00:00Z";
@@ -566,6 +566,8 @@ describe("RFC-0004 with did:warded participants (C6, C9a, §9.3)", () => {
       key_revocation: "unchecked",
       identities: [report(ALICE), report(BOB)].sort((a, b) => ((a as { identity: string }).identity < (b as { identity: string }).identity ? -1 : 1)),
       key_basis: [],
+      key_freshness: [],
+      key_snapshots: [],
       delegation_revocation: "none",
       authority: [],
       dependency_check: "unsupported",
@@ -646,6 +648,7 @@ describe("RFC-0004 with did:warded participants (C6, C9a, §9.3)", () => {
     assert.equal(nothing.key_revocation, "unsupported");
     assert.deepEqual(nothing.identities, []); // KeyState never called
     assert.deepEqual(nothing.key_basis, []);
+    assert.deepEqual(nothing.key_freshness, []);
   });
 
   test("C6: the signing key of a did:warded participant satisfies rules 5–6", () => {
@@ -713,12 +716,13 @@ describe("RFC-0004 with did:warded participants (C6, C9a, §9.3)", () => {
     expectError(run(wBundle([], [...KEL, reserved], undefined, undefined, majority)), "INDETERMINATE", "E_UNSUPPORTED_CONSENT_RULE");
   });
 
-  test("halted and INVALID runs report null identities and key_basis", () => {
+  test("halted and INVALID runs report null identities, key_basis and key_freshness", () => {
     const v2 = { ...agW, version: 2, base: AIDW };
     const halted = run(wBundle([], KEL, undefined, undefined, v2));
     expectError(halted, "INDETERMINATE", "E_LINEAGE_MISSING");
     assert.equal(halted.identities, null);
     assert.equal(halted.key_basis, null);
+    assert.equal(halted.key_freshness, null);
     assert.equal(halted.key_revocation, "unsupported");
     const spec = run({ ...wBundle([cBob]), spec: "warded/0.5" });
     expectError(spec, "INDETERMINATE", "E_UNSUPPORTED_SPEC");
@@ -727,6 +731,7 @@ describe("RFC-0004 with did:warded participants (C6, C9a, §9.3)", () => {
     expectError(invalid, "INVALID", "E_DUPLICATE_CONSENT");
     assert.equal(invalid.identities, null);
     assert.equal(invalid.key_basis, null);
+    assert.equal(invalid.key_freshness, null);
   });
 });
 
@@ -907,7 +912,7 @@ describe("RFC-0005 with did:warded actors (V5, V9, G2, §11.3)", () => {
     assert.equal(result.error, "E_CONSENT_MISSING");
     assert.deepEqual(result.identities, []);
     const json = JSON.parse(negotiationResultToJson(r));
-    assert.deepEqual(Object.keys(json).slice(10, 13), ["key_revocation", "identities", "key_basis"]);
+    assert.deepEqual(Object.keys(json).slice(10, 14), ["key_revocation", "identities", "key_basis", "key_snapshots"]);
   });
 
   test("an embedded candidate judges its own key events only", () => {
@@ -1025,8 +1030,10 @@ describe("RFC-0005 with did:warded actors (V5, V9, G2, §11.3)", () => {
 
 // ---------------------------------------------------------------------------
 // Order invariance over the shared vectors: the order of `key_events` (and,
-// in an RFC-0004 bundle, of `delegations` and `revocations`) affects only
-// which error or note is reported first (RFC-0002 §6, §8; RFC-0004 §7).
+// in an RFC-0004 bundle, of `witness_checkpoints`, `delegations` and
+// `revocations`) affects only which error or note is reported first
+// (RFC-0002 §6, §8; RFC-0004 §7). Each bundle is verified with the supplied
+// key history of its vector. witness.test.ts permutes the checkpoints alone.
 
 const vectorRoot = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "testvectors");
 const vectorIndex = loadIndex(vectorRoot);
@@ -1085,19 +1092,18 @@ describe("order invariance over the shared vectors", () => {
     assert.ok(checked > 300, "checked " + checked);
   });
 
-  test("agreement/: permuting key_events, delegations and revocations changes only error", () => {
+  test("agreement/: permuting key_events, witness_checkpoints, delegations and revocations changes only error", () => {
     let checked = 0;
     for (const id of vectorIndex.agreement) {
-      const dir = join(vectorRoot, id);
-      const input = readFileSync(join(dir, "bundle.json"));
+      const { input, at, history, usageError } = readBundleVector(vectorRoot, "agreement", id);
       const parsed = parse(input);
-      if (!parsed.ok || !(parsed.value instanceof Map) || !parsed.value.has("key_events")) continue;
-      const at = readJson(join(dir, "vector.json")).verification_time as string;
-      const base = verifyBundle(input, at);
+      if (usageError || !parsed.ok || !(parsed.value instanceof Map)) continue;
+      if (!parsed.value.has("key_events") && history === undefined) continue;
+      const base = verifyBundle(input, at, history);
       for (let seed = 1; seed <= 5; seed++) {
-        const out = permuted(parsed.value, ["key_events", "delegations", "revocations"], seed);
+        const out = permuted(parsed.value, ["key_events", "delegations", "revocations", "witness_checkpoints"], seed);
         if (out === null) continue;
-        const r = verifyBundle(out, at);
+        const r = verifyBundle(out, at, history);
         assert.equal(r.verdict, base.verdict, `${id} seed ${seed}`);
         assert.equal(resultToJson({ ...r, error: null }), resultToJson({ ...base, error: null }), `${id} seed ${seed}`);
         checked++;

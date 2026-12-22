@@ -1,0 +1,20 @@
+{
+  "id": "120-witnessed-drop",
+  "description": "RFC-0002 §5.10 (mixed chains, no inheritance): the witnessed inception of alice-x, then a plain soft rotation 1 (alice-op-2). A rotation without witnesses drops them: Witnesses(alice-x) is none. VALID, sequence 1.",
+  "category": "valid",
+  "invariants": [],
+  "expected": {
+    "verdict": "VALID",
+    "error": null,
+    "identities": [
+      {
+        "identity": "did:warded:7667a13ac2a43d188c7c2482a3c50d0eb86cc0e529652afe75492adfdd46f67a",
+        "tip": "sha256:69d0399dfc5f80a6f5984c295bd9ff16bb7799aa0217129f272fbc14776b63e4",
+        "sequence": 1,
+        "terminal": false,
+        "fork": null,
+        "compromised": []
+      }
+    ]
+  }
+}

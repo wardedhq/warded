@@ -1,0 +1,63 @@
+{
+  "id": "686-kel-history-snapshot-seal-narrows",
+  "description": "RFC-0002 §5.12 (seals on demand), §7.4, RFC-0003 §8 RevokedSet: the delegation and the fresh status of kel-added-rotation-revokes (INVALID E_REVOKED inline), signed by alice-op-2, and the status signed by alice-op-1, which rotation 1 declares and rotation 2 seals, listing the link in revoked. The three key events are known only from the supplied key snapshot, without their seals: the status revokes only delegations signed by alice-op-1. VALID; key_basis [{alice-w, alice-op-2, superseded}]; report sequence 2, compromised [alice-op-1].",
+  "category": "adversarial",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "key_history": {
+    "logs": [],
+    "snapshots": [
+      "snapshot-1.json"
+    ]
+  },
+  "expected": {
+    "verdict": "VALID",
+    "error": null,
+    "agreement_id": "sha256:193d3fdabe3ce80e2da81be58470362a1aac5e4677be10fe4106c506107e3960",
+    "version_id": "sha256:193d3fdabe3ce80e2da81be58470362a1aac5e4677be10fe4106c506107e3960",
+    "lineage": [],
+    "depends_on": [],
+    "state": "ACCEPTED",
+    "missing_consents": [],
+    "window": "WITHIN_VALIDITY",
+    "key_revocation": "unsupported",
+    "identities": [
+      {
+        "identity": "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+        "tip": "sha256:358731399ef276d69ebe78d511e026452d24e388f9a6b613faa992f70c941128",
+        "sequence": 2,
+        "terminal": false,
+        "fork": null,
+        "compromised": [
+          "did:key:z6MkjSDm18AH9M8X87e2aiAHiP2DgdKq3GzV8v5mpe242duW"
+        ]
+      }
+    ],
+    "key_basis": [
+      {
+        "actor": "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+        "key": "did:key:z6MkngqzeyT2LdMPaw1gUgpXNSrEW4G8DdtJs3EczCqoCLyc",
+        "basis": "superseded"
+      }
+    ],
+    "key_freshness": [],
+    "key_snapshots": [
+      "sha256:0527aa6c474c79b8aa61021be2cd59716098ad0542a4f9e2e375b349718fedf9"
+    ],
+    "delegation_revocation": "fresh",
+    "authority": [
+      {
+        "participant": "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+        "signer": "did:key:z6MkeiBDeo3KRL84h69esRpTYb5jZ8BGC47Yg8BMRwpoNLho",
+        "chain": [
+          "sha256:ff5e347d9d04a249c75b450420c63cd69b7bcc3e094a6d0a98eea69b8e16f522"
+        ],
+        "status_times": [
+          "2026-12-08T09:00:00Z"
+        ]
+      }
+    ],
+    "dependency_check": "unsupported",
+    "supersession": "unchecked"
+  }
+}

@@ -23,6 +23,8 @@ type negVector struct {
 	bundle     []byte
 	exp        negExpected
 	fixture    string // a continuity fixture whose agreement_id a candidate or subject carries
+	history    vecHistory
+	usageError bool // no result is expected (exp is unset)
 }
 
 // negExpected is the RFC-0005 §11.3 result, without detail, members in
@@ -41,6 +43,7 @@ type negExpected struct {
 	KeyRevocation     string        `json:"key_revocation"`
 	Identities        []idReport    `json:"identities"`
 	KeyBasis          []basisEntry  `json:"key_basis"`
+	KeySnapshots      []string      `json:"key_snapshots"`
 	ConflictCheck     string        `json:"conflict_check"`
 	Time              string        `json:"time"`
 }

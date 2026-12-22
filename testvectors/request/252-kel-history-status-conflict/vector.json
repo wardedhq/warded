@@ -1,0 +1,54 @@
+{
+  "id": "252-kel-history-status-conflict",
+  "description": "RFC-0004 S8, RFC-0007 §8.1, RFC-0002 §7.1 KS0: the baseline plus a status of bob-w signed by mallory; key_events holds a rotation 1 of bob-w that fails K9 against his inception, known only from the supplied key snapshot. mallory is in no key event of bob-w: S8 notes E_KEY_SNAPSHOT_CONFLICT. INDETERMINATE E_KEY_SNAPSHOT_CONFLICT; the chain counted; bob-w's report in the null form; key_snapshots [the snapshot_id].",
+  "category": "adversarial",
+  "invariants": [],
+  "verification_time": "2026-12-10T09:03:00Z",
+  "key_history": {
+    "logs": [],
+    "snapshots": [
+      "snapshot-1.json"
+    ]
+  },
+  "expected": {
+    "verdict": "INDETERMINATE",
+    "error": "E_KEY_SNAPSHOT_CONFLICT",
+    "request_id": "sha256:9cc49c43a15ae5768691b9939afaad13c5bd6fc302315136cad97b14380c686b",
+    "owner": "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7",
+    "agent": "did:key:z6MkeiBDeo3KRL84h69esRpTYb5jZ8BGC47Yg8BMRwpoNLho",
+    "server": "did:key:z6Mkgqkihigo2vWRRhsikHiyWwwSGdZfKfNNuNy87qB99tWS",
+    "action": "msg.send",
+    "resource": "wa:12025550101@s.whatsapp.net",
+    "resources": [
+      "wa:12025550101@s.whatsapp.net",
+      "wa:184467440737095@lid"
+    ],
+    "args": "verified",
+    "authority": {
+      "chain": [
+        "sha256:90cdf46681a0c8f6bec50b0fbef272a8286124040e25dccf6b516d0d856db9e5"
+      ],
+      "status_times": [
+        "2026-12-10T09:00:00Z"
+      ]
+    },
+    "delegation_revocation": "fresh",
+    "key_revocation": "unsupported",
+    "identities": [
+      {
+        "identity": "did:warded:ae5ba34f346856edc509703d0424585453b6645ac8d5e2823319a3fe8d3ca251",
+        "tip": null,
+        "sequence": null,
+        "terminal": null,
+        "fork": null,
+        "compromised": []
+      }
+    ],
+    "key_basis": [],
+    "key_freshness": [],
+    "key_snapshots": [
+      "sha256:cc400d031488644eca6d7ab55ad6003d464b21eeaca8b63cc37a55efee81af7e"
+    ],
+    "agreement": null
+  }
+}

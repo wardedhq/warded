@@ -1,0 +1,11 @@
+{
+  "id": "124-witnessed-schema-plain-type",
+  "description": "RFC-0002 K1, §5.10: the inception of alice-x with type \"warded.key-event\" and its witnesses member (E_SCHEMA).",
+  "category": "invalid",
+  "invariants": [],
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_SCHEMA",
+    "identities": null
+  }
+}

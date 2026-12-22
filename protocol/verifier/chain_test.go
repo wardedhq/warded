@@ -253,7 +253,7 @@ func TestInvalidIndependentOfTime(t *testing.T) {
 		}
 		bundle, _ := os.ReadFile(filepath.Join(vectorsDir, p, "bundle.json"))
 		for _, at := range times {
-			got, err := Verify(bundle, at)
+			got, err := VerifyWithHistory(bundle, at, d.history(t, filepath.Join(vectorsDir, p)))
 			if err != nil || !reflect.DeepEqual(got, d.Expected) {
 				t.Errorf("%s at %s: %+v", p, at, got)
 			}
