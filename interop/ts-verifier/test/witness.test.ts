@@ -712,6 +712,9 @@ describe("KeyFresh (RFC-0002 §7.6)", () => {
     // Without one of the branches, its witness conflicts.
     assert.deepEqual(keyFresh([AX, right], cps), UNWITNESSED);
     assert.deepEqual(keyFresh([AX, left], [makeCheckpoint(w4, right, T11)]), CONFLICT);
+    // Dropped, adopted again and forked at 1: the inception decides (§7.6, Forks).
+    const drop = rotation1(AX);
+    assert.deepEqual(keyFresh([AX, drop, rotation2(drop, W123), right], freshCps(AX)), FRESH(T11));
   });
 
   test("fresh until t plus max_age, then stale; a conflict stays one at any later time", () => {

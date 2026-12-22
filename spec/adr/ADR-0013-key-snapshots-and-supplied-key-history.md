@@ -296,7 +296,7 @@ Taken as the design recommended; each can be revisited only under a new
 | A presenter withholds the newest key events | Unchanged above what the verifier holds: bounded for witnessed identities (ADR-0012), unbounded otherwise |
 | A presenter shows an older chain to a verifier that knows a newer one | Closed: what the verifier supplies is in every run. An older chain with a fork is the case of old rotation keys, below |
 | Someone gives a verifier a false key snapshot | A matter of trust: the verifier makes its own. A false one can be caught by real events (conflict, or a fork), is named in the result, and does not survive an audit from the logs |
-| A holder of old rotation keys forks the identity below the anchor | Detected and judged as in a full verification: the branch attaches to a record. The keys introduced before the fork still count, and without the witnesses if these were adopted later (clarification 24) |
+| A holder of old rotation keys forks the identity below the anchor | Detected and judged as in a full verification: the branch attaches to a record. The keys introduced before the fork still count, and without witnesses if the state that the branch starts from designates none (clarification 24) |
 | A thief gets its branch summarized first | The owner's branch is then seen as a fork (`E_KEL_DUPLICITY`), never replaced silently |
 | A stolen op key is promoted to rotation key, or the reverse | The checks stay exact over all the ancestors, summarized or not |
 | Junk attached to a summarized event | A conflict of the identities concerned, and of no other |

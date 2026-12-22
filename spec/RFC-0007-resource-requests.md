@@ -1302,12 +1302,13 @@ the same user."
   checkpoints of the earlier state are then too old, or name an event the
   server lacks (QT.2, RFC-0002 §9.3). The bound assumes that the owner
   delivers its key events to its witnesses, that the witnesses are honest,
-  that the server knows the key event by which the owner adopted them, and
-  that the run has no fork at or below that event, which m rotation keys of
-  an older state can sign. Without that event, or with such a fork, the
-  owner is judged as one without witnesses: the result says `"unchecked"`,
-  never `"fresh"`. A key event that the server holds and presents at every
-  verification (§11.1) can no longer be withheld from it (RFC-0002 §9.3).
+  that the last key event of the owner that the server knows designates
+  witnesses, and that the run has no fork from a state without witnesses,
+  which m rotation keys of that state can sign. If that event designates
+  none, or with such a fork, the owner is judged as one without witnesses:
+  the result says `"unchecked"`, never `"fresh"`. A key event that the
+  server holds and presents at every verification (§11.1) can no longer be
+  withheld from it (RFC-0002 §9.3).
 - **Trusted key snapshots.** A key snapshot that a server supplies decides
   which keys are op keys of the owner: a false one lets whoever made it
   sign authority in the owner's name at that server. A server therefore

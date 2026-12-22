@@ -259,6 +259,45 @@ func TestWitnessesOfTip(t *testing.T) {
 	}
 }
 
+// TestForkBelowReadoption checks that the state that a fork starts from
+// decides whether the identity is witnessed, not where the fork lies relative
+// to the rotation that adopted witnesses (RFC-0002 §6.4, §7.6 Forks): the
+// identity drops its witnesses, adopts them again, and is forked at 1.
+func TestForkBelowReadoption(t *testing.T) {
+	w := wit(1, 86400, "w-1", "w-2")
+	for _, tc := range []struct {
+		name        string
+		inception   *Witnesses
+		first, then Freshness
+	}{
+		{"witnessed inception", w, Freshness{Kind: FreshnessFresh, At: "2026-12-08T11:00:00Z"}, Freshness{Kind: FreshnessStale}},
+		{"plain inception", nil, Freshness{Kind: FreshnessUnwitnessed}, Freshness{Kind: FreshnessUnwitnessed}},
+	} {
+		c := newWChain("ra", tc.inception)
+		c.rotateW("ra-op-2", c.rot(0, "1", "2"), nil)
+		c.rotateW("ra-op-3", c.rot(1, "a", "b"), w)
+		fork := Event{Kind: KindRotation, Identity: c.x, Sequence: 1, Prev: c.ids[0], Nonce: nonce("ra fork"), Key: did("ra-op-9")}
+		fork.Next = Commit(fork.Nonce, 1, did("ra-rot-9"))
+		st := Check(append(append([]canonical.Value{}, c.envs...), resign(fork.Value(), "ra-rot-2", "ra-rot-3", "ra-op-9")))
+		if st.Code != "" || !st.HasFork() {
+			t.Fatalf("%s: code %q, fork %t", tc.name, st.Code, st.HasFork())
+		}
+		if got := st.Witnesses(c.x) != nil; got != (tc.inception != nil) {
+			t.Errorf("%s: witnessed %t", tc.name, got)
+		}
+		cs, _, code := CheckCheckpoints([]canonical.Value{cp(c.x, 0, c.ids[0], "w-1", "2026-12-08T11:00:00Z")})
+		if code != "" {
+			t.Fatal(code)
+		}
+		if got := st.KeyFresh(c.x, cs, "2026-12-08T12:00:00Z"); got != tc.first {
+			t.Errorf("%s: %+v, want %+v", tc.name, got, tc.first)
+		}
+		if got := st.KeyFresh(c.x, cs, "2026-12-10T12:00:00Z"); got != tc.then {
+			t.Errorf("%s, two days later: %+v, want %+v", tc.name, got, tc.then)
+		}
+	}
+}
+
 // cp signs a checkpoint of x by the named witness.
 func cp(x string, seq int64, head, witness, at string) canonical.Value {
 	return SignCheckpoint(NewCheckpoint(x, seq, head, did(witness), at), key(witness))

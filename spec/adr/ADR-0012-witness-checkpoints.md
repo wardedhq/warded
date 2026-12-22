@@ -264,15 +264,16 @@ Stated in RFC-0002 §9.3 and §10:
   limit it.
 - **R4, downgrade before an adoption.** The log of an identity can be
   presented without the rotation that adopted witnesses: a key used before
-  it still counts, as `"unchecked"`, never as `"fresh"`. A witnessed
-  inception leaves no such prefix; otherwise the relying party requires
-  `key_revocation: "fresh"`. A fork at or below the adoption, signed by m
-  rotation keys of an older state, has the same effect on a verifier that
-  holds the adopting rotation (clarification 9).
+  it still counts, as `"unchecked"`, never as `"fresh"`. A log
+  whose every event designates witnesses from its inception on leaves no
+  such prefix; otherwise the relying party requires `key_revocation:
+  "fresh"`. A fork from a state without witnesses, signed by m rotation keys
+  of that state, has the same effect on a verifier that holds the adopting
+  rotation (clarification 9).
 - **R5, theft of rotation keys.** Whoever holds m rotation keys controls the
   identity and its witnesses. No rule picks the winner of a fork; honest
-  witnesses stop signing, so the identity goes stale, unless the fork is at
-  or below the adoption of witnesses (R4).
+  witnesses stop signing, so the identity goes stale, unless the fork is
+  from a state without witnesses (R4).
 - **R6, availability.** Witnesses unreachable for longer than `max_age`
   make every grant of the identity INDETERMINATE at a current `at`.
   Archival verification uses the bundle as it was verified, with its
@@ -374,21 +375,23 @@ whole of `warded/0.8` was reviewed.
    event reveals, or that only an ancestor committed to, is accepted, and
    §10 says that it is not detected. The two verifiers already agreed;
    `keys/153-witnessed-k9-parent-rotation-keys` pins it.
-9. **A fork at or below an adoption.** Under a fork, `Witnesses(X)` is that
-   of the last event before it (RFC-0002 §6.4). If the fork is at or below
-   the rotation that adopted witnesses, that event designates none, and the
-   identity is unwitnessed (KF1): a key introduced before the fork counts as
-   `"unchecked"` and nothing goes stale, even in a run that has the adopting
-   rotation, from the bundle or from the key history of the verifier. Only m
-   rotation keys of a state before the adoption can sign such a fork. The
-   text said without this exception that a forked identity goes stale
-   (RFC-0002 §5.11, §7.6; R5) and that a verifier which supplies what it
-   holds cannot be taken back (RFC-0002 §9.3; ADR-0013, clarification 24).
-   It now states the exception, and HO-2 tells holders to destroy the
-   rotation keys of every state before the adoption. No outcome changes:
-   judging the keys introduced before a fork normally is scenario S5 of
-   ADR-0009, and gating them under such a fork would be a new decision.
-   `agreement/754-witness-adoption-forked` and
+9. **A fork from a state without witnesses.** Under a fork, `Witnesses(X)`
+   is that of the last event before it (RFC-0002 §6.4). If that event
+   designates none, for example because the fork is from a plain inception,
+   the identity is unwitnessed (KF1): a key introduced before the fork
+   counts as `"unchecked"` and nothing goes stale, even in a run that has a
+   later rotation that adopts witnesses, from the bundle or from the key
+   history of the verifier. Only m rotation keys of that state can sign such
+   a fork. Under a fork from a witnessed state, the witnesses of that state
+   apply, even if a later rotation dropped witnesses and another adopted
+   them again. The text said without this exception that a forked identity
+   goes stale (RFC-0002 §5.11, §7.6; R5) and that a verifier which supplies
+   what it holds cannot be taken back (RFC-0002 §9.3; ADR-0013,
+   clarification 24). It now states the exception, and HO-2 tells holders to
+   destroy the rotation keys of every state before the adoption. No outcome
+   changes: judging the keys introduced before a fork normally is scenario
+   S5 of ADR-0009, and gating them under such a fork would be a new
+   decision. `agreement/754-witness-adoption-forked` and
    `request/270-witness-owner-adoption-forked` pin it with the adoption in
    the bundle, `agreement/755-kel-history-log-adoption-forked` and
    `agreement/756-kel-history-snapshot-adoption-forked` with the adoption in

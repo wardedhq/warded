@@ -1598,11 +1598,15 @@ Properties:
   and a key introduced before it is gated by the witnesses in effect
   before the fork, whose checkpoints may name an event of any presented
   branch. Witnesses that follow WO-4 stop signing for a forked identity,
-  which goes stale within `max_age`. The exception is a fork at or below the
-  rotation that adopted witnesses: the last event before the fork designates
-  none, so `X` is unwitnessed (KF1), even in a run that has the adopting
-  rotation. A key introduced before the fork then counts like any key of an
-  unwitnessed identity, and nothing goes stale (§9.3).
+  which goes stale within `max_age`. The exception is a fork from a state
+  that designates no witnesses, for example one before the rotation by which
+  an identity with a plain inception adopted them: the last event before the
+  fork then designates none, so `X` is unwitnessed (KF1), even in a run that
+  has the adopting rotation. A key introduced before the fork then counts
+  like any key of an unwitnessed identity, and nothing goes stale (§9.3).
+  Under a fork from a witnessed state, the witnesses of that state gate the
+  key, even if a later rotation dropped witnesses and another adopted them
+  again.
 
 Worked example. `W` designates `w1`, `w2` and `w3` with threshold 2 and
 `max_age` 86400; `at` is `2026-12-10T12:00:00Z`; the bundle holds
@@ -1973,15 +1977,16 @@ The bound does not cover:
   a rotation can be presented without that rotation. A key introduced at
   or after the adoption is then `E_KEY_UNKNOWN` (KS3); a key introduced
   before it is judged as a key of an unwitnessed identity, so a statement
-  can be VALID with `"unchecked"`, never with `"fresh"`. A witnessed
-  inception leaves no such prefix (§11, HO-1), a verifier whose key history
-  holds or summarizes the adopting rotation has it in every run (no help
-  against the fork of the next item), and a relying party that needs the
-  bound requires `key_revocation: "fresh"`;
-- **a fork at or below an adoption.** Whoever holds m of the rotation keys
-  that an earlier state without witnesses committed, spent or not, can sign
-  a second rotation from that state, beside the adopting rotation or below
-  it. In a run that has both rotations, `P` is that state and `X` is
+  can be VALID with `"unchecked"`, never with `"fresh"`. A log whose every
+  event designates witnesses from its inception on leaves no such prefix
+  (§11, HO-1), a verifier whose key history holds or summarizes the adopting
+  rotation has it in every run (no help against the fork of the next item),
+  and a relying party that needs the bound requires `key_revocation:
+  "fresh"`;
+- **a fork from a state without witnesses.** Whoever holds m of the rotation
+  keys that an earlier state without witnesses committed, spent or not, can
+  sign a second rotation from that state, beside the adopting rotation or
+  below it. In a run that has both rotations, `P` is that state and `X` is
   unwitnessed: a key introduced before the fork is judged as in the previous
   item, even if the bundle or the key history of the verifier holds the
   adopting rotation. `identities` reports the fork. Destroying the rotation
@@ -2183,14 +2188,14 @@ key snapshot with more records would be another `type` (§5.8).
   compromised any op key up to the fork, since declarations count on every
   branch. Whoever gathers m rotation keys of any past state can therefore
   freeze the identity's later keys and repudiate its unsealed statements, at
-  any time. If that state designates no witnesses, because it is older than
-  the rotation that adopted them, the fork also takes the op keys introduced
-  up to that state out of the reach of the witnesses, in every run that has
-  the fork: hiding a later declaration that one of them is compromised is
-  then unbounded again (§9.3). Holders SHOULD commit fresh rotation keys in
-  every rotation, and SHOULD destroy every rotation key that a state
-  committed, revealed or not, as soon as a rotation from that state is
-  published.
+  any time. If that state designates no witnesses, for example because it is
+  older than the rotation that adopted them, the fork also takes the op keys
+  introduced up to that state out of the reach of the witnesses, in every
+  run that has the fork: hiding a later declaration that one of them is
+  compromised is then unbounded again (§9.3). Holders SHOULD commit fresh
+  rotation keys in every rotation, and SHOULD destroy every rotation key
+  that a state committed, revealed or not, as soon as a rotation from that
+  state is published.
 - **Loss.** Losing the op key: if it is known to be destroyed, a soft
   rotation by the rotation keys suffices, and nothing is lost; if it was
   lost with a device, a backup or a synchronized keychain that someone
@@ -2303,9 +2308,9 @@ key snapshot with more records would be another `type` (§5.8).
     the rotation that replaced the witnesses reverts to the former ones:
     if `threshold` of them are hostile, or their keys stolen, they vouch
     for the former head (R3; WO-2, WO-8 and HO-3 limit it). The log before
-    an adoption can be presented alone, and a fork at or below the adoption
-    has the same effect even where the adopting rotation is known (R4,
-    §9.3). Whoever holds m rotation keys controls the identity and its
+    an adoption can be presented alone, and a fork from a state without
+    witnesses has the same effect even where the adopting rotation is known
+    (R4, §9.3). Whoever holds m rotation keys controls the identity and its
     witnesses, and no rule picks a winner (R5; Rotation key theft, above).
     If the witnesses are unreachable for longer than `max_age`, every grant
     of the identity is INDETERMINATE at a current `at`; archival
@@ -2489,18 +2494,19 @@ destroy the remaining rotation keys.
 **Being witnessed** (§5.10, §5.11, §7.6). For the holder of a witnessed
 identity:
 
-- **HO-1.** Prefer a witnessed inception. No unwitnessed prefix of the log
-  then exists (§9.3), and a verifier that predates `warded/0.8` cannot
-  resolve the identity at all (K1).
+- **HO-1.** Prefer a witnessed inception. As long as no rotation drops the
+  witnesses, no unwitnessed prefix of the log exists (§9.3), and a verifier
+  that predates `warded/0.8` cannot resolve the identity at all (K1).
 - **HO-2.** To adopt witnesses on an existing identity, use a rotation that
   also names a new op key, and a hard rotation if the old key may survive.
   Statements by a key introduced at or after the adoption cannot be
   presented without the adopting rotation (KS3); those of an earlier key
   can, as `"unchecked"`. Then destroy the rotation keys that every state
-  before the adoption committed: m of them can sign a fork at or below it,
-  and the keys introduced before the fork then count as `"unchecked"` even
-  for a verifier that holds the adopting rotation (§9.3), unless a rotation
-  that it holds declares them compromised.
+  before the adoption committed: m of those of a state without witnesses can
+  sign a fork from that state, and the keys introduced before the fork then
+  count as `"unchecked"` even for a verifier that holds the adopting
+  rotation (§9.3), unless a rotation that it holds declares them
+  compromised.
 - **HO-3.** Deliver every key event, before relying on it, to each witness
   that it designates and to each witness that its parent designates. The
   bound of §9.3 needs `n − t + 1` of the parent's witnesses; after a

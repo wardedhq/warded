@@ -152,10 +152,14 @@ re-minted (RFC-0004 §4.1.1 S5).
 **`keys/` outputs are monotone across protocol versions** (RFC-0002
 §5.8): a later version may decide what an earlier one noted, never the
 reverse. The 117 `keys/` vectors of M2b are byte for byte those of
-`warded/0.7`, expected results included, and stay so. The 37 vectors that
-M6 adds hold key events of the witnessed type (RFC-0002 §5.10), a type
-that verifiers of `warded/0.6` and `warded/0.7` do not define and note
-`E_UNSUPPORTED_KEY_EVENT`: `warded/0.8` decides them. The corpus is
+`warded/0.7`, expected results included, and stay so. Of the 37 vectors
+that M6 adds, 36 hold key events of the witnessed type (RFC-0002 §5.10), a
+type that verifiers of `warded/0.6` and `warded/0.7` do not define and note
+`E_UNSUPPORTED_KEY_EVENT`: `warded/0.8` decides them, except
+`149-witnessed-reserved-type-beside`, which also holds an element of a type
+that is still reserved and stays `E_UNSUPPORTED_KEY_EVENT`. The other one,
+`124-witnessed-schema-plain-type`, is a plain key event with a `witnesses`
+member: `E_SCHEMA` in every version. The corpus is
 therefore run by verifiers of the current protocol version only; a
 verifier of an earlier version reproduces the vectors that its own
 release carries. `snapshots/` outputs are frozen in the same way: the
