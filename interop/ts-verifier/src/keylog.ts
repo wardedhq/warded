@@ -2,14 +2,17 @@
 // Copyright 2026 The Warded Authors
 
 // Key events of rotatable `did:warded` identities (RFC-0002 §5–§8,
-// `warded/0.8`; key events carry no `spec` and are unchanged since
-// `warded/0.6`): the constructions of §5.5 (`event_id`, `nextdigest`,
-// `seal`), steps K1–K7 per element with their pending notes, resolution K8,
-// chain checks K9, the derived state of §6.4, the judgement KeyState and
-// InChain (§7), the identity reports and `key_basis` entries (§7.5), and
-// the standalone entry point VerifyKeyEvents (§8). RFC-0004 (verify.ts),
-// RFC-0005 (negotiation.ts) and RFC-0007 (request.ts) run the same steps
-// through `runKeyEvents`.
+// `warded/0.8`), of both defined types: `"warded.key-event"`, whose
+// outcomes are those of `warded/0.6` (§5.8), and the witnessed key events of
+// ADR-0012, `"warded.key-event.witnessed"` (§5.10). The constructions of
+// §5.5 (`event_id`, `nextdigest`, `seal`), the same for both types; steps
+// K1–K7 per element with their pending notes, resolution K8, chain checks
+// K9, the derived state of §6.4 (`Witnesses(X)` included), the judgement
+// KeyState and InChain (§7), the identity reports and `key_basis` entries
+// (§7.5), and the standalone entry point VerifyKeyEvents (§8). RFC-0004
+// (verify.ts), RFC-0005 (negotiation.ts) and RFC-0007 (request.ts) run the
+// same steps through `runKeyEvents`. Witness checkpoints (§6.5) and
+// key-state freshness (§7.6) are in witness.ts.
 
 import { hashref, parse, taggedInput } from "./canonical.ts";
 import type { JsonObject, JsonValue } from "./canonical.ts";
@@ -40,11 +43,23 @@ const MAX_SIGNATURES = 9;
 const MAX_DIGESTS = 8;
 const MAX_COMPROMISED = 16;
 const MAX_SEALS = 256;
-const MAX_SEQUENCE = 65535;
+/** `sequence` is at most 65535 (RFC-0002 §5.4, and §5.11 for checkpoints). */
+export const MAX_SEQUENCE = 65535;
+/** `witnesses.keys` holds 1–8 `did:key` (RFC-0002 §5.10). */
+const MAX_WITNESSES = 8;
+/** Range of `witnesses.max_age` in seconds (RFC-0002 §5.10). */
+const MIN_WITNESS_MAX_AGE = 60;
+const MAX_WITNESS_MAX_AGE = 31536000;
 
 const KEY_EVENT_TYPE = "warded.key-event";
+/** A witnessed key event (RFC-0002 §5.10, ADR-0012). */
+const WITNESSED_KEY_EVENT_TYPE = "warded.key-event.witnessed";
 const KEY_EVENT_LOG_TYPE = "warded.key-event-log";
-/** The reserved key event types of later versions (RFC-0002 §5.8, K1). */
+/**
+ * The reserved key event types of later versions (RFC-0002 §5.8, K1). The
+ * pattern also matches the witnessed type, which `warded/0.8` defines: K1
+ * tests that one first.
+ */
 const RESERVED_TYPE_RE = /^warded\.key-event\.[a-z0-9][a-z0-9-]{0,31}$/;
 const HASHREF_PREFIX = "sha256:";
 const DID_WARDED_PREFIX = "did:warded:";
@@ -87,6 +102,17 @@ export function seal(tag: string, payload: JsonObject): string {
 // ---------------------------------------------------------------------------
 // Objects
 
+/**
+ * The `witnesses` member of a witnessed key event (RFC-0002 §5.10): the
+ * designated witness keys (`did:key`, strictly ascending), how many of them
+ * must vouch, and the maximum age in seconds of a checkpoint that counts.
+ */
+export interface WitnessConfig {
+  threshold: number;
+  keys: string[];
+  maxAge: number;
+}
+
 /** A key event that passed K1–K7 (a usable element, RFC-0002 §6.1). */
 export interface KeyEvent {
   /** Position in the presented array. */
@@ -102,6 +128,8 @@ export interface KeyEvent {
   next: { threshold: number; digests: string[] } | null;
   compromised: string[];
   seals: string[];
+  /** `witnesses` of a witnessed key event, null for the plain type. */
+  witnesses: WitnessConfig | null;
   /** `sigkeys(e)`, in signature order (strictly ascending). */
   sigkeys: string[];
 }
@@ -132,15 +160,19 @@ export interface KeyBasisEntry {
 export type KeyStateResult = { ok: true; basis: "current" | "superseded" | "sealed" } | { ok: false; code: string };
 
 // ---------------------------------------------------------------------------
-// K1: schema (RFC-0002 §5.4, §5.6)
+// K1: schema (RFC-0002 §5.4, §5.6, §5.10)
 
-/** K1, first sentence: an element of a reserved key event type. */
+/**
+ * K1 rule 2: an element of a reserved key event type, that is, whose
+ * `payload.type` is in the reserved family and is not the witnessed type,
+ * which rule 1 tests first. `"warded.key-event.witness"` stays reserved.
+ */
 function isReservedType(e: JsonValue): boolean {
   if (!isObject(e)) return false;
   const p = e.get("payload");
   if (!isObject(p)) return false;
   const t = p.get("type");
-  return isString(t) && fullMatch(RESERVED_TYPE_RE, t);
+  return isString(t) && t !== WITNESSED_KEY_EVENT_TYPE && fullMatch(RESERVED_TYPE_RE, t);
 }
 
 /** §5.6: 1–9 signature objects, strictly ascending by `key`. */
@@ -169,18 +201,37 @@ function nextOk(v: JsonValue | undefined): boolean {
   return isIntegerIn(v.get("threshold"), 1, digests.length);
 }
 
-/** §5.4 for the payload's `kind` (no `spec` member, §5.8). */
+/**
+ * `witnesses` (§5.10): exactly `threshold`, `keys` and `max_age`; 1–8
+ * `did:key` (rules 1–4) strictly ascending; 1 ≤ threshold ≤ |keys|;
+ * `max_age` from 60 to 31536000.
+ */
+function witnessesOk(v: JsonValue | undefined): boolean {
+  if (!isObject(v) || !hasExactMembers(v, ["threshold", "keys", "max_age"])) return false;
+  const keys = v.get("keys");
+  if (!isAscendingStringArray(keys, 1, MAX_WITNESSES, isIdentifier)) return false;
+  if (!isIntegerIn(v.get("threshold"), 1, keys.length)) return false;
+  return isIntegerIn(v.get("max_age"), MIN_WITNESS_MAX_AGE, MAX_WITNESS_MAX_AGE);
+}
+
+/**
+ * §5.4 for the payload's `kind` (no `spec` member, §5.8), for either
+ * defined type; the witnessed type has one more member, `witnesses`, which
+ * is required there and not allowed in the plain type (§5.10).
+ */
 function payloadOk(p: JsonObject): boolean {
-  if (p.get("type") !== KEY_EVENT_TYPE) return false;
+  const type = p.get("type");
+  if (type !== KEY_EVENT_TYPE && type !== WITNESSED_KEY_EVENT_TYPE) return false;
+  const typeMembers = type === WITNESSED_KEY_EVENT_TYPE ? ["witnesses"] : [];
   const kind = p.get("kind");
   if (kind === "inception") {
-    if (!hasExactMembers(p, ["type", "kind", "sequence", "nonce", "key", "next"])) return false;
+    if (!hasExactMembers(p, ["type", "kind", "sequence", "nonce", "key", "next", ...typeMembers])) return false;
     if (!isIntegerIn(p.get("sequence"), 0, 0)) return false;
   } else if (kind === "rotation") {
     if (
       !hasExactMembers(
         p,
-        ["type", "kind", "identity", "sequence", "prev", "nonce"],
+        ["type", "kind", "identity", "sequence", "prev", "nonce", ...typeMembers],
         ["key", "next", "compromised", "seals"],
       )
     )
@@ -200,10 +251,11 @@ function payloadOk(p: JsonObject): boolean {
   if (!isNonce(p.get("nonce"), 16, 64)) return false;
   if (p.has("key") && !isIdentifier(p.get("key"))) return false;
   if (p.has("next") && !nextOk(p.get("next"))) return false;
+  if (p.has("witnesses") && !witnessesOk(p.get("witnesses"))) return false;
   return true;
 }
 
-/** K1 after the reserved-type test: the envelope (§5.6) and the payload (§5.4). */
+/** K1 rules 1 and 3: the envelope (§5.6) and the payload (§5.4, §5.10) of a defined type. */
 function keyEventSchemaOk(e: JsonValue): e is JsonObject {
   if (!isObject(e) || !hasExactMembers(e, ["payload", "signatures"])) return false;
   const p = e.get("payload");
@@ -215,6 +267,7 @@ function keyEventSchemaOk(e: JsonValue): e is JsonObject {
 function readKeyEvent(index: number, id: string, p: JsonObject, sigs: readonly JsonObject[]): KeyEvent {
   const kind = p.get("kind") as "inception" | "rotation";
   const next = p.get("next");
+  const witnesses = p.get("witnesses");
   return {
     index,
     id,
@@ -229,6 +282,13 @@ function readKeyEvent(index: number, id: string, p: JsonObject, sigs: readonly J
       : null,
     compromised: (p.get("compromised") as string[] | undefined) ?? [],
     seals: (p.get("seals") as string[] | undefined) ?? [],
+    witnesses: isObject(witnesses)
+      ? {
+          threshold: witnesses.get("threshold") as number,
+          keys: witnesses.get("keys") as string[],
+          maxAge: witnesses.get("max_age") as number,
+        }
+      : null,
     sigkeys: sigs.map((s) => s.get("key") as string),
   };
 }
@@ -341,6 +401,25 @@ export class KeyLog {
   }
 
   /**
+   * `Witnesses(X)` (RFC-0002 §6.4): the configuration of `Tip(X)`, or null
+   * for none, which is the case when `E(X)` is empty (always so for a
+   * `did:key`) and when the tip is not a witnessed key event. Under a fork
+   * the tip is the last event before it.
+   */
+  witnesses(X: string): WitnessConfig | null {
+    return this.states.get(X)?.tip.witnesses ?? null;
+  }
+
+  /**
+   * True if some event of `E(X)`, on any branch and not only the tip, has
+   * this `event_id` and this `sequence` (the consistency of a witness
+   * checkpoint, RFC-0002 §7.6, KF2).
+   */
+  holdsEvent(X: string, id: string, sequence: number): boolean {
+    return this.states.get(X)?.events.some((e) => e.id === id && e.sequence === sequence) ?? false;
+  }
+
+  /**
    * `KeyState(X, k, s)` (RFC-0002 §7.1), first matching rule wins; `sealOf`
    * computes `s`, needed only at KS5. Records `X` as judged and the
    * ok(superseded) and ok(sealed) triples (§7.5).
@@ -437,10 +516,13 @@ export function runKeyEvents(elements: readonly JsonValue[]): KeyEventsOutcome {
     const payload = e.get("payload") as JsonObject;
     const sigs = e.get("signatures") as JsonObject[];
 
-    // K2: `key`, then `compromised` entries, then signature keys.
+    // K2: `key`, then `compromised` entries, then `witnesses.keys` entries
+    // (witnessed type), then signature keys.
     const keys: string[] = [];
     if (payload.has("key")) keys.push(payload.get("key") as string);
     for (const c of (payload.get("compromised") as string[] | undefined) ?? []) keys.push(c);
+    const witnesses = payload.get("witnesses");
+    if (isObject(witnesses)) keys.push(...(witnesses.get("keys") as string[]));
     for (const s of sigs) keys.push(s.get("key") as string);
     for (const k of keys) if (!isValidKey(parseDidKey(k)!)) return fail("E_KEY");
 
@@ -474,6 +556,11 @@ export function runKeyEvents(elements: readonly JsonValue[]): KeyEventsOutcome {
     if (ev.kind === "inception") {
       if (!(ev.sigkeys.length === 1 && ev.sigkeys[0] === ev.key)) return fail("E_KEL_AUTHORITY");
       if (ev.next!.digests.includes(nextDigest(ev.key!, ev.nonce))) return fail("E_KEL");
+      // Role separation (§5.10): no witness is the op key, nor a rotation
+      // key that the inception commits to.
+      for (const w of ev.witnesses?.keys ?? []) {
+        if (w === ev.key || ev.next!.digests.includes(nextDigest(w, ev.nonce))) return fail("E_KEL");
+      }
     }
     usable.push(ev);
   }
@@ -506,8 +593,9 @@ export function runKeyEvents(elements: readonly JsonValue[]): KeyEventsOutcome {
     }
   }
 
-  // K9: each resolved rotation in array order, all three clauses before the
-  // next rotation.
+  // K9: each resolved rotation in array order, all four clauses before the
+  // next rotation. No clause compares `type`: a rotation of either type may
+  // have a parent of either type (§5.10).
   for (const R of usable) {
     if (R.kind !== "rotation" || !resolved.has(R.id)) continue;
     const P = byId.get(R.prev!)!;
@@ -546,6 +634,14 @@ export function runKeyEvents(elements: readonly JsonValue[]): KeyEventsOutcome {
         if (a.next !== null && a.next.digests.includes(nextDigest(R.key, a.nonce))) return fail("E_KEL");
       }
     }
+    // Clause 4, for a witnessed rotation only: role separation (§5.10). No
+    // witness is the new op key, the op key of an event of Anc(R), or a
+    // rotation key that R commits to. A plain rotation may take a former
+    // witness as its op key.
+    for (const w of R.witnesses?.keys ?? []) {
+      if (w === R.key || ancKeys.has(w)) return fail("E_KEL");
+      if (R.next !== null && R.next.digests.includes(nextDigest(w, R.nonce))) return fail("E_KEL");
+    }
   }
 
   return { ok: true, notes, log: new KeyLog(usable, resolved) };
@@ -560,7 +656,12 @@ export interface KeyEventsResult {
   identities: IdentityReport[] | null;
 }
 
-/** Verifies a key event log given as raw bytes (RFC-0002 §8). */
+/**
+ * Verifies a key event log given as raw bytes (RFC-0002 §8), with key events
+ * of either defined type. A log has no `witness_checkpoints` member and the
+ * entry point takes no `at`: it does not judge freshness (§7.6), and the
+ * result is the same object for witnessed key events.
+ */
 export function verifyKeyEvents(input: Uint8Array): KeyEventsResult {
   const invalid = (error: string): KeyEventsResult => ({ verdict: "INVALID", error, identities: null });
   // P1

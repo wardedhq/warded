@@ -7,9 +7,11 @@
 // `Structure` (§9.8.1, with A1 in continuity mode), candidates and state
 // (§10), declared conflicts (§10.4), and the result object (§11.3). Each
 // embedded RFC-0004 bundle of a candidate is verified by the RFC-0004 entry
-// point (verify.ts) on its canonical bytes, with its own key events (the
-// outer `key_events` never apply to it); subjects are read for their
-// structure only.
+// point (verify.ts) on its canonical bytes, with its own key events and
+// witness checkpoints (the outer `key_events` never apply to it); subjects
+// are read for their structure only. The outer record reads no verification
+// time and carries no checkpoints: V9 judges the key that signed an event,
+// never the freshness of its actor (§9.1).
 
 import { hashref, parse, serialize, taggedInput } from "./canonical.ts";
 import type { JsonObject, JsonValue } from "./canonical.ts";
@@ -141,6 +143,7 @@ export interface NegotiationResult {
   ignored_agreements: string[] | null;
   candidates: Candidate[] | null;
   conflicts: Conflict[] | null;
+  /** Never `"fresh"`, even when every actor is witnessed (§11.3). */
   key_revocation: "unsupported" | "unchecked";
   identities: IdentityReport[] | null;
   key_basis: KeyBasisEntry[] | null;
@@ -358,7 +361,7 @@ export function verifyNegotiation(input: Uint8Array, at: string): NegotiationRes
   if (!isObject(bundle) || !isString(bundle.get("spec"))) return fail("E_SCHEMA");
   if (bundle.get("spec") !== SPEC) return emptyResult("INDETERMINATE", "E_UNSUPPORTED_SPEC", null);
 
-  // B2
+  // B2 (§7.1: a `witness_checkpoints` member is not allowed here).
   if (!hasExactMembers(bundle, ["type", "spec", "negotiation", "events"], ["agreements", "key_events"])) {
     return fail("E_SCHEMA");
   }
@@ -795,7 +798,8 @@ export function verifyNegotiation(input: Uint8Array, at: string): NegotiationRes
 
   // `key_revocation` over the actors of the established events (RFC-0002
   // §9.4): "unchecked" if there is one and every such actor is a
-  // `did:warded`.
+  // `did:warded`, witnessed or not; never "fresh", since the withholding of
+  // key events from the outer record is not bounded (§11.2).
   const established = events.filter((ev) => ev.established);
   const keyRevocation =
     established.length > 0 && established.every((ev) => isWardedActor(ev.actor)) ? "unchecked" : "unsupported";

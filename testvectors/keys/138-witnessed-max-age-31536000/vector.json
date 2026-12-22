@@ -1,0 +1,20 @@
+{
+  "id": "138-witnessed-max-age-31536000",
+  "description": "RFC-0002 §5.10: a witnessed inception (as alice-x's, with another nonce) whose witnesses.max_age is 31536000, a bound of the range. VALID, sequence 0.",
+  "category": "valid",
+  "invariants": [],
+  "expected": {
+    "verdict": "VALID",
+    "error": null,
+    "identities": [
+      {
+        "identity": "did:warded:a78b2f3063bcd013ba2d1a215d73040401d72b6834248cbbc5801f1cb5f59dd4",
+        "tip": "sha256:a78b2f3063bcd013ba2d1a215d73040401d72b6834248cbbc5801f1cb5f59dd4",
+        "sequence": 0,
+        "terminal": false,
+        "fork": null,
+        "compromised": []
+      }
+    ]
+  }
+}

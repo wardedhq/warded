@@ -557,6 +557,13 @@ func (g *gen) agreementVectors() []agrVector {
 	// continuity vectors (RFC-0004 §4.1).
 	vs = append(vs, m2v07...)
 	vs = append(vs, g.continuityAgreementVectors()...)
+	// warded/0.8 witness checkpoint vectors (RFC-0002 §5.10–§7.6,
+	// RFC-0004 C9b, RFC-0003 C15.2), then the key_freshness of every
+	// expectation that leaves it to the default.
+	vs = append(vs, g.witnessAgreementVectors()...)
+	for i := range vs {
+		defaultFreshness(&vs[i].exp, vs[i].bundle, "agreement "+vs[i].name)
+	}
 	return vs
 }
 

@@ -1,0 +1,49 @@
+{
+  "id": "603-witness-unwitnessed-participant",
+  "description": "RFC-0002 §9.4: participants alice-x (fresh) and bob-w (a plain did:warded), both self-signed. VALID; key_revocation unchecked (bob-w is unwitnessed); key_freshness [{alice-x, fresh, 2026-12-08T11:00:00Z}].",
+  "category": "valid",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "VALID",
+    "error": null,
+    "agreement_id": "sha256:6f78adca0bdcc8a638d18450e94201563fe59e559e3ae4e50a27b09f4fab5bf4",
+    "version_id": "sha256:6f78adca0bdcc8a638d18450e94201563fe59e559e3ae4e50a27b09f4fab5bf4",
+    "lineage": [],
+    "depends_on": [],
+    "state": "ACCEPTED",
+    "missing_consents": [],
+    "window": "WITHIN_VALIDITY",
+    "key_revocation": "unchecked",
+    "identities": [
+      {
+        "identity": "did:warded:7667a13ac2a43d188c7c2482a3c50d0eb86cc0e529652afe75492adfdd46f67a",
+        "tip": "sha256:7667a13ac2a43d188c7c2482a3c50d0eb86cc0e529652afe75492adfdd46f67a",
+        "sequence": 0,
+        "terminal": false,
+        "fork": null,
+        "compromised": []
+      },
+      {
+        "identity": "did:warded:ae5ba34f346856edc509703d0424585453b6645ac8d5e2823319a3fe8d3ca251",
+        "tip": "sha256:ae5ba34f346856edc509703d0424585453b6645ac8d5e2823319a3fe8d3ca251",
+        "sequence": 0,
+        "terminal": false,
+        "fork": null,
+        "compromised": []
+      }
+    ],
+    "key_basis": [],
+    "key_freshness": [
+      {
+        "identity": "did:warded:7667a13ac2a43d188c7c2482a3c50d0eb86cc0e529652afe75492adfdd46f67a",
+        "freshness": "fresh",
+        "witnessed_at": "2026-12-08T11:00:00Z"
+      }
+    ],
+    "delegation_revocation": "none",
+    "authority": [],
+    "dependency_check": "unsupported",
+    "supersession": "unchecked"
+  }
+}

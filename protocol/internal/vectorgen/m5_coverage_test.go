@@ -54,9 +54,11 @@ func TestRequestCoverage(t *testing.T) {
 			t.Errorf("request checklist: %s expects %q, checklist says %q", name, got, want)
 		}
 	}
-	// The continuity vectors (cont-*) are TestContinuityCoverage's.
+	// The continuity vectors (cont-*) are TestContinuityCoverage's, the
+	// witness vectors (witness-*) TestWitnessCoverage's.
 	for _, v := range vs {
-		if _, ok := requestChecklist[v.name]; !ok && !strings.HasPrefix(v.name, "twin-") && !strings.HasPrefix(v.name, "cont-") {
+		if _, ok := requestChecklist[v.name]; !ok && !strings.HasPrefix(v.name, "twin-") && !strings.HasPrefix(v.name, "cont-") &&
+			!strings.HasPrefix(v.name, "witness-") {
 			t.Errorf("request vector %s is not in the request checklist", v.name)
 		}
 	}
@@ -278,9 +280,24 @@ func checkRequestShape(t *testing.T, v reqVector) {
 			fail("delegation_revocation does not follow status_times")
 		}
 	}
+	// key_revocation relies on the owner of a counted chain: "fresh" for
+	// a witnessed owner (it has a key_freshness entry, which QT2 found
+	// fresh), "unchecked" for another did:warded.
 	warded := e.Owner != nil && strings.HasPrefix(*e.Owner, "did:warded:")
-	if want := map[bool]string{true: "unchecked", false: "unsupported"}[e.Authority != nil && warded]; e.KeyRevocation != want {
+	want := map[bool]string{true: "unchecked", false: "unsupported"}[e.Authority != nil && warded]
+	for _, f := range e.KeyFreshness {
+		if want == "unchecked" && f.Identity == *e.Owner {
+			want = "fresh"
+			if f.Freshness != "fresh" {
+				fail("counted chain of a witnessed owner that is not fresh")
+			}
+		}
+	}
+	if e.KeyRevocation != want {
 		fail("key_revocation is " + e.KeyRevocation + ", want " + want)
+	}
+	if (e.KeyFreshness == nil) != (e.Identities == nil) {
+		fail("key_freshness and identities disagree on null")
 	}
 	// The request names an agreement exactly when QA can run; a VALID
 	// result of a bound request carries the summary.
@@ -435,6 +452,8 @@ var requestCodeSteps = []struct{ code, step, vector string }{
 	{"E_AUTHORITY_NOT_YET_VALID", "QT", "time-leaf-not-yet-valid"},
 	{"E_AUTHORITY_EXPIRED", "QT", "time-leaf-expired"},
 	{"E_REVOCATION_STALE", "QT", "time-leaf-stale"},
+	{"E_KEY_STATE_STALE", "QT", "witness-owner-stale"},
+	{"E_KEY_STATE_CONFLICT", "QT", "witness-owner-conflict"},
 }
 
 // qaStep5Embedded maps each request/ vector that fails at RFC-0007 QA

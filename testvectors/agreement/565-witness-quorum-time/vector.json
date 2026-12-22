@@ -1,0 +1,54 @@
+{
+  "id": "565-witness-quorum-time",
+  "description": "RFC-0002 §7.6 KF4 (the worked example): verified at 2026-12-10T12:00:00Z; alice-x's checkpoints of her inception are by witness-1 at 09:00:00Z and 11:00:00Z (2026-12-10), witness-2 at 2026-12-09T13:00:00Z and witness-3 at 2026-12-09T11:59:59Z, one second older than max_age. Per witness, the latest in the window: witness-1 11:00:00Z, witness-2 2026-12-09T13:00:00Z; witness-3 has none. Two witnesses reach the threshold, and witnessed_at is the second greatest: 2026-12-09T13:00:00Z. bob-x's checkpoints are by witness-1 at 11:00:00Z and witness-2 at 11:30:00Z (2026-12-10): fresh(2026-12-10T11:00:00Z). VALID; key_revocation fresh.",
+  "category": "valid",
+  "invariants": [],
+  "verification_time": "2026-12-10T12:00:00Z",
+  "expected": {
+    "verdict": "VALID",
+    "error": null,
+    "agreement_id": "sha256:c947c0c226fdc39b5a6b65c7f045583f78c223c6d63fda059aa62d2affd2de3d",
+    "version_id": "sha256:c947c0c226fdc39b5a6b65c7f045583f78c223c6d63fda059aa62d2affd2de3d",
+    "lineage": [],
+    "depends_on": [],
+    "state": "ACCEPTED",
+    "missing_consents": [],
+    "window": "WITHIN_VALIDITY",
+    "key_revocation": "fresh",
+    "identities": [
+      {
+        "identity": "did:warded:6cd10cd0e11893320991f918a700969240bb5219addd26ab34ac1ad129a3a432",
+        "tip": "sha256:6cd10cd0e11893320991f918a700969240bb5219addd26ab34ac1ad129a3a432",
+        "sequence": 0,
+        "terminal": false,
+        "fork": null,
+        "compromised": []
+      },
+      {
+        "identity": "did:warded:7667a13ac2a43d188c7c2482a3c50d0eb86cc0e529652afe75492adfdd46f67a",
+        "tip": "sha256:7667a13ac2a43d188c7c2482a3c50d0eb86cc0e529652afe75492adfdd46f67a",
+        "sequence": 0,
+        "terminal": false,
+        "fork": null,
+        "compromised": []
+      }
+    ],
+    "key_basis": [],
+    "key_freshness": [
+      {
+        "identity": "did:warded:6cd10cd0e11893320991f918a700969240bb5219addd26ab34ac1ad129a3a432",
+        "freshness": "fresh",
+        "witnessed_at": "2026-12-10T11:00:00Z"
+      },
+      {
+        "identity": "did:warded:7667a13ac2a43d188c7c2482a3c50d0eb86cc0e529652afe75492adfdd46f67a",
+        "freshness": "fresh",
+        "witnessed_at": "2026-12-09T13:00:00Z"
+      }
+    ],
+    "delegation_revocation": "none",
+    "authority": [],
+    "dependency_check": "unsupported",
+    "supersession": "unchecked"
+  }
+}

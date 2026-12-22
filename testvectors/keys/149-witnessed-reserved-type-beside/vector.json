@@ -1,0 +1,20 @@
+{
+  "id": "149-witnessed-reserved-type-beside",
+  "description": "RFC-0002 K1, §5.8: the witnessed inception of alice-x beside the element of reserved-type, whose payload.type \"warded.key-event.witness\" stays reserved. INDETERMINATE E_UNSUPPORTED_KEY_EVENT; alice-x's report is unaffected (sequence 0).",
+  "category": "indeterminate",
+  "invariants": [],
+  "expected": {
+    "verdict": "INDETERMINATE",
+    "error": "E_UNSUPPORTED_KEY_EVENT",
+    "identities": [
+      {
+        "identity": "did:warded:7667a13ac2a43d188c7c2482a3c50d0eb86cc0e529652afe75492adfdd46f67a",
+        "tip": "sha256:7667a13ac2a43d188c7c2482a3c50d0eb86cc0e529652afe75492adfdd46f67a",
+        "sequence": 0,
+        "terminal": false,
+        "fork": null,
+        "compromised": []
+      }
+    ]
+  }
+}

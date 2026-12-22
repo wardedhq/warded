@@ -1,0 +1,43 @@
+{
+  "id": "592-witness-delegated-stale",
+  "description": "RFC-0003 C15.2: witness-delegated-fresh without checkpoints. The root issuer alice-x is witnessed and stale: the chain is not counted. INDETERMINATE E_KEY_STATE_STALE, missing [alice-x], authority []; key_freshness [{alice-x, stale, null}].",
+  "category": "indeterminate",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "INDETERMINATE",
+    "error": "E_KEY_STATE_STALE",
+    "agreement_id": "sha256:eb11c2698f29a9cc110218ecea74b48347cc236bbe1c1016bbf60f1298d3a7b2",
+    "version_id": "sha256:eb11c2698f29a9cc110218ecea74b48347cc236bbe1c1016bbf60f1298d3a7b2",
+    "lineage": [],
+    "depends_on": [],
+    "state": "PROPOSED",
+    "missing_consents": [
+      "did:warded:7667a13ac2a43d188c7c2482a3c50d0eb86cc0e529652afe75492adfdd46f67a"
+    ],
+    "window": null,
+    "key_revocation": "unsupported",
+    "identities": [
+      {
+        "identity": "did:warded:7667a13ac2a43d188c7c2482a3c50d0eb86cc0e529652afe75492adfdd46f67a",
+        "tip": "sha256:7667a13ac2a43d188c7c2482a3c50d0eb86cc0e529652afe75492adfdd46f67a",
+        "sequence": 0,
+        "terminal": false,
+        "fork": null,
+        "compromised": []
+      }
+    ],
+    "key_basis": [],
+    "key_freshness": [
+      {
+        "identity": "did:warded:7667a13ac2a43d188c7c2482a3c50d0eb86cc0e529652afe75492adfdd46f67a",
+        "freshness": "stale",
+        "witnessed_at": null
+      }
+    ],
+    "delegation_revocation": "none",
+    "authority": [],
+    "dependency_check": "unsupported",
+    "supersession": "unchecked"
+  }
+}

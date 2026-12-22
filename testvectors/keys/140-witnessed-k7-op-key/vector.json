@@ -1,0 +1,11 @@
+{
+  "id": "140-witnessed-k7-op-key",
+  "description": "RFC-0002 K7, §5.10: a witnessed inception (op key alice-op-1) whose witnesses are alice-op-1, witness-1 and witness-2: a witness is the op key (E_KEL).",
+  "category": "invalid",
+  "invariants": [],
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_KEL",
+    "identities": null
+  }
+}

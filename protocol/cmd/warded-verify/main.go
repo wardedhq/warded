@@ -40,17 +40,26 @@
 // argument order (RFC-0002 §5.9, keylog.Merge), and prints the first
 // object, with its key_events set to the merged list, in canonical form:
 // the way for a relying party to add key events to a bundle without making
-// it E_DUPLICATE_KEY_EVENT. When the first object is a negotiation bundle,
-// the merged list, which includes the first object's own outer key
-// events, is also merged into its embedded bundles (agreements): each key
-// event goes to every embedded bundle that names its identity as a
-// participant or as the issuer of a delegation or status, because outer
-// key events never apply to embedded bundles (RFC-0002 §5.9, RFC-0005
-// §7.2). A compromise declaration in the merged outer list thereby
-// reaches every candidate that judges its identity. When the first object
-// is a request bundle, the merged list is likewise merged into its
-// embedded agreement bundle, if it names the identity (RFC-0007 §5.1). It
-// does not verify the result.
+// it E_DUPLICATE_KEY_EVENT. It merges their witness_checkpoints members
+// (absent counts as []) the same way, by checkpoint_id (RFC-0002 §5.9,
+// §5.11, keylog.MergeCheckpoints), and sets the merged list in the first
+// object when that is an RFC-0004 bundle or a request bundle, and the list
+// is not empty or the object had the member; a key event log and a
+// negotiation bundle have no such member (RFC-0002 §8, RFC-0005 §7.1).
+//
+// When the first object is a negotiation bundle, the merged key events,
+// which include the first object's own outer ones, are also merged into
+// its embedded bundles (agreements): each key event goes to every embedded
+// bundle that names its identity as a participant or as the issuer of a
+// delegation or status, because outer key events never apply to embedded
+// bundles (RFC-0002 §5.9, RFC-0005 §7.2). A compromise declaration in the
+// merged outer list thereby reaches every candidate that judges its
+// identity. The merged witness checkpoints go to the embedded bundles by
+// the same rule, by the identity they name. When the first object is a
+// request bundle, the merged key events and checkpoints are likewise
+// merged into its embedded agreement bundle, if it names the identity: the
+// key events and checkpoints of a bundle serve its own run only (RFC-0007
+// §5.1). keys merge does not verify the result.
 //
 // Exit codes: verify, verify-negotiation, verify-request and keys 0 VALID,
 // 1 INVALID, 2 INDETERMINATE; verify-request 3 when the result is VALID
@@ -70,6 +79,7 @@ import (
 	"os"
 	"strings"
 
+	"github.com/wardedhq/warded/protocol/agreement"
 	"github.com/wardedhq/warded/protocol/canonical"
 	"github.com/wardedhq/warded/protocol/identity"
 	"github.com/wardedhq/warded/protocol/keylog"
@@ -96,9 +106,10 @@ on stderr whether each matches or was not compared; it exits 3 when the
 result is VALID but names another owner or server. keys merge is
 assembler tooling of this Go command only, not a verification entry point
 (the TypeScript verifier has no such command): it merges the key events of
-the files by event_id into the first file and, for a negotiation bundle or
-a request bundle, also into each embedded bundle that judges their
-identity (RFC-0002 §5.9). It does not verify its output.
+the files by event_id, and their witness checkpoints by checkpoint_id,
+into the first file and, for a negotiation bundle or a request bundle,
+also into each embedded bundle that judges their identity (RFC-0002 §5.9,
+§5.11). It does not verify its output.
 `
 
 func main() {
@@ -266,10 +277,11 @@ func cmdKeys(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 }
 
 // cmdKeysMerge merges the key events of two or more JSON objects, by
-// event_id (keylog.Merge), into the first, and for a negotiation bundle
+// event_id (keylog.Merge), and their witness checkpoints, by checkpoint_id
+// (keylog.MergeCheckpoints), into the first, and for a negotiation bundle
 // into its embedded bundles as well (mergeEmbedded). An object without
-// key_events contributes none; a key_events member that is not an array is
-// rejected.
+// key_events or witness_checkpoints contributes none; a member that is not
+// an array is rejected.
 func cmdKeysMerge(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	stdinUsed := false
 	for _, a := range args {
@@ -300,6 +312,7 @@ func cmdKeysMerge(args []string, stdin io.Reader, stdout, stderr io.Writer) int 
 	}
 	var first canonical.Value
 	var all []canonical.Value // the key events of every input, in argument order
+	var cps []canonical.Value // the witness checkpoints of every input, in argument order
 	for i, name := range args {
 		data, err := readInput(name, stdin)
 		if err != nil {
@@ -324,6 +337,12 @@ func cmdKeysMerge(args []string, stdin io.Reader, stdout, stderr io.Writer) int 
 			}
 			all = append(all, ke.Elems...)
 		}
+		if wc, ok := v.Get("witness_checkpoints"); ok {
+			if wc.Kind != canonical.KindArray {
+				return reject(verifier.ESchema, name+": witness_checkpoints is not an array")
+			}
+			cps = append(cps, wc.Elems...)
+		}
 		if i == 0 {
 			first = v
 		}
@@ -332,14 +351,21 @@ func cmdKeysMerge(args []string, stdin io.Reader, stdout, stderr io.Writer) int 
 	if len(merged) > keylog.MaxEvents {
 		return reject(verifier.ESchema, fmt.Sprintf("%d key events after merging, more than %d", len(merged), keylog.MaxEvents))
 	}
+	mergedCPs := keylog.MergeCheckpoints(cps)
+	if len(mergedCPs) > keylog.MaxCheckpoints {
+		return reject(verifier.ESchema, fmt.Sprintf("%d witness checkpoints after merging, more than %d", len(mergedCPs), keylog.MaxCheckpoints))
+	}
 	first.Set("key_events", canonical.Array(merged...))
 	if t, _ := first.Get("type"); t.Kind == canonical.KindString {
 		var code, why string
 		switch t.Str {
 		case negotiation.TypeBundle:
-			code, why = mergeEmbedded(&first, merged)
+			code, why = mergeEmbedded(&first, merged, mergedCPs)
 		case request.TypeBundle:
-			code, why = mergeEmbeddedAgreement(&first, merged)
+			setCheckpoints(&first, mergedCPs)
+			code, why = mergeEmbeddedAgreement(&first, merged, mergedCPs)
+		case agreement.TypeBundle:
+			setCheckpoints(&first, mergedCPs)
 		}
 		if code != "" {
 			return reject(code, why)
@@ -355,22 +381,32 @@ func cmdKeysMerge(args []string, stdin io.Reader, stdout, stderr io.Writer) int 
 	return 0
 }
 
+// setCheckpoints sets the witness_checkpoints member of the bundle b to
+// cps, unless cps is empty and b has no such member.
+func setCheckpoints(b *canonical.Value, cps []canonical.Value) {
+	if _, ok := b.Get("witness_checkpoints"); ok || len(cps) > 0 {
+		b.Set("witness_checkpoints", canonical.Array(cps...))
+	}
+}
+
 // mergeEmbedded merges outer, the merged outer key events of the
-// negotiation bundle nb (its own and those of the other inputs), into its
-// embedded bundles as well: outer key events never apply to them
-// (RFC-0002 §5.9, RFC-0005 §7.2), so a compromise declaration that only
-// the outer list holds reaches no candidate until it is added there. Each
-// key event goes to every element of agreements that names its identity
-// as a participant of the agreement or as the issuer of a delegation or
-// status, the actors on which that bundle calls KeyState (RFC-0004 C9a,
-// D9, S8); an element that is not a key event goes nowhere. An element of
-// agreements to which no key event applies is left unchanged; for the
-// others, the merge is that of the outer list (the embedded bundle's own
-// key events first), limit included. It returns a code and a reason when
-// it rejects nb.
-func mergeEmbedded(nb *canonical.Value, outer []canonical.Value) (code, why string) {
+// negotiation bundle nb (its own and those of the other inputs), and cps,
+// the merged witness checkpoints of the inputs, into its embedded bundles
+// as well: outer key events never apply to them (RFC-0002 §5.9, RFC-0005
+// §7.2), so a compromise declaration that only the outer list holds
+// reaches no candidate until it is added there. Each key event goes to
+// every element of agreements that names its identity as a participant of
+// the agreement or as the issuer of a delegation or status, the actors on
+// which that bundle calls KeyState (RFC-0004 C9a, D9, S8); an element that
+// is not a key event goes nowhere. Each checkpoint goes, by the same rule,
+// to every element of agreements that names the identity of its payload.
+// An element of agreements to which no key event and no checkpoint applies
+// is left unchanged; for the others, the merge is that of the outer list
+// (the embedded bundle's own key events and checkpoints first), limits
+// included. It returns a code and a reason when it rejects nb.
+func mergeEmbedded(nb *canonical.Value, outer, cps []canonical.Value) (code, why string) {
 	ags, ok := nb.Get("agreements")
-	if !ok || len(outer) == 0 {
+	if !ok || len(outer) == 0 && len(cps) == 0 {
 		return "", ""
 	}
 	if ags.Kind != canonical.KindArray {
@@ -378,7 +414,7 @@ func mergeEmbedded(nb *canonical.Value, outer []canonical.Value) (code, why stri
 	}
 	elems := append([]canonical.Value{}, ags.Elems...)
 	for i, b := range elems {
-		nb, code, why := mergeInto(b, outer)
+		nb, code, why := mergeInto(b, outer, cps)
 		if code != "" {
 			return code, fmt.Sprintf("agreements[%d]: %s", i, why)
 		}
@@ -388,17 +424,17 @@ func mergeEmbedded(nb *canonical.Value, outer []canonical.Value) (code, why stri
 	return "", ""
 }
 
-// mergeEmbeddedAgreement merges outer, the merged key events of the
-// request bundle rb, into its embedded agreement bundle as well, exactly
-// as mergeEmbedded does for each embedded bundle of a negotiation bundle:
-// the key events of a request bundle never apply to its agreement
-// (RFC-0007 §5.1).
-func mergeEmbeddedAgreement(rb *canonical.Value, outer []canonical.Value) (code, why string) {
+// mergeEmbeddedAgreement merges outer and cps, the merged key events and
+// witness checkpoints of the request bundle rb, into its embedded
+// agreement bundle as well, exactly as mergeEmbedded does for each
+// embedded bundle of a negotiation bundle: the key events and checkpoints
+// of a request bundle never apply to its agreement (RFC-0007 §5.1).
+func mergeEmbeddedAgreement(rb *canonical.Value, outer, cps []canonical.Value) (code, why string) {
 	b, ok := rb.Get("agreement")
-	if !ok || len(outer) == 0 {
+	if !ok || len(outer) == 0 && len(cps) == 0 {
 		return "", ""
 	}
-	nb, code, why := mergeInto(b, outer)
+	nb, code, why := mergeInto(b, outer, cps)
 	if code != "" {
 		return code, "agreement: " + why
 	}
@@ -407,36 +443,58 @@ func mergeEmbeddedAgreement(rb *canonical.Value, outer []canonical.Value) (code,
 }
 
 // mergeInto returns the RFC-0004 bundle b with the key events of outer
-// whose identity b names (judgedActors) merged into its own, its own
-// first; b unchanged if it is not an object or none applies. It returns a
-// code and a reason when it rejects b.
-func mergeInto(b canonical.Value, outer []canonical.Value) (canonical.Value, string, string) {
+// and the witness checkpoints of cps whose identity b names
+// (judgedActors) merged into its own, its own first; b unchanged if it is
+// not an object or none applies. It returns a code and a reason when it
+// rejects b.
+func mergeInto(b canonical.Value, outer, cps []canonical.Value) (canonical.Value, string, string) {
 	if b.Kind != canonical.KindObject {
 		return b, "", ""
 	}
 	named := judgedActors(b)
-	var mine []canonical.Value
+	var mine, mineCPs []canonical.Value
 	for _, e := range outer {
 		if id, _ := keylog.EventIdentity(e); id != "" && named[id] {
 			mine = append(mine, e)
 		}
 	}
-	if len(mine) == 0 {
+	for _, c := range cps {
+		if id, _ := keylog.CheckpointIdentity(c); id != "" && named[id] {
+			mineCPs = append(mineCPs, c)
+		}
+	}
+	if len(mine) == 0 && len(mineCPs) == 0 {
 		return b, "", ""
 	}
-	var own []canonical.Value
-	if ke, ok := b.Get("key_events"); ok {
-		if ke.Kind != canonical.KindArray {
-			return b, verifier.ESchema, "key_events is not an array"
-		}
-		own = ke.Elems
-	}
-	merged := keylog.Merge(append(append([]canonical.Value{}, own...), mine...))
-	if len(merged) > keylog.MaxEvents {
-		return b, verifier.ESchema, fmt.Sprintf("%d key events after merging, more than %d", len(merged), keylog.MaxEvents)
-	}
 	b = b.Clone()
-	b.Set("key_events", canonical.Array(merged...))
+	if len(mine) > 0 {
+		var own []canonical.Value
+		if ke, ok := b.Get("key_events"); ok {
+			if ke.Kind != canonical.KindArray {
+				return b, verifier.ESchema, "key_events is not an array"
+			}
+			own = ke.Elems
+		}
+		merged := keylog.Merge(append(append([]canonical.Value{}, own...), mine...))
+		if len(merged) > keylog.MaxEvents {
+			return b, verifier.ESchema, fmt.Sprintf("%d key events after merging, more than %d", len(merged), keylog.MaxEvents)
+		}
+		b.Set("key_events", canonical.Array(merged...))
+	}
+	if len(mineCPs) > 0 {
+		var own []canonical.Value
+		if wc, ok := b.Get("witness_checkpoints"); ok {
+			if wc.Kind != canonical.KindArray {
+				return b, verifier.ESchema, "witness_checkpoints is not an array"
+			}
+			own = wc.Elems
+		}
+		merged := keylog.MergeCheckpoints(append(append([]canonical.Value{}, own...), mineCPs...))
+		if len(merged) > keylog.MaxCheckpoints {
+			return b, verifier.ESchema, fmt.Sprintf("%d witness checkpoints after merging, more than %d", len(merged), keylog.MaxCheckpoints)
+		}
+		b.Set("witness_checkpoints", canonical.Array(merged...))
+	}
 	return b, "", ""
 }
 

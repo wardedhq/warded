@@ -32,22 +32,23 @@ const (
 // and nil slices encode as JSON null; the JSON member order is the order
 // of §9.2.
 type RequestResult struct {
-	Verdict              string                  `json:"verdict"`
-	Error                *string                 `json:"error"`
-	RequestID            *string                 `json:"request_id"`
-	Owner                *string                 `json:"owner"`
-	Agent                *string                 `json:"agent"`
-	Server               *string                 `json:"server"`
-	Action               *string                 `json:"action"`
-	Resource             *string                 `json:"resource"`
-	Resources            []string                `json:"resources"`
-	Args                 *string                 `json:"args"`
-	Authority            *RequestAuthority       `json:"authority"`
-	DelegationRevocation *string                 `json:"delegation_revocation"`
-	KeyRevocation        string                  `json:"key_revocation"`
-	Identities           []keylog.IdentityReport `json:"identities"`
-	KeyBasis             []keylog.KeyBasis       `json:"key_basis"`
-	Agreement            *AgreementSummary       `json:"agreement"`
+	Verdict              string                   `json:"verdict"`
+	Error                *string                  `json:"error"`
+	RequestID            *string                  `json:"request_id"`
+	Owner                *string                  `json:"owner"`
+	Agent                *string                  `json:"agent"`
+	Server               *string                  `json:"server"`
+	Action               *string                  `json:"action"`
+	Resource             *string                  `json:"resource"`
+	Resources            []string                 `json:"resources"`
+	Args                 *string                  `json:"args"`
+	Authority            *RequestAuthority        `json:"authority"`
+	DelegationRevocation *string                  `json:"delegation_revocation"`
+	KeyRevocation        string                   `json:"key_revocation"`
+	Identities           []keylog.IdentityReport  `json:"identities"`
+	KeyBasis             []keylog.KeyBasis        `json:"key_basis"`
+	KeyFreshness         []keylog.FreshnessReport `json:"key_freshness"`
+	Agreement            *AgreementSummary        `json:"agreement"`
 }
 
 // RequestAuthority is the authority member of a request result
@@ -228,10 +229,11 @@ func (r *reqRun) exec(bundle []byte, at string) {
 		return
 	}
 
-	// QB2. Bundle members (§5.1). Absent revocations and key_events are
-	// []; the elements are checked at Q1, K1, D1 and S1, the agreement
-	// bundle only at QA.
-	if !hasExactly(root, []string{"type", "spec", "request", "delegations"}, []string{"args", "revocations", "key_events", "agreement"}) ||
+	// QB2. Bundle members (§5.1). Absent revocations, key_events and
+	// witness_checkpoints are []; the elements are checked at Q1, K1, CP1,
+	// D1 and S1, the agreement bundle only at QA.
+	if !hasExactly(root, []string{"type", "spec", "request", "delegations"},
+		[]string{"args", "revocations", "key_events", "witness_checkpoints", "agreement"}) ||
 		!isExactly(root, "type", request.TypeBundle) {
 		r.fail(ESchema)
 		return
@@ -242,8 +244,9 @@ func (r *reqRun) exec(bundle []byte, at string) {
 	delegationElems, ok1 := optArray(root, "delegations", request.MaxDelegations)
 	revocationElems, ok2 := optArray(root, "revocations", request.MaxRevocations)
 	keyElems, ok3 := optArray(root, "key_events", request.MaxKeyEvents)
+	checkpointElems, ok4 := optArray(root, "witness_checkpoints", keylog.MaxCheckpoints)
 	if q.Kind != canonical.KindObject || (hasArgs && argsObj.Kind != canonical.KindObject) ||
-		(hasAgreement && agrBundle.Kind != canonical.KindObject) || !ok1 || !ok2 || !ok3 {
+		(hasAgreement && agrBundle.Kind != canonical.KindObject) || !ok1 || !ok2 || !ok3 || !ok4 {
 		r.fail(ESchema)
 		return
 	}
@@ -304,7 +307,7 @@ func (r *reqRun) exec(bundle []byte, at string) {
 
 	// K1–K9. Key events (RFC-0002 §6), as RFC-0004 §8.4: the derived
 	// state is fixed for the rest of the run.
-	judge, keyNotes, code := keySteps(keyElems)
+	judge, keyNotes, code := keySteps(keyElems, at)
 	if code != "" {
 		r.fail(code)
 		return
@@ -313,6 +316,13 @@ func (r *reqRun) exec(bundle []byte, at string) {
 		r.note(n)
 	}
 	r.judge = judge
+
+	// CP1–CP7. The request bundle's own witness checkpoints (RFC-0002
+	// §6.5); they never apply to the embedded agreement bundle, which
+	// carries its own.
+	if !r.checkpointSteps(checkpointElems) {
+		return
+	}
 
 	// D1–D9 for each delegation, S1–S8 for each status, each in array
 	// order, then RevokedSet: the steps of RFC-0004 §8.5–§8.6.
@@ -375,8 +385,9 @@ func (r *reqRun) exec(bundle []byte, at string) {
 	case canonical.Secs(at) >= canonical.Secs(pq.expiresAt):
 		r.note(ERequestExpired)
 	}
-	// QT2. RFC-0003 C15 on the chain.
-	ids, times, unchecked, code := timeChecks(chain, ev.statuses, at)
+	// QT2. RFC-0003 C15 on the chain, key-state freshness of a
+	// did:warded owner (C15.2) included.
+	ids, times, unchecked, code := timeChecks(chain, ev.statuses, r.judge, at)
 	if code != "" {
 		r.note(code)
 		return
@@ -483,6 +494,7 @@ func (r *reqRun) result() RequestResult {
 		res.Args = ptr(r.args)
 		res.Identities = r.judge.identities()
 		res.KeyBasis = r.judge.keyBasis()
+		res.KeyFreshness = r.judge.keyFreshness(res.Identities)
 	}
 	if r.resolved {
 		res.Owner = ptr(r.owner)
@@ -496,8 +508,9 @@ func (r *reqRun) result() RequestResult {
 		}
 		res.DelegationRevocation = ptr(dr)
 		// key_revocation relies on the owner only, and only when the
-		// chain was counted (RFC-0002 §9.4).
-		res.KeyRevocation = keyRevocation([]string{r.owner})
+		// chain was counted (RFC-0002 §9.4): "fresh" for a witnessed
+		// owner, which QT.2 found fresh.
+		res.KeyRevocation = r.judge.keyRevocation([]string{r.owner})
 	}
 	if r.qaRan {
 		s := r.summary

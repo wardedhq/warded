@@ -209,6 +209,10 @@ func (g *gen) requestVectors() []reqVector {
 	r.twins()
 	r.gatewayOwners()
 	r.continuity()
+	r.witnesses()
+	for i := range r.vs {
+		defaultReqFreshness(&r.vs[i].exp, r.vs[i].bundle, "request "+r.vs[i].name)
+	}
 	return r.vs
 }
 

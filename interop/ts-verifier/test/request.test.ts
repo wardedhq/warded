@@ -164,6 +164,7 @@ const NULL_RESULT = {
   key_revocation: "unsupported",
   identities: null,
   key_basis: null,
+  key_freshness: null,
   agreement: null,
 };
 
@@ -185,6 +186,7 @@ function validResult(over: Record<string, unknown> = {}): Record<string, unknown
     key_revocation: "unsupported",
     identities: [],
     key_basis: [],
+    key_freshness: [],
     agreement: null,
     ...over,
   };
@@ -255,6 +257,7 @@ describe("baseline (RFC-0007 §9.2)", () => {
       "key_revocation",
       "identities",
       "key_basis",
+      "key_freshness",
       "agreement",
     ]);
   });
@@ -1056,6 +1059,7 @@ describe("notes and result population", () => {
     assert.equal(r.identities!.length, 1);
     assert.equal(r.identities![0]!.identity, owner);
     assert.deepEqual(r.key_basis, []);
+    assert.deepEqual(r.key_freshness, []); // the owner designates no witness
     // Not counted (the leaf expired): key_revocation unsupported.
     const late = run(b, "2026-12-10T10:00:00Z");
     expectVerdict(late, "INDETERMINATE", "E_REQUEST_EXPIRED");

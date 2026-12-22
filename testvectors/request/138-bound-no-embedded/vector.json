@@ -32,6 +32,7 @@
     "key_revocation": "unsupported",
     "identities": [],
     "key_basis": [],
+    "key_freshness": [],
     "agreement": {
       "verdict": null,
       "error": null,

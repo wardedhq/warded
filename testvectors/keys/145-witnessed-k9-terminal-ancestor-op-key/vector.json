@@ -1,0 +1,11 @@
+{
+  "id": "145-witnessed-k9-terminal-ancestor-op-key",
+  "description": "RFC-0002 K9 clause 4: the witnessed inception of alice-x, then a witnessed terminal rotation 1 (no key, no next) whose witnesses are alice-op-1, witness-1 and witness-2: a witness is the op key of the inception, in Anc(rotation 1), even without a key of its own (E_KEL).",
+  "category": "invalid",
+  "invariants": [],
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_KEL",
+    "identities": null
+  }
+}

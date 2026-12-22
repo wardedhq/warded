@@ -1,0 +1,11 @@
+{
+  "id": "148-witnessed-below-threshold",
+  "description": "RFC-0002 K9 clause 2: the witnessed inception of alice-x, then a witnessed rotation 1 signed by alice-rot-1 and alice-op-2 only (threshold 2 of the commitment). Witnesses change nothing in the authority rules: E_KEL_AUTHORITY.",
+  "category": "invalid",
+  "invariants": [],
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_KEL_AUTHORITY",
+    "identities": null
+  }
+}

@@ -566,6 +566,7 @@ describe("RFC-0004 with did:warded participants (C6, C9a, §9.3)", () => {
       key_revocation: "unchecked",
       identities: [report(ALICE), report(BOB)].sort((a, b) => ((a as { identity: string }).identity < (b as { identity: string }).identity ? -1 : 1)),
       key_basis: [],
+      key_freshness: [],
       delegation_revocation: "none",
       authority: [],
       dependency_check: "unsupported",
@@ -646,6 +647,7 @@ describe("RFC-0004 with did:warded participants (C6, C9a, §9.3)", () => {
     assert.equal(nothing.key_revocation, "unsupported");
     assert.deepEqual(nothing.identities, []); // KeyState never called
     assert.deepEqual(nothing.key_basis, []);
+    assert.deepEqual(nothing.key_freshness, []);
   });
 
   test("C6: the signing key of a did:warded participant satisfies rules 5–6", () => {
@@ -713,12 +715,13 @@ describe("RFC-0004 with did:warded participants (C6, C9a, §9.3)", () => {
     expectError(run(wBundle([], [...KEL, reserved], undefined, undefined, majority)), "INDETERMINATE", "E_UNSUPPORTED_CONSENT_RULE");
   });
 
-  test("halted and INVALID runs report null identities and key_basis", () => {
+  test("halted and INVALID runs report null identities, key_basis and key_freshness", () => {
     const v2 = { ...agW, version: 2, base: AIDW };
     const halted = run(wBundle([], KEL, undefined, undefined, v2));
     expectError(halted, "INDETERMINATE", "E_LINEAGE_MISSING");
     assert.equal(halted.identities, null);
     assert.equal(halted.key_basis, null);
+    assert.equal(halted.key_freshness, null);
     assert.equal(halted.key_revocation, "unsupported");
     const spec = run({ ...wBundle([cBob]), spec: "warded/0.5" });
     expectError(spec, "INDETERMINATE", "E_UNSUPPORTED_SPEC");
@@ -727,6 +730,7 @@ describe("RFC-0004 with did:warded participants (C6, C9a, §9.3)", () => {
     expectError(invalid, "INVALID", "E_DUPLICATE_CONSENT");
     assert.equal(invalid.identities, null);
     assert.equal(invalid.key_basis, null);
+    assert.equal(invalid.key_freshness, null);
   });
 });
 
@@ -1025,8 +1029,10 @@ describe("RFC-0005 with did:warded actors (V5, V9, G2, §11.3)", () => {
 
 // ---------------------------------------------------------------------------
 // Order invariance over the shared vectors: the order of `key_events` (and,
-// in an RFC-0004 bundle, of `delegations` and `revocations`) affects only
-// which error or note is reported first (RFC-0002 §6, §8; RFC-0004 §7).
+// in an RFC-0004 bundle, of `witness_checkpoints`, `delegations` and
+// `revocations`) affects only which error or note is reported first
+// (RFC-0002 §6, §8; RFC-0004 §7). witness.test.ts permutes the checkpoints
+// alone.
 
 const vectorRoot = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "testvectors");
 const vectorIndex = loadIndex(vectorRoot);
@@ -1085,7 +1091,7 @@ describe("order invariance over the shared vectors", () => {
     assert.ok(checked > 300, "checked " + checked);
   });
 
-  test("agreement/: permuting key_events, delegations and revocations changes only error", () => {
+  test("agreement/: permuting key_events, witness_checkpoints, delegations and revocations changes only error", () => {
     let checked = 0;
     for (const id of vectorIndex.agreement) {
       const dir = join(vectorRoot, id);
@@ -1095,7 +1101,7 @@ describe("order invariance over the shared vectors", () => {
       const at = readJson(join(dir, "vector.json")).verification_time as string;
       const base = verifyBundle(input, at);
       for (let seed = 1; seed <= 5; seed++) {
-        const out = permuted(parsed.value, ["key_events", "delegations", "revocations"], seed);
+        const out = permuted(parsed.value, ["key_events", "delegations", "revocations", "witness_checkpoints"], seed);
         if (out === null) continue;
         const r = verifyBundle(out, at);
         assert.equal(r.verdict, base.verdict, `${id} seed ${seed}`);

@@ -16,6 +16,7 @@ import (
 	"github.com/wardedhq/warded/protocol/agreement"
 	"github.com/wardedhq/warded/protocol/canonical"
 	"github.com/wardedhq/warded/protocol/identity"
+	"github.com/wardedhq/warded/protocol/keylog"
 )
 
 const at = "2026-12-08T12:00:00Z"
@@ -105,7 +106,7 @@ func TestVerifyInvalidTime(t *testing.T) {
 func TestResultJSON(t *testing.T) {
 	b, _ := json.Marshal(Result{Verdict: Invalid, Error: ptr("E_JSON"), KeyRevocation: "unsupported",
 		DependencyCheck: "unsupported", Supersession: "unchecked"})
-	want := `{"verdict":"INVALID","error":"E_JSON","agreement_id":null,"version_id":null,"lineage":null,"depends_on":null,"state":null,"missing_consents":null,"window":null,"key_revocation":"unsupported","identities":null,"key_basis":null,"delegation_revocation":null,"authority":null,"dependency_check":"unsupported","supersession":"unchecked"}`
+	want := `{"verdict":"INVALID","error":"E_JSON","agreement_id":null,"version_id":null,"lineage":null,"depends_on":null,"state":null,"missing_consents":null,"window":null,"key_revocation":"unsupported","identities":null,"key_basis":null,"key_freshness":null,"delegation_revocation":null,"authority":null,"dependency_check":"unsupported","supersession":"unchecked"}`
 	if string(b) != want {
 		t.Fatalf("got %s", b)
 	}
@@ -151,23 +152,56 @@ func TestResultJSON(t *testing.T) {
 
 func ptr(s string) *string { return &s }
 
+// checkFreshness enforces the key_freshness rules of RFC-0002 §7.5: one
+// entry per witnessed identity of identities, in the same order, with
+// witnessed_at set exactly for "fresh".
+func checkFreshness(t testing.TB, ids []keylog.IdentityReport, kf []keylog.FreshnessReport) {
+	t.Helper()
+	pos := map[string]int{}
+	for i, r := range ids {
+		pos[r.Identity] = i
+	}
+	last := -1
+	for _, e := range kf {
+		i, ok := pos[e.Identity]
+		if !ok || i <= last {
+			t.Fatalf("key_freshness entry %s not in identities order", e.Identity)
+		}
+		last = i
+		switch e.Freshness {
+		case "fresh":
+			if e.WitnessedAt == nil {
+				t.Fatalf("fresh entry without witnessed_at: %+v", e)
+			}
+		case "stale", "conflict":
+			if e.WitnessedAt != nil {
+				t.Fatalf("%s entry with witnessed_at: %+v", e.Freshness, e)
+			}
+		default:
+			t.Fatalf("freshness %q", e.Freshness)
+		}
+	}
+}
+
 // checkConsistent enforces the RFC-0004 §9.3 table.
 func checkConsistent(t *testing.T, r Result) {
 	t.Helper()
 	if r.DependencyCheck != "unsupported" || r.Supersession != "unchecked" {
 		t.Fatalf("constant members: %+v", r)
 	}
-	// key_revocation: "unchecked" only when computed (neither INVALID nor
-	// halted, hence with identities set); never "fresh".
+	// key_revocation: "unchecked" or "fresh" only when computed (neither
+	// INVALID nor halted, hence with identities set).
 	if r.KeyRevocation != KeyRevocationUnsupported &&
-		(r.KeyRevocation != KeyRevocationUnchecked || r.Identities == nil) {
+		((r.KeyRevocation != KeyRevocationUnchecked && r.KeyRevocation != KeyRevocationFresh) || r.Identities == nil) {
 		t.Fatalf("key_revocation: %+v", r)
 	}
-	// identities and key_basis are null together, exactly when the
-	// authority entries are (INVALID or halted).
-	if (r.Identities == nil) != (r.KeyBasis == nil) || (r.Identities == nil) != (r.Authority == nil) {
-		t.Fatalf("identities, key_basis and authority must be null together: %+v", r)
+	// identities, key_basis and key_freshness are null together, exactly
+	// when the authority entries are (INVALID or halted).
+	if (r.Identities == nil) != (r.KeyBasis == nil) || (r.Identities == nil) != (r.Authority == nil) ||
+		(r.Identities == nil) != (r.KeyFreshness == nil) {
+		t.Fatalf("identities, key_basis, key_freshness and authority must be null together: %+v", r)
 	}
+	checkFreshness(t, r.Identities, r.KeyFreshness)
 	for i, rep := range r.Identities {
 		if !identity.IsDIDWarded(rep.Identity) || rep.Compromised == nil ||
 			(i > 0 && r.Identities[i-1].Identity >= rep.Identity) ||

@@ -1,0 +1,11 @@
+{
+  "id": "147-witnessed-k9-former-witness",
+  "description": "RFC-0002 K9 clause 4: witnessed-k9-former-witness-plain, then a witnessed rotation 2 (alice-op-3, signed by alice-rot-4, alice-rot-5 and alice-op-3) whose witnesses are witness-1 to witness-3: witness-1 is the op key of rotation 1, in Anc(rotation 2) (E_KEL).",
+  "category": "invalid",
+  "invariants": [],
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_KEL",
+    "identities": null
+  }
+}

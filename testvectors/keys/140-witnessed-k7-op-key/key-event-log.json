@@ -1,0 +1,38 @@
+{
+  "type": "warded.key-event-log",
+  "key_events": [
+    {
+      "payload": {
+        "type": "warded.key-event.witnessed",
+        "kind": "inception",
+        "sequence": 0,
+        "nonce": "MSoQKRXq68p6YN6nfVteDA",
+        "key": "did:key:z6MkjSDm18AH9M8X87e2aiAHiP2DgdKq3GzV8v5mpe242duW",
+        "next": {
+          "threshold": 2,
+          "digests": [
+            "sha256:23673bc697915671c898cc66163aee815d83f09bc7bcb58bbbc57b2dbef3a8ca",
+            "sha256:28f41afc4989b9d1bc5e4a654f3a98b811d0fc9c7fee2ad051f8dd3789a599ac",
+            "sha256:eab71b96fd0633741631a14467ed9ac64e73899a3ada7a06913938a4f7c8dafd"
+          ]
+        },
+        "witnesses": {
+          "threshold": 2,
+          "keys": [
+            "did:key:z6MkgH4KGPMGngsxAyaKnTdj6mNBsEb6eifKSQxfHhgsgNZu",
+            "did:key:z6MkjSDm18AH9M8X87e2aiAHiP2DgdKq3GzV8v5mpe242duW",
+            "did:key:z6MkkwGj4kS4bGB5ARQzUccj3txMtSF1j2jY5obJxKsyfGKq"
+          ],
+          "max_age": 86400
+        }
+      },
+      "signatures": [
+        {
+          "alg": "Ed25519",
+          "key": "did:key:z6MkjSDm18AH9M8X87e2aiAHiP2DgdKq3GzV8v5mpe242duW",
+          "value": "az7BjKzO5g6BqU74-20BbPMabN6Sx-yzb05mvsYZqv06bO4PEjds0t-ILzx3EwlHBfDYuN9BxhmCLKYCRSc3CQ"
+        }
+      ]
+    }
+  ]
+}

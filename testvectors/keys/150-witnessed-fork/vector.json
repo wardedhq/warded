@@ -1,0 +1,20 @@
+{
+  "id": "150-witnessed-fork",
+  "description": "RFC-0002 §6.4, K8: the witnessed inception of alice-x and two witnessed rotations 1 (alice-op-2 signed by alice-rot-1 and alice-rot-2; alice-op-4 signed by alice-rot-2 and alice-rot-3), both authorized. INDETERMINATE E_KEL_DUPLICITY; fork 1, tip the inception.",
+  "category": "indeterminate",
+  "invariants": [],
+  "expected": {
+    "verdict": "INDETERMINATE",
+    "error": "E_KEL_DUPLICITY",
+    "identities": [
+      {
+        "identity": "did:warded:7667a13ac2a43d188c7c2482a3c50d0eb86cc0e529652afe75492adfdd46f67a",
+        "tip": "sha256:7667a13ac2a43d188c7c2482a3c50d0eb86cc0e529652afe75492adfdd46f67a",
+        "sequence": 0,
+        "terminal": false,
+        "fork": 1,
+        "compromised": []
+      }
+    ]
+  }
+}

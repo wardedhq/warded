@@ -1,0 +1,11 @@
+{
+  "id": "129-witnessed-keys-not-ascending",
+  "description": "RFC-0002 K1, §5.10: the inception of alice-x with the keys of witness-1 to witness-3 in descending order (E_SCHEMA).",
+  "category": "invalid",
+  "invariants": [],
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_SCHEMA",
+    "identities": null
+  }
+}

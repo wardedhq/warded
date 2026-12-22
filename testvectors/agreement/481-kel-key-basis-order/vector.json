@@ -50,6 +50,7 @@
         "basis": "superseded"
       }
     ],
+    "key_freshness": [],
     "delegation_revocation": "fresh",
     "authority": [
       {

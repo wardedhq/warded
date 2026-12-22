@@ -1,0 +1,11 @@
+{
+  "id": "133-witnessed-threshold-0",
+  "description": "RFC-0002 K1, §5.10: the inception of alice-x with witnesses.threshold 0 (E_SCHEMA).",
+  "category": "invalid",
+  "invariants": [],
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_SCHEMA",
+    "identities": null
+  }
+}

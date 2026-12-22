@@ -2,10 +2,10 @@
 
 | | |
 |---|---|
-| Status | Draft (normative for milestones M3, M4, M2b and M6) |
+| Status | Draft (normative for milestones M3, M4, M2b, M2b.1 and M6) |
 | Protocol version | `warded/0.8` (pre-release; see §21 for changes from `warded/0.7`, `warded/0.6`, `warded/0.5` and `warded/0.4`, the first version of this document) |
 | License | CC-BY-4.0 (see `spec/LICENSE`) |
-| Related | RFC-0004 (agreements, amendments, validation algorithm, result object), RFC-0006 (canonical JSON, signatures, domain tags), RFC-0002 (identity, key events), RFC-0003 (delegation, revocation), RFC-0007 (resource requests), ADR-0007 (negotiation design and maintainer decisions), ADR-0008 (amendments, dependencies, conflicts), ADR-0009 (identity rotation and recovery), ADR-0010 (resource delegations and requests), ADR-0011 (agreement continuity), `testvectors/README.md` |
+| Related | RFC-0004 (agreements, amendments, validation algorithm, result object), RFC-0006 (canonical JSON, signatures, domain tags), RFC-0002 (identity, key events, witness checkpoints), RFC-0003 (delegation, revocation), RFC-0007 (resource requests), ADR-0007 (negotiation design and maintainer decisions), ADR-0008 (amendments, dependencies, conflicts), ADR-0009 (identity rotation and recovery), ADR-0010 (resource delegations and requests), ADR-0011 (agreement continuity), ADR-0012 (witness checkpoints), `testvectors/README.md` |
 
 Key words as in RFC 2119 / RFC 8174.
 
@@ -48,7 +48,11 @@ step V9 judges the key that signed each event of a `did:warded` actor
 (RFC-0002 §7): an event whose key is not judged ok is **unestablished**,
 takes part in resolution but is never admitted (§8). Each embedded
 RFC-0004 bundle carries its own key events; the outer key events never
-apply to it (§7.2).
+apply to it (§7.2). Since `warded/0.8` (M2b.1) an embedded bundle also
+carries the witness checkpoints of its witnessed participants (RFC-0004
+§7), which bound the withholding of their key events. The outer record
+carries none and judges no freshness, because none of its rules reads a
+verification time (§9.1).
 
 Out of scope (§18 lists each item with its milestone): detection of
 conflicts, evaluation of dependencies, supersession, delegated negotiation
@@ -351,6 +355,10 @@ specification MUST NOT give it a meaning other than conflict resolution.
 | `agreements` | no | array of 0–16 values (each checked in steps O1–O3; RFC-0004 bundles of proposed agreements and of the subjects of conflict declarations). Absent is equivalent to `[]`. |
 | `key_events` | no | array of 0–256 values: key events of any `did:warded` identities, in any order (each validated in steps K1–K9, RFC-0002 §6). Absent is equivalent to `[]`. They are used only for the events of this bundle (V9), never for the embedded bundles, which carry their own (RFC-0004 §7): a compromise declared only here affects no candidate (§7.2). |
 
+A negotiation bundle has no `witness_checkpoints` member: one is
+`E_SCHEMA` (B2). Witness checkpoints (RFC-0002 §5.11) travel in the
+embedded RFC-0004 bundles only, each for its own run (RFC-0004 §7).
+
 A negotiation bundle is a transport container: it is not signed and has no
 identifier. The order of `events`, `agreements` and `key_events` affects
 only which error or note is reported first; it never changes any other
@@ -377,7 +385,7 @@ Assembly is outside the validation algorithm. Assemblers:
 - MUST NOT include two elements of `agreements` with the same `version_id`
   (O2). When combining bundles for one version, they follow RFC-0004 §7 (at
   most one consent per participant, statuses deduplicated by `status_id`,
-  key events by `event_id`);
+  key events by `event_id`, witness checkpoints by `checkpoint_id`);
 - follow RFC-0002 §5.9 for `key_events`: deduplicate them by `event_id`
   (K3), and SHOULD include, for every `did:warded` actor of an included
   event, its key events from its inception to the latest one they know,
@@ -386,6 +394,10 @@ Assembly is outside the validation algorithm. Assemblers:
   candidate MUST add it, with the events it needs under `prev`, to that
   candidate's embedded bundle, and SHOULD add it to every other embedded
   bundle that judges the identity (RFC-0002 §5.9);
+- SHOULD include in each embedded bundle the witness checkpoints that
+  RFC-0004 §7 asks for: a candidate with a witnessed participant that is
+  not fresh at `at` is not ACCEPTED (§10.2), and no other part of the
+  negotiation bundle can carry them;
 - SHOULD include only events whose signature they have verified, and only
   events closed under `prev` (every ancestor present);
 - SHOULD include an embedded bundle for every candidate and for every
@@ -416,32 +428,31 @@ it (§17, declaration poisoning).
 ### 7.3 Nesting depth
 
 The schemas of RFC-0004, RFC-0003 and RFC-0002 are closed, so a VALID or
-schema-conforming `warded/0.8` RFC-0004 bundle has depth at most 6
-(bundle → `key_events` → envelope → `payload` → `next` → `digests`), and
-at most 5 without key events (bundle → `delegations` → envelope → payload
-→ `validity`, `actions` or another inner array or object; likewise for
-`revocations` and `consents`; and bundle → `lineage` → agreement →
-`participants`, `depends_on` or `resolves` → participant, dependency
-object or `versions`).
-Embedded in `agreements`, it reaches depth at most 8 in the negotiation
-bundle. Events reach depth 5 (bundle → `events` → envelope → `payload` →
-`prev`), the negotiation bundle's own key events depth 6 (bundle →
-`key_events` → envelope → `payload` → `next` → `digests`) and the genesis
-depth 3. A key event of a reserved type (RFC-0002 §6.1) is noted, not
-failed, and only P1 bounds its depth: embedded, it can make the
-negotiation bundle `E_DEPTH` as the `warded/0.9` element below does. Every
-legal negotiation bundle is
-therefore far below the 32 levels of RFC-0006 §2.1, and the embedded bundle,
-re-serialized alone, is verified with the same limits as a standalone
-bundle. An element of `agreements` whose own depth exceeds 30 makes the
-negotiation bundle INVALID (`E_DEPTH`, P1), even if, verified alone, it
-would be INDETERMINATE: for example a bundle with another `spec`, which
-RFC-0004 halts at B1 without inspecting its other members. Every
-schema-conforming `warded/0.8` bundle has depth at most 6 and is
-unaffected; so is every lineage element labelled `"warded/0.7"`, which has
-the same schema (RFC-0004 §4.1). Vectors check the deepest legal embedded
-bundle, with and without a `lineage` and with key events, and an embedded
-`warded/0.9` element of depth 31 (§20).
+schema-conforming `warded/0.8` RFC-0004 bundle has depth at most 6 (bundle
+→ `key_events` → envelope → `payload` → `next` → `digests`, or `witnesses`
+→ `keys`), and at most 5 without key events (bundle → `delegations` →
+envelope → payload → `validity`, `actions` or another inner array or
+object; likewise for `revocations` and `consents`; and bundle → `lineage`
+→ agreement → `participants`, `depends_on` or `resolves` → participant,
+dependency object or `versions`). Embedded in `agreements`, it reaches
+depth at most 8 in the negotiation bundle. Events reach depth 5 (bundle →
+`events` → envelope → `payload` → `prev`), the negotiation bundle's own
+key events depth 6 (bundle → `key_events` → envelope → `payload` → `next`
+→ `digests`) and the genesis depth 3. A key event of a reserved type
+(RFC-0002 §6.1) is noted, not failed, and only P1 bounds its depth:
+embedded, it can make the negotiation bundle `E_DEPTH` as the `warded/0.9`
+element below does. Every legal negotiation bundle is therefore far below
+the 32 levels of RFC-0006 §2.1, and the embedded bundle, re-serialized
+alone, is verified with the same limits as a standalone bundle. An element
+of `agreements` whose own depth exceeds 30 makes the negotiation bundle
+INVALID (`E_DEPTH`, P1), even if, verified alone, it would be
+INDETERMINATE: for example a bundle with another `spec`, which RFC-0004
+halts at B1 without inspecting its other members. Every schema-conforming
+`warded/0.8` bundle has depth at most 6 and is unaffected; so is every
+lineage element labelled `"warded/0.7"`, which has the same schema
+(RFC-0004 §4.1). Vectors check the deepest legal embedded bundle, with and
+without a `lineage` and with key events, and an embedded `warded/0.9`
+element of depth 31 (§20).
 
 ## 8. Event predicates
 
@@ -501,8 +512,12 @@ The steps run in this order: P1, B1–B2, N1–N5, K1–K9 (RFC-0002 §6), V1–
 for each event, V9, G1, G2, O1–O3 for each embedded bundle, O4, O5, Z1–Z5.
 
 Only step O4 reads `at`, and only through the embedded RFC-0004 runs
-(RFC-0004 steps C15 and R4); the key steps (K1–K9, V9) never do. Therefore
-the outer verdict, `error`, `negotiation_id`, `members`, `heads`, `inert`,
+(RFC-0004 steps C9b, C15 and R4, and its result member `key_freshness`);
+the key steps (K1–K9, V9) never do. The outer `key_revocation`,
+`identities` and `key_basis` depend only on the bytes: the outer record
+reads no `at` and carries no checkpoints, so V9 judges the key that signed
+an event, never the freshness of its actor (RFC-0002 §7.6). Therefore the
+outer verdict, `error`, `negotiation_id`, `members`, `heads`, `inert`,
 `ignored_agreements`, `key_revocation`, `identities`, `key_basis`, every
 candidate member except `status` and `result`, and every member of each
 conflict except `resolutions[].missing_instruments`,
@@ -521,12 +536,13 @@ through the inner results (§10.4, InForce).
 - **B1.** The value is an object with a member `spec` whose value is a
   string; otherwise fail `E_SCHEMA`. If `spec` is not `"warded/0.8"`, halt
   `E_UNSUPPORTED_SPEC`.
-- **B2.** The bundle satisfies §7.1: exactly the listed members, with every
-  required member present; `type` is `"warded.negotiation-bundle"`;
-  `negotiation` is an object; `events` is an array of at most 256 elements;
-  `agreements`, if present, is an array of at most 16 elements;
-  `key_events`, if present, is an array of at most 256 elements. Otherwise
-  fail `E_SCHEMA`. The elements are checked in K1, V1 and O1.
+- **B2.** The bundle satisfies §7.1: exactly the listed members (so no
+  `witness_checkpoints`), with every required member present; `type` is
+  `"warded.negotiation-bundle"`; `negotiation` is an object; `events` is
+  an array of at most 256 elements; `agreements`, if present, is an array
+  of at most 16 elements; `key_events`, if present, is an array of at most
+  256 elements. Otherwise fail `E_SCHEMA`. The elements are checked in K1,
+  V1 and O1.
 
 ### 9.4 Genesis and key events
 
@@ -753,7 +769,8 @@ the length of `a`'s original bytes, so the embedded run gives exactly the
 result that verifying `a`'s original bytes alone would give. Implementations
 MAY run RFC-0004 on the original substring instead, or on the parsed value,
 provided the result is identical. The embedded run is independent: its
-notes and failures are not outer notes or failures.
+notes and failures are not outer notes or failures, and it reads the key
+events and witness checkpoints of its own bundle only.
 
 #### 9.8.1 Structure of an embedded agreement
 
@@ -945,13 +962,14 @@ concurrently. Therefore:
   since a withdrawal cannot undo the agreement once every consent exists;
 - a participant that rejects a proposal SHOULD NOT consent to it;
 - a candidate whose `result` becomes INVALID or INDETERMINATE (for example
-  after a delegation revocation, RFC-0003 §11.3, or after a key event
-  declaring a participant's signing key compromised is added to its bundle,
-  RFC-0002 §9) leaves ACCEPTED and becomes WITHDRAWN, REJECTED or PENDING
-  by the rules above. Because `participants`
-  is read from the agreement bytes (§10.1), whether a participant's
-  rejection makes the candidate REJECTED never depends on the consents,
-  delegations or statuses of its bundle.
+  after a delegation revocation, RFC-0003 §11.3, after a key event
+  declaring a participant's signing key compromised is added to its
+  bundle, RFC-0002 §9, or at a later `at`, once the witness checkpoints of
+  a witnessed participant are older than its maximum age, RFC-0002 §7.6)
+  leaves ACCEPTED and becomes WITHDRAWN, REJECTED or PENDING by the rules
+  above. Because `participants` is read from the agreement bytes (§10.1),
+  whether a participant's rejection makes the candidate REJECTED never
+  depends on the consents, delegations or statuses of its bundle.
 
 ### 10.3 Negotiation state
 
@@ -1244,7 +1262,11 @@ agreement came out of the negotiation.
   bundle lacks. A consumer that holds key events of an identity judged by
   a candidate's `result`, newer than that result's `identities`, MUST add
   them to the candidate's embedded bundle and verify again before relying
-  on its ACCEPTED status (RFC-0002 §5.9).
+  on its ACCEPTED status (RFC-0002 §5.9). The outer `key_revocation` is
+  never `"fresh"`, even when every actor is witnessed: the withholding of
+  key events from the outer record is not bounded. A candidate `result`
+  can be `"fresh"`, from the witness checkpoints of its own bundle, and
+  the bound of RFC-0002 §9.3 then holds for the consents it counted.
 
 ### 11.3 Result object
 
@@ -1287,16 +1309,18 @@ events and the agreements present, except `key_revocation`, `identities`
 and `key_basis`, which are computed from V9 and so also take into account
 the usable events that are not resolved (below).
 
-`key_revocation`, when computed, considers the actors the result relies
-on (RFC-0002 §9.4): the actors of the established events (§8). It is
+`key_revocation`, when computed, considers the actors the result relies on
+(RFC-0002 §9.4): the actors of the established events (§8). It is
 `"unchecked"` if there is at least one established event and every such
-actor is a `did:warded`, and `"unsupported"` otherwise (`"fresh"` is
-reserved). `identities` holds one
-identity report (RFC-0002 §7.5) for each `did:warded` actor on which V9
-called KeyState, sorted by identifier, and `key_basis` the entries of
-RFC-0002 §7.5 for those calls. These three members describe the events of
-the outer record only; each candidate `result` carries its own, computed
-by RFC-0004 from the key events of its embedded bundle.
+actor is a `did:warded`, witnessed or not, and `"unsupported"` otherwise.
+It is never `"fresh"`, since the outer record reads no `at` (§9.1).
+`identities` holds one identity report (RFC-0002 §7.5) for each
+`did:warded` actor on which V9 called KeyState, sorted by identifier, and
+`key_basis` the entries of RFC-0002 §7.5 for those calls. These three
+members describe the events of the outer record only; each candidate
+`result` carries its own, and `key_freshness`, computed by RFC-0004 from
+the key events and witness checkpoints of its embedded bundle. The outer
+result has no `key_freshness` member.
 
 **Order of notes.** Notes are appended in step order: K1 notes, then K4
 notes, each in `key_events` array order (RFC-0002 §6.1), then V6 notes in
@@ -1361,7 +1385,7 @@ consumer MUST verify Y itself.
 
 ### 12.3 Mapping to the handoff model
 
-| Handoff (§7.4, §8) | `warded/0.7` |
+| Handoff (§7.4, §8) | `warded/0.8` |
 |---|---|
 | Outcome AUTONOMOUS_COOPERATION, MULTI_AGREEMENT | one or several ACCEPTED candidates |
 | Outcome PARTIAL_AGREEMENT | an ACCEPTED candidate whose participants are a subset of the members (§12.2) |
@@ -1543,7 +1567,9 @@ change the verdict, and the subject is reported per conflict instead
 ADR-0008).
 
 Codes inside `candidates[].result` are RFC-0004 §11 codes and belong to that
-embedded result only. New codes are unprefixed, in the style of RFC-0004.
+embedded result only. `E_KEY_STATE_STALE`, `E_KEY_STATE_CONFLICT` and
+`E_DUPLICATE_CHECKPOINT` appear only there: the outer record has no
+witness checkpoints. New codes are unprefixed, in the style of RFC-0004.
 
 ## 16. Invariants covered
 
@@ -1559,14 +1585,14 @@ embedded result only. New codes are unprefixed, in the style of RFC-0004.
 | AN-008 privacy | Reasons SHOULD be digests; an agreement is provable without the transcript; the record is visible to every holder | §6.2, §17 |
 | NEG-001 negotiation grants no authority | Events carry no authority; admission is voice only; outer VALID is not acceptance | §11.2, §14 |
 | NEG-002 participation is not consent | Listing as founder, invite and join are never consent; only RFC-0004 consents count | §5.3, §6.2 |
-| NEG-003 no commitment without authority | Unchanged RFC-0004 C6–C15 (with C9a) inside each candidate; no delegated events (D5) | §6.3, §9.8 |
+| NEG-003 no commitment without authority | Unchanged RFC-0004 C6–C15 (with C9a, C9b and C14a) inside each candidate; no delegated events (D5) | §6.3, §9.8 |
 | NEG-004 own lifecycle | The embedded result equals the standalone result; the negotiation never changes it | §9.8, §12.1 |
 | NEG-005 delegation cannot amplify | Unchanged RFC-0003 inside each candidate | §9.8 |
 | NEG-006 no silent modification | No kind targets an existing agreement; version 1 of an origin agreement cannot be proposed (`E_ORIGIN_PROPOSED`); an amendment is a new version, flagged `amends_origin`, that needs every earlier actor's consent; AGR-001 invariance vectors | §12.4 |
 | NEG-007 no automatic veto for the unaffected | Only a participant's rejection makes a candidate REJECTED, and a rejection never blocks consent (ACCEPTED dominates); a conflict declaration changes no candidate status, no agreement result and no verdict | §10.2, §10.4 |
 | NEG-008 refusal does not invalidate unrelated agreements | Per-candidate results and statuses; inert events, inner results, dependencies and conflict declarations never change the verdict, other candidates or any subject agreement | §3 P-d, §9.10, §10.4 |
 | NEG-009 signatures bound to exact versions | Event signatures over canonical payloads with a domain tag; join → invite → proposal → `version_id` hash chain | §6, §14 |
-| NEG-010 explicit revocation freshness | `key_revocation` (`"unsupported"` or `"unchecked"`) and `identities` in the outer result; each candidate `result` carries RFC-0004 `key_revocation`, `identities`, `delegation_revocation` and `authority` | §11.3 |
+| NEG-010 explicit revocation freshness | `key_revocation` (`"unsupported"` or `"unchecked"`, never `"fresh"`) and `identities` in the outer result; each candidate `result` carries RFC-0004 `key_revocation` (which can be `"fresh"`), `identities`, `key_freshness`, `delegation_revocation` and `authority` | §11.3 |
 | NEG-011 disagreement is a valid outcome | `reject` events, REJECTED, NO_AGREEMENT, UNRESOLVED conflicts, all in a VALID record | §10 |
 | NEG-012 verifiable evidence provenance | Every event signed by its actor (for a `did:warded`, by a key its key events establish); causal links by hash; `heads` | §6, §9.5, §9.9 |
 | Security rule (§9): no circumvention through a new negotiation | A negotiation grants nothing; delegation scopes still apply inside each candidate, matched on exact versions; declared conflicts are reported, undeclared ones are not detected (`conflict_check: "declared"`) | §17 |
@@ -1586,7 +1612,7 @@ embedded result only. New codes are unprefixed, in the style of RFC-0004.
 | **Outsider spam** | Outsider events that verify are inert (`E_NOT_MEMBER`, or `E_NOT_INVITED` for a join) and the record stays VALID; at most 256 events; assemblers SHOULD drop such events. The event of a `did:warded` outsider is judged at V9 before admission: unless the bundle's key events establish its key, it is noted (INDETERMINATE) and never admitted, and assemblers drop it like any outsider event. Outsider events that do not verify are covered by the next row. |
 | **Poisoning with unverifiable or defective events** | Anyone, member or not, can make the record INDETERMINATE by adding an event with an unsupported `alg` (V6; no key is needed, so the event can name any actor, including a member) or an authentic event with a dangling `prev` (G1), and INVALID by adding an event with a bad signature or a signed event that violates the schema (§3 P-c). Never a false VALID. The only mitigation is assembler hygiene, as for RFC-0004 bundle poisoning: verify signatures, include only events closed under `prev`, and drop such elements (§7.2). Honest clients never cite them, so dropping them orphans no honest event. |
 | **Member griefing with rule-breaking events** | Authentic, schema-conforming events that break a negotiation rule are inert per event (decision D1); descendants are affected only if their body references the inert event. A member can still produce INVALID with a signed event that violates the schema (row above). |
-| **Bundle poisoning with defective bytes** | INVALID, as in RFC-0004 §13. Never a false VALID. An assembler can drop the defective element without orphaning honest events, because clients never cite unverified or inert events (§7.2). A mangled copy of an honest event (same `event_id`, defective signature) is dropped as a copy: the assembler keeps a verifying copy (§7.2), so the honest event survives. An embedded bundle can be poisoned in the same way (a junk consent, delegation, status or key event, a different bundle `spec`, or a defective `lineage`, next row): its candidate `result` becomes INVALID or halted and an ACCEPTED candidate falls to PENDING, while the outer verdict stays VALID. "Never a false VALID" therefore holds for the outer verdict and for each inner result, not for every status. `participants` is read from the agreement bytes (§10.1), so poisoning never hides a recorded rejection. An inner INVALID with a code other than `E_REVOKED` signals a defective bundle to rebuild, not a failed agreement. |
+| **Bundle poisoning with defective bytes** | INVALID, as in RFC-0004 §13. Never a false VALID. An assembler can drop the defective element without orphaning honest events, because clients never cite unverified or inert events (§7.2). A mangled copy of an honest event (same `event_id`, defective signature) is dropped as a copy: the assembler keeps a verifying copy (§7.2), so the honest event survives. An embedded bundle can be poisoned in the same way (a junk consent, delegation, status, key event or witness checkpoint, a different bundle `spec`, or a defective `lineage`, next row): its candidate `result` becomes INVALID or halted and an ACCEPTED candidate falls to PENDING, while the outer verdict stays VALID. "Never a false VALID" therefore holds for the outer verdict and for each inner result, not for every status. `participants` is read from the agreement bytes (§10.1), so poisoning never hides a recorded rejection. An inner INVALID with a code other than `E_REVOKED` signals a defective bundle to rebuild, not a failed agreement. |
 | **Lineage poisoning** (withholding or altering the `lineage` of an embedded bundle) | The `lineage` member is not covered by the element's `vid` (RFC-0004 §5, §7), so any holder can drop it, or add, remove or modify an element, and O1 still names the same version. `Structure` then has `agreement_id` and `lineage` `null` (§9.8.1): a candidate is reported with `agreement_id: null` and `amends_origin: false`, a subject with `agreement_id: null`, and the version is no longer listed in the `later_versions` of its earlier versions (§10.4.2). Never a false VALID, ACCEPTED or RESOLVED: the inner run of a candidate fails or halts on the same `lineage` (B2 or A7), so its `result` is not VALID, it is neither ACCEPTED nor UNATTRIBUTED, and as an instrument it is not in force (§10.4.3). `version` and `participants` are read from the agreement bytes alone, so the version number and a recorded rejection stay visible. A non-null `agreement_id` cannot be forged: every lineage that passes A7 yields the same values (§9.8.1). Consequently `agreement_id: null` and `amends_origin: false` on a candidate whose `result` is not VALID do not show that it is a new agreement or that it leaves the origin agreements untouched; an assembler restores them by embedding the full `lineage` (§7.2). |
 | **Proposal hijacking** (front-running someone's draft) | Candidates are keyed by `version_id`: a hijacker only adds itself to `proposers`, cannot withdraw others' proposals (`E_NOT_PROPOSER`), and cannot make the record INVALID. It can, however, block the withdrawal of the candidate: a candidate is WITHDRAWN only when every proposal of it is withdrawn by its own proposer (next row). |
 | **State pinning by members** | Members can keep the state from reaching RESOLVED or NO_AGREEMENT with events that follow the rules: (a) a VALID candidate with a participant who never joins stays UNATTRIBUTED, which is open-like and takes precedence over WITHDRAWN and REJECTED (§10.2); (b) a co-proposal of someone else's version keeps it from WITHDRAWN while the co-proposal stands; (c) a member can propose a draft whose other participants never join or reject, which only it can withdraw. Limit, by design: states are derived, relative to the event set and never terminal (decision D6). Consumers MUST base decisions on the per-candidate `status` and inner `result`, not on `state`. |
@@ -1607,13 +1633,13 @@ embedded result only. New codes are unprefixed, in the style of RFC-0004.
 | **Unsigned genesis** | Listing as founder grants nothing (§5.3); a founder's `join` commits to the whole genesis; applications MUST display it first. |
 | **Privacy** (AN-008) | The genesis, every event, every embedded agreement (including lineages and the agreements named as conflict subjects), delegation and status are visible to every holder of the bundle: embedding the subjects of a conflict, which an effective resolution needs, discloses them to every holder; a declaration whose subjects are not embedded discloses only their `version_id`s and stays UNRESOLVED. Agreements remain provable without the transcript (extract the RFC-0004 bundle of a candidate; elements listed in `ignored_agreements` carry no meaning). Reject and conflict reasons SHOULD be digests. Selective disclosure is future work. |
 | **Human display** | `title`, `intent` and `reason` are signed or hashed verbatim; applications SHOULD flag invisible, bidirectional and confusable characters (RFC-0004 §13). |
-| **Denial of service** | 1 MiB input, at most 256 events with 16 parents each (at most 4096 edges; G1 is linear in them, and G2, which needs ancestor sets, is polynomial and small, at most about 256 × 4096 steps with a naive closure), at most 256 key events of at most 9 signatures each in the negotiation bundle and in each embedded bundle (at most 2304 signature verifications and 35 191 `nextdigest` computations each, RFC-0002 §6.4, §10), 16 embedded bundles each bounded by RFC-0004 (`Structure` runs A1–A5 and A7 at most once per element), at most 256 declarations of 16 versions each (up to about 4000 subjects, most of them without an element; only the at most 16 elements have a non-null lineage, so `later_versions` can be computed from one index of those lineages instead of a scan of every candidate and subject per subject, §10.4.2), depth ≤ 8 for legal content (§7.3). |
+| **Denial of service** | 1 MiB input, at most 256 events with 16 parents each (at most 4096 edges; G1 is linear in them, and G2, which needs ancestor sets, is polynomial and small, at most about 256 × 4096 steps with a naive closure), at most 256 key events of at most 9 signatures each in the negotiation bundle and in each embedded bundle (at most 2304 signature verifications and 37 239 `nextdigest` computations each, RFC-0002 §6.4, §10), at most 256 witness checkpoints of one signature each in each embedded bundle (RFC-0002 §6.5), 16 embedded bundles each bounded by RFC-0004 (`Structure` runs A1–A5 and A7 at most once per element), at most 256 declarations of 16 versions each (up to about 4000 subjects, most of them without an element; only the at most 16 elements have a non-null lineage, so `later_versions` can be computed from one index of those lineages instead of a scan of every candidate and subject per subject, §10.4.2), depth ≤ 8 for legal content (§7.3). |
 | **Earlier-labelled candidates and subjects** (agreements labelled `"warded/0.7"`) | `Structure` reads them in continuity mode (§9.8.1): their participants, version and `agreement_id` are reported, a recorded rejection is kept, and a conflict over them has an `affected` set and can be RESOLVED by a `warded/0.8` resolution. Their own inner run halts at B1, so they are never ACCEPTED or UNATTRIBUTED, and their `resolves` is never read (§10.4.2), so an earlier-labelled agreement is never a resolution. Never a false VALID, ACCEPTED or RESOLVED. A value below the continuity set (`"warded/0.6"` and earlier) gives no structure: such a subject keeps `affected: null`. |
 | **Label regression in a lineage** | A lineage whose `spec` ranks decrease, or whose last element outranks the agreement (a `warded/0.7` agreement over a `warded/0.8` lineage element), fails RFC-0004 A7.2: `Structure` gives `agreement_id: null`, as for lineage poisoning. |
-| **Unsupported features** | Fail safe: another `spec` (B1), another admission policy (N5), another `alg` (K4, V6) or a key event of a reserved type (K1, RFC-0002 §6.1) yields INDETERMINATE; any unknown kind, member or shape is `E_SCHEMA`, including a key event whose `type` is neither `"warded.key-event"` nor reserved. Nothing unknown ever yields VALID or ACCEPTED. |
+| **Unsupported features** | Fail safe: another `spec` (B1), another admission policy (N5), another `alg` (K4, V6) or a key event of a reserved type (K1, RFC-0002 §6.1) yields INDETERMINATE; any unknown kind, member or shape is `E_SCHEMA`, including a key event whose `type` is neither defined by RFC-0002 (`"warded.key-event"`, `"warded.key-event.witnessed"`) nor reserved. Nothing unknown ever yields VALID or ACCEPTED. |
 | **Misreading VALID** | VALID describes the record, not acceptance; `status` per candidate and the markers `conflict_check` (`"declared"`), `time`, `key_revocation` are in every result, and each candidate `result` carries `dependency_check` and `supersession` (§11.2). |
-| **Key compromise** | For a `did:key` actor, undetectable; `key_revocation: "unsupported"`. For a `did:warded` actor, a compromise declared in the bundle's key events makes the events that key signed unestablished (`E_KEY_COMPROMISED`, V9) unless sealed or re-signed: they are never admitted but still take part in resolution, so the events of other members that build on them stay admitted unless their admission needs one of them (a body reference, or the actor's `join` for `Member`). Counterparties SHOULD obtain, in a rotation they hold, seals of the events of a `did:warded` actor that they build on (RFC-0002 §10). Declared in an embedded bundle's key events, it makes the consents and delegations that key signed stop counting there, and its statuses stop giving freshness (their `revoked` lists keep counting only for the delegations that key signed, RFC-0002 §7.4), so an ACCEPTED candidate falls to PENDING (or WITHDRAWN or REJECTED) when the declaration is added, with its `participants` and recorded rejections kept (§10.2). Until a declaration is presented, a stolen op key signs events and consents that count; only declarations present in the bundle apply (`"unchecked"`, RFC-0002 §9.3). A declaration present only in the outer `key_events` affects no candidate (§7.2, §11.2). |
-| **Withholding key events** | An assembler can omit an actor's later rotations, compromise declarations or fork branches, from the negotiation bundle or from an embedded bundle: the events and consents of a stolen key then count. A withheld key event in the middle of a chain yields INDETERMINATE (`E_KEL_MISSING`), and a withheld state that introduces a key yields `E_KEY_UNKNOWN`; absence never makes a key event or an event defective, and never makes the outer verdict INVALID. In an embedded bundle, withholding or adding authentic key events can still flip a candidate `result` between VALID (or INDETERMINATE) and INVALID (`E_REVOKED`), in both directions: once the declaration, fork branch or dangling rotation that kept a revocation status's key from being judged ok is withheld, or a rotation that seals that status or introduces its key is added, that status revokes every delegation of its issuer, and the reverse narrows it again (RFC-0002 §7.4, §9.3; accepted by design, ADR-0009, confirmation 12). `identities`, in the outer result and in each candidate `result`, reports the key state used, so holders compare tips as they compare `heads` (RFC-0002 §9.3). |
+| **Key compromise** | For a `did:key` actor, undetectable; `key_revocation: "unsupported"`. For a `did:warded` actor, a compromise declared in the bundle's key events makes the events that key signed unestablished (`E_KEY_COMPROMISED`, V9) unless sealed or re-signed: they are never admitted but still take part in resolution, so the events of other members that build on them stay admitted unless their admission needs one of them (a body reference, or the actor's `join` for `Member`). Counterparties SHOULD obtain, in a rotation they hold, seals of the events of a `did:warded` actor that they build on (RFC-0002 §10). Declared in an embedded bundle's key events, it makes the consents and delegations that key signed stop counting there, and its statuses stop giving freshness (their `revoked` lists keep counting only for the delegations that key signed, RFC-0002 §7.4), so an ACCEPTED candidate falls to PENDING (or WITHDRAWN or REJECTED) when the declaration is added, with its `participants` and recorded rejections kept (§10.2). Until a declaration is presented, a stolen op key signs events and consents that count; only declarations present in the bundle apply (`"unchecked"`, RFC-0002 §9.3). In an embedded bundle, the consents and delegations of a witnessed participant count only while its witnesses vouch for the key events presented (RFC-0004 C9b, C15), so withholding a declaration there stops helping the participant's maximum age after enough of them accepted it (RFC-0002 §9.3); events of the outer record have no such bound. A declaration present only in the outer `key_events` affects no candidate (§7.2, §11.2). |
+| **Withholding key events** | An assembler can omit an actor's later rotations, compromise declarations or fork branches, from the negotiation bundle or from an embedded bundle: the events and consents of a stolen key then count. A withheld key event in the middle of a chain yields INDETERMINATE (`E_KEL_MISSING`), and a withheld state that introduces a key yields `E_KEY_UNKNOWN`; absence never makes a key event or an event defective, and never makes the outer verdict INVALID. In an embedded bundle, withholding or adding authentic key events can still flip a candidate `result` between VALID (or INDETERMINATE) and INVALID (`E_REVOKED`), in both directions: once the declaration, fork branch or dangling rotation that kept a revocation status's key from being judged ok is withheld, or a rotation that seals that status or introduces its key is added, that status revokes every delegation of its issuer, and the reverse narrows it again (RFC-0002 §7.4, §9.3; accepted by design, ADR-0009, confirmation 12). `identities`, in the outer result and in each candidate `result`, reports the key state used, so holders compare tips as they compare `heads` (RFC-0002 §9.3). For a witnessed participant, the witness checkpoints of an embedded bundle bound the withholding (inner `E_KEY_STATE_STALE`) or show it at once (inner `E_KEY_STATE_CONFLICT`), and the candidate is then not ACCEPTED; they change no `E_REVOKED` outcome. In the outer record nothing bounds it: that record reads no `at` and carries no checkpoints (§9.1). |
 | **Key event poisoning** | Anyone can add key events. One with an unsupported `alg` or of a reserved type yields INDETERMINATE (K4, K1); a rotation whose parent is absent and that names an identity judged at V9 yields INDETERMINATE (`E_KEL_MISSING`) and makes that actor's events unestablished; an authentic rotation chained to a real key event without its parent's authority yields INVALID (K9). Never a false VALID. Assemblers drop such key events (RFC-0002 §5.9). |
 | **Repudiation** | The rotation keys of a `did:warded` actor can declare its genuine op key compromised, and so can a thief of m rotation keys of any of its states: its unsealed events become unestablished (never admitted; the events of other members stay admitted unless their admission needs one of them) and its unsealed consents stop counting. The declaration is visible in `identities[].compromised` but cannot be prevented until time evidence exists (RFC-0002 §9.2, ADR-0009); counterparties SHOULD obtain seals of the events they build on (RFC-0002 §10). |
 
@@ -1642,9 +1668,9 @@ M4 item below was deferred.
 | Time evidence and countersigned consent receipts, which would make delegated consents durable and expiry enforceable (Q11, Q12, ADR-0005) | Evidence work |
 | Selective disclosure of agreements, subjects and negotiations (AN-008) | Later |
 | Per-author chains as explicit proof of equivocation (not needed without negative rules) | Later, if needed |
-| Witness checkpoints bounding the withholding of key events, and the `key_revocation` value `"fresh"` (ADR-0009, decision D4) | M2b.1 |
+| Freshness of the identities whose events form the outer record. Witness checkpoints and the `key_revocation` value `"fresh"` (ADR-0009, decision D4; ADR-0012) are done for agreements and requests (M2b.1, RFC-0002 §7.6); outer records are unchanged, since they read no verification time (§9.1) | Later, if needed |
 | Other identity work deferred by ADR-0009: third-party time evidence as a seal source, `did:warded` delegation audiences and delegated signers, several op keys per state, organisation-delegated identities, a link from a `did:key`, new key types | Later, each with its own ADR |
-| Compaction or checkpoints of key event logs (ADR-0009) | Before 1.0 |
+| Compaction of key event logs (ADR-0009) | Before 1.0 |
 | Operations blocked after revocation (handoff §12 step 13): requests to resource servers under resource delegations | M5: RFC-0007 (ADR-0010) |
 | Transport, gossip, mailboxes, gateway integration | Not in the protocol |
 
@@ -1655,14 +1681,14 @@ not a party, and Agent C, an agent of Charlie that is a party to nothing.
 All objects carry `spec: "warded/0.8"`. Every actor of the walkthrough is
 a `did:key`, so no key events are carried, and every result, outer and
 inner, reports `key_revocation: "unsupported"`, `identities: []` and
-`key_basis: []`. Steps 1–9 are those of `warded/0.4`, re-minted: every
-identifier differs from its `warded/0.4`, `warded/0.5`, `warded/0.6` and
-`warded/0.7` counterparts,
-and every rule and verdict is the same. Candidate objects
-gain `version` and `amends_origin`, and the candidate `agreement_id` is
-read from the agreement bytes (§10.1): in the step-9 twin whose inner
-result is INVALID (`E_SCOPE`), and in step 12 (`E_REVOKED`), it is now `V2`
-where `warded/0.4` reported `null`.
+`key_basis: []` (and, inner, `key_freshness: []`). Steps 1–9 are those of
+`warded/0.4`, re-minted: every identifier differs from its `warded/0.4`,
+`warded/0.5`, `warded/0.6` and `warded/0.7` counterparts, and every rule
+and verdict is the same. Candidate objects gain `version` and
+`amends_origin`, and the candidate `agreement_id` is read from the
+agreement bytes (§10.1): in the step-9 twin whose inner result is INVALID
+(`E_SCOPE`), and in step 12 (`E_REVOKED`), it is now `V2` where
+`warded/0.4` reported `null`.
 
 1. **AGR-001.** Alice, Agent A and Bob each sign a self-signed consent to a
    version-1 agreement `V1`. Its RFC-0004 bundle is VALID and
@@ -1850,6 +1876,12 @@ vector set MUST include:
   key events that leaves a candidate ACCEPTED, and a candidate that falls
   from ACCEPTED to PENDING when a compromise declaration is added to its
   bundle;
+- witnessed identities (M2b.1): events of witnessed actors with a
+  candidate whose witnessed participants are fresh from the checkpoints of
+  its embedded bundle (ACCEPTED, inner `key_revocation` `"fresh"`, outer
+  `"unchecked"`); the same without checkpoints (PENDING, inner
+  `E_KEY_STATE_STALE`, outer verdict unchanged); and a
+  `witness_checkpoints` member in the negotiation bundle (`E_SCHEMA`);
 - one vector per verdict code and per inert code of §15, every candidate
   status, every negotiation state, both conflict statuses, the concurrency
   and status-precedence cases of §10.2 and §13, graph shapes (diamond,
@@ -1870,12 +1902,13 @@ vector set MUST include:
 
 ### 21.1 Changes from `warded/0.7` to `warded/0.8`
 
-`warded/0.7` (milestone M5) is superseded: a `warded/0.8` verifier halts on
-a `warded/0.7`, `warded/0.6`, `warded/0.5` or `warded/0.4` negotiation
+`warded/0.7` (milestone M5) is superseded: a `warded/0.8` verifier halts
+on a `warded/0.7`, `warded/0.6`, `warded/0.5` or `warded/0.4` negotiation
 bundle with `E_UNSUPPORTED_SPEC` (B1). The change records the maintainer
-decisions of 2026-12-10 on ADR-0011 (milestone M6, agreement continuity),
-introduced together with the `warded/0.8` bump of RFC-0002, RFC-0003,
-RFC-0004, RFC-0006 and RFC-0007 (RFC-0004 §14.1).
+decisions of 2026-12-10 on ADR-0011 (agreement continuity) and ADR-0012
+(witness checkpoints, M2b.1), taken with milestone M6, introduced together
+with the `warded/0.8` bump of RFC-0002, RFC-0003, RFC-0004, RFC-0006 and
+RFC-0007 (RFC-0004 §14.1).
 
 - `spec` is `"warded/0.8"` in the genesis, every event and the bundle, and
   embedded RFC-0004 bundles are `warded/0.8` bundles (RFC-0004 §14.1),
@@ -1901,15 +1934,25 @@ RFC-0004, RFC-0006 and RFC-0007 (RFC-0004 §14.1).
   `warded/0.7`); §7.3 and §20 cite `warded/0.9` as the unsupported value
   of the depth vector; §17 gains two rows; §18 drops the cross-spec
   continuity row, now done.
-- Objects, steps, result object and error codes of this document:
-  unchanged. Key events: unchanged in format; a rotation that seals a
-  re-issued event or statement lists the new seal, so its `event_id`
-  changes, and so does every later rotation chained to it (RFC-0004
-  §14.1).
+- Witness checkpoints (RFC-0002 §5.11, ADR-0012) concern the embedded
+  RFC-0004 bundles only: they carry their own, and the RFC-0004 result of
+  a candidate gains `key_freshness` and may report `key_revocation`
+  `"fresh"`. The outer bundle has no such member (§7.1), the outer
+  `key_revocation` is never `"fresh"` (§11.3), and no outer step reads
+  `at` (§9.1). V9 accepts witnessed key events (RFC-0002 §5.10) like any
+  others and judges keys, not freshness. §7.2, §10.2, §11.2, §15 and §17
+  say so; §18 replaces the M2b.1 row by the freshness of outer records.
+- Objects, steps, result object and error codes of this document are
+  otherwise unchanged. Key events of type `"warded.key-event"`: unchanged
+  in format; a rotation that seals a re-issued event or statement lists
+  the new seal, so its `event_id` changes, and so does every later
+  rotation chained to it (RFC-0004 §14.1).
 - Changed outcomes for existing inputs: none, apart from `spec`, the
   identifiers derived from it (including such rotations' `event_id` and
-  the `identities[].tip` that names them) and the order of arrays sorted
-  by such identifiers. An embedded agreement whose `spec` is `"warded/0.7"`,
+  the `identities[].tip` that names them), the order of arrays sorted
+  by such identifiers, and the new key `key_freshness` of each non-null
+  candidate `result`, `[]` or `null` for every bundle without a witnessed
+  key event. An embedded agreement whose `spec` is `"warded/0.7"`,
   whose structure was `null` under every earlier version, now has one; one
   whose `spec` is `"warded/0.6"` or below still has none. As in the
   previous re-mint, vectors with V9 notes of more than one code keep the
@@ -1918,8 +1961,8 @@ RFC-0004, RFC-0006 and RFC-0007 (RFC-0004 §14.1).
   §21.2–§21.5.
 - Every `negotiation/` vector is re-minted under `warded/0.8`; vectors
   that used `warded/0.8` as an unsupported `spec` value now use
-  `warded/0.9`; new vectors cover continuity (§20,
-  `testvectors/README.md`).
+  `warded/0.9`; new vectors cover continuity and witnessed identities
+  (§20, `testvectors/README.md`).
 
 ### 21.2 Changes from `warded/0.6` to `warded/0.7`
 

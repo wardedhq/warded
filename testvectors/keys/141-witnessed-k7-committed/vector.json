@@ -1,0 +1,11 @@
+{
+  "id": "141-witnessed-k7-committed",
+  "description": "RFC-0002 K7, §5.10: a witnessed inception committing to alice-rot-1 to alice-rot-3 whose witnesses are alice-rot-1, witness-1 and witness-2: nextdigest(alice-rot-1, inception) is one of its next digests (E_KEL).",
+  "category": "invalid",
+  "invariants": [],
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_KEL",
+    "identities": null
+  }
+}

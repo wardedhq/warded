@@ -606,16 +606,16 @@ func (g *gen) m2Vectors() ([]agrVector, []agrVector, []agrVector, []agrVector) {
 		return vals(g.status("alice", oldSt, []string{r.id}, nil))
 	})
 	add("dlg-stale-root-check-none-leaf", "indeterminate",
-		"RFC-0003 C15.2: chain alice -> agent-a -> agent-b with a check=status root whose only status is older than max_age and a check=none leaf inside its window; every link is checked, E_REVOCATION_STALE.",
+		"RFC-0003 C15.3: chain alice -> agent-a -> agent-b with a check=status root whose only status is older than max_age and a check=none leaf inside its window; every link is checked, E_REVOCATION_STALE.",
 		inv("NEG-010"), b, aliceMissing("E_REVOCATION_STALE"))
 	_, b = twoLink(nil, nil, func(r, l link) []canonical.Value {
 		return vals(g.status("alice", oldSt, []string{r.id}, nil), g.status("agent-a", stAt, []string{l.id}, nil))
 	})
 	add("dlg-stale-root-fresh-leaf", "indeterminate",
-		"RFC-0003 C15.2: the same chain with a check=status leaf that has a fresh agent-a status; the root is still stale, E_REVOCATION_STALE.",
+		"RFC-0003 C15.3: the same chain with a check=status leaf that has a fresh agent-a status; the root is still stale, E_REVOCATION_STALE.",
 		inv("NEG-010"), b, aliceMissing("E_REVOCATION_STALE"))
 	add("dlg-stale-intermediate", "indeterminate",
-		"RFC-0003 C15.2: chain alice -> agent-a -> agent-b -> agent-a, every link check=status; root and leaf fresh, the intermediate link (issued by agent-a) only listed in an agent-a status older than max_age; E_REVOCATION_STALE.",
+		"RFC-0003 C15.3: chain alice -> agent-a -> agent-b -> agent-a, every link check=status; root and leaf fresh, the intermediate link (issued by agent-a) only listed in an agent-a status older than max_age; E_REVOCATION_STALE.",
 		inv("NEG-010"), bw(tp, vals(midConsent, bobC), envs(mid), vals(
 			g.status("alice", stAt, []string{mid[0].id}, nil),
 			g.status("agent-a", oldSt, []string{mid[1].id}, nil),

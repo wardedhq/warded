@@ -1,0 +1,60 @@
+{
+  "id": "640-cont-carry-forward-f3-witnessed-stale",
+  "description": "RFC-0004 §4.1, C9b (X6): cont-carry-forward-f3-witnessed without witness_checkpoints. Both consents are noted at C9b: INDETERMINATE E_KEY_STATE_STALE, state PROPOSED, missing [alice-w, bob-w]; agreement_id = vid(F3); key_revocation unsupported (no consent counted); key_freshness both stale.",
+  "category": "indeterminate",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "fixture": "continuity/warded-0.7/F3",
+  "expected": {
+    "verdict": "INDETERMINATE",
+    "error": "E_KEY_STATE_STALE",
+    "agreement_id": "sha256:8c8e48e7ec65d0830ee022d2ae0b57a2af0fdaaf620adbf5e4c3d49ad4aaee34",
+    "version_id": "sha256:39778ac94ae65a49ee61c7a1677f75f130bee22c19cda3f158a1d183fa1d461f",
+    "lineage": [
+      "sha256:8c8e48e7ec65d0830ee022d2ae0b57a2af0fdaaf620adbf5e4c3d49ad4aaee34"
+    ],
+    "depends_on": [],
+    "state": "PROPOSED",
+    "missing_consents": [
+      "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+      "did:warded:ae5ba34f346856edc509703d0424585453b6645ac8d5e2823319a3fe8d3ca251"
+    ],
+    "window": null,
+    "key_revocation": "unsupported",
+    "identities": [
+      {
+        "identity": "did:warded:ae5ba34f346856edc509703d0424585453b6645ac8d5e2823319a3fe8d3ca251",
+        "tip": "sha256:fb8ee0aeaadfcdacea577b4e0494e8a47f2b9379a26e1db0f27f81aaf7b9bf39",
+        "sequence": 1,
+        "terminal": false,
+        "fork": null,
+        "compromised": []
+      },
+      {
+        "identity": "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+        "tip": "sha256:66c663c80ca0731e85c84bb1ed19bc224ab9ca4e5193d724563d1cb55571844d",
+        "sequence": 1,
+        "terminal": false,
+        "fork": null,
+        "compromised": []
+      }
+    ],
+    "key_basis": [],
+    "key_freshness": [
+      {
+        "identity": "did:warded:ae5ba34f346856edc509703d0424585453b6645ac8d5e2823319a3fe8d3ca251",
+        "freshness": "stale",
+        "witnessed_at": null
+      },
+      {
+        "identity": "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+        "freshness": "stale",
+        "witnessed_at": null
+      }
+    ],
+    "delegation_revocation": "none",
+    "authority": [],
+    "dependency_check": "unsupported",
+    "supersession": "unchecked"
+  }
+}

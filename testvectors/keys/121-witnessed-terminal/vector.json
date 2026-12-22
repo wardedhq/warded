@@ -1,0 +1,20 @@
+{
+  "id": "121-witnessed-terminal",
+  "description": "RFC-0002 §5.3, §5.10: the witnessed inception of alice-x, then a witnessed terminal rotation 1 (no key, no next; witnesses witness-1 to witness-3), signed by alice-rot-1 and alice-rot-2. VALID, sequence 1, terminal true.",
+  "category": "valid",
+  "invariants": [],
+  "expected": {
+    "verdict": "VALID",
+    "error": null,
+    "identities": [
+      {
+        "identity": "did:warded:7667a13ac2a43d188c7c2482a3c50d0eb86cc0e529652afe75492adfdd46f67a",
+        "tip": "sha256:41d20890803b6e45eb89786c0d9f6c662c6c9d9d5571d890e820983d2180437c",
+        "sequence": 1,
+        "terminal": true,
+        "fork": null,
+        "compromised": []
+      }
+    ]
+  }
+}

@@ -21,8 +21,9 @@
 //       no `at`: any option, `--at` included, is a usage error); prints
 //       {"verdict","error","identities"} on one line, same exit codes.
 //       `keys merge ...` is assembler tooling of the Go CLI only, not a
-//       verification command: it merges key events by `event_id` into a
-//       bundle and, for a negotiation bundle, into each embedded bundle
+//       verification command: it merges key events by `event_id`, and
+//       witness checkpoints by `checkpoint_id`, into a bundle and, for a
+//       negotiation bundle or a request bundle, into each embedded bundle
 //       that judges their identity (RFC-0002 §5.9), and verifies nothing.
 //       This CLI has no such command: `keys merge` is a usage error here
 //       whatever follows, so that `merge` is never read as a file name (a

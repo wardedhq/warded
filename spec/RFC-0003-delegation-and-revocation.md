@@ -2,10 +2,10 @@
 
 | | |
 |---|---|
-| Status | Draft (normative for milestones M2 to M6 and M2b; called by RFC-0004, inside RFC-0005, and by RFC-0007) |
+| Status | Draft (normative for milestones M2 to M6, M2b and M2b.1; called by RFC-0004, inside RFC-0005, and by RFC-0007) |
 | Protocol version | `warded/0.8` (see §15 for the changes of each version) |
 | License | CC-BY-4.0 (see `spec/LICENSE`) |
-| Related | RFC-0002 (identity, key events), RFC-0004 (agreements, validation algorithm), RFC-0005 (negotiation), RFC-0006 (canonical JSON, time arithmetic, signatures), RFC-0007 (resource requests), ADR-0005, ADR-0008 (decision D2: exact-version scope), ADR-0009 (identity rotation and recovery), ADR-0010 (resource delegations and requests), ADR-0011 (agreement continuity) |
+| Related | RFC-0002 (identity, key events, witness checkpoints), RFC-0004 (agreements, validation algorithm), RFC-0005 (negotiation), RFC-0006 (canonical JSON, time arithmetic, signatures), RFC-0007 (resource requests), ADR-0005, ADR-0008 (decision D2: exact-version scope), ADR-0009 (identity rotation and recovery), ADR-0010 (resource delegations and requests), ADR-0011 (agreement continuity), ADR-0012 (witness checkpoints) |
 
 Key words as in RFC 2119 / RFC 8174.
 
@@ -614,7 +614,9 @@ list of a status S counts:
 - for nothing otherwise.
 
 `RevokedSet` does not depend on the order of statuses or delegations, nor
-on any `issued_at`, nor on `at`. It does depend on the key events the
+on any `issued_at`, nor on `at`, nor on the witness checkpoints of the
+bundle: a status of a witnessed issuer revokes whether or not its key
+state is fresh (RFC-0002 §7.6). It does depend on the key events the
 bundle holds, through S8 and `InChain`: withholding or adding authentic
 key events can widen or narrow it, and so turn a result into INVALID
 `E_REVOKED` or back (§12; RFC-0002 §9.3; ADR-0009, confirmation 12).
@@ -689,8 +691,8 @@ never does, even when its `revoked` list counts (§8).
 Both bounds are inclusive: a status issued exactly at `at`, or exactly
 `max_age` seconds before `at`, makes D fresh. The left side of condition 4
 may be negative (for `at` near 0001-01-01T00:00:00Z); it is compared as a
-signed integer. A link with `check=none` is neither fresh nor stale: rule
-C15(b) does not apply to it.
+signed integer. A link with `check=none` is neither fresh nor stale: step
+C15.3 does not apply to it.
 
 Properties:
 
@@ -725,7 +727,7 @@ Properties:
 ### 10.1 Signature
 
 ```
-VerifyChain(participant, signer, context, delegations, statuses, at)
+VerifyChain(participant, signer, context, delegations, statuses, checkpoints, at)
     → counted(entry) | uncounted | note X | fail X
 ```
 
@@ -746,6 +748,9 @@ Inputs:
   for its own key (RFC-0004 §8.6), and `RevokedSet` (§8) derived from them
   and from the `signature.key` of each delegation. An implementation MAY
   compute `RevokedSet` once per bundle;
+- `checkpoints`: the usable witness checkpoints of the bundle (RFC-0002
+  §6.5). Only C15.2 reads them, with the derived state of the root's
+  issuer (RFC-0002 §6.4), through `KeyFresh` (RFC-0002 §7.6);
 - `at`: the verification time.
 
 Outcomes:
@@ -852,15 +857,26 @@ this order, before C15. VerifyChain produces at most one note per consent.
   1. If `at < leaf.validity.not_before`, return **note
      `E_AUTHORITY_NOT_YET_VALID`**. Otherwise, if `at >=
      leaf.validity.not_after`, return **note `E_AUTHORITY_EXPIRED`**.
-  2. For i = 0 … n-1: if `chain[i].revocation.check == "status"` and
+  2. If `chain[0].issuer` is a `did:warded`, compute
+     `KeyFresh(chain[0].issuer, at)` (RFC-0002 §7.6). If it is stale,
+     return **note `E_KEY_STATE_STALE`**; if it is conflict, return
+     **note `E_KEY_STATE_CONFLICT`**; otherwise (unwitnessed or fresh)
+     continue.
+  3. For i = 0 … n-1: if `chain[i].revocation.check == "status"` and
      `chain[i]` is not fresh at `at` (§9), return **note
      `E_REVOCATION_STALE`**.
-  3. Return **counted(entry)** (§10.3).
+  4. Return **counted(entry)** (§10.3).
 
 Checking only the leaf window in C15.1 is exact: after C12, the leaf window
 lies inside every ancestor's window, so `at` is inside every link's window if
 and only if it is inside the leaf's, and at most one of the two codes can
 apply.
+
+C15.2 examines the root's issuer only: every other issuer is the audience
+of the previous link (C11, or RFC-0007 step C11), hence a `did:key`
+(§4.1). It applies whatever `revocation.check` the links have, `none`
+included. The statuses that make `chain[0]` fresh at C15.3 come from the
+same issuer, whose key state C15.2 has already required to be fresh.
 
 ### 10.3 Authority entry
 
@@ -876,13 +892,16 @@ apply.
   is `null` if `chain[i].revocation.check == "none"`; otherwise it is the
   greatest `issued_at` (string order; equal strings are the same value) among
   the usable statuses that make `chain[i]` fresh at `at` (§9 conditions 1–4).
-  At step C15.3 that set is non-empty for every `check=status` link.
+  At step C15.4 that set is non-empty for every `check=status` link.
 
 ### 10.4 Determinism
 
-- C10–C14a depend only on the bundle; C15 is the only part that depends
-  on `at`. Hence `E_AUTHORITY_CHAIN`, `E_AMPLIFICATION`, `E_SCOPE`,
-  `E_REVOKED` and `E_PARTY_KEY` never depend on `at` (RFC-0004 §9.1).
+- C10–C14a depend only on the bundle, and never read its witness
+  checkpoints; C15 is the only part that depends on `at`, and it only
+  notes. Hence `E_AUTHORITY_CHAIN`, `E_AMPLIFICATION`, `E_SCOPE`,
+  `E_REVOKED` and `E_PARTY_KEY` never depend on `at` (RFC-0004 §9.1), and
+  the C15 codes, `E_KEY_STATE_STALE` and `E_KEY_STATE_CONFLICT` included,
+  are INDETERMINATE, never INVALID.
 - Every group has one code and the groups run in a fixed order, so every
   conforming verifier returns the same outcome for the same inputs.
 - C10 stops at the first missing or unusable link counted from the leaf. A
@@ -919,11 +938,17 @@ For each participant whose consent is delegated, a VALID result (RFC-0004
 - `at` is within every link's validity window;
 - every `check=status` link is listed as active by its issuer in a status
   declared no later than `at` and no earlier than `max_age` seconds before
-  `at`.
+  `at`;
+- if the participant is a witnessed `did:warded` identity, a threshold of
+  the witnesses it designated vouch, at most the maximum age it chose
+  before `at`, for key events that the bundle holds, and no checkpoint in
+  the bundle by one of them, dated at or before `at`, names a key event it
+  lacks (C15.2, RFC-0002 §7.6 and §9.1).
 
 The result reports which consents were delegated (`authority`), through which
-chain, with which status times, and whether any link was unchecked
-(`delegation_revocation`).
+chain, with which status times, whether any link was unchecked
+(`delegation_revocation`), and the freshness of each witnessed identity
+(`key_freshness`).
 
 ### 11.2 What VALID does not establish
 
@@ -955,6 +980,7 @@ chain, with which status times, and whether any link was unchecked
 | **Staleness** | one `check=status` delegation with no recent positive status (§9) | INDETERMINATE `E_REVOCATION_STALE` |
 | **Expiration** | one delegation whose window has ended at `at` | INDETERMINATE `E_AUTHORITY_EXPIRED` |
 | **Declared key compromise** | one op key of a `did:warded` identity, by the identity's rotation keys, through a hard rotation (RFC-0002 §5.3) | INDETERMINATE `E_KEY_COMPROMISED` for every consent that key signed for the identity, every consent whose chain reaches a delegation that key signed, and every request whose chain reaches a delegation that key signed (RFC-0007 C10), unless that statement is sealed or re-signed, in every bundle or request bundle that contains the declaration (RFC-0004 C9a; D9 and C10); its statuses no longer give freshness (S8, then `E_REVOCATION_STALE` at C15 where a chain needs them), and their `revoked` lists still apply, but only to the delegations that key signed unless the status is sealed or re-signed (§8); retroactive |
+| **Stale key state** | a witnessed `did:warded` identity whose designated witnesses do not vouch recently enough for the key events presented, or one of which vouches for a key event that is not presented (RFC-0002 §7.6) | INDETERMINATE `E_KEY_STATE_STALE` or `E_KEY_STATE_CONFLICT` for every consent that the identity signed, every consent whose chain it issued and every request whose chain it issued, at that `at` (RFC-0004 C9b; C15.2); its revocations keep counting (§8). Fresh checkpoints, or the missing key events, lift it |
 | **Withdrawal** of consent from an agreement | not defined in `warded/0.8` (an RFC-0005 `withdraw` event withdraws a proposal, never a consent; lifecycle, EPIC 5) | none |
 | **Termination** of an agreement | not defined in `warded/0.8` | none |
 
@@ -998,11 +1024,19 @@ keys. Identity keys are handled by RFC-0002:
   gives (C15). The `revoked` list of a status signed by any key of the
   issuer's presented chain keeps counting, in full if the status is judged
   ok, and otherwise for the delegations signed by that same key only (§8).
-- Only the declarations present in the bundle are applied. A result whose
-  counted participants are all `did:warded` carries `"key_revocation":
-  "unchecked"`; unlike a withheld status, a withheld declaration is not
-  bounded by `max_age` until witness checkpoints exist (M2b.1, RFC-0002
-  §9.3).
+- Only the declarations present in the bundle are applied. For a
+  **witnessed** identity (RFC-0002 §5.10), a withheld declaration is
+  bounded as a withheld status is: a grant of the identity counts only
+  while its witnesses vouch for key events that the bundle holds (C15.2;
+  RFC-0004 C9b), so withholding a declaration stops helping `max_age`
+  seconds after enough of them accepted it. RFC-0002 §9.3 states this
+  bound and its limits: it holds for a holder that delivers its key events
+  and for witnesses that follow their rules, and not for the log before an
+  adoption of witnesses. A result whose counted participants are all
+  witnessed carries `"key_revocation": "fresh"`. For an identity without
+  witnesses nothing bounds the withholding, and a result whose counted
+  participants are all `did:warded` identities, at least one of them
+  unwitnessed, carries `"unchecked"`.
 - Rotation and revocation are independent. A rotation revokes no
   delegation, and a delegation signed by a superseded op key keeps
   counting until its issuer revokes it (§8) or declares that key
@@ -1152,11 +1186,15 @@ keys. Identity keys are handled by RFC-0002:
   status, makes it revoke every delegation of its issuer instead of only
   those its key signed (§8; RFC-0002 §9.3; ADR-0009, confirmation 12).
   The result's `identities` reports the key state used (RFC-0002 §9.3).
+  For a witnessed issuer the first effect is bounded: its chains count
+  only while its witnesses vouch for the key events presented (C15.2,
+  §11.4). The effect on revocations is not: C15.2 never changes
+  `RevokedSet`.
 - **Denial of service.** At most 32 delegations, 32 statuses of at most 512
-  ids each, chains of at most 8 links, 32 consents and 256 key events
-  (RFC-0002 §10) bound verifier work; a delegation lists at most 8 servers
-  and 64 resources, compared as strings. RFC-0007 §5.3 gives the bounds of
-  a request bundle.
+  ids each, chains of at most 8 links, 32 consents, 256 key events and 256
+  witness checkpoints (RFC-0002 §10) bound verifier work; a delegation
+  lists at most 8 servers and 64 resources, compared as strings. RFC-0007
+  §5.3 gives the bounds of a request bundle.
 
 ## 13. Privacy considerations (AN-008)
 
@@ -1180,7 +1218,7 @@ keys. Identity keys are handled by RFC-0002:
 |---|---|---|
 | NEG-003 no commitment without valid authority | A consent signed by another key counts only through a verified chain rooted in the participant (its own key, or for a `did:warded`, a key judged ok against the bundle's key events), scoped to this agreement and role; a participant cannot also be a delegate in the same agreement (`E_SCOPE`), and a delegate that is an op key of a `did:warded` participant leaves the consent not established (`E_PARTY_KEY`). Self-dealing through keys that are not parties is limited by the principal's caveats, and every root carries `agreements` or `counterparties` (§4.1, §7.7, §12) | D1, D9, C6, C10–C14, C14a |
 | NEG-005 delegation cannot amplify | Subset attenuation of every caveat, strictly decreasing depth, nested windows; the kind of a chain is fixed by its root, so consent authority never becomes resource authority or the reverse | C12, C13, RFC-0007 QS |
-| NEG-010 revocation freshness explicit | Positive freshness with a per-link `max_age`; `status_times` and `delegation_revocation` in the result; `key_revocation` (`"unsupported"` or `"unchecked"`, RFC-0002 §9.4) | C15, RFC-0004 §9.3 |
+| NEG-010 revocation freshness explicit | Positive freshness with a per-link `max_age`; `status_times` and `delegation_revocation` in the result; for identity keys, `key_revocation` (`"unsupported"`, `"unchecked"` or `"fresh"`, RFC-0002 §9.4), and, for a witnessed root issuer, freshness of its key state with a per-identity `max_age`, reported in `key_freshness` | C15, RFC-0004 C9b and §9.3 |
 | Principle 3.4 revocability | Only the legitimate issuer can revoke a link; revocation is verifiable offline; revocation, staleness, expiration, withdrawal and termination are distinct | C14, C15, §11.3 |
 | Principle 3.3 least authority | Caveats `agreements` (exact versions), `counterparties` (at least one on every consent root), `commitments`; `servers` and an explicit list of at most 64 `resources` on every resource delegation; 24-hour cap on links that need no freshness evidence | D1, D3, C12, C13 |
 | NEG-006 no silent modification | Delegated consent to an amendment or a resolution agreement counts only under a chain whose root, signed by the principal, has an `agreements` caveat listing its exact `version_id` (hence every link lists it); a delegation for one version never covers another | C12, C13 |
@@ -1189,12 +1227,18 @@ keys. Identity keys are handled by RFC-0002:
 
 ## 15. Version history
 
-- `warded/0.8` (M6, ADR-0011): `spec` value only. Delegations and statuses
-  made under `warded/0.7` are re-issued under `warded/0.8`, never
-  re-minted: continuity covers agreement objects only (RFC-0004 §4.1).
-  §7.3 states that a carry-forward, being an amendment, needs a root
-  caveat naming its exact `version_id`. Every outcome is unchanged apart
-  from `spec`.
+- `warded/0.8` (M6, ADR-0011 and ADR-0012): the objects of this document
+  change only in their `spec` value. Delegations and statuses made under
+  `warded/0.7` are re-issued under `warded/0.8`, never re-minted:
+  continuity covers agreement objects only (RFC-0004 §4.1). §7.3 states
+  that a carry-forward, being an amendment, needs a root caveat naming its
+  exact `version_id`. New step C15.2: a chain whose root issuer is a
+  witnessed `did:warded` identity counts only while its key state is fresh
+  (notes `E_KEY_STATE_STALE` and `E_KEY_STATE_CONFLICT`, RFC-0002 §7.6);
+  the freshness of statuses, formerly C15.2, is now C15.3, and the counted
+  outcome C15.4. VerifyChain takes the usable witness checkpoints (§10.1).
+  Revocation (§8) is unchanged. For a bundle without a witnessed identity,
+  every outcome is unchanged apart from `spec`.
 - `warded/0.7` (M5, ADR-0010): a delegation is a **resource delegation**
   if it has the new members `servers` (1–8 actor identifiers, syntax only)
   and `resources` (1–64 opaque resource identifiers), which go together,

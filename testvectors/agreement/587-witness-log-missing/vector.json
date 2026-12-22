@@ -1,0 +1,37 @@
+{
+  "id": "587-witness-log-missing",
+  "description": "RFC-0002 §6.4 Witnesses(X), §7.5, §7.6 KF1: checkpoints of alice-x's inception (witness-1 at 2026-12-08T11:00:00Z, witness-2 at 2026-12-08T11:30:00Z) with key_events []. Without a resolved inception, Witnesses(alice-x) is none: she is unwitnessed, and the checkpoints have no effect. INDETERMINATE E_KEL_MISSING (KS1), missing [alice-x]; alice-x reported with tip, sequence, terminal and fork null; key_freshness [].",
+  "category": "indeterminate",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "INDETERMINATE",
+    "error": "E_KEL_MISSING",
+    "agreement_id": "sha256:eb11c2698f29a9cc110218ecea74b48347cc236bbe1c1016bbf60f1298d3a7b2",
+    "version_id": "sha256:eb11c2698f29a9cc110218ecea74b48347cc236bbe1c1016bbf60f1298d3a7b2",
+    "lineage": [],
+    "depends_on": [],
+    "state": "PROPOSED",
+    "missing_consents": [
+      "did:warded:7667a13ac2a43d188c7c2482a3c50d0eb86cc0e529652afe75492adfdd46f67a"
+    ],
+    "window": null,
+    "key_revocation": "unsupported",
+    "identities": [
+      {
+        "identity": "did:warded:7667a13ac2a43d188c7c2482a3c50d0eb86cc0e529652afe75492adfdd46f67a",
+        "tip": null,
+        "sequence": null,
+        "terminal": null,
+        "fork": null,
+        "compromised": []
+      }
+    ],
+    "key_basis": [],
+    "key_freshness": [],
+    "delegation_revocation": "none",
+    "authority": [],
+    "dependency_check": "unsupported",
+    "supersession": "unchecked"
+  }
+}

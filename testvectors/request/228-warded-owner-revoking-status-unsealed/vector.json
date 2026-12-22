@@ -50,6 +50,7 @@
         "basis": "sealed"
       }
     ],
+    "key_freshness": [],
     "agreement": null
   }
 }

@@ -1,0 +1,118 @@
+{
+  "id": "263-witness-negotiation-stale",
+  "description": "RFC-0005 §9.8, RFC-0004 C9b: witness-negotiation-fresh with no witness_checkpoints in the embedded bundle. The run of Vx notes both consents at C9b: inner INDETERMINATE E_KEY_STATE_STALE, missing [alice-x, bob-x]; Vx is PENDING and the negotiation UNDER_DISCUSSION. The outer verdict does not change: VALID.",
+  "category": "valid",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "VALID",
+    "error": null,
+    "negotiation_id": "sha256:3694fc174165c841d42b4991b9852c49198d359362f39989927f13441b45f2db",
+    "state": "UNDER_DISCUSSION",
+    "members": [
+      "did:warded:6cd10cd0e11893320991f918a700969240bb5219addd26ab34ac1ad129a3a432",
+      "did:warded:7667a13ac2a43d188c7c2482a3c50d0eb86cc0e529652afe75492adfdd46f67a"
+    ],
+    "heads": [
+      "sha256:4df996723c6068f8dfff4e6710736996736ecb28cdedcf5a230b5fc14cfc9af4"
+    ],
+    "inert": [],
+    "ignored_agreements": [],
+    "candidates": [
+      {
+        "version_id": "sha256:13823da5e6211782135f31ee3b09bfc30bdd733a6c5c9dcfd8b061b71e0b2743",
+        "version": 1,
+        "agreement_id": "sha256:13823da5e6211782135f31ee3b09bfc30bdd733a6c5c9dcfd8b061b71e0b2743",
+        "amends_origin": false,
+        "proposals": [
+          "sha256:4df996723c6068f8dfff4e6710736996736ecb28cdedcf5a230b5fc14cfc9af4"
+        ],
+        "proposers": [
+          "did:warded:6cd10cd0e11893320991f918a700969240bb5219addd26ab34ac1ad129a3a432"
+        ],
+        "counters": [],
+        "participants": [
+          "did:warded:7667a13ac2a43d188c7c2482a3c50d0eb86cc0e529652afe75492adfdd46f67a",
+          "did:warded:6cd10cd0e11893320991f918a700969240bb5219addd26ab34ac1ad129a3a432"
+        ],
+        "unadmitted": [],
+        "rejected_by": [],
+        "withdrawn": false,
+        "status": "PENDING",
+        "result": {
+          "verdict": "INDETERMINATE",
+          "error": "E_KEY_STATE_STALE",
+          "agreement_id": "sha256:13823da5e6211782135f31ee3b09bfc30bdd733a6c5c9dcfd8b061b71e0b2743",
+          "version_id": "sha256:13823da5e6211782135f31ee3b09bfc30bdd733a6c5c9dcfd8b061b71e0b2743",
+          "lineage": [],
+          "depends_on": [],
+          "state": "PROPOSED",
+          "missing_consents": [
+            "did:warded:7667a13ac2a43d188c7c2482a3c50d0eb86cc0e529652afe75492adfdd46f67a",
+            "did:warded:6cd10cd0e11893320991f918a700969240bb5219addd26ab34ac1ad129a3a432"
+          ],
+          "window": null,
+          "key_revocation": "unsupported",
+          "identities": [
+            {
+              "identity": "did:warded:6cd10cd0e11893320991f918a700969240bb5219addd26ab34ac1ad129a3a432",
+              "tip": "sha256:6cd10cd0e11893320991f918a700969240bb5219addd26ab34ac1ad129a3a432",
+              "sequence": 0,
+              "terminal": false,
+              "fork": null,
+              "compromised": []
+            },
+            {
+              "identity": "did:warded:7667a13ac2a43d188c7c2482a3c50d0eb86cc0e529652afe75492adfdd46f67a",
+              "tip": "sha256:7667a13ac2a43d188c7c2482a3c50d0eb86cc0e529652afe75492adfdd46f67a",
+              "sequence": 0,
+              "terminal": false,
+              "fork": null,
+              "compromised": []
+            }
+          ],
+          "key_basis": [],
+          "key_freshness": [
+            {
+              "identity": "did:warded:6cd10cd0e11893320991f918a700969240bb5219addd26ab34ac1ad129a3a432",
+              "freshness": "stale",
+              "witnessed_at": null
+            },
+            {
+              "identity": "did:warded:7667a13ac2a43d188c7c2482a3c50d0eb86cc0e529652afe75492adfdd46f67a",
+              "freshness": "stale",
+              "witnessed_at": null
+            }
+          ],
+          "delegation_revocation": "none",
+          "authority": [],
+          "dependency_check": "unsupported",
+          "supersession": "unchecked"
+        }
+      }
+    ],
+    "conflicts": [],
+    "key_revocation": "unchecked",
+    "identities": [
+      {
+        "identity": "did:warded:6cd10cd0e11893320991f918a700969240bb5219addd26ab34ac1ad129a3a432",
+        "tip": "sha256:6cd10cd0e11893320991f918a700969240bb5219addd26ab34ac1ad129a3a432",
+        "sequence": 0,
+        "terminal": false,
+        "fork": null,
+        "compromised": []
+      },
+      {
+        "identity": "did:warded:7667a13ac2a43d188c7c2482a3c50d0eb86cc0e529652afe75492adfdd46f67a",
+        "tip": "sha256:7667a13ac2a43d188c7c2482a3c50d0eb86cc0e529652afe75492adfdd46f67a",
+        "sequence": 0,
+        "terminal": false,
+        "fork": null,
+        "compromised": []
+      }
+    ],
+    "key_basis": [],
+    "conflict_check": "declared",
+    "time": "declared"
+  }
+}

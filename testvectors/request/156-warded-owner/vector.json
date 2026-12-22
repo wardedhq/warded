@@ -42,6 +42,7 @@
       }
     ],
     "key_basis": [],
+    "key_freshness": [],
     "agreement": null
   }
 }
