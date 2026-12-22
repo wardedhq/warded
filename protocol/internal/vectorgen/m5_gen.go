@@ -61,6 +61,8 @@ type reqVector struct {
 	at         string
 	bundle     []byte
 	exp        reqExpected
+	history    vecHistory
+	usageError bool // no result is expected (exp is unset)
 }
 
 // reqExpected is the result object of RFC-0007 §9.2, written by hand. Its
@@ -82,6 +84,7 @@ type reqExpected struct {
 	Identities           []idReport    `json:"identities"`
 	KeyBasis             []basisEntry  `json:"key_basis"`
 	KeyFreshness         []freshEntry  `json:"key_freshness"`
+	KeySnapshots         []string      `json:"key_snapshots"`
 	Agreement            *agrSummary   `json:"agreement"`
 }
 

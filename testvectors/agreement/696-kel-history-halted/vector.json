@@ -1,0 +1,33 @@
+{
+  "id": "696-kel-history-halted",
+  "description": "RFC-0004 B1, §9.3: the bundle of kel-baseline with spec \"warded/0.9\" and a supplied key snapshot of alice-w. The run halts at B1: INDETERMINATE E_UNSUPPORTED_SPEC; key_snapshots is null, as identities is.",
+  "category": "indeterminate",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "key_history": {
+    "logs": [],
+    "snapshots": [
+      "snapshot-1.json"
+    ]
+  },
+  "expected": {
+    "verdict": "INDETERMINATE",
+    "error": "E_UNSUPPORTED_SPEC",
+    "agreement_id": null,
+    "version_id": null,
+    "lineage": null,
+    "depends_on": null,
+    "state": null,
+    "missing_consents": null,
+    "window": null,
+    "key_revocation": "unsupported",
+    "identities": null,
+    "key_basis": null,
+    "key_freshness": null,
+    "key_snapshots": null,
+    "delegation_revocation": null,
+    "authority": null,
+    "dependency_check": "unsupported",
+    "supersession": "unchecked"
+  }
+}

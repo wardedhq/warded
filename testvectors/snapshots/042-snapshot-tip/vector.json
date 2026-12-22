@@ -1,0 +1,16 @@
+{
+  "id": "042-snapshot-tip",
+  "description": "RFC-0002 §8.2: the log of keys/005-life-cycle: the inception, rotation 1, hard rotation 2 and terminal rotation 3. No anchor: the snapshot goes to the tip, sequence 3. Its bytes are the warded-jcs-v1 form of snapshots/life-cycle-terminal.",
+  "category": "valid",
+  "invariants": [],
+  "entry": "snapshot",
+  "identity": "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+  "anchor": null,
+  "base": null,
+  "expected": {
+    "error": null,
+    "snapshot_id": "sha256:e5ecc1acf4d190f554e4760e254bdd2cc84c014f04c47c18efe71dc320333787",
+    "sequence": 3
+  },
+  "expected_snapshot": "expected-snapshot.json"
+}

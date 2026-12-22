@@ -5,7 +5,7 @@
 | Status | Draft (normative for milestones M5, M6 and M2b.1) |
 | Protocol version | `warded/0.8` (pre-release; see §16 for changes from `warded/0.7`, the first version of this document) |
 | License | CC-BY-4.0 (see `spec/LICENSE`) |
-| Related | RFC-0003 (delegation, revocation, resource delegations, steps C10–C15), RFC-0004 (bundles, steps K1–K9, CP1–CP7, D1–D9 and S1–S8, the agreement verification run at step QA), RFC-0002 (identity, key events, witness checkpoints), RFC-0006 (canonical JSON, time arithmetic, signatures, domain tags), ADR-0006 (as amended), ADR-0010 (M5 decisions, the warded-mcp profile), ADR-0011 (agreement continuity), ADR-0012 (witness checkpoints), `testvectors/README.md` |
+| Related | RFC-0003 (delegation, revocation, resource delegations, steps C10–C15), RFC-0004 (bundles, steps K1–K9, CP1–CP7, D1–D9 and S1–S8, the agreement verification run at step QA), RFC-0002 (identity, key events, witness checkpoints, key snapshots), RFC-0006 (canonical JSON, time arithmetic, signatures, domain tags), ADR-0006 (as amended), ADR-0010 (M5 decisions, the warded-mcp profile), ADR-0011 (agreement continuity), ADR-0012 (witness checkpoints), ADR-0013 (key snapshots and supplied key history), `testvectors/README.md` |
 
 Key words as in RFC 2119 / RFC 8174.
 
@@ -37,6 +37,10 @@ to use it:
   party (§11);
 - what a VALID result means and does not mean (§12).
 
+Since `warded/0.8`, a server may also supply key history that it holds,
+beside the request bundle: key event logs, which prove themselves, and key
+snapshots, for which the server vouches (§8.1, RFC-0002 §5.12, §6.6).
+
 Out of scope:
 
 - what an action or a resource identifier means: each server defines its
@@ -61,7 +65,7 @@ Out of scope:
 A clean-room verifier needs this document, RFC-0003 (delegations, statuses,
 steps C10–C15), RFC-0004 (steps K1–K9, CP1–CP7, D1–D9, S1–S8 and the
 algorithm run at QA), RFC-0002 (key events, KeyState, witness checkpoints,
-KeyFresh) and RFC-0006.
+KeyFresh, supplied key history) and RFC-0006.
 
 ## 2. Concepts
 
@@ -98,6 +102,10 @@ KeyFresh) and RFC-0006.
   delegations, revocation statuses, key events and witness checkpoints
   that support it, and, when the authority is bound to an agreement, the
   RFC-0004 bundle of that agreement (§5).
+- **Supplied key history**: key event logs, and key snapshots that
+  summarize the key events of one identity each, that the server holds and
+  gives to VerifyRequest beside the request bundle (§8.1, RFC-0002 §6.6).
+  It is never read from a bundle.
 - **Agreement binding**: a resource delegation that carries `agreements`
   and `counterparties` authorizes requests only while one of the listed
   agreement versions, with the owner and the counterparty among its
@@ -127,10 +135,10 @@ A `warded/0.8` verifier supports exactly the `spec` value `"warded/0.8"`
 for the request bundle, the request, every delegation and status, and the
 embedded RFC-0004 bundle and every object in it, except the lineage
 elements of the embedded bundle, which carry a value of the RFC-0004
-continuity set (RFC-0004 §4.1). Key events and witness checkpoints carry
-no `spec` member (RFC-0002 §5.8). Requests, delegations and statuses made
-under `warded/0.7` are re-issued under `warded/0.8`, never re-minted
-(ADR-0011).
+continuity set (RFC-0004 §4.1). Key events, witness checkpoints and key
+snapshots carry no `spec` member (RFC-0002 §5.8). Requests, delegations and
+statuses made under `warded/0.7` are re-issued under `warded/0.8`, never
+re-minted (ADR-0011).
 
 ## 4. Request
 
@@ -271,10 +279,11 @@ reported first.
 The `key_events` of a request bundle are used for its own delegations and
 statuses (D9, S8), and its `witness_checkpoints` for the key-state
 freshness of its own chain (QT). Neither ever applies to the embedded
-`agreement` bundle, which carries its own (RFC-0004 §7), exactly as the
-key events of a negotiation bundle never apply to its embedded bundles
-(RFC-0005 §7.1). An owner's key events and checkpoints needed by both are
-included in both.
+`agreement` bundle, which carries its own (RFC-0004 §7), exactly as the key
+events of a negotiation bundle never apply to its embedded bundles
+(RFC-0005 §7.1). An owner's key events needed by both are included in both,
+or supplied once as key history (§8.1), which reaches both. Checkpoints are
+never part of a key history: those needed by both are included in both.
 
 A chain has at most 8 links (RFC-0003 §2), so `delegations` holds at most
 8 elements. It may be empty: VerifyRequest then notes
@@ -286,15 +295,16 @@ of the bytes that are present.
 Bundle assembly is outside the validation algorithm, but a server that
 relies on VerifyRequest assembles its bundles as §11.1 requires: from its
 own store, never from material supplied with the request other than the
-request envelope and, if its profile uses one, what it needs to rebuild
-the arguments object. Assemblers follow RFC-0004 §7: they deduplicate
-statuses by `status_id`, key events by `event_id` and witness checkpoints
-by `checkpoint_id`, include for every `did:warded` issuer of the chain its
-key events from its inception to the latest one they know, closed under
-`prev`, and, if that latest one designates witnesses, the newest
-checkpoint they hold from each of them (RFC-0002 §5.9), and keep only
-copies whose keys count. As in RFC-0004, one defective or extra element
-makes the whole bundle INVALID (bundle poisoning, §13).
+request envelope and, if its profile uses one, what it needs to rebuild the
+arguments object. Assemblers follow RFC-0004 §7: they deduplicate statuses
+by `status_id`, key events by `event_id` and witness checkpoints by
+`checkpoint_id`, make available for every `did:warded` issuer of the chain
+its key events from its inception to the latest one they know, closed under
+`prev`, in the bundle or as supplied key history (§8.1), include, if that
+latest one designates witnesses, the newest checkpoint they hold from each
+of them (RFC-0002 §5.9), and keep only copies whose keys count. As in
+RFC-0004, one defective or extra element makes the whole bundle INVALID
+(bundle poisoning, §13).
 
 ### 5.3 Nesting depth and size
 
@@ -320,12 +330,16 @@ they were inside the request bundle.
 
 The whole request bundle is at most 1 MiB (P1). Verifier work is bounded:
 in the request bundle, 1 request, at most 8 delegations, 32 statuses, 256
-key events of at most 9 signatures each and 256 witness checkpoints; in
-the embedded bundle, the bounds of RFC-0004 §13. That is at most 5257
-signature verifications in all (1 + 8 + 32 + 2304 + 256 in the request
-bundle, 32 + 32 + 32 + 2304 + 256 in the embedded bundle), and at most
-74 478 `nextdigest` computations for key events, twice the bound of
-RFC-0004 §13.
+key events of at most 9 signatures each and 256 witness checkpoints; in the
+embedded bundle, the bounds of RFC-0004 §13. That is at most 5257 signature
+verifications in all (1 + 8 + 32 + 2304 + 256 in the request bundle, 32 +
+32 + 32 + 2304 + 256 in the embedded bundle), and at most 74 478
+`nextdigest` computations for key events, twice the bound of RFC-0004 §13.
+A supplied key history (§8.1), whose documents each have the limits of P1
+(RFC-0006 §2), adds at most 6912 signature verifications and 1 094 784
+`nextdigest` computations, once per call, and raises the `nextdigest` bound
+of the two runs together to 3 181 568, of which the request bundle can
+cause at most 992 000 (RFC-0002 §6.4).
 
 ## 6. Identifiers and tags
 
@@ -390,22 +404,34 @@ message text never enters a request or a record.
 
 ### 8.1 Inputs and outputs
 
-Inputs: the request bundle as raw bytes, and a verification time `at`, a
-string. Before P1 the verifier MUST check that `at` is a valid `timestamp`
-(RFC-0006 §4.1). If it is not, the verifier MUST NOT run the algorithm and
-MUST NOT produce a result object; it reports a usage error to its caller.
-A verifier MUST NOT read a clock, a network or any state other than these
-inputs: identical inputs MUST produce identical results. In particular,
-VerifyRequest cannot know whether a request was already executed (§12.3).
+Inputs:
+
+- the request bundle, as raw bytes;
+- a verification time `at`, a string;
+- optionally, a **supplied key history** (RFC-0002 §6.6): key event logs
+  and key snapshots that the server holds, each as raw bytes. An absent
+  history is an empty one.
+
+Before P1 the verifier MUST check that `at` is a valid `timestamp`
+(RFC-0006 §4.1), then that the supplied key history passes steps H1–H6 of
+RFC-0002 §6.6. If either check fails, the verifier MUST NOT run the
+algorithm and MUST NOT produce a result object; it reports a usage error to
+its caller. These checks do not depend on the bundle, and run once per
+call: the same history then serves the steps on the request bundle and the
+embedded agreement run (QA). A verifier MUST NOT read a clock, a network or
+any state other than these inputs: identical inputs MUST produce identical
+results. In particular, VerifyRequest cannot know whether a request was
+already executed (§12.3).
 
 The algorithm maintains the state of RFC-0004 §8.1 that its steps use
-(`invalid`, `indeterminate`, the key state derived from `key_events`, the
-usable witness checkpoints, `judged` and `basis_entries`, the flags and
-recorded codes of each delegation and status, and `RevokedSet`), and in
-addition `request_id`, the arguments state (`"verified"`, `"undisclosed"`
-or `"none"`), the `chain`, whether the chain was **resolved** (C10
-returned a chain) and **counted** (C15 returned an authority entry), and
-the result of the embedded agreement run.
+(`invalid`, `indeterminate`, the key state derived by K1–K9 from the
+presented key events and the supplied key snapshots, the usable witness
+checkpoints, `judged` and `basis_entries`, the flags and recorded codes of
+each delegation and status, and `RevokedSet`), and in addition
+`request_id`, the arguments state (`"verified"`, `"undisclosed"` or
+`"none"`), the `chain`, whether the chain was **resolved** (C10 returned a
+chain) and **counted** (C15 returned an authority entry), and the result of
+the embedded agreement run.
 
 The steps run in this order: P1, QB1–QB2, Q1–Q5, K1–K9, CP1–CP7 for each
 witness checkpoint, D1–D9 for each delegation, S1–S8 for each status,
@@ -414,17 +440,18 @@ X**", "**Note X**" and "**Halt X**" have the meaning of RFC-0004 §8.1.
 
 Only QT reads `at` directly (QT.2 includes the key-state freshness of a
 witnessed owner), and QA only through the embedded RFC-0004 run, in which
-only C9b, C15 and R4 read it; none of them ever fails. Every step that
-can fail reads only the bytes. Therefore whether the verdict is INVALID,
-and which INVALID code is reported, depend only on the bundle bytes
-(§9.1). The result member `key_freshness` (§9.2) also depends on `at`,
-through KeyFresh (RFC-0002 §7.6), and changes no verdict. The two time
-constants, the 300-second maximum lifetime (Q1) and the 60-second
-allowance (QT.1), are fixed by `warded/0.8`, so a result never depends on
-a setting of the server. Changing them requires a new `spec` value. The
-maximum age of a checkpoint is chosen by the owner in its key events, as
-`max_age` is chosen by the issuer of a link. A server may be stricter as a
-relying party (§11.2); that never changes a result of VerifyRequest.
+only C9b, C15 and R4 read it; none of them ever fails. Every step that can
+fail reads only the bundle bytes and the supplied key history. Therefore
+whether the verdict is INVALID, and which INVALID code is reported, depend
+only on the bundle bytes and the supplied key history (§9.1). The result
+member `key_freshness` (§9.2) also depends on `at`, through KeyFresh
+(RFC-0002 §7.6), and changes no verdict. The two time constants, the
+300-second maximum lifetime (Q1) and the 60-second allowance (QT.1), are
+fixed by `warded/0.8`, so a result never depends on a setting of the
+server. Changing them requires a new `spec` value. The maximum age of a
+checkpoint is chosen by the owner in its key events, as `max_age` is chosen
+by the issuer of a link. A server may be stricter as a relying party
+(§11.2); that never changes a result of VerifyRequest.
 
 ### 8.2 Parsing
 
@@ -486,8 +513,10 @@ With `q` the value of `request` and `p` its `payload`:
 
 ### 8.5 Key events, witness checkpoints, delegations and statuses
 
-- **K1–K9.** As RFC-0004 §8.4: steps K1–K9 of RFC-0002 §6 on `key_events`
-  (`[]` if absent), with the same codes, pending notes and derived state.
+- **K1–K9.** As RFC-0004 §8.4: steps K1–K9 of RFC-0002 §6 on the presented
+  key events, which are the elements of `key_events` (`[]` if absent), then
+  those of the supplied key history (§8.1), with the same codes, pending
+  notes, conflicts and derived state.
 - **CP1–CP7.** As RFC-0004 §8.4a: steps CP1–CP7 of RFC-0002 §6.5 on
   `witness_checkpoints` (`[]` if absent), for each element in array order,
   with the same codes. No CP step reads `at`.
@@ -548,12 +577,13 @@ and no participant. Since C10 to C14 depend only on the bytes, so do
   (QS), and `leaf` has exactly one counterparty (RFC-0003 §4.1). In order:
   1. If the bundle has no `agreement`: note `E_AGREEMENT_UNCONFIRMED`, and
      QA ends.
-  2. Let `r` be the RFC-0004 result object of `Verify(JCS(bundle.agreement),
-     at)`: the RFC-0004 §8 algorithm run on the canonical bytes of the
-     embedded bundle (RFC-0006 §3) at the same `at`, as RFC-0005 step O4
-     does. The run is independent: its notes and failures are not those of
-     this run, and the key events and witness checkpoints of the request
-     bundle take no part in it.
+  2. Let `r` be the RFC-0004 result object of
+     `Verify(JCS(bundle.agreement), at, history)`: the RFC-0004 §8
+     algorithm run on the canonical bytes of the embedded bundle (RFC-0006
+     §3) at the same `at` and with the same supplied key history (§8.1), as
+     RFC-0005 step O4 does. The run is independent: its notes and failures
+     are not those of this run, and the key events and witness checkpoints
+     of the request bundle take no part in it.
   3. If `r.verdict` is INVALID: fail `E_AGREEMENT`.
   4. If `r.version_id` is `null` (the run halted at RFC-0004 B1): note
      `E_AGREEMENT_UNCONFIRMED`, and QA ends.
@@ -567,8 +597,11 @@ and no participant. Since C10 to C14 depend only on the bytes, so do
      `"WITHIN_VALIDITY"`: note `E_AGREEMENT_UNCONFIRMED`.
 
 The order matters: every condition that fails (3, 5) depends only on the
-bytes (RFC-0004 §9.1), and is decided before any condition that depends on
-`at` (6), so `E_AGREEMENT` never depends on `at`. A witnessed participant
+bytes and the supplied key history (RFC-0004 §9.1), and is decided before
+any condition that depends on `at` (6), so `E_AGREEMENT` never depends on
+`at`. A supplied rotation that a key event of the embedded bundle does not
+authorize makes `r` INVALID as if the bundle held it (RFC-0002 §5.12, E1),
+even when it resolves in no other run of the call. A witnessed participant
 of the embedded agreement whose key state is not fresh at `at` leaves `r`
 INDETERMINATE (RFC-0004 C9b, C15), and the binding unconfirmed (6), even
 when the request bundle itself holds fresh checkpoints of that identity.
@@ -577,8 +610,9 @@ or counterparty matches only the same `did:warded` participant.
 
 `JCS(bundle.agreement)` yields the same parsed value as the embedded
 object, so `r` is exactly the result of verifying the embedded bundle
-alone. Implementations MAY run RFC-0004 on the original substring or on
-the parsed value instead, provided the result is identical.
+alone, with the same `at` and the same supplied key history.
+Implementations MAY run RFC-0004 on the original substring or on the parsed
+value instead, provided the result is identical.
 
 ### 8.8 Time
 
@@ -619,66 +653,74 @@ halt of VerifyRequest.
 
 ### 9.1 Definitions
 
-**VALID** — the bundle is well-formed; the request is signed by its
-issuer, the agent; it names the leaf of a chain of at most 8 resource
-delegations whose root the owner signed (for a `did:warded` owner, with a
-key judged ok against the bundle's key events, RFC-0002 §7.1), each signed
-by its issuer and each issued by the audience of the previous one, the
-leaf's audience being the agent; each link grants no more than its parent,
-kinds included; the leaf grants this server, this action and, if named,
-this resource, and the request names a bound agreement version exactly
-when the leaf is bound; no link is revoked by its issuer in the bundle; if
-bound, the embedded agreement bundle is VALID at `at`, within its validity
-period, of that version, and has the owner and the counterparty among its
-participants; at `at` the request is within its lifetime, the leaf is
-within its window, the key state of a witnessed owner is fresh (RFC-0002
-§7.6) and every `check=status` link is fresh; a disclosed arguments object
-matches the request's digest; nothing in the bundle was unsupported.
-*VALID establishes, from the bundle and `at` alone, that the authority
-delegated by the owner named in the result, whoever that actor is, covers
-this request at `at`* (§12.1). Anyone can create a key and issue a root,
-so VALID establishes nothing about a particular resource or server until
-the relying party has compared `owner` and `server` with the owner and the
-server it recognizes (§11.2, §11.9).
+**VALID** — the bundle is well-formed; the request is signed by its issuer,
+the agent; it names the leaf of a chain of at most 8 resource delegations
+whose root the owner signed (for a `did:warded` owner, with a key judged ok
+against the presented key events, RFC-0002 §7.1), each signed by its issuer
+and each issued by the audience of the previous one, the leaf's audience
+being the agent; each link grants no more than its parent, kinds included;
+the leaf grants this server, this action and, if named, this resource, and
+the request names a bound agreement version exactly when the leaf is bound;
+no link is revoked by its issuer in the bundle; if bound, the embedded
+agreement bundle is VALID at `at`, within its validity period, of that
+version, and has the owner and the counterparty among its participants; at
+`at` the request is within its lifetime, the leaf is within its window, the
+key state of a witnessed owner is fresh (RFC-0002 §7.6) and every
+`check=status` link is fresh; a disclosed arguments object matches the
+request's digest; nothing in the bundle was unsupported. *VALID
+establishes, from the bundle, `at` and the supplied key history alone, that
+the authority delegated by the owner named in the result, whoever that
+actor is, covers this request at `at`* (§12.1). A result whose
+`key_snapshots` is not empty also rests on those key snapshots, for which
+whoever supplied them vouches (RFC-0002 §9.2). Anyone can create a key and
+issue a root, so VALID establishes nothing about a particular resource or
+server until the relying party has compared `owner` and `server` with the
+owner and the server it recognizes (§11.2, §11.9).
 
 **INVALID** — the bundle contains something that is wrong: malformed or
 non-canonicalizable input, a schema violation (including an embedded
-agreement or an arguments object that the request does not name); a
-request signed by another key, or with a bad signature; an arguments
-object that does not match the digest; a malformed, duplicated or badly
-signed delegation or status; a malformed, duplicated, badly signed or
-unauthorized key event, or one that breaks its identity's chain; a
-malformed, duplicated or badly signed witness checkpoint; a chain that is
-malformed, amplifies authority or changes kind, is out of scope for the
-request (another server, action or resource, a consent delegation, a
-missing or extra agreement), or contains a link revoked by its issuer; an
-agreement binding whose embedded bundle is INVALID, is another version, or
-lacks the owner or the counterparty as a participant. INVALID **depends
-only on the bundle bytes**, never on `at`, and is **permanent under
-`warded/0.8`**. As in RFC-0004 §9.1, which statuses revoke what follows
-the key events presented, so withholding or adding authentic key events
-can turn a result into INVALID `E_REVOKED`, or back (RFC-0002 §9.3). Which
-statuses revoke never follows the witness checkpoints: a status of a
-witnessed owner revokes whether or not its key state is fresh (RFC-0002
-§7.4).
+agreement or an arguments object that the request does not name); a request
+signed by another key, or with a bad signature; an arguments object that
+does not match the digest; a malformed, duplicated or badly signed
+delegation or status; a malformed, duplicated, badly signed or unauthorized
+key event, or one that breaks its identity's chain; a malformed, duplicated
+or badly signed witness checkpoint; a chain that is malformed, amplifies
+authority or changes kind, is out of scope for the request (another server,
+action or resource, a consent delegation, a missing or extra agreement), or
+contains a link revoked by its issuer; an agreement binding whose embedded
+bundle is INVALID, is another version, or lacks the owner or the
+counterparty as a participant. INVALID **depends only on the bundle bytes
+and the supplied key history**, never on `at`, and is **permanent under
+`warded/0.8`** for these inputs. As in RFC-0004 §9.1, a supplied key event
+log acts as if its key events were in the bundle, a defect found only
+against a supplied key snapshot is INDETERMINATE
+(`E_KEY_SNAPSHOT_CONFLICT`), and a defect of the supplied key history alone
+is a usage error (§8.1). Which statuses revoke what follows the key events
+presented or summarized, so withholding, adding or supplying authentic key
+events, or supplying a key snapshot, can turn a result into INVALID
+`E_REVOKED`, or back (RFC-0002 §9.3). Which statuses revoke never follows
+the witness checkpoints: a status of a witnessed owner revokes whether or
+not its key state is fresh (RFC-0002 §7.4).
 
 **INDETERMINATE** — no defect was found in what could be checked, but the
-verifier cannot conclude that the authority covers the request: the
-bundle declares a `spec` the verifier does not support (halt); the
-request, a key event, a witness checkpoint, a delegation or a status uses
-an unsupported `alg`, or a key event is of a reserved type; a link of the
-chain is missing; the key that signed a link for its `did:warded` issuer
-is not established by the presented key events, or a status is signed by a
-key outside its issuer's presented chain; the bound agreement is not
+verifier cannot conclude that the authority covers the request: the bundle
+declares a `spec` the verifier does not support (halt); the request, a key
+event, a witness checkpoint, a delegation or a status uses an unsupported
+`alg`, or a key event is of a reserved type; a link of the chain is
+missing; the key that signed a link for its `did:warded` issuer is not
+established by the presented key events, or a status is signed by a key
+outside its issuer's presented chain, or a key event contradicts, or is not
+authorized by, a key snapshot that the server supplied for the issuer of a
+link or of a status (`E_KEY_SNAPSHOT_CONFLICT`); the bound agreement is not
 established at `at` (its bundle is missing, INDETERMINATE, of an
 unsupported `spec`, or not within its validity period); the request is not
 yet valid or has expired at `at`; the leaf is not yet valid or has expired
 at `at`; the owner is a witnessed `did:warded` identity that is not fresh
 at `at`, because too few of its designated witnesses vouch recently enough
 for the key events presented (`E_KEY_STATE_STALE`), or because one of them
-vouches for a key event that the bundle lacks (`E_KEY_STATE_CONFLICT`); a
+vouches for a key event that the run lacks (`E_KEY_STATE_CONFLICT`); a
 `check=status` link has no fresh status at `at`. Another bundle, or the
-same bundle at another `at`, may reach VALID.
+same bundle at another `at` or with more key history, may reach VALID.
 
 Consumers MUST treat anything other than VALID as "not established", and
 a server MUST NOT execute the operation (§11.2).
@@ -714,6 +756,7 @@ A verifier reports:
     { "identity": "did:warded:…", "freshness": "fresh | stale | conflict",
       "witnessed_at": "2026-12-10T09:00:00Z or null" }
   ],
+  "key_snapshots": ["sha256:…"],
   "agreement": { "verdict": "VALID", "error": null,
                  "version_id": "sha256:…", "window": "WITHIN_VALIDITY" }
 }
@@ -734,6 +777,7 @@ A verifier reports:
 | `identities` | the reports (below) | `null` | `null` if halted, else the reports |
 | `key_basis` | the entries (below) | `null` | `null` if halted, else the entries |
 | `key_freshness` | the entries (below) | `null` | `null` if halted, else the entries |
+| `key_snapshots` | the list (below) | `null` | `null` if halted, else the list |
 | `agreement` | the summary (below) if QA ran, else `null` | `null` | the summary if QA ran, else `null` |
 
 When the chain was resolved and the run is not INVALID, C11 to C14 passed,
@@ -763,13 +807,14 @@ The agent and the issuers of non-root links are delegates, whose
 compromise is handled by revoking their delegations and reported by
 `delegation_revocation`.
 
-`identities`, `key_basis` and `key_freshness`, when set, are computed as in
-RFC-0004 §9.3 from the KeyState calls of this run (at D9 and S8), whether
-or not the chain was counted; `key_freshness` also reads the usable
-checkpoints of the request bundle, and `at`. For a bundle in which every
-actor is a `did:key`, the three are `[]`. The embedded agreement run
-reports its own key state and freshness, which the summary below does not
-repeat.
+`identities`, `key_basis`, `key_freshness` and `key_snapshots`, when set,
+are computed as in RFC-0004 §9.3 from the KeyState calls of this run (at D9
+and S8), whether or not the chain was counted; `key_freshness` also reads
+the usable checkpoints of the request bundle, and `at`, and `key_snapshots`
+lists the supplied key snapshots whose `identity` has a report in
+`identities`. For a bundle in which every actor is a `did:key`, the four
+are `[]`. The embedded agreement run reports its own key state, freshness
+and key snapshots, which the summary below does not repeat.
 
 The `agreement` summary, when QA ran, has exactly the keys `verdict`,
 `error`, `version_id` and `window`, copied from the embedded result `r`;
@@ -812,6 +857,7 @@ other field exactly.
 | `E_KEY_UNKNOWN` | INDETERMINATE | S8, C10 (recorded at D9) |
 | `E_KEY_COMPROMISED` | INDETERMINATE | C10 (recorded at D9) |
 | `E_KEL_DUPLICITY` | INDETERMINATE | C10 (recorded at D9) |
+| `E_KEY_SNAPSHOT_CONFLICT` | INDETERMINATE | S8, C10 (recorded at D9) |
 | `E_AUTHORITY_MISSING` | INDETERMINATE | C10 |
 | `E_AGREEMENT_UNCONFIRMED` | INDETERMINATE | QA |
 | `E_REQUEST_NOT_YET_VALID` | INDETERMINATE | QT |
@@ -824,15 +870,16 @@ other field exactly.
 
 `E_REQUEST_ARGS`, `E_AGREEMENT`, `E_AGREEMENT_UNCONFIRMED`,
 `E_REQUEST_NOT_YET_VALID` and `E_REQUEST_EXPIRED` were introduced in
-`warded/0.7` and are produced only by VerifyRequest; RFC-0004 and
-RFC-0005 never produce them. The codes of RFC-0004 §11 that concern agreements and
-consents (`E_DUPLICATE_PARTICIPANT`, `E_UNKNOWN_PARTICIPANT`,
-`E_LINEAGE`, `E_PARTICIPANT_DROPPED`, `E_DEPENDENCY`, `E_WRONG_AGREEMENT`,
+`warded/0.7` and are produced only by VerifyRequest; RFC-0004 and RFC-0005
+never produce them. The codes of RFC-0004 §11 that concern agreements and
+consents (`E_DUPLICATE_PARTICIPANT`, `E_UNKNOWN_PARTICIPANT`, `E_LINEAGE`,
+`E_PARTICIPANT_DROPPED`, `E_DEPENDENCY`, `E_WRONG_AGREEMENT`,
 `E_NOT_PARTICIPANT`, `E_ROLE_MISMATCH`, `E_DUPLICATE_CONSENT`,
 `E_LINEAGE_MISSING`, `E_UNSUPPORTED_CONSENT_RULE`, `E_PARTY_KEY`,
 `E_CONSENT_MISSING`) are never the `error` of a VerifyRequest result; they
 can appear in the `error` of its `agreement` summary, which comes from the
-embedded RFC-0004 run.
+embedded RFC-0004 run. A supplied key history that fails H1–H6 has no code:
+it is a usage error (§8.1).
 
 ## 11. Server obligations
 
@@ -848,7 +895,10 @@ operations. A verifier cannot check them and does not try.
   checkpoints that it obtained itself (RFC-0002 §9.3), never from material
   supplied with the request. Only the request envelope, and what its
   profile needs to rebuild the arguments object (for example a salt), come
-  with the request.
+  with the request. The key history it supplies (§8.1) comes from the same
+  sources, and holds only key snapshots that it made itself (RFC-0002 §8.2)
+  or that a source it trusts for everything about the identity gave it
+  (RFC-0002 §5.12).
 - It SHOULD check each object when it stores it (signature, schema, key
   state), so that one defective object cannot make every later request
   INVALID (bundle poisoning, §13).
@@ -874,10 +924,14 @@ operations. A verifier cannot check them and does not try.
   out. A status left out under this rule revokes no link of the chain:
   leaving it out can remove a proof of freshness, which fails closed
   (C15), but never a revocation that the server holds.
-- For every `did:warded` issuer of the chain, it includes every key event
+- For every `did:warded` issuer of the chain, it presents every key event
   it holds for that identity, from its inception to the latest ones it
   holds, closed under `prev` and deduplicated by `event_id` (§5.2), never
-  only the newest.
+  only the newest: in the request bundle, or as supplied key history
+  (§8.1), which also serves the embedded agreement bundle. A key snapshot
+  of the older ones can replace them, together with every later one it
+  holds, every fork branch, and the older rotations that seal an object of
+  the bundle (RFC-0002 §5.12, §11).
 - If the latest of those key events designates witnesses, it includes,
   from each of them, the checkpoint with the greatest `issued_at` not later
   than `at` among those it holds: a checkpoint dated after `at` is ignored
@@ -889,7 +943,8 @@ operations. A verifier cannot check them and does not try.
   enough for the owner's maximum age, every request under a chain of that
   owner is INDETERMINATE (`E_KEY_STATE_STALE`), which fails closed.
 - When the leaf has `agreements`, it includes the RFC-0004 bundle it holds
-  for the version `p.agreement`, with that bundle's own key events and
+  for the version `p.agreement`, with the key events of that bundle's
+  actors, there or in the supplied key history, with that bundle's own
   witness checkpoints, and with the statuses it holds that revoke a
   delegation of that bundle, under the same rules.
 
@@ -993,15 +1048,16 @@ never reaches a human twice.
 
 A server that does not execute immediately after verifying, for example
 while it asks a human to confirm, MUST verify again immediately before
-executing, at its then current time and with the objects it then holds,
-and MUST NOT execute unless that result is VALID. A revocation, a stale
-status, a stale key state of the owner, the end of the leaf's window, the
-end of the request's lifetime or a change of the bound agreement during
-the wait therefore stops the operation. The 300-second lifetime bounds the
-wait. A server SHOULD check the request's remaining lifetime immediately
-before it asks a human, and refuse without asking when too little remains
-for a confirmation (its profile sets the threshold). A request that
-expires while a human is asked is not a decision by that human.
+executing, at its then current time and with the objects and the key
+history it then holds, and MUST NOT execute unless that result is VALID. A
+revocation, a stale status, a stale key state of the owner, the end of the
+leaf's window, the end of the request's lifetime or a change of the bound
+agreement during the wait therefore stops the operation. The 300-second
+lifetime bounds the wait. A server SHOULD check the request's remaining
+lifetime immediately before it asks a human, and refuse without asking when
+too little remains for a confirmation (its profile sets the threshold). A
+request that expires while a human is asked is not a decision by that
+human.
 
 ### 11.6 Operations on sets
 
@@ -1022,23 +1078,32 @@ the code to the requester.
 ### 11.8 Records
 
 A server that keeps records of its decisions SHOULD keep the exact bundle
-bytes it verified, the `at` it used and the result. Anyone can then run
-VerifyRequest on those bytes at that `at` and obtain the same result
-(§8.1). Such a record shows what the bytes held at `at` established. It
-does not show that the server enforced its decision, nor that the request
-was executed only once, and a revoking status added later makes the same
-request INVALID (§12.4). Records therefore keep the bytes as they were held
-at `at`, and their result reads "VALID on the bytes held at `at`".
+bytes it verified, the `at` it used, the key history it supplied and the
+result. Anyone can then run VerifyRequest on those bytes, at that `at` and
+with that key history, and obtain the same result (§8.1). Such a record
+shows what the bytes held at `at` established. It does not show that the
+server enforced its decision, nor that the request was executed only once,
+and a revoking status added later makes the same request INVALID (§12.4).
+Records therefore keep the bytes as they were held at `at`, and their
+result reads "VALID on the bytes held at `at`".
 
-The recorded bytes are exactly the bytes the server verified: a server
-that verified a bundle without the arguments object (§11.3) records it
-without them, and its record reads `args: "undisclosed"`. If a matching
-arguments object is disclosed later (an object whose digest is `p.args`,
-added as the member `args`), VerifyRequest on the bytes with it at the
-same `at` gives the same result except `args: "verified"`, provided the
-bundle still passes P1. The record and the outcome it declares (executed,
-refused, declined) are the server's declarations; only the bytes are
-signed.
+The documents of a supplied key history rarely change between two requests.
+A server can keep each document once, and name it in each record by the
+SHA-256 digest of its bytes, in the order in which it supplied them
+(RFC-0002 §9.7). A record whose result lists `key_snapshots` rests on them:
+the server keeps the key event logs that they summarize as well, so that
+whoever checks the record can make each key snapshot again and compare
+`snapshot_id` (RFC-0002 §8.2), or supply the logs instead.
+
+The recorded bytes are exactly the bytes the server verified: a server that
+verified a bundle without the arguments object (§11.3) records it without
+them, and its record reads `args: "undisclosed"`. If a matching arguments
+object is disclosed later (an object whose digest is `p.args`, added as the
+member `args`), VerifyRequest on the bytes with it, at the same `at` and
+with the same key history, gives the same result except `args: "verified"`,
+provided the bundle still passes P1. The record and the outcome it declares
+(executed, refused, declined) are the server's declarations; only the bytes
+are signed.
 
 A verifier supports one bundle `spec` value, so a verifier of a later
 version halts on a recorded bundle at QB1 (INDETERMINATE,
@@ -1049,28 +1114,34 @@ bundle of another `spec` value as such, not as a mismatch.
 
 ### 11.9 Other relying parties
 
-Anyone else who uses a result as evidence of authority over a resource,
-for example an auditor or a tool that re-checks a server's records, MUST
-compare `result.owner` and `result.server` with the owner and the server
-it expects, for example those of the server whose records it checks.
-Anyone can create a key and issue a root to an agent it controls: the
-result is then VALID and names that key as `owner` (§9.1). Tools that
-report results SHOULD accept an expected owner and server and report a
-mismatch, and otherwise label the result as not compared with any owner.
-This comparison is outside VerifyRequest, whose result depends only on the
-bytes and `at`.
+Anyone else who uses a result as evidence of authority over a resource, for
+example an auditor or a tool that re-checks a server's records, MUST
+compare `result.owner` and `result.server` with the owner and the server it
+expects, for example those of the server whose records it checks. Anyone
+can create a key and issue a root to an agent it controls: the result is
+then VALID and names that key as `owner` (§9.1). Tools that report results
+SHOULD accept an expected owner and server and report a mismatch, and
+otherwise label the result as not compared with any owner. This comparison
+is outside VerifyRequest, whose result depends only on the bytes, `at` and
+the supplied key history.
+
+Nor does such a party take over the trust of another in a key snapshot. A
+result whose `key_snapshots` is not empty is evidence for it only after it
+verified again with key event logs, or with key snapshots that it made from
+them (RFC-0002 §5.12, §9.7).
 
 ## 12. Meaning and limits
 
 ### 12.1 What VALID establishes
 
-A VALID result establishes, from the bundle and `at` alone, that:
+A VALID result establishes, from the bundle, `at` and the supplied key
+history alone, that:
 
-- the owner named in the result, whoever that actor is, signed the root
-  of a chain of at most 8 resource delegations
-  (with its own key for a `did:key`; for a `did:warded`, with a key judged
-  ok against the bundle's key events), each signed by its issuer and each
-  issued by the audience of the previous one;
+- the owner named in the result, whoever that actor is, signed the root of
+  a chain of at most 8 resource delegations (with its own key for a
+  `did:key`; for a `did:warded`, with a key judged ok against the presented
+  key events), each signed by its issuer and each issued by the audience of
+  the previous one;
 - the agent, the audience of the leaf, signed this request;
 - each link grants no more than its parent (actions, servers, resources,
   agreements, counterparties, delegation depth, validity window), and no
@@ -1085,9 +1156,9 @@ A VALID result establishes, from the bundle and `at` alone, that:
   seconds before it;
 - if the owner is a witnessed `did:warded` identity, a threshold of the
   witnesses it designated vouch, at most the maximum age it chose before
-  `at`, for key events that the bundle holds, and no checkpoint in the
-  bundle by one of them, dated at or before `at`, names a key event it
-  lacks (RFC-0002 §7.6, §9.1);
+  `at`, for key events that the bundle or the supplied key history holds,
+  and no checkpoint in the bundle by one of them, dated at or before `at`,
+  names a key event that both lack (RFC-0002 §7.6, §9.1);
 - if the leaf is bound to an agreement, the embedded bundle of that exact
   version is VALID at `at` and within its validity period, and lists the
   owner and the counterparty among its participants.
@@ -1119,16 +1190,17 @@ A VALID result establishes, from the bundle and `at` alone, that:
   whether a newer revoking one exists (RFC-0003 §11.2).
 - **Not that no key was compromised.** A `did:key` owner cannot rotate or
   declare a compromise (`key_revocation: "unsupported"`); for a
-  `did:warded` owner, only the declarations among the presented key events
-  apply. Without witnesses, nothing shows that a declaration was withheld
-  (`"unchecked"`); for a witnessed owner, withholding one stops helping
-  the maximum age after enough of its witnesses accepted it (`"fresh"`,
-  RFC-0002 §9.3), provided that the witnesses follow their rules and
-  received it. A theft that the owner has not declared is visible in
-  neither case. A key retired by a soft rotation keeps signing delegations
-  and statuses that count (`key_basis` lists it as `"superseded"`) until a
-  hard rotation declares it compromised (§13). A stolen agent key signs
-  requests that count until the agent's delegation is revoked or expires.
+  `did:warded` owner, only the declarations that the bundle or the supplied
+  key history holds apply. Without witnesses, nothing shows that a
+  declaration was withheld (`"unchecked"`); for a witnessed owner,
+  withholding one stops helping the maximum age after enough of its
+  witnesses accepted it (`"fresh"`, RFC-0002 §9.3), provided that the
+  witnesses follow their rules and received it. A theft that the owner has
+  not declared is visible in neither case. A key retired by a soft rotation
+  keeps signing delegations and statuses that count (`key_basis` lists it
+  as `"superseded"`) until a hard rotation declares it compromised (§13). A
+  stolen agent key signs requests that count until the agent's delegation
+  is revoked or expires.
 - **Not that the times are true.** `issued_at` is a declaration. The
   lifetime limits use of a request only through the server's `at`.
 - **Not more than RFC-0004 for a bound agreement.** The binding shows that
@@ -1143,16 +1215,16 @@ A VALID result establishes, from the bundle and `at` alone, that:
 
 ### 12.3 Replay is not verifier-checkable
 
-VerifyRequest is a pure function of the bytes and `at` (§8.1): it cannot
-know whether the same request was presented before. A request copied in
-transit or in a log verifies VALID again for as long as it is within its
-lifetime. Single use is therefore an obligation of the server (§11.4),
-which records `request_id`. With it, and provided the server's records
-are shared by every instance acting under its identifier and are never
-rolled back (§11.4, §13), a captured request can be executed at most once,
-within its lifetime (at most 360 seconds of the server's time), with
-exactly its arguments digest, at the one server it names, and under its
-one leaf. Conformance vectors cannot test single use, since the
+VerifyRequest is a pure function of the bytes, `at` and the supplied key
+history (§8.1): it cannot know whether the same request was presented
+before. A request copied in transit or in a log verifies VALID again for as
+long as it is within its lifetime. Single use is therefore an obligation of
+the server (§11.4), which records `request_id`. With it, and provided the
+server's records are shared by every instance acting under its identifier
+and are never rolled back (§11.4, §13), a captured request can be executed
+at most once, within its lifetime (at most 360 seconds of the server's
+time), with exactly its arguments digest, at the one server it names, and
+under its one leaf. Conformance vectors cannot test single use, since the
 verifier holds no state; the test suite of each server covers it.
 
 ### 12.4 Retroactive revocation
@@ -1224,7 +1296,17 @@ the same user."
   server lacks (QT.2, RFC-0002 §9.3). The bound assumes that the owner
   delivers its key events to its witnesses, that the witnesses are honest,
   and that the server knows the key event by which the owner adopted them:
-  a store that lacks this event reports `"unchecked"`, never `"fresh"`.
+  a store that lacks this event reports `"unchecked"`, never `"fresh"`. A
+  key event that the server holds and presents at every verification
+  (§11.1) can no longer be withheld from it (RFC-0002 §9.3).
+- **Trusted key snapshots.** A key snapshot that a server supplies decides
+  which keys are op keys of the owner: a false one lets whoever made it
+  sign authority in the owner's name at that server. A server therefore
+  makes its own, never takes one that came with a request (§11.1), and
+  protects the stored ones as it protects the owner identifier that it
+  recognizes (§11.2): changing either lets someone else sign for the owner.
+  `key_snapshots` in the result names those it rests on. Key event logs
+  need no such trust.
 - **Rollback of the server's store.** A server whose store is rolled back
   to before a revocation keeps accepting the revoked delegation only until
   the delegation's last positive status is older than `max_age`, or its
@@ -1258,10 +1340,11 @@ the same user."
   they know to be superseded (§11.1). A thief of an agent key signs
   requests within the agent's grants until they are revoked or expire.
 - **Agreement binding.** The embedded bundle is verified with its own key
-  events, at the server's `at`. A revocation of a consent delegation used
-  in the embedded bundle makes it INVALID, and the request INVALID
-  `E_AGREEMENT`, once the revoking status is in the embedded bundle; a
-  server includes the revoking statuses it holds there too (§11.1).
+  events and the supplied key history, at the server's `at`. A revocation
+  of a consent delegation used in the embedded bundle makes it INVALID, and
+  the request INVALID `E_AGREEMENT`, once the revoking status is in the
+  embedded bundle; a server includes the revoking statuses it holds there
+  too (§11.1).
 - **Agreements across protocol versions.** A request is bound to an
   exact `version_id` (§8.7). A request bound to a `warded/0.7` version,
   with that version's own `warded/0.7` bundle embedded, halts the embedded
@@ -1313,7 +1396,7 @@ the same user."
 |---|---|---|
 | NEG-005 delegation cannot amplify | Subset attenuation of actions, servers, resources, agreements, counterparties, depth and validity; the kind of a chain is fixed by its root | C12, RFC-0003 §7.8 |
 | NEG-010 explicit revocation freshness | Positive freshness per link (`max_age`), `status_times` and `delegation_revocation` in the result; `key_revocation` for the owner and, for a witnessed owner, freshness of its key state with the maximum age it chose, reported in `key_freshness` | QT (C15), §9.2 |
-| NEG-012 verifiable evidence provenance | A request bundle and its result can be verified again by any implementation, from the bytes and `at` alone; a relying party compares the owner and the server with those it expects | §8.1, §11.8, §11.9 |
+| NEG-012 verifiable evidence provenance | A request bundle and its result can be verified again by any implementation, from the bytes, `at` and the supplied key history alone; a relying party compares the owner and the server with those it expects | §8.1, §11.8, §11.9 |
 | AN-007 declarations vs facts | `issued_at` is a declaration; the lifetime is judged at the server's `at` | QT, §12.2 |
 | AN-008 privacy | Arguments as a salted digest; narrow delegations | §14 |
 | Principle 3.3 least authority | Exact actions, servers and resources per delegation; one operation per request; no wildcard; no open-ended root | D1, QS |
@@ -1323,9 +1406,10 @@ the same user."
 
 ## 16. Version history
 
-- `warded/0.8` (milestone M6, ADR-0011 and ADR-0012, maintainer decisions
-  of 2026-12-10): `warded/0.7` is superseded; a `warded/0.8` verifier
-  halts on a `warded/0.7` request bundle at QB1 (`E_UNSUPPORTED_SPEC`).
+- `warded/0.8` (milestone M6, ADR-0011, ADR-0012 and ADR-0013, maintainer
+  decisions of 2026-12-10): `warded/0.7` is superseded; a `warded/0.8`
+  verifier halts on a `warded/0.7` request bundle at QB1
+  (`E_UNSUPPORTED_SPEC`).
   - `spec` is `"warded/0.8"` in the request bundle, the request, every
     delegation and status, and the embedded RFC-0004 bundle (RFC-0004
     §14.1), whose lineage elements may carry `"warded/0.7"` (§3).
@@ -1342,16 +1426,27 @@ the same user."
     (INDETERMINATE). `key_revocation` may now be `"fresh"`; new result
     key `key_freshness`, after `key_basis` (§9.2). New bounds (§5.3). The
     server includes the checkpoints it holds (§11.1).
+  - Supplied key history (RFC-0002 §6.6, ADR-0013): new optional input of
+    VerifyRequest (§8.1), checked once by H1–H6 before P1 (a failure is a
+    usage error), read by K1–K9 (§8.5) and by the embedded agreement run
+    (QA step 2). New code `E_KEY_SNAPSHOT_CONFLICT` (INDETERMINATE), at S8
+    and C10; new result key `key_snapshots`, after `key_freshness` (§9.2).
+    INVALID now depends on the bundle bytes and the supplied key history
+    (§9.1). A server presents the key events it holds in the bundle or as
+    key history (§11.1), and its records keep that history (§11.8). New
+    bounds (§5.3).
   - The request object and the tags of §6 are unchanged. Changed outcomes
-    for existing inputs: none, apart from `spec`, the identifiers derived
-    from it (including the `event_id` of a rotation that seals a
-    re-issued statement), the order of arrays sorted by them, and the new
-    key `key_freshness`, which is `[]` (or `null` where `identities` is
-    `null`) for every request bundle without a witnessed key event.
+    for existing inputs, with no supplied key history: none, apart from
+    `spec`, the identifiers derived from it (including the `event_id` of a
+    rotation that seals a re-issued statement), the order of arrays sorted
+    by them, and the new keys `key_freshness` and `key_snapshots`, which
+    are `[]` (or `null` where `identities` is `null`) for every request
+    bundle without a witnessed key event and every call without a key
+    snapshot.
   - Every `request/` vector is re-minted under `warded/0.8`; vectors that
     used `warded/0.8` as an unsupported `spec` value now use
-    `warded/0.9`; new vectors cover witnessed owners
-    (`testvectors/README.md`).
+    `warded/0.9`; new vectors cover witnessed owners and the supplied key
+    history (`testvectors/README.md`).
 - `warded/0.7` (milestone M5, ADR-0010, maintainer decisions of
   2026-12-09): first version of this document: the request and the request
   bundle, the tags `warded/v1/request`, `warded/v1/request-id` and

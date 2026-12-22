@@ -1,0 +1,33 @@
+{
+  "id": "652-kel-history-log-joint-authority",
+  "description": "RFC-0002 §6.3, §5.12 (E1, F): the bundle of kel-baseline; the supplied log holds only a rotation 1 of alice-w signed by mallory-op and mallory-rot-1, keys that the inception never committed to. Alone it is dangling, which H6 allows; with the bundle's inception it resolves and K9 clause 2 fails, as if it were in the bundle: INVALID E_KEL_AUTHORITY.",
+  "category": "invalid",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "key_history": {
+    "logs": [
+      "log-1.json"
+    ],
+    "snapshots": []
+  },
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_KEL_AUTHORITY",
+    "agreement_id": null,
+    "version_id": null,
+    "lineage": null,
+    "depends_on": null,
+    "state": null,
+    "missing_consents": null,
+    "window": null,
+    "key_revocation": "unsupported",
+    "identities": null,
+    "key_basis": null,
+    "key_freshness": null,
+    "key_snapshots": null,
+    "delegation_revocation": null,
+    "authority": null,
+    "dependency_check": "unsupported",
+    "supersession": "unchecked"
+  }
+}

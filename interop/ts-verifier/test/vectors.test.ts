@@ -2,19 +2,22 @@
 // Copyright 2026 The Warded Authors
 
 // Runs every shared conformance vector of testvectors/index.json (canonical,
-// agreement, negotiation, keys, request) as one node:test test each, so
-// that `npm test` covers them. Negotiation vectors also check standalone
-// versus embedded equivalence (RFC-0005 §9.8), and request vectors whose
-// run reached QA step 2 the same equivalence for their `agreement` summary
-// (RFC-0007 §8.7). The continuity fixtures listed under `continuity` (not a
-// category) are checked as testvectors/README.md, "Continuity fixtures",
-// requires.
+// agreement, negotiation, keys, request, snapshots) as one node:test test
+// each, so that `npm test` covers them. Negotiation vectors also check
+// standalone versus embedded equivalence (RFC-0005 §9.8), and request vectors
+// whose run reached QA step 2 the same equivalence for their `agreement`
+// summary (RFC-0007 §8.7), both with the supplied key history of the vector.
+// The continuity fixtures listed under `continuity` (not a category) are
+// checked as testvectors/README.md, "Continuity fixtures", requires, and so
+// are the properties of the supplied key history and of key snapshots
+// ("Properties", key-history.ts).
 
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { CATEGORIES, checkContinuity, checkVector, loadIndex } from "./vector-runner.ts";
+import { checkProperties } from "./key-history.ts";
+import { CATEGORIES, checkContinuity, checkVector, loadIndex, readJson } from "./vector-runner.ts";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "testvectors");
 const index = loadIndex(root);
@@ -40,5 +43,28 @@ describe("continuity fixtures (RFC-0004 §4.1.1 S5)", () => {
     assert.ok(o.directories > 0, "no continuity directory in index.json");
     assert.ok(o.fixtures > 0, "no fixture");
     assert.ok(o.references > 0, "no vector names a fixture");
+  });
+});
+
+describe("properties of the supplied key history and of key snapshots (RFC-0002 §5.12, §6.6, §8.2)", () => {
+  for (const p of checkProperties(root, index)) {
+    test(p.name, () => {
+      assert.deepEqual(p.failures, []);
+      assert.ok(p.checks > 0, "no input for this property");
+    });
+  }
+  test("no vector but kel-history-* and history-usage-* has a key_history; both outcomes occur", () => {
+    let results = 0;
+    let usageErrors = 0;
+    for (const category of ["agreement", "negotiation", "request"] as const) {
+      for (const id of index[category]) {
+        const desc = readJson(join(root, id, "vector.json"));
+        if (!("key_history" in desc)) continue;
+        assert.match(id, /\/\d+-(kel-history|history-usage)-/);
+        if (desc.expected_usage_error === true) usageErrors++;
+        else results++;
+      }
+    }
+    assert.ok(results > 0 && usageErrors > 0);
   });
 });

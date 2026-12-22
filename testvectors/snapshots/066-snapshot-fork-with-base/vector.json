@@ -1,0 +1,16 @@
+{
+  "id": "066-snapshot-fork-with-base",
+  "description": "RFC-0002 §8.2 N3 (Fork): the base is the snapshot of the inception and rotation 1; the log holds the other rotation 1 alone. The fork is found against the record (E_KEL_DUPLICITY).",
+  "category": "indeterminate",
+  "invariants": [],
+  "entry": "snapshot",
+  "identity": "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+  "anchor": null,
+  "base": "base-snapshot.json",
+  "expected": {
+    "error": "E_KEL_DUPLICITY",
+    "snapshot_id": null,
+    "sequence": null
+  },
+  "expected_snapshot": null
+}

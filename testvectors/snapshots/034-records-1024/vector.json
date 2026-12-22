@@ -1,0 +1,12 @@
+{
+  "id": "034-records-1024",
+  "description": "RFC-0002 §8.1, §10: the snapshot of schema-records-1025 without its last record: 1024 records, the maximum. CheckKeySnapshot says that a snapshot is well formed, not that it is true: VALID, although no key event has the made-up event_ids.",
+  "category": "valid",
+  "invariants": [],
+  "entry": "check-snapshot",
+  "expected": {
+    "verdict": "VALID",
+    "error": null,
+    "snapshot_id": "sha256:6cae1b88a2f3844daef537deabbd389066c4245b1e846e6a0b654e6efcf7835e"
+  }
+}

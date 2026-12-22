@@ -33,6 +33,7 @@
         "witnessed_at": "2026-12-08T11:00:00Z"
       }
     ],
+    "key_snapshots": [],
     "delegation_revocation": "none",
     "authority": [],
     "dependency_check": "unsupported",

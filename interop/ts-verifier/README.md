@@ -6,17 +6,21 @@ consent, verifiable revocation, negotiation, amendments, dependencies and
 declared conflicts, rotatable `did:warded` identities with key rotation,
 recovery and declared key compromise, resource delegations with signed
 resource requests, the continuity of agreements across protocol versions,
-and witness checkpoints, which bound how long key events can be withheld),
-written only from the specification documents:
+witness checkpoints, which bound how long key events can be withheld, and
+key snapshots with the key history that a verifier supplies beside a
+bundle), written only from the specification documents:
 
 - `spec/RFC-0006-canonical-json-and-signatures.md` (warded-json-v1 parser,
   warded-jcs-v1 canonical serialization, encodings, integer time arithmetic
   `secs()`, hashing, strict Ed25519, hash and signature tags)
 - `spec/RFC-0002-identity.md` (`did:key` Ed25519 identifiers; `did:warded`
   identifiers, key events, the witnessed ones of §5.10 included, steps
-  K1–K9, witness checkpoints, §5.11, steps CP1–CP7, §6.5, derived state,
-  KeyState, InChain, KeyFresh, §7.6, identity reports, `key_basis` and
-  `key_freshness`, `key_revocation`, §9.4, VerifyKeyEvents)
+  K1–K9 with K8a and KC, §6.1–§6.3, witness checkpoints, §5.11, steps
+  CP1–CP7, §6.5, key snapshots, §5.12, the supplied key history and its
+  checks H1–H6, §6.6, derived state, KeyState, InChain, KeyFresh, §7.6,
+  identity reports, `key_basis`, `key_freshness` and `key_snapshots`,
+  §7.5, `key_revocation`, §9.4, VerifyKeyEvents, §8, CheckKeySnapshot and
+  SnapshotKeyEvents, §8.1–§8.2)
 - `spec/RFC-0003-delegation-and-revocation.md` (delegations of both kinds,
   consent and resource, §4.1 and §7.8; revocation statuses, caveats and
   attenuation, revocation and freshness semantics, the `RevokedSet`
@@ -35,9 +39,10 @@ written only from the specification documents:
   `request_id` and the arguments digest, the validation algorithm
   VerifyRequest P1, QB, Q, K, CP, D, S, C10, C11, C12, QS, C14, QA, QT,
   and the result object; §16 for the move to `warded/0.8`)
-- `spec/adr/` (ADR-0009 for M2b, ADR-0010 for M5, ADR-0011 and ADR-0012
-  for M6)
-- `testvectors/README.md` (vector format and the continuity fixtures)
+- `spec/adr/` (ADR-0009 for M2b, ADR-0010 for M5, ADR-0011, ADR-0012 and
+  ADR-0013 for M6)
+- `testvectors/README.md` (vector format, the continuity fixtures, and the
+  command lines for a supplied key history and for key snapshots)
 
 It was written without reading the Go implementation in `protocol/` (the
 negotiation module and the M4, M2b, M5 and M6 changes included: only the
@@ -59,26 +64,34 @@ stripping). No npm dependencies; cryptography uses `node:crypto` (OpenSSL).
 # Verify a bundle at a given time. Prints one line of JSON (RFC-0004 §9.3):
 # verdict, error, agreement_id, version_id, lineage, depends_on, state,
 # missing_consents, window, key_revocation, identities, key_basis,
-# key_freshness, delegation_revocation, authority, dependency_check,
-# supersession.
+# key_freshness, key_snapshots, delegation_revocation, authority,
+# dependency_check, supersession.
 # Exit status: 0 VALID, 1 INVALID, 2 INDETERMINATE, 64 usage error.
 node src/cli.ts verify --at 2026-12-08T12:00:00Z bundle.json
+
+# The same with key history that you hold (RFC-0002 §6.6): any number of
+# key event logs, which prove themselves, and of key snapshots, which you
+# vouch for. verify-negotiation and verify-request take the same options.
+node src/cli.ts verify --at 2026-12-08T12:00:00Z \
+  --key-snapshot alice-until-rotation-500.json --key-events alice-tail.json \
+  bundle.json
 
 # Verify a negotiation bundle (RFC-0005). Same arguments and exit status;
 # prints one line of JSON (RFC-0005 §11.3): verdict, error, negotiation_id,
 # state, members, heads, inert, ignored_agreements, candidates, conflicts,
-# key_revocation, identities, key_basis, conflict_check, time.
+# key_revocation, identities, key_basis, key_snapshots, conflict_check,
+# time.
 node src/cli.ts verify-negotiation --at 2026-12-08T12:00:00Z negotiation.json
 
 # Verify a request bundle (RFC-0007). Same exit status; prints one line of
 # JSON (RFC-0007 §9.2): verdict, error, request_id, owner, agent, server,
 # action, resource, resources, args, authority, delegation_revocation,
-# key_revocation, identities, key_basis, key_freshness, agreement. With
-# --owner and --server (each optional, either form of actor identifier),
-# it compares the result's owner and server with the expected ones and
-# reports on stderr, for each, whether it matches or was not compared
-# (RFC-0007 §11.9); it exits 3 when the result is VALID but names another
-# owner or server. The comparison never changes the result printed.
+# key_revocation, identities, key_basis, key_freshness, key_snapshots,
+# agreement. With --owner and --server (each optional, either form of actor
+# identifier), it compares the result's owner and server with the expected
+# ones and reports on stderr, for each, whether it matches or was not
+# compared (RFC-0007 §11.9); it exits 3 when the result is VALID but names
+# another owner or server. The comparison never changes the result printed.
 node src/cli.ts verify-request --at 2026-12-10T09:03:00Z \
   --owner did:key:z6Mk... --server did:key:z6Mk... request-bundle.json
 
@@ -86,6 +99,20 @@ node src/cli.ts verify-request --at 2026-12-10T09:03:00Z \
 # option (no verification time); same exit status. Prints one line of
 # JSON: verdict, error, identities.
 node src/cli.ts keys key-event-log.json
+
+# Make the key snapshot of an identity from a key event log (RFC-0002 §8.2),
+# up to --anchor (an event_id; the tip by default), extending the earlier
+# one given with --base. Prints one line of JSON: error, snapshot_id,
+# sequence. Exit status 0, or 1 when error is not null. --out receives the
+# bytes, only when the command exits 0. --check compares the snapshot_id
+# with that of a key snapshot to audit, and exits 1 if they differ.
+node src/cli.ts keys snapshot --identity did:warded:... \
+  --base alice-until-rotation-500.json --out alice-until-rotation-700.json \
+  alice-tail.json
+
+# Check the format of a key snapshot (RFC-0002 §8.1), not its claims. Prints
+# one line of JSON: verdict, error, snapshot_id. Exit status 0 or 1.
+node src/cli.ts keys check-snapshot alice-until-rotation-700.json
 
 # Canonicalize a document. Writes the exact canonical bytes to stdout
 # (exit 0), or {"error":"E_..."} (exit 1). "-" reads stdin.
@@ -96,7 +123,21 @@ There is no command or option for witness checkpoints: they are members of
 the bundles that `verify` and `verify-request` read
 (`witness_checkpoints`), and `--at` is the time their age is measured
 from. A negotiation bundle carries them in its embedded bundles only, and
-a key event log carries none.
+a key event log carries none, like a supplied key history.
+
+`--key-events` and `--key-snapshot` are written like every other option
+(`--name <file>` or `--name=<file>`, in any position) and may be repeated.
+A history that fails one of H1–H6 (RFC-0002 §6.6) is a usage error, like an
+unreadable file or a bad `--at`: exit 64 and nothing on stdout, whatever the
+bundle, with the reason on stderr. The file name `-` reads standard input, at
+most once over all the files of a command. A key snapshot is trusted as it
+is: supply only one that you made yourself (`keys snapshot`) or audited
+(`--check`), and never one that came with a bundle.
+
+`keys snapshot --out` replaces its file as a whole or not at all, through a
+temporary file of the same directory, so `--base` and `--out` may name the
+same file. A log in a file named `snapshot` or `check-snapshot` is given to
+`keys` as `./snapshot`, and so on.
 
 There is no `keys merge` here. `warded-verify keys merge` is assembler
 tooling of the Go CLI only, not a verification command (see
@@ -131,32 +172,39 @@ CLIs.
 | `src/canonical.ts` | byte-level parser, canonical serializer, hash helpers |
 | `src/identity.ts` | base58btc, did:key, the `did:warded` syntax (W1), b64url, timestamps, `secs()` (integer arithmetic, no `Date`), strict Ed25519 verification |
 | `src/schema.ts` | the `spec` value, the continuity set and its ranks (RFC-0004 §4.1), shared closed-schema helpers, actor identifiers of either form, action and resource patterns, the `agreement` action namespace, and the signed-envelope shape |
-| `src/keylog.ts` | RFC-0002 §5–§8: `event_id`, `nextdigest` and `seal`, K1–K9 for plain and witnessed key events (§5.10), the derived state (§6.4, `Witnesses(X)` included), KeyState, InChain, identity reports and `key_basis` (§7.5), VerifyKeyEvents (§8) |
+| `src/keylog.ts` | RFC-0002 §5–§8: `event_id`, `nextdigest` and `seal`, K1–K9 for plain and witnessed key events (§5.10), the records of key snapshots as nodes (K8a) and their checks (KC, K9; §6.2, §6.3), the derived state (§6.4, `Conflict(X)` and `Witnesses(X)` included), KeyState, InChain, identity reports, `key_basis` and `key_snapshots` (§7.5), VerifyKeyEvents (§8) |
+| `src/snapshot.ts` | RFC-0002, ADR-0013: key snapshots and `snapshot_id` (§5.12), CheckKeySnapshot (§8.1), SnapshotKeyEvents (§8.2) |
+| `src/history.ts` | RFC-0002 §6.6, ADR-0013: the supplied key history and its checks H1–H6 |
+| `src/usage.ts` | `UsageError`, raised for an invalid `at`, a key history that fails H1–H6, and a malformed `identity` or `anchor` |
 | `src/witness.ts` | RFC-0002, ADR-0012: witness checkpoints and `checkpoint_id` (§5.11), CP1–CP7 (§6.5), KeyFresh (§7.6), the `key_freshness` entries (§7.5), and the `key_revocation` of RFC-0004 and RFC-0007 results (§9.4) |
 | `src/authority.ts` | RFC-0003: delegation (D1, with the kind rule) and status (S1) schemas, D3 window rules, `RevokedSet` (with the own-key polarity), freshness, VerifyChain (C10–C15, C14a, the key-state freshness of C15.2 included), with C10, C12, C14 and C15 exported for VerifyRequest |
-| `src/verify.ts` | RFC-0004 §8 algorithm in step order, §9.3 result; `checkAgreement` (A1–A5 on an agreement alone, A1 in current or continuity mode), `checkLineage` (A7.1–A7.5, with the order rule of A7.2), and `checkDelegationsAndStatuses` (D1–D9, S1–S8, `RevokedSet`), shared with VerifyRequest |
+| `src/verify.ts` | RFC-0004 §8 algorithm in step order, §9.3 result; `checkAgreement` (A1–A5 on an agreement alone, A1 in current or continuity mode), `checkLineage` (A7.1–A7.5, with the order rule of A7.2), and `checkDelegationsAndStatuses` (D1–D9, S1–S8, `RevokedSet`), shared with VerifyRequest; `checkInputs` (`at`, then H1–H6), shared by the three entry points, and `runBundle`, the algorithm from P1 on, which the embedded runs call with the history already checked |
 | `src/negotiation.ts` | RFC-0005 §9 VerifyNegotiation in step order, `Structure` (§9.8.1, A1 in continuity mode), candidates, state and conflicts (§10), §11.3 result |
 | `src/request.ts` | RFC-0007 §8 VerifyRequest in step order, `request_id` and the arguments digest (§6), §9.2 result |
-| `src/cli.ts` | command-line interface, `verify-request` with `--owner` and `--server` included (no `keys merge`: Go-only assembler tooling) |
+| `src/cli.ts` | command-line interface, `verify-request` with `--owner` and `--server`, `--key-events` and `--key-snapshot`, `keys check-snapshot` and `keys snapshot` included (no `keys merge`: Go-only assembler tooling) |
 | `test/unit.test.ts` | M1 unit tests derived from the RFC examples (under `warded/0.8`) |
 | `test/m2.test.ts` | M2 unit tests: bundles with delegations and statuses signed with `node:crypto` Ed25519 keys |
 | `test/m2b.test.ts` | M2b unit tests: key event logs built and signed with `node:crypto` (checked against constants of the `keys/` vectors), K1–K9 (no promotion included), KeyState, and `did:warded` actors in RFC-0003, RFC-0004 and RFC-0005 bundles |
-| `test/cli.test.ts` | the `keys merge` command line, a usage error here, which `interop/conformance.mjs` never runs on this CLI; the `verify-request` labels, exit 3 and the usage errors of `--owner` and `--server` |
-| `test/helpers.ts` | test identities and builders for agreements, consents, delegations, chains, statuses, key events and witness checkpoints |
+| `test/cli.test.ts` | the `keys merge` command line, a usage error here, which `interop/conformance.mjs` never runs on this CLI; the `verify-request` labels, exit 3 and the usage errors of `--owner` and `--server`; the options of a supplied key history, `keys check-snapshot`, and `keys snapshot` with the files that `--out` writes and the comparison of `--check` |
+| `test/helpers.ts` | test identities and builders for agreements, consents, delegations, chains, statuses, key events, witness checkpoints and key snapshots |
 | `test/negotiation.test.ts` | M3 unit tests: negotiation bundles signed with `node:crypto`; permutation (`events`, `key_events`, `agreements`) and `at` invariance over the shared negotiation vectors |
 | `test/m4.test.ts` | M4 unit tests: amendments and lineage (A7), `depends_on` and `resolves`, the version-scoped `agreements` caveat (C13), `declare-conflict`, amendment candidates and conflicts |
 | `test/request.test.ts` | M5 unit tests: the kinds of delegation (D1), C12 and C13 across kinds, and VerifyRequest step by step (QB, Q1–Q5, C10–C14, QS, QA, QT, result population), with requests, delegations, statuses and agreement bundles signed with `node:crypto` |
 | `test/m6.test.ts` | M6 unit tests: the continuity set and ranks, the two modes of A1, carry-forwards and the order rule of A7.2, statements labelled `warded/0.7`, `Structure` over `warded/0.7` candidates and subjects, and RFC-0007 QA over a carry-forward |
 | `test/witness.test.ts` | M6 unit tests of ADR-0012: witnessed key events (K1, K2, K7, K9 clause 4), `Witnesses(X)`, CP1–CP7, KeyFresh (compared with a restatement of KF1–KF4 on random checkpoints, and against the bound of RFC-0002 §9.3), C9b, C15.2, QT, `key_freshness` and `key_revocation`; and, over the shared vectors, the permutations of `witness_checkpoints` that `testvectors/README.md` requires and the independence of INVALID from `at` |
-| `test/vector-runner.ts` | checks one shared vector (canonical, agreement, negotiation, with the standalone versus embedded check of RFC-0005 §9.8, keys, or request, with the standalone versus embedded check of the `agreement` summary, RFC-0007 §8.7), and the continuity fixtures listed under `continuity` in `index.json` (testvectors/README.md, "Continuity fixtures") |
-| `test/vectors.test.ts` | every vector of `testvectors/index.json` as a `node:test` test, and the continuity fixture checks |
-| `test/vectors.ts` | command-line runner for `testvectors/index.json` and the continuity fixtures |
+| `test/snapshot.test.ts` | M6 unit tests of ADR-0013: the format of key snapshots and `snapshot_id`, CheckKeySnapshot (P1, S1–S4) and SnapshotKeyEvents (N0–N6), rolling and the exact limits of 1024 records and 1 MiB included |
+| `test/history.test.ts` | M6 unit tests of ADR-0013: H1–H6, the merge at K3, records as nodes (K8a), KC and K9 against records, conflicts (KS0), seals on demand, `key_snapshots`, and one history for every run of a call; and the properties E1, E2 and F of RFC-0002 §5.12 on bundles and histories drawn from a pool of key events |
+| `test/key-history.ts` | the properties that `testvectors/README.md` requires over the shared vectors: supplied logs equal inlined ones (E1), key snapshots equal the events they summarize (E2), rolling gives the same key snapshot, and the order of a supplied history changes no verdict |
+| `test/vector-runner.ts` | checks one shared vector (canonical, agreement, negotiation, with the standalone versus embedded check of RFC-0005 §9.8, keys, request, with the standalone versus embedded check of the `agreement` summary, RFC-0007 §8.7, or snapshots, exact bytes included), with the key history that its descriptor supplies, usage errors included, and the continuity fixtures listed under `continuity` in `index.json` (testvectors/README.md, "Continuity fixtures") |
+| `test/vectors.test.ts` | every vector of `testvectors/index.json` as a `node:test` test, the continuity fixture checks and the properties of `test/key-history.ts` |
+| `test/vectors.ts` | command-line runner for the same vectors and checks |
 | `types/node-shim.d.ts` | minimal declarations of the Node built-ins used |
 
 ## Implementation notes (M2)
 
 - Only steps C15 and R4 (and C9b since `warded/0.8`) read `at`; every
-  INVALID code depends on the bundle bytes alone.
+  INVALID code depends on the bundle bytes alone (and, since `warded/0.8`,
+  on the key history that the verifier supplies).
 - D1 (since `warded/0.3`): a consent root delegation (no `parent`) without
   `agreements` and without `counterparties` is `E_SCHEMA`, whether or not
   a consent uses it. A non-root link is not subject to this rule; dropping
@@ -188,8 +236,8 @@ CLIs.
   else `E_PROPOSAL_CONTENT_MISSING`, whatever the array order.
 - G1 is a least fixpoint over usable events; G2 visits resolved events
   parents first, with memoized `Anc(e)` sets computed through inert events.
-- Each candidate's embedded bundle is verified by `verifyBundle` on its
-  canonical bytes (`serialize`); `participants` comes from
+- Each candidate's embedded bundle is verified by RFC-0004 (`runBundle`) on
+  its canonical bytes (`serialize`); `participants` comes from
   `checkAgreement` (RFC-0004 A1–A5) on `a.agreement` alone, whatever the
   inner verdict (RFC-0005 §10.1).
 - "Sorted" lists drop duplicates (RFC-0005 §4): two rejects by one actor
@@ -249,9 +297,10 @@ CLIs.
   (`E_KEL_AUTHORITY`), since the new op key signs `R`. An ancestor without
   `next`, a terminal rotation whose child K9 examines later in array
   order, is skipped. `Anc(R)` is walked through `prev` for each rotation,
-  so the work is quadratic in the length of a chain, within the bound of
-  RFC-0002 §6.4 (35 191 `nextdigest` computations per run). Commitments
-  made on another branch of a fork are not checked.
+  so the work is quadratic in the length of a chain, within the bounds of
+  RFC-0002 §6.4 (since `warded/0.8`, 37 239 `nextdigest` computations per
+  run without a supplied key history). Commitments made on another branch
+  of a fork are not checked.
 - `Fork(X)` is the `sequence` of the sibling events; `Prefix`, `Tip`,
   `Current`, `OpKeys`, `Compromised`, `Seals` (prefix only) and `Gap`
   follow RFC-0002 §6.4. KeyState computes the seal only at KS5. Each call
@@ -311,7 +360,7 @@ CLIs.
   `E_UNSUPPORTED_ALG` and skips Q4 only; every later step runs. A chain
   that C10 leaves unresolved (a note, or a link unusable at D6) skips
   C11 to QT.
-- QA verifies `bundle.agreement` with `verifyBundle` on its canonical bytes
+- QA verifies `bundle.agreement` with `runBundle` on its canonical bytes
   (`serialize`) at the same `at`; the request bundle's key events,
   delegations and statuses take no part in it. The participants of step 5
   are read from `bundle.agreement.agreement`. INVALID (step 3) and a
@@ -347,13 +396,17 @@ CLIs.
   `key_revocation` in their results, three error codes
   (`E_DUPLICATE_CHECKPOINT`, `E_KEY_STATE_STALE`, `E_KEY_STATE_CONFLICT`)
   and two tags, all of them for witnesses (ADR-0012, below); continuity
-  (ADR-0011) adds none. No command or option is added.
+  (ADR-0011) adds none. Key snapshots (ADR-0013, below) change nothing in a
+  bundle: they add an input of the three entry points, the result key
+  `key_snapshots`, the error code `E_KEY_SNAPSHOT_CONFLICT`, two entry
+  points with two codes of their own (`E_KEY_SNAPSHOT`,
+  `E_KEY_SNAPSHOT_LIMIT`), one tag, and the only new commands and options.
 - The continuity set (RFC-0004 §4.1) is `["warded/0.7", "warded/0.8"]`;
   membership is exact string equality and `rank` is the 0-based index
   (`continuityRank` returns -1 for a non-member). `checkAgreement` takes
   the mode of A1: current mode (`spec` exactly `"warded/0.8"`) for the
   agreement of a bundle, hence for the embedded bundle of RFC-0007 QA,
-  which `verifyBundle` checks; continuity mode (a member of the set) for
+  which `runBundle` checks; continuity mode (a member of the set) for
   lineage elements (A7.2) and for RFC-0005 `Structure`. Every other rule
   of A1, and A2–A5, are the same in both modes.
 - A7.2 checks each element completely before the next: A1–A5 in
@@ -420,12 +473,65 @@ Witness checkpoints (ADR-0012):
   its record reads no verification time, and `witness_checkpoints` there
   is `E_SCHEMA`.
 
+Key snapshots and supplied key history (ADR-0013):
+
+- `verifyBundle`, `verifyNegotiation` and `verifyRequest` take an optional
+  third argument, `{ logs, snapshots }`, the raw bytes of key event logs and
+  of key snapshots. H1–H6 run once per call, after the check of `at` and
+  before P1, and a failure throws `UsageError`: no result, whatever the
+  bundle. The checked history (`KeyHistory`) then goes to the outer run and
+  to every embedded RFC-0004 run, while the key events of an outer and of an
+  embedded bundle stay apart as before. An absent history is an empty one,
+  and gives the results of a verifier that knows none, with
+  `key_snapshots` as `[]` (`null` on INVALID and halted runs).
+- H4 compares two copies of one `event_id` by their canonical bytes, so the
+  white space and the member order of a log do not matter, and signatures
+  do. H5 is checked while H4 keeps elements, which bounds the signatures
+  verified; a usage error has no code, so nobody can tell which came first.
+- A run judges the bundle's elements, then the supplied ones (`U`). A second
+  copy in the bundle fails K3; a supplied copy of an event that the bundle
+  holds is dropped without a note, whether or not the bundle's copy is
+  usable. So the copy that the bundle holds decides K4 and K9, and a sound
+  copy in the history never repairs it. Every K1 note, own or supplied,
+  still precedes every K4 note.
+- A record of a key snapshot is read as a `KeyNode`, the same shape as a key
+  event without its signatures (and without seals, which a key snapshot does
+  not hold). K9, the derived state, KeyState and KeyFresh read nodes, and do
+  not ask which kind they have. A usable element with the `event_id` of a
+  record is the node instead of it, resolved or not, and KC compares the
+  two; an unusable one covers nothing.
+- `R0`, the events that the elements resolve without any record, comes
+  first. A rotation of `R0` that fails K9 fails the run as before. Another
+  resolved rotation that fails K9, and an element that contradicts the
+  record it covers (KC), only mark identities (`conflicts`), and K9 goes
+  on, since a later rotation of `R0` may still fail the run. A conflict is
+  noted where the identity is judged (KS0, before KS1), never on its own.
+- An element that contradicts a false key snapshot can close a loop of
+  `prev` links, so the walk of `Anc(R)` stops at a node it has met. There is
+  always a conflict in that case.
+- `nextDigest` writes its canonical text directly and is computed for every
+  ancestor of every rotation, up to 1 590 784 times in a run (RFC-0002
+  §6.4), which takes about a second. A supplied rotation that passed K9 at
+  H6 is not examined again, unless KC marked a conflict in the run.
+- `snapshotKeyEvents` runs K1–K9 on the log with the base as the only
+  supplied key history, so rolling needs no rule of its own. N2 precedes N3:
+  if a conflict leaves the identity without any resolved event, the error is
+  `E_KEL_MISSING`. The bytes returned are the `warded-jcs-v1` form, which is
+  what makes two key snapshots of the same events identical.
+- The properties of RFC-0002 §5.12 are tested over the shared vectors and
+  over random bundles and histories: supplied logs give the result of a
+  bundle that holds their events (E1); a key snapshot gives the result of
+  the events it summarizes, but for `key_snapshots`, the failures of
+  rotations chained to a record, and the seals of summarized rotations
+  (E2); and a history that passes H1–H6 causes no failure and no conflict
+  without a key event of the bundle (F).
+
 ## Tests
 
 ```sh
 npm test            # unit tests and every shared vector (node:test)
 npm run typecheck   # tsc --noEmit (strict)
-npm run vectors     # shared conformance vectors and continuity fixtures, with a per-category summary
+npm run vectors     # shared conformance vectors, continuity fixtures and key history properties, with a summary
 ```
 
 `npm run vectors` accepts an optional path: `node test/vectors.ts <dir>`.

@@ -1,0 +1,16 @@
+{
+  "id": "054-snapshot-base-malformed",
+  "description": "RFC-0002 §8.2 N0: the base is the snapshot of alice-w's inception with a spec member, which CheckKeySnapshot rejects with E_SCHEMA. Every failure of N0 has this one code, and N0 runs before the log is read: the log is not JSON (E_KEY_SNAPSHOT).",
+  "category": "invalid",
+  "invariants": [],
+  "entry": "snapshot",
+  "identity": "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+  "anchor": null,
+  "base": "base-snapshot.json",
+  "expected": {
+    "error": "E_KEY_SNAPSHOT",
+    "snapshot_id": null,
+    "sequence": null
+  },
+  "expected_snapshot": null
+}

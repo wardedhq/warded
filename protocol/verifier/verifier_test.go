@@ -106,7 +106,7 @@ func TestVerifyInvalidTime(t *testing.T) {
 func TestResultJSON(t *testing.T) {
 	b, _ := json.Marshal(Result{Verdict: Invalid, Error: ptr("E_JSON"), KeyRevocation: "unsupported",
 		DependencyCheck: "unsupported", Supersession: "unchecked"})
-	want := `{"verdict":"INVALID","error":"E_JSON","agreement_id":null,"version_id":null,"lineage":null,"depends_on":null,"state":null,"missing_consents":null,"window":null,"key_revocation":"unsupported","identities":null,"key_basis":null,"key_freshness":null,"delegation_revocation":null,"authority":null,"dependency_check":"unsupported","supersession":"unchecked"}`
+	want := `{"verdict":"INVALID","error":"E_JSON","agreement_id":null,"version_id":null,"lineage":null,"depends_on":null,"state":null,"missing_consents":null,"window":null,"key_revocation":"unsupported","identities":null,"key_basis":null,"key_freshness":null,"key_snapshots":null,"delegation_revocation":null,"authority":null,"dependency_check":"unsupported","supersession":"unchecked"}`
 	if string(b) != want {
 		t.Fatalf("got %s", b)
 	}
@@ -139,8 +139,9 @@ func TestResultJSON(t *testing.T) {
 		t.Fatalf("constant members (got %s)", b)
 	}
 	// A bundle of did:key actors only: key_revocation "unsupported",
-	// identities and key_basis [] (RFC-0004 §9.3).
-	for _, k := range []string{"identities", "key_basis"} {
+	// identities, key_basis, key_freshness and key_snapshots [] (RFC-0004
+	// §9.3).
+	for _, k := range []string{"identities", "key_basis", "key_freshness", "key_snapshots"} {
 		if x, ok := m[k].([]any); !ok || len(x) != 0 {
 			t.Fatalf("a did:key-only VALID result must carry %s [] (got %s)", k, b)
 		}
@@ -183,6 +184,21 @@ func checkFreshness(t testing.TB, ids []keylog.IdentityReport, kf []keylog.Fresh
 	}
 }
 
+// checkSnapshots enforces the key_snapshots rules of RFC-0002 §7.5: null
+// exactly when identities is null; otherwise distinct snapshot_ids in byte
+// order, at most one per report.
+func checkSnapshots(t testing.TB, ids []keylog.IdentityReport, ks []string) {
+	t.Helper()
+	if (ids == nil) != (ks == nil) || len(ks) > len(ids) {
+		t.Fatalf("key_snapshots %v with %d reports", ks, len(ids))
+	}
+	for i, s := range ks {
+		if !canonical.IsHashRef(s) || (i > 0 && ks[i-1] >= s) {
+			t.Fatalf("key_snapshots %v", ks)
+		}
+	}
+}
+
 // checkConsistent enforces the RFC-0004 §9.3 table.
 func checkConsistent(t *testing.T, r Result) {
 	t.Helper()
@@ -202,6 +218,7 @@ func checkConsistent(t *testing.T, r Result) {
 		t.Fatalf("identities, key_basis, key_freshness and authority must be null together: %+v", r)
 	}
 	checkFreshness(t, r.Identities, r.KeyFreshness)
+	checkSnapshots(t, r.Identities, r.KeySnapshots)
 	for i, rep := range r.Identities {
 		if !identity.IsDIDWarded(rep.Identity) || rep.Compromised == nil ||
 			(i > 0 && r.Identities[i-1].Identity >= rep.Identity) ||

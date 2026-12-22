@@ -3,9 +3,9 @@
 | | |
 |---|---|
 | Status | Draft (normative for milestones M1 to M6, M2b and M2b.1) |
-| Protocol version | `warded/0.8` (pre-release). The `did:key` rules (§2.1, §3.1) are unchanged since `warded/0.1`; `did:warded` and key events of type `"warded.key-event"` are new in `warded/0.6` and unchanged in `warded/0.7` and `warded/0.8`; witnessed key events (§5.10), witness checkpoints (§5.11) and key-state freshness (§7.6) are new in `warded/0.8`. Key events and witness checkpoints carry no `spec` member (§5.8). See §12. |
+| Protocol version | `warded/0.8` (pre-release). The `did:key` rules (§2.1, §3.1) are unchanged since `warded/0.1`; `did:warded` and key events of type `"warded.key-event"` are new in `warded/0.6` and unchanged in `warded/0.7` and `warded/0.8`; witnessed key events (§5.10), witness checkpoints (§5.11), key-state freshness (§7.6), key snapshots (§5.12) and the supplied key history (§6.6) are new in `warded/0.8`. Key events, witness checkpoints and key snapshots carry no `spec` member (§5.8). See §12. |
 | License | CC-BY-4.0 (see `spec/LICENSE`) |
-| Related | RFC-0006 (encodings, hashing, signatures, domain tags), RFC-0004 (agreements, validation algorithm), RFC-0003 (delegation, revocation), RFC-0005 (negotiation), RFC-0007 (resource requests), ADR-0004 (signature profile), ADR-0009 (identity rotation and recovery, decisions D1–D6), ADR-0010 (resource requests), ADR-0011 (agreement continuity), ADR-0012 (witness checkpoints) |
+| Related | RFC-0006 (encodings, hashing, signatures, domain tags), RFC-0004 (agreements, validation algorithm), RFC-0003 (delegation, revocation), RFC-0005 (negotiation), RFC-0007 (resource requests), ADR-0004 (signature profile), ADR-0009 (identity rotation and recovery, decisions D1–D6), ADR-0010 (resource requests), ADR-0011 (agreement continuity), ADR-0012 (witness checkpoints), ADR-0013 (key snapshots and supplied key history) |
 
 Key words as in RFC 2119 / RFC 8174.
 
@@ -29,26 +29,38 @@ defines two identifier forms:
   in advance by digest, a threshold of which signs each rotation.
 
 This document also defines the validation of key events (§6), how a
-signature made for a `did:warded` actor is judged against them (§7), an
-entry point that verifies a list of key events on its own (§8), and what
-these judgements do and do not establish (§9).
+signature made for a `did:warded` actor is judged against them (§7), entry
+points that verify a list of key events on its own and that check and make
+key snapshots (§8), and what these judgements do and do not establish (§9).
 
 Since `warded/0.8` (milestone M2b.1, ADR-0012), an identity may also
 designate **witnesses** in its key events (§5.10): `did:key` holders that
 sign dated **witness checkpoints** of the latest key event of the identity
 they accepted (§5.11). A grant of a witnessed identity counts only while a
 threshold of its witnesses vouch, within a maximum age of the verification
-time, for key events that the bundle holds (§7.6). Withholding a later
-rotation or compromise declaration from a bundle then stops helping after
-that age, as withholding a delegation revocation does (RFC-0003 §9).
+time, for the key events presented (§7.6). Withholding a later rotation or
+compromise declaration from a bundle then stops helping after that age, as
+withholding a delegation revocation does (RFC-0003 §9).
+
+Also since `warded/0.8` (ADR-0013), the history of an identity no longer
+has to travel in every bundle that the identity signs. A verifier may hold
+**key history** itself and supply it beside the bundle (§6.6): key event
+logs, whose events count as if the bundle held them, and **key snapshots**
+(§5.12), each an unsigned summary of the chain of one identity, which the
+verifier made from logs that it verified (§8.2). Nothing is fetched at
+verification time, and nothing in a bundle points to a history: a chain
+that the bundle and the verifier together do not complete has a gap, which
+fails safe (§7.1).
 
 **Principle.** A signature for a `did:warded` actor is judged by two things
-only: where its key sits in the key events presented with it, and what the
+only: where its key sits in the key events presented for it, and what the
 identity's rotation authority declared there. No declared time, clock,
-resolver, witness or external log takes part. Every key judgement is
-therefore **relative to the key events presented**, as the state of a
-negotiation is relative to the events presented (RFC-0005 §17). Key events
-that are themselves defective are INVALID, which depends only on the bytes.
+resolver or witness takes part, and no log is looked up. Every key
+judgement is therefore **relative to the key events presented**, by the
+bundle or by the verifier itself (§6.6), as the state of a negotiation is
+relative to the events presented (RFC-0005 §17). Key events that are
+themselves defective are INVALID, which depends only on the bytes of the
+bundle and of the key event logs that the verifier supplies.
 A signature whose identity has missing key state, whose key is unknown or
 declared compromised, or whose key was introduced after a fork does not
 count, and the outcome is INDETERMINATE, never INVALID. There is one
@@ -66,17 +78,16 @@ never changes what KeyState returns, it gates only grants (a self-signed
 consent, a delegation chain), never a revocation, and it only notes
 (INDETERMINATE), never fails.
 
-Out of scope (ADR-0009 and ADR-0012 list each deferred item and its
-milestone): third-party time evidence, a
-`did:warded` delegation audience or delegated signer, more than one op key
-per state and statements signed by a threshold of keys, identities
-delegated by an organisation, compaction of key event logs (required
-before 1.0), a link from a `did:key` to a `did:warded`, key types other
-than Ed25519, selective disclosure of key events, publication and
-discovery of key events and of witness checkpoints (transport), gossip
-between witnesses, `did:warded` witnesses, a verifier input that requires
-an identity to be witnessed, human-readable names, and network
-resolution of any kind.
+Out of scope (ADR-0009, ADR-0012 and ADR-0013 list each deferred item and
+its milestone): third-party time evidence, a `did:warded` delegation
+audience or delegated signer, more than one op key per state and statements
+signed by a threshold of keys, identities delegated by an organisation, key
+snapshots that are signed or accepted on the word of a witness, a link from
+a `did:key` to a `did:warded`, key types other than Ed25519, selective
+disclosure of key events, publication and discovery of key events and of
+witness checkpoints (transport), gossip between witnesses, `did:warded`
+witnesses, a verifier input that requires an identity to be witnessed,
+human-readable names, and network resolution of any kind.
 
 **Terms.**
 
@@ -96,9 +107,19 @@ resolution of any kind.
   request (RFC-0007 §4), each signed under its own signature tag (RFC-0006
   §6.2). A request is always signed by its `did:key` issuer, so it is
   never judged against key events.
-- **Presented key events**: the `key_events` of the bundle being verified
-  (RFC-0004 §7, RFC-0005 §7.1, RFC-0007 §5.1), or of the key event log
-  given to VerifyKeyEvents (§8).
+- **Supplied key history**: the key event logs and the key snapshots that a
+  verifier holds and gives to an entry point beside the bundle (§6.6). It
+  is an input, as the verification time is, and is never read from a
+  bundle.
+- **Presented key events**: the key events that a run judges by. First the
+  **own** ones: the `key_events` of the bundle being verified (RFC-0004 §7,
+  RFC-0005 §7.1, RFC-0007 §5.1), or of the key event log given to an entry
+  point of §8. Then the **supplied** ones: those of the logs of the
+  supplied key history.
+- **Key snapshot**: an unsigned summary of the chain of one identity, from
+  its inception to an event called its **anchor**, with one record per key
+  event (§5.12). A verifier trusts a key snapshot because it made it
+  itself.
 - **Witnessed key event**: a key event of type
   `"warded.key-event.witnessed"` (§5.10). Its `witnesses` member
   designates the identity's **witnesses**, a threshold and a maximum
@@ -109,8 +130,8 @@ resolution of any kind.
   `witness_checkpoints` of the RFC-0004 bundle or RFC-0007 request bundle
   being verified (§5.9).
 - **Key-state freshness**: whether, at the verification time, enough
-  designated witnesses vouch recently enough for key events the bundle
-  holds (KeyFresh, §7.6).
+  designated witnesses vouch recently enough for key events that are
+  presented, or summarized by a supplied key snapshot (KeyFresh, §7.6).
 
 ## 2. Syntax
 
@@ -463,28 +484,30 @@ branch of a fork is outside it (§10, Op key theft).
 ### 5.8 Versioning: no `spec` member
 
 Key events of type `"warded.key-event"` and of every type
-`"warded.key-event.*"`, witness checkpoints (§5.11), and the key event log
-of §8 carry **no `spec` member**. Their format and meaning are fixed by
-their `type` together with their tags: `warded/v1/key-event-id`,
-`warded/v1/next-key`, `warded/v1/statement-seal` and `warded/v1/key-event`
-for key events of both defined types (§5.10), and
+`"warded.key-event.*"`, witness checkpoints (§5.11), key snapshots (§5.12),
+and the key event log of §8 carry **no `spec` member**. Their format and
+meaning are fixed by their `type` together with their tags:
+`warded/v1/key-event-id`, `warded/v1/next-key`, `warded/v1/statement-seal`
+and `warded/v1/key-event` for key events of both defined types (§5.10),
 `warded/v1/witness-checkpoint-id` and `warded/v1/witness-checkpoint` for
-witness checkpoints. The `v1` of a tag names the construction, not the
-protocol version (RFC-0006 §5). Consequently:
+witness checkpoints, and `warded/v1/key-snapshot-id` for key snapshots. The
+`v1` of a tag names the construction, not the protocol version (RFC-0006
+§5). Consequently:
 
-- a `did:warded` identifier, every `event_id` and every `checkpoint_id`
-  stay the same across protocol versions: a bundle `spec` change never
-  requires an identity to be re-incepted (ADR-0009, decision D5), nor a
-  witness to sign its checkpoints again (ADR-0012);
-- every verifier of `warded/0.6` or of a later protocol version MUST
-  accept key events of type `"warded.key-event"` and apply §5 and §6 to
-  them, and every verifier of `warded/0.8` or of a later version MUST also
-  accept witnessed key events (§5.10) and witness checkpoints (§5.11). A
-  verifier notes an element of a reserved key event type that its version
-  does not define `E_UNSUPPORTED_KEY_EVENT` and never uses it, so key
-  events that mix formats are INDETERMINATE for it, never INVALID: a
-  `warded/0.6` or `warded/0.7` verifier notes every witnessed key event,
-  and a `warded/0.8` verifier every other reserved type;
+- a `did:warded` identifier, every `event_id`, every `checkpoint_id` and
+  every `snapshot_id` stay the same across protocol versions: a bundle
+  `spec` change never requires an identity to be re-incepted (ADR-0009,
+  decision D5), a witness to sign its checkpoints again (ADR-0012), or a
+  relying party to make its key snapshots again (ADR-0013);
+- every verifier of `warded/0.6` or of a later protocol version MUST accept
+  key events of type `"warded.key-event"` and apply §5 and §6 to them, and
+  every verifier of `warded/0.8` or of a later version MUST also accept
+  witnessed key events (§5.10), witness checkpoints (§5.11) and key
+  snapshots (§5.12). A verifier notes an element of a reserved key event
+  type that its version does not define `E_UNSUPPORTED_KEY_EVENT` and never
+  uses it, so key events that mix formats are INDETERMINATE for it, never
+  INVALID: a `warded/0.6` or `warded/0.7` verifier notes every witnessed
+  key event, and a `warded/0.8` verifier every other reserved type;
 - how the signature of a statement is judged against valid key events
   (§7), and whether a witnessed identity is fresh (§7.6), are rules of the
   protocol version of the bundle that carries the statement, like every
@@ -497,28 +520,35 @@ protocol version (RFC-0006 §5). Consequently:
   ever expected to carry over (ADR-0011).
 
 **Rule for later versions** (ADR-0012, maintainer decision M6-2: outcomes
-are frozen, not text). A later version MUST NOT change the outcome of
-steps K1–K9 for any list of elements of type `"warded.key-event"`; it may
-change their text only to add inputs or steps whose absence changes no
-outcome. A version that needs another key event format defines a new `type`
-in the reserved family (K1): verifiers that do not support it note it
-(`E_UNSUPPORTED_KEY_EVENT`), and a later version may decide it. A new
-format reuses an existing tag where it uses the same construction, because
-`type` is inside every hashed and signed payload, and defines a new tag
-only where a construction changes. RFC-0004 §4.1.1 (S4) applies the same
-rule to agreement objects; statements are re-issued at every version,
-never re-minted (ADR-0011).
+are frozen, not text). A later version MUST NOT change the outcome of steps
+K1–K9 for any list of elements of type `"warded.key-event"` when no key
+history is supplied (§6.6); it may change their text only to add inputs or
+steps whose absence changes no outcome. A version that needs another key
+event format defines a new `type` in the reserved family (K1): verifiers
+that do not support it note it (`E_UNSUPPORTED_KEY_EVENT`), and a later
+version may decide it. A new format reuses an existing tag where it uses
+the same construction, because `type` is inside every hashed and signed
+payload, and defines a new tag only where a construction changes. RFC-0004
+§4.1.1 (S4) applies the same rule to agreement objects; statements are
+re-issued at every version, never re-minted (ADR-0011).
 
 `warded/0.8` is the first version to apply this rule. It decides the
-reserved type `"warded.key-event.witnessed"` (§5.10), which reuses the
-four key event tags because its constructions are those of the type
+reserved type `"warded.key-event.witnessed"` (§5.10), which reuses the four
+key event tags because its constructions are those of the type
 `"warded.key-event"`, and defines new tags only for witness checkpoints, a
-new construction. The outcome of K1–K9 for a list of elements of type
-`"warded.key-event"` is that of `warded/0.6` and `warded/0.7`. From
-`warded/0.8` on, the rule binds the witnessed type and witness checkpoints
-as it binds the type `"warded.key-event"`: a later version MUST NOT change
-the outcome of K1–K9 for a list of key events of the two defined types,
-nor that of CP1–CP7 (§6.5) for a list of witness checkpoints.
+new construction, and for key snapshots, another. It also adds an input,
+the supplied key history, and the steps that read it (H1–H6, K8a, KC, and
+the supplied case of K3), whose absence changes no outcome. The outcome of
+K1–K9 for a list of elements of type `"warded.key-event"` is that of
+`warded/0.6` and `warded/0.7`. From `warded/0.8` on, the rule binds the
+witnessed type, witness checkpoints and key snapshots as it binds the type
+`"warded.key-event"`: a later version MUST NOT change the outcome of K1–K9
+for a list of key events of the two defined types, with or without a key
+history made of such key events and of key snapshots, nor that of CP1–CP7
+(§6.5) for a list of witness checkpoints, of CheckKeySnapshot (§8.1) for
+any input, or of SnapshotKeyEvents (§8.2) for a log of key events of the
+two defined types. A version that needs to summarize anything more defines
+another `type` of snapshot.
 
 This is a first instalment, for identities only, of the cross-spec
 continuity debt recorded in ADR-0008 (decision D4). RFC-0004 §4.1
@@ -540,30 +570,49 @@ event log (§8).
   are never used for its embedded bundles,
   so an embedded result always equals the standalone result (RFC-0005
   §9.8). A compromise declaration present only in the outer `key_events`
-  therefore affects no candidate: to apply it to a candidate, add it, with
-  the events it needs under `prev`, to that candidate's embedded bundle
-  and to every other embedded bundle that judges the identity. A consumer
-  that holds key events of an identity judged by a candidate's embedded
-  result, newer than that result's `identities` report, MUST add them to
-  the embedded bundle and verify again before relying on the candidate's
-  `ACCEPTED` status (RFC-0005 §10.2).
-- Assemblers SHOULD include, for every `did:warded` actor whose signature
-  is in the bundle, that identity's key events from its inception to the
-  latest event they know, closed under `prev`, and SHOULD include only
-  key events they have verified. They MUST NOT include two key events with
-  the same `event_id` (K3). Two copies of one key event share their
-  payload but may differ in their signatures: when deduplicating, they
-  MUST keep a copy that passes K1–K7 and, for a rotation whose parent they
-  include, the signer rules of K9 clause 2, if they hold one.
-- A relying party MAY add key events to a bundle it received, as it may
-  add revocation statuses (RFC-0003 §5.3): the bundle is not signed.
-  Adding an actor's latest key events is how a relying party applies a
-  compromise declaration that the assembler left out (§9.3). Whoever adds
-  key events MUST merge them by `event_id`, keeping one copy of each event
-  as above: a second copy of an event the bundle already holds makes the
-  bundle INVALID (K3). Whoever adds key events SHOULD keep the list within
-  256 elements by dropping the key events of identities that the bundle
-  does not judge.
+  therefore affects no candidate. To apply it to the candidates, supply it
+  as key history (§6.6), with the events it needs under `prev`: the
+  supplied key history reaches every embedded bundle. Or add it to that
+  candidate's embedded bundle, and to every other embedded bundle that
+  judges the identity. A consumer that holds key events of an identity
+  judged by a candidate's embedded result, newer than that result's
+  `identities` report, MUST supply them, or add them to the embedded
+  bundle, and verify again before relying on the candidate's `ACCEPTED`
+  status (RFC-0005 §10.2).
+- Assemblers SHOULD make available to the verifier, for every `did:warded`
+  actor whose signature is in the bundle, that identity's key events from
+  its inception to the latest event they know, closed under `prev`. There
+  are three ways: in `key_events`; in key event logs (§8) delivered beside
+  the bundle, for the verifier to supply; or, for events that the verifier
+  is known to hold, by relying on what it holds and including only the
+  later ones. An assembler that does not know what the verifier holds
+  SHOULD include the whole chain. If the verifier turns out to lack an
+  event under those included, the result is a gap (`E_KEL_MISSING`); if it
+  lacks the newest events, it judges without them, as when a bundle
+  withholds them (§9.3).
+- A verifier that holds a key snapshot instead of the logs does not hold
+  the seals of the summarized rotations (§5.12). A bundle that relies on it
+  SHOULD therefore include every rotation, however old, that seals a
+  statement of the bundle. An assembler that cannot tell which ones do
+  includes every rotation that has a `seals` member, in logs beside the
+  bundle if they do not fit in it.
+- Assemblers SHOULD include only key events they have verified. They MUST
+  NOT include two key events with the same `event_id` (K3). Two copies of
+  one key event share their payload but may differ in their signatures:
+  when deduplicating, they MUST keep a copy that passes K1–K7 and, for a
+  rotation whose parent they include, the signer rules of K9 clause 2, if
+  they hold one.
+- A relying party SHOULD keep the latest key events of the actors it relies
+  on, and supply them at every verification (§6.6). That is how it applies
+  a compromise declaration that the assembler left out (§9.3): it edits no
+  bundle, and one supplied log serves the bundle and every embedded bundle.
+- A relying party MAY instead add key events to a bundle it received, as it
+  may add revocation statuses (RFC-0003 §5.3): the bundle is not signed.
+  Whoever adds key events MUST merge them by `event_id`, keeping one copy
+  of each event as above: a second copy of an event the bundle already
+  holds makes the bundle INVALID (K3). Key events that would take the list
+  beyond 256 elements are supplied as key history instead, or make room by
+  dropping the key events of identities that the bundle does not judge.
 
 Witness checkpoints (§5.11) travel in the optional `witness_checkpoints`
 member of an RFC-0004 bundle (RFC-0004 §7) and of an RFC-0007 request
@@ -576,7 +625,9 @@ member, since its outer record reads no verification time (RFC-0005
   do: those of a request bundle never apply to its embedded agreement
   bundle, and each embedded bundle of a negotiation bundle carries its
   own. To apply a checkpoint to an embedded bundle, add it there, to
-  every embedded bundle that judges its identity.
+  every embedded bundle that judges its identity. The supplied key history
+  holds no checkpoints (§6.6): they are evidence for one verification time,
+  and always travel in the bundle.
 - For each witnessed `did:warded` actor whose statements a bundle relies
   on, assemblers SHOULD include the newest checkpoint they hold from each
   witness that the identity's latest key event designates. An assembler
@@ -727,13 +778,19 @@ in the same second sign distinct payloads (CP3).
 rules of RFC-0003 §5.3 are for status issuers. Verifiers cannot check
 them; the bound of §9.3 holds for witnesses that follow them.
 
-- **WO-1. Verify before accepting.** A witness accepts an event of `X`
-  only if its key event log of `X`, from the inception through that event,
-  passes VerifyKeyEvents (§8) with the verdict VALID: a single chain, no
-  gap, no fork and nothing unsupported. A key event log holds at most 256
-  events, so a witness can follow an identity only while its whole history
-  fits in one log, until compaction of key event logs (ADR-0009, debt)
-  extends this rule.
+- **WO-1. Verify before accepting.** A witness accepts an event of `X` only
+  if the key events of `X` that it holds, from the inception through that
+  event, are a single chain, with no gap, no fork and nothing unsupported.
+  It establishes this in one of two ways. Either one key event log holds
+  them all, and VerifyKeyEvents (§8) gives it the verdict VALID. Or
+  SnapshotKeyEvents (§8.2) extends the key snapshot that the witness itself
+  made from every event of `X` it accepted before: it gives that snapshot
+  as `base`, a log of the new events, and no `anchor`, and accepts the
+  events only if there is no error. Every error is a reason to refuse: a
+  defective or unsupported element, a contradiction with the snapshot, a
+  gap, a fork, or a chain of more than 1024 events. The second way has no
+  other limit, so a witness can follow an identity whose history no longer
+  fits in one log.
 - **WO-2. Designation.** A witness signs a checkpoint whose `head` is an
   event `h` only if `h`, or the parent of `h`, designates it. A witness
   that `h` removes therefore attests `h` once, which is the evidence
@@ -749,7 +806,7 @@ them; the bound of §9.3 holds for witnesses that follow them.
 - **WO-5. Persist before signing.** A witness durably stores `head`,
   `sequence` and `issued_at` for `X` before it releases a checkpoint.
   After a restore that may have lost state, it signs nothing for `X` until
-  it has merged the holder's full log of `X` again.
+  it has verified the holder's full history of `X` again (WO-1).
 - **WO-6. Honest time.** `issued_at` is the witness's clock when it signs:
   never later than that, and never earlier than its last `issued_at` for
   `X`.
@@ -763,18 +820,160 @@ them; the bound of §9.3 holds for witnesses that follow them.
   anyone, merges them by `event_id` (§5.9), and signs a checkpoint of a new
   head promptly.
 
-## 6. Validation of key events (K1–K9) and of witness checkpoints (CP1–CP7)
+### 5.12 Key snapshots
+
+A **key snapshot** summarizes the chain of one identity, from its inception
+to an event called its **anchor**, with one **record** per key event. A
+record keeps the members of the event's payload that later key events are
+checked against (§6.3) and that signatures are judged by (§7.1). It leaves
+out the signatures and the seals. A verifier that holds the key snapshot of
+an identity checks the events that follow the anchor, and those that fork
+below it, as it would with the key events themselves (§6), and judges
+signatures with them (§7): the history up to the anchor need not be in the
+bundle, and is not verified again.
+
+```json
+{
+  "type": "warded.key-snapshot",
+  "identity": "did:warded:…",
+  "records": [
+    { "event": "sha256:…",
+      "nonce": "kq83vEjRWeJCrze8SNFZ4A",
+      "key": "did:key:z6Mk…",
+      "next": { "threshold": 2, "digests": ["sha256:…", "sha256:…", "sha256:…"] } },
+    { "event": "sha256:…",
+      "nonce": "3q2-7wAAAAAAAAAAAAAAAA",
+      "key": "did:key:z6Mk…",
+      "next": { "threshold": 2, "digests": ["sha256:…", "sha256:…", "sha256:…"] },
+      "compromised": ["did:key:z6Mk…"],
+      "witnesses": { "threshold": 2,
+        "keys": ["did:key:z6Mk…", "did:key:z6Mk…", "did:key:z6Mk…"], "max_age": 86400 } }
+  ]
+}
+```
+
+The object has exactly these three members:
+
+| Member | Rule |
+|---|---|
+| `type` | exactly `"warded.key-snapshot"` |
+| `identity` | `did:warded` (W1): the identity whose chain is summarized |
+| `records` | array of 1–1024 records. `records[i]` describes the event at `sequence` i of the identity's chain. The last record is the **anchor** |
+
+A record has the members of this table and no other. Each has the value of
+the member of the same name in the event's payload, and the syntax of §5.4
+and §5.10:
+
+| Member | Present | Rule |
+|---|---|---|
+| `event` | always | `hashref`: the `event_id` (§5.5) of the event |
+| `nonce` | always | `b64url` decoding to 16–64 bytes |
+| `key` | if and only if `next` is | `did:key`: the op key of the event |
+| `next` | if and only if `key` is | object with exactly `threshold` and `digests`: 1–8 `hashref`, strictly ascending, and a threshold from 1 to their number |
+| `compromised` | if and only if the event has it; never in `records[0]` | array of 1–16 `did:key`, strictly ascending |
+| `witnesses` | if and only if the event is a witnessed key event (§5.10), terminal or not | object with exactly `threshold`, `keys` and `max_age`, by the rules of §5.10 |
+
+- `records[0]` has `key` and `next`, since an inception is never terminal.
+  Only the last record may lack them: it then describes a terminal
+  rotation, which nothing can follow.
+- A record has no `sequence` (it is the index of the record), no `prev` (it
+  is the `event` of the record before), no `kind`, no `seals` and no
+  signature.
+- Key snapshots follow the general rules of RFC-0004 §3: closed objects, no
+  `null` value, the patterns of RFC-0006 §4.0. They carry no `spec` member
+  (§5.8).
+- **Identifier.** `snapshot_id = hashref("warded/v1/key-snapshot-id", S)`,
+  where `S` is the parsed key snapshot object (RFC-0006 §3 and §5). Two key
+  snapshots with the same `snapshot_id` hold the same records, whatever the
+  encoding of the files.
+- **Not a key event.** The `type` lies outside the reserved family
+  `warded.key-event.*` on purpose: a key snapshot placed in `key_events` is
+  `E_SCHEMA` (K1). No bundle has a member that holds or names a key
+  snapshot. It reaches a run as supplied key history only (§6.6).
+- **Size.** A key snapshot is one `warded-json-v1` input (RFC-0006 §2.1),
+  so at most 1 MiB, of depth at most 5. With three commitments, a record
+  takes about 450 bytes, or 650 with three witnesses; 1024 of those fit. A
+  history whose records are all as large as the rules allow (about 2.3 KB)
+  stops at about 460 records.
+
+**Trust.** A key snapshot is not signed, and no signature would make it
+true: the keys of the identity are what its history proves, so a snapshot
+that they signed would prove itself, and a key fixed at the inception to
+sign snapshots would stand above every rotation (ADR-0013). It is a claim,
+by whoever made it, that the chain up to the anchor was verified. A
+verifier MUST supply only key snapshots that it made itself with
+SnapshotKeyEvents (§8.2) from key event logs, or that come from a source it
+trusts for everything about the identity. A snapshot found beside a bundle,
+or sent by the party that presents the bundle, is neither: that party
+delivers logs, which prove themselves. A result that used key snapshots
+names them (`key_snapshots`, §7.5), and whoever holds the logs audits one
+by making it again and comparing `snapshot_id`.
+
+**Seals on demand.** A record does not say what its event sealed. A seal of
+a summarized rotation counts only if that rotation is presented, by the
+bundle or in a supplied log: it then covers its record (§6.2) and brings
+its seals (§6.4). Without it, a statement signed by a key later declared
+compromised is noted `E_KEY_COMPROMISED` (KS5) although it was sealed,
+which fails safe, and a revocation status by such a key revokes only the
+delegations that the key itself signed (§7.4). In exchange, seals never
+fill a key snapshot.
+
+**What the supplied key history changes in a result.** The following
+properties are consequences of §6 to §8, and the conformance suite tests
+them. "The result" is that of RFC-0004 Verify, RFC-0005 VerifyNegotiation
+or RFC-0007 VerifyRequest.
+
+- **E1. A supplied log equals inlining.** Let a key history hold logs only
+  and pass H1–H6 (§6.6). The result of a bundle with this history is the
+  result, with no history, of the bundle completed as follows: the supplied
+  elements are appended, in order, to its `key_events` and to those of each
+  bundle embedded in it, except the elements whose `event_id` the list
+  already holds. This holds whenever the completed bundle stays within the
+  limits of its format. A supplied log therefore needs no trust, and its
+  events are shared by reference between any number of bundles.
+- **E2. A key snapshot equals the history it summarizes, with three
+  differences.** Let SnapshotKeyEvents make the key snapshot `S`, let `L`
+  be logs of the events that it summarizes, and let two key histories, one
+  holding `S` and the other `L` in its place, both pass H1–H6 with the same
+  other logs. Let the bundle hold no copy of an event of `L` that K4 marks
+  unusable (such a copy cuts the chain that `L` gives, not the one that `S`
+  gives). The two results are the same, key-state freshness included,
+  except that:
+  1. `key_snapshots` lists `S` if its identity is judged (§7.5);
+  2. if a presented rotation fails K9 and its chain goes through a record
+     that no presented event covers, the run does not fail: the identity of
+     that rotation and that of its parent are in conflict, and their
+     judgements are noted `E_KEY_SNAPSHOT_CONFLICT` (§6.3, KS0);
+  3. a seal of a summarized rotation counts only if that rotation is
+     presented.
+- **F. A failure involves the bundle.** If the history passes H1–H6, every
+  failure of K1–K9 in a run, and every conflict, involves a key event of
+  the bundle: the event that fails, an ancestor of it, or an event that
+  contradicts the record that it covers. A defect of the history alone is
+  reported before any bundle is read, and never makes an unrelated bundle
+  INVALID.
+
+## 6. Validation of key events (K1–K9), of witness checkpoints (CP1–CP7) and of the supplied key history (H1–H6)
 
 Steps K1–K9 below run once on the presented key events: in RFC-0004 after
 step A8, in RFC-0005 after N5 and before V1, in RFC-0007 after Q5, and in
-VerifyKeyEvents (§8) after the container check. In RFC-0004 and RFC-0007,
-steps CP1–CP7 (§6.5) then run once on the presented checkpoints, before
-step D1. "**Fail X**" and "**Note X**" have the meaning of RFC-0004 §8.1.
-No step of this section reads `at`: the outcome depends only on the bytes.
+VerifyKeyEvents (§8) and SnapshotKeyEvents (§8.2) after the container
+check. In RFC-0004 and RFC-0007, steps CP1–CP7 (§6.5) then run once on the
+presented checkpoints, before step D1. "**Fail X**" and "**Note X**" have
+the meaning of RFC-0004 §8.1. No step of this section reads `at`: the
+outcome depends only on the bytes of the bundle and of the supplied key
+history.
+
+The presented key events are a list, `U`: the **own** elements, in array
+order, then the **supplied** elements that H4 kept, in the order of §6.6.
+When no key history is supplied, `U` is the list of own elements, there are
+no records, and every rule below about supplied elements, records or
+conflicts is void: the outcome is that of `warded/0.6` and `warded/0.7` for
+the same key events of type `"warded.key-event"` (§5.8).
 
 ### 6.1 Each element (K1–K7)
 
-For each element `e` of the presented key events, in array order:
+For each element `e` of the presented key events `U`, in order:
 
 - **K1. Schema.** Let `t` be `payload.type` when `e` is an object with a
   member `payload` that is an object whose member `type` is a string.
@@ -802,8 +1001,11 @@ For each element `e` of the presented key events, in array order:
   `payload.witnesses.keys` in array order (witnessed type), then each
   signature `key` in array order, satisfies rules 5–6 (§3.1); otherwise
   fail `E_KEY`.
-- **K3. Duplicates.** Compute `event_id` (§5.5). If an earlier element has
-  the same `event_id`, fail `E_DUPLICATE_KEY_EVENT`.
+- **K3. Duplicates.** Compute `event_id` (§5.5). If an earlier element of
+  `U` has the same `event_id`: if `e` is an own element, fail
+  `E_DUPLICATE_KEY_EVENT`; if `e` is a supplied element, it is **merged**.
+  A merged element takes no further part: K4–K9 skip it, it is neither
+  usable nor unusable, and it adds no note.
 - **K4. Algorithm.** If the `alg` of any signature is not `"Ed25519"`,
   mark `e` unusable with the pending note `E_UNSUPPORTED_ALG`, and
   continue with the next element (K5–K7 are skipped).
@@ -825,33 +1027,76 @@ For each element `e` of the presented key events, in array order:
 **Pending notes.** K1 and K4 do not note at once. After K1–K7 have run
 for every element, the run notes `E_UNSUPPORTED_KEY_EVENT` once for each
 element marked at K1, then `E_UNSUPPORTED_ALG` once for each element marked
-at K4, each in array order. The first note of the run therefore does not
-depend on the order of the key events (RFC-0005 §13). K8 and K9 start only
-after K1–K7 have run for every element.
+at K4, each in the order of `U`. The first note of the run therefore does
+not depend on the order of the key events (RFC-0005 §13). K8 and K9 start
+only after K1–K7 have run for every element.
+
+**Supplied elements.** What K1, K2 and K4–K7 give for a supplied element
+depends only on its bytes, and H4 (§6.6) already ran them for all the
+supplied elements of the call: none fails here, and implementations MAY
+reuse those outcomes in every run of the call. Because the own elements
+come first, the copy of a key event that the bundle holds always decides,
+even when it is unusable (K4) and the supplied copy is not: supplying a log
+never repairs a bundle, just as adding the event to the bundle would not
+(§5.12, E1).
 
 An element that passes K1–K7 is **usable**. An element marked at K1 or K4
 is **unusable**: it takes no part in resolution or in any judgement. Every
 other outcome is INVALID, so no other kind of unusable key event exists.
 
-### 6.2 Resolution (K8)
+### 6.2 Resolution (K8, K8a)
 
-- **K8.** The **resolved** key events are the smallest set that contains
-  every usable inception, and every usable rotation whose `prev` is the
-  `event_id` of a resolved event. The set does not depend on the order of
-  the elements. `Id(e)` is `identity(e.payload)` (§2.2) for an inception
-  and `e.payload.identity` for a rotation.
+- **K8. Elements.** `R0` is the smallest set that contains every usable
+  inception, and every usable rotation whose `prev` is the `event_id` of an
+  element of `R0`.
+- **K8a. Records.** Each record of each supplied key snapshot names a
+  **node**, by its `event`:
+  - if some usable element of `U` has this `event_id`, the element
+    **covers** the record. The node is the element, with the members of its
+    payload, seals included;
+  - otherwise the node is a **pure record node**. For `records[i]` of a key
+    snapshot `S`, its identity is `S.identity`, its `sequence` is i, it is
+    an inception if i is 0 and a rotation otherwise, its `prev` is the
+    `event` of `records[i−1]` (i > 0), it has the `nonce`, `key`, `next`,
+    `compromised` and `witnesses` of the record, each absent if the record
+    lacks it, and it has no `seals`. It is terminal if and only if the
+    record has no `key`, and a witnessed key event if and only if the
+    record has `witnesses`.
+
+  `R1` is the smallest set that contains every usable inception, every pure
+  record node, and every usable rotation whose `prev` is the `event_id` of a
+  node of `R1`.
+
+The **resolved** key events are the nodes of `R1`. `R0` is a part of `R1`,
+and with no supplied key snapshot the two are equal. A rotation of `U` that
+is in `R1` and not in `R0` is **anchored**: its chain reaches the inception
+only through at least one pure record node. Neither set depends on the
+order of the elements or of the key snapshots. `Id(e)` is
+`identity(e.payload)` (§2.2) for an inception of `U`, `e.payload.identity`
+for a rotation of `U`, and the identity given above for a pure record node.
 
 A usable rotation that is not resolved is **dangling**: its parent is
-absent or unusable, or is itself dangling. Dangling rotations are never
-checked further and never cause a failure; they matter only through
-`Gap` (§6.4).
+neither summarized nor usable, or is itself dangling. Dangling rotations
+are not examined at K9 and never cause a failure; they matter only through
+`Gap` (§6.4) and, where one covers a record, through KC (§6.3). An element
+marked at K1 or K4 covers nothing: its note stays, and the record stands
+for the event.
 
-### 6.3 Chain checks (K9)
+### 6.3 Chain checks (KC, K9)
 
-- **K9.** For each resolved rotation `R`, in array order (the order of
-  the presented key events, not the order of `prev` links or of
-  `sequence`), with `P` its parent (the resolved event whose `event_id` is
-  `R.prev`, unique by K3) and `Anc(R)` the set made of `P` and every event
+- **KC. Covered records.** For each record that an element `e` covers,
+  whether or not `e` is resolved, with `S` the key snapshot and i the index
+  of the record: `Id(e)` is `S.identity`; `e.sequence` is i; `e` is an
+  inception if and only if i is 0; if i > 0, `e.prev` is the `event` of
+  `records[i−1]`; and `nonce`, `key`, `next`, `compromised` and `witnesses`
+  are the same in the payload of `e` and in the record: the same value, or
+  absent from both. Otherwise mark **conflict**(`S.identity`), and not
+  conflict(`Id(e)`) where that is another identity. KC never fails the run,
+  and the node keeps the members of `e`.
+- **K9.** For each resolved rotation `R` that is an element of `U`, in the
+  order of `U` (not the order of `prev` links or of `sequence`), with `P`
+  its parent (the resolved event whose `event_id` is `R.prev`, unique by
+  K3, K8a and H3) and `Anc(R)` the set made of `P` and every resolved event
   reachable from `P` through `prev`:
   1. `R.identity = Id(P)`, `R.sequence = P.sequence + 1`, and `P` is not
      terminal; otherwise fail `E_KEL`;
@@ -872,18 +1117,44 @@ checked further and never cause a failure; they matter only through
      `nextdigest(w, R) ∉ R.next.digests` (role separation, §5.10).
      Otherwise fail `E_KEL`.
 
-The four clauses are checked for one rotation before the next rotation
-is examined, so the first failing rotation in array order decides the
-code. Clause 4 applies to witnessed rotations only: a rotation of type
+  For an **anchored** rotation, "fail" in these clauses means: mark
+  conflict(`Id(R)`) and conflict(`Id(P)`), and go on with the next rotation.
+  Only a rotation of `R0` fails the run.
+
+The four clauses are checked for one rotation before the next rotation is
+examined, so the first failing rotation of `R0` in the order of `U` decides
+the code. The conflict marks do not depend on that order, since each check
+reads only the rotation and its ancestors.
+
+Clause 4 applies to witnessed rotations only: a rotation of type
 `"warded.key-event"` may name as its op key a key that an earlier event
 designated as a witness. As the tip, it designates no witness at all, and
 a later witnessed rotation of the chain cannot designate that key again.
 The second condition of clause 4 is membership in the set of the op keys
 of `Anc(R)`.
 
-After K9, the resolved events of each identity form a tree rooted at its
-inception, and every edge of the tree was authorized by the rotation keys
-of the parent state.
+**Why a conflict and not a failure.** A key event has the `event_id` of its
+payload, so an element that disagrees with the record it covers proves the
+record false (KC). A rotation chained to a record may instead fail K9
+because the rotation is forged, or because the record is false. Either way
+the defect rests on a key snapshot, for which only this verifier vouches:
+to a third party that holds the same bundle, the rotation is merely
+dangling. INVALID has to be reproducible from the bundle and from logs that
+prove themselves (RFC-0004 §9.1), so the defect is INDETERMINATE, and only
+for the identities concerned (KS0, §7.1). Both identities are marked
+because a rotation that names an identity Z as its own and chains to a
+record of X would otherwise enter `E(Z)` unchecked.
+
+After K9, the resolved events of each identity that is not in conflict form
+a tree rooted at its inception. Every edge that ends at an element of `U`
+was authorized by the rotation keys of the parent state; the supplied key
+snapshot vouches for the edges that end at a pure record node. When a key
+snapshot is false, an element that contradicts it can make `prev` links
+form a loop. KC marks a conflict whenever that happens, and `Anc(R)`, a
+set, is still defined: implementations MUST bound the walk that computes
+it. A rotation `R` of such a loop is itself an element of `Anc(R)`. No
+outcome depends on that, since the clauses of K9 also test `R` against its
+own members.
 
 Apart from the role rules of §5.7 and §5.10 within one chain (K7, K9
 clauses 2 to 4), there is no rule against reusing a key across events or
@@ -895,9 +1166,11 @@ C14a (`E_PARTY_KEY`), not here.
 
 ### 6.4 Derived state
 
-For an actor identifier `X`, let `E(X)` be the set of resolved events `e`
-with `Id(e) = X`. It is empty if `X` has no resolved inception, and always
-empty for a `did:key`. Then:
+For an actor identifier `X`, let `Conflict(X)` be true if and only if KC or
+K9 marked conflict(X), and let `E(X)` be the set of resolved events `e`
+with `Id(e) = X`, elements and pure record nodes alike. Unless
+`Conflict(X)`, `E(X)` is empty if `X` has no resolved inception. It is
+always empty for a `did:key`. Then:
 
 | Term | Definition |
 |---|---|
@@ -907,20 +1180,41 @@ empty for a `did:key`. Then:
 | `Current(X)` | `Tip(X).key` if there is no fork and `Tip(X)` is not terminal; otherwise none |
 | `OpKeys(X)` | the `key` values of all the events of `E(X)`, on every branch |
 | `Compromised(X)` | the union of the `compromised` lists of all the rotations of `E(X)`, on every branch |
-| `Seals(X)` | the union of the `seals` lists of the rotations of `Prefix(X)` only; seals after a fork are ignored |
+| `Seals(X)` | the union of the `seals` lists of the rotations of `Prefix(X)` only; seals after a fork are ignored. A pure record node has none, so only the rotations presented as key events contribute, whether or not they cover a record |
 | `Gap(X)` | true if and only if some dangling rotation has `identity` equal to `X` |
-| `Witnesses(X)` | the `witnesses` object of `Tip(X)`, if `E(X)` is not empty and `Tip(X)` is a witnessed key event (§5.10); otherwise none. `X` is **witnessed** if and only if `Witnesses(X)` is not none. Under a fork, `Tip(X)` is the last event of `Prefix(X)`, so the configuration is the one in effect before the fork |
+| `Witnesses(X)` | the `witnesses` object of `Tip(X)`, element or pure record node, if `E(X)` is not empty and `Tip(X)` is a witnessed key event (§5.10); otherwise none. `X` is **witnessed** if and only if `Witnesses(X)` is not none. Under a fork, `Tip(X)` is the last event of `Prefix(X)`, so the configuration is the one in effect before the fork |
 
-Bounds: within the 1 MiB input limit, at most 256 key events of at most 9
-signatures each per run, hence at most 2304 Ed25519 verifications and at
-most 37 239 `nextdigest` computations: one per inception at K7; for each
-rotation `R`, at most one per signature at K9 clause 2 and, at K9 clause
-3, one for self-commitment and one per event of `Anc(R)` for no promotion;
-and for each witnessed key event, one per witness key, at most 8, at K7
-or K9 clause 4. A single chain of 256 witnessed events reaches the bound
+Under `Conflict(X)`, the terms from `Fork(X)` to `Compromised(X)` are not
+defined, except `OpKeys(X)`; `Seals(X)` is empty and `Witnesses(X)` is
+none. No state of `X` is established: KeyState stops at KS0 (§7.1), and
+only InChain (§7.3) and RFC-0003 step C14a still read `OpKeys(X)`.
+
+Bounds. With no supplied key history and within the 1 MiB input limit, a
+run has at most 256 key events of at most 9 signatures each, hence at most
+2304 Ed25519 verifications and at most 37 239 `nextdigest` computations:
+one per inception at K7; for each rotation `R`, at most one per signature
+at K9 clause 2 and, at K9 clause 3, one for self-commitment and one per
+event of `Anc(R)` for no promotion; and for each witnessed key event, one
+per witness key, at most 8, at K7 or K9 clause 4. A single chain of 256
+witnessed events reaches the bound
 (1 + 255 × 10 + (1 + 2 + … + 255) + 256 × 8 = 1 + 2550 + 32 640 + 2048;
 35 191 without witnessed events): the cost is quadratic in the length of a
 chain, and each computation hashes a few hundred bytes.
+
+With a supplied key history, H4 adds at most 6912 signature verifications
+(768 elements of 9 signatures), once per call. A run then has at most 1024
+presented key events, over at most 1024 records per identity, and at most
+**1 590 784** `nextdigest` computations, reached by one chain of 1024
+records and 1024 witnessed rotations: 1024 × 18, and one per ancestor (1024
++ 1025 + … + 2047 = 1 572 352). H6 costs at most 1 094 784 (768 rotations
+over 1024 records), once per call. The verifier chooses that material. What
+a bundle can add to it is at most **496 000** computations per run: 256
+rotations that each have at least 1792 ancestors. A record costs no
+signature verification. An implementation can compute each distinct
+`nextdigest(k, E)` once per call, and need not check again in a run a
+supplied rotation that passed K9 at H6, unless KC marked a conflict in that
+run; a copy of it that the bundle holds is another element, which K9 checks
+(K3). Neither changes an outcome (informative).
 
 ### 6.5 Witness checkpoints (CP1–CP7)
 
@@ -967,6 +1261,75 @@ evidence that a key event is withheld.
 At most 256 checkpoints, of one signature each, add at most 256 Ed25519
 verifications per run, and no `nextdigest` computation.
 
+### 6.6 Supplied key history (H1–H6)
+
+The entry points that verify a bundle (RFC-0004 §8.1, RFC-0005 §9.1,
+RFC-0007 §8.1) take an optional input beside the bundle and `at`, the
+**supplied key history**:
+
+```
+history = { "logs":      [ bytes of a key event log (§8), … ],
+            "snapshots": [ bytes of a key snapshot (§5.12), … ] }
+```
+
+This notation describes an input, not a document: the pair has no encoding.
+The order of the logs fixes the order of the presented key events, which
+affects only which error is reported first; the order of the key snapshots
+has no meaning. Each log and each key snapshot is an input of its own, with
+its own limits (RFC-0006 §2.1). An absent history is an empty one. A
+history is never read from a bundle, holds no witness checkpoints, and is
+not an input of VerifyKeyEvents (§8).
+
+The entry point checks H1–H6 after it has checked `at` and before step P1.
+They read the history only: neither the bundle nor `at`. If a check fails,
+that is a **usage error**, as an invalid `at` is (RFC-0004 §8.1): the
+verifier MUST NOT run the algorithm and MUST NOT produce a result, whatever
+the bundle. It has no code; a message that says why is informative.
+
+- **H1. Counts.** At most 16 logs and at most 16 key snapshots.
+- **H2. Logs.** Each log passes P1 and L1 (§8). Its `key_events` may be
+  empty.
+- **H3. Key snapshots.** Each key snapshot passes CheckKeySnapshot (§8.1)
+  with the verdict VALID; no two have the same `identity`; and no `event`
+  value is in two of them.
+- **H4. Elements.** The elements of the logs, log after log, each in array
+  order, are one list. K1–K7 (§6.1) run on it, with K3 replaced by the
+  following: if an earlier element of the list has the same `event_id`, the
+  two MUST be identical (equal `warded-jcs-v1` bytes, RFC-0006 §3),
+  signatures included, and the later one is dropped. H4 fails if two copies
+  of one event differ, or if K1, K2, K5, K6 or K7 fails for an element. An
+  element that K1 or K4 marks unusable is kept, with its mark. The elements
+  that remain, in order, are the **supplied elements**.
+- **H5. Volume.** There are at most 768 supplied elements. (An element
+  marked at K1 has no `event_id`: each one counts.)
+- **H6. The history alone.** K8, K8a, KC and K9 (§6.2, §6.3) run on the
+  supplied elements and the key snapshots, with no bundle. H6 fails if a
+  rotation of `R0` fails K9, or if anything marks a conflict. Dangling
+  rotations and forks are allowed: they are information, not defects.
+
+Every embedded RFC-0004 run of a negotiation (RFC-0005 §9.8) and of a
+request (RFC-0007 §8.7) receives the same supplied key history as the outer
+run. H1–H6 run once per call.
+
+- **Why the history is checked as a whole.** Two logs can each be sound and
+  contradict each other, or a key snapshot: for example, one holds an
+  inception and the other a rotation of it that the rotation keys never
+  authorized. K9 would then fail in every run, for bundles that have
+  nothing to do with that identity. H4 and H6 find such a defect once,
+  before any bundle is read (§5.12, F).
+- **Why copies must be identical.** Two valid copies of one key event may
+  carry different signatures, and K9 clause 2 reads the set of signers. If
+  the first copy won, the result would depend on the order of the logs.
+  Whoever holds two different copies merges them first, as §5.9 says.
+- **Unsupported elements are kept.** A supplied element that this version
+  does not support is noted in every run, as if every bundle held it, so
+  every result is INDETERMINATE until it is removed. Dropping it in silence
+  would hide a compromise declaration in a later format.
+- **A history can hold more than a bundle.** The newest event presented
+  governs the result, whether it comes from the bundle or from the history:
+  a supplied declaration, fork, terminal rotation or change of witnesses
+  applies to every bundle that judges the identity (§9.3).
+
 ## 7. Judging signatures
 
 ### 7.1 KeyState
@@ -978,7 +1341,13 @@ It returns **ok(basis)**, where basis is `current`, `superseded` or
 `sealed`, or **note** with an INDETERMINATE code. The first matching rule
 wins:
 
-- **KS1.** `E(X)` is empty (no resolved inception): note `E_KEL_MISSING`.
+- **KS0.** `Conflict(X)`: note `E_KEY_SNAPSHOT_CONFLICT`. A key event
+  contradicts a key snapshot that the verifier supplied, or fails against
+  it (§6.3): one of the two is false, and nothing about the keys of `X` is
+  established. The remedy is to make the snapshot again from the logs
+  (§8.2), and to drop the key event if it is the one at fault.
+- **KS1.** `E(X)` is empty (no inception of `X` is presented or
+  summarized): note `E_KEL_MISSING`.
 - **KS2.** `Gap(X)`: note `E_KEL_MISSING`. A missing event may hold a
   rotation or a compromise declaration, so a gap fails safe, as a missing
   parent does in a negotiation (RFC-0005 G1).
@@ -997,6 +1366,7 @@ Where conditions overlap, the first matching rule decides (informative):
 
 | Situation | Rule | Result |
 |---|---|---|
+| a conflict with a key snapshot, and any other condition | KS0 | note `E_KEY_SNAPSHOT_CONFLICT` |
 | a gap, and `k` unknown | KS2 | note `E_KEL_MISSING` |
 | a gap, and `k` declared compromised | KS2 | note `E_KEL_MISSING` |
 | a fork, and `k` unknown | KS3 | note `E_KEY_UNKNOWN` |
@@ -1035,6 +1405,14 @@ judged.
 OpKeys(X)`: authorized key events prove that `k` was an op key of `X` at
 some point, on some branch.
 
+InChain reads `E(X)` whether or not `Conflict(X)`. With a supplied key
+snapshot, the key of a summarized event is in the chain on the word of the
+snapshot. Under a conflict, so is the key that a rotation names when it
+chains to a record and fails K9 (§6.3), although no rotation key authorized
+it. The effect is bounded by §7.4: under a conflict KeyState never returns
+ok, so a status signed by such a key revokes only delegations that the same
+key signed, and those count for nothing either.
+
 ### 7.4 Polarity
 
 - A **positive statement** counts for a `did:warded` actor only if
@@ -1067,8 +1445,8 @@ status counts whether or not its issuer is fresh.
 
 ### 7.5 Reporting
 
-The callers report three lists (RFC-0004 §9.3, RFC-0007 §9.2); the outer
-result of RFC-0005 (§11.3) reports the first two only.
+The callers report four lists (RFC-0004 §9.3, RFC-0007 §9.2). The outer
+result of RFC-0005 (§11.3) reports all but `key_freshness`.
 
 `identities`: one **identity report** per `did:warded` actor on which
 KeyState was called during the run, sorted by identifier:
@@ -1081,10 +1459,13 @@ KeyState was called during the run, sorted by identifier:
 `tip` is the `event_id` of `Tip(X)`, `sequence` its `sequence`, `terminal`
 is `true` if `Tip(X)` is a terminal rotation and `false` otherwise, `fork`
 is `Fork(X)` or `null`, and `compromised` is `Compromised(X)`, sorted. If
-`E(X)` is empty, `tip`, `sequence`, `terminal` and `fork` are `null` and
-`compromised` is `[]`. A report has exactly these six keys. Holders of newer
-key events compare `tip` and `sequence` with what they hold, as holders of
-a negotiation compare `heads` (RFC-0005 §13).
+`E(X)` is empty, or if `Conflict(X)`, then `tip`, `sequence`, `terminal`
+and `fork` are `null` and `compromised` is `[]`. The report says the same
+whether `Tip(X)` is presented or only summarized by a key snapshot, and
+`compromised` includes the declarations of summarized rotations. A report
+has exactly these six keys. Holders of newer key events compare `tip` and
+`sequence` with what they hold, as holders of a negotiation compare `heads`
+(RFC-0005 §13).
 
 `key_basis`: one entry `{"actor": X, "key": k, "basis": b}` for each
 distinct triple for which KeyState returned ok(superseded) or ok(sealed)
@@ -1112,14 +1493,24 @@ no identity of the report is witnessed, and `null` exactly when
 party apply a maximum age stricter than the identity's own without
 verifying again.
 
+`key_snapshots`: the `snapshot_id` (§5.12) of each supplied key snapshot
+whose `identity` has a report in `identities`, in byte order. It shows that
+the result rests on a trust input of the verifier, and on which one;
+evidence keeps the key snapshot, or the logs from which anyone can make it
+again (§8.2). The list is `[]` if there is no such key snapshot, and `null`
+exactly when `identities` is `null`. A supplied key snapshot of an identity
+that the run did not judge is not listed. Supplied logs are not reported:
+their events prove themselves, and `tip` shows the state that was used.
+
 ### 7.6 KeyFresh
 
 `KeyFresh(X, at)` tells whether, at the verification time `at`, the
-designated witnesses of the `did:warded` identity `X` vouch for key events
-that the bundle holds. It reads only the derived state of `X` (§6.4), the
-usable checkpoints (§6.5) and `at`, and returns **unwitnessed**,
-**fresh(t)** with a timestamp `t`, **stale** or **conflict**. The first
-rule that returns decides:
+designated witnesses of the `did:warded` identity `X` vouch for the key
+events that the run has: presented, or summarized by a supplied key
+snapshot. It reads only the derived state of `X` (§6.4), the usable
+checkpoints (§6.5) and `at`, and returns **unwitnessed**, **fresh(t)** with
+a timestamp `t`, **stale** or **conflict**. The first rule that returns
+decides:
 
 - **KF1.** If `Witnesses(X)` is none, return unwitnessed. Otherwise let
   `W = Witnesses(X)`.
@@ -1139,8 +1530,9 @@ rule that returns decides:
   equal values counted separately (with threshold 2 and the times 11:00,
   13:00 and 13:00, `t` is 13:00). Otherwise return stale.
 
-(`c.x` stands for `c.payload.x`, and `e.sequence` for
-`e.payload.sequence`.)
+(`c.x` stands for `c.payload.x`. The `event_id` and the `sequence` of an
+event of `E(X)` are those of the element, or those that a record gives to a
+pure record node, §6.2.)
 
 KeyFresh is called by RFC-0004 step C9b (self-signed consents) and by
 RFC-0003 step C15.2 (the root issuer of a delegation chain), which RFC-0007
@@ -1153,25 +1545,33 @@ reads no verification time), or for a revocation status.
 
 Properties:
 
-- **Pure.** KeyFresh is a function of the bundle bytes and `at`. It uses
-  only membership, maxima and a sorted list of at most 8 timestamps, so it
-  depends neither on the order of the checkpoints nor on that of the key
-  events. Implementations MAY compute it once per identity and run.
+- **Pure.** KeyFresh is a function of the bundle bytes, the supplied key
+  history and `at`. It uses only membership, maxima and a sorted list of at
+  most 8 timestamps, so it depends neither on the order of the checkpoints
+  nor on that of the key events. Implementations MAY compute it once per
+  identity and run.
 - **Inclusive bounds**, as in RFC-0003 §9: a checkpoint issued exactly at
   `at`, or exactly `max_age` seconds before it, counts. `secs(at) −
   W.max_age` may be negative and is compared as a signed integer. `t` is
   the time of the oldest checkpoint of the best quorum: with the same
   checkpoints and key events, `X` stays fresh until `t` plus `max_age`.
-- **Matching against `E(X)`**, not only against `Tip(X)`. A checkpoint
-  says that the witness had accepted nothing beyond `head`, and the
-  resolved events are closed under `prev`: a bundle that holds `head`
-  holds all that the witness held at `issued_at`. Adding a newer authentic
-  event that keeps the witnesses therefore never costs freshness, which
-  would be a reason to withhold it. A rotation that changes the witnesses
-  needs checkpoints by the new ones.
+- **Matching against `E(X)`**, not only against `Tip(X)`. A checkpoint says
+  that the witness had accepted nothing beyond `head`, and the resolved
+  events are closed under `prev`: a run that has `head` has all that the
+  witness held at `issued_at`. Adding a newer authentic event that keeps
+  the witnesses therefore never costs freshness, which would be a reason to
+  withhold it. A rotation that changes the witnesses needs checkpoints by
+  the new ones.
+- **Supplied key history.** A checkpoint may name an event that only a
+  supplied log holds, or that only a record summarizes: it is consistent
+  (KF2). The configuration in effect is that of the newest tip that the run
+  has. If the supplied history holds a rotation later than those of the
+  bundle, its `witnesses` govern, as if the bundle held it (§5.12, E1):
+  checkpoints by witnesses that it no longer designates stop counting, and
+  if it designates none, `X` is unwitnessed.
 - **Conflict has no lower time bound.** A checkpoint of a designated
-  witness that names an event the bundle lacks is evidence that the bundle
-  is behind, however old it is. Only `issued_at <= at` is required, so a
+  witness that names an event the run lacks is evidence that it is behind,
+  however old the checkpoint is. Only `issued_at <= at` is required, so a
   checkpoint dated after `at` is ignored, neither counted nor in conflict,
   and a verification repeated later at the same `at` gives the same
   result.
@@ -1194,10 +1594,10 @@ before `at`, inside the window) and by `w3` at `2026-12-09T11:59:59Z`
 (86 401 seconds, outside it). Then `t_w1 = 2026-12-10T11:00:00Z`,
 `t_w2 = 2026-12-09T13:00:00Z`, `F = {w1, w2}`, and the result is
 fresh(2026-12-09T13:00:00Z). If `w3` had also signed, at any time up to
-`at`, a checkpoint naming an event that the bundle does not hold, the
-result would be conflict.
+`at`, a checkpoint naming an event that neither the bundle nor the supplied
+key history has, the result would be conflict.
 
-## 8. VerifyKeyEvents
+## 8. VerifyKeyEvents and key snapshots
 
 `VerifyKeyEvents(bytes)` verifies a list of key events on its own: for
 example a key event log obtained out of band, to compare its tips with the
@@ -1212,7 +1612,8 @@ Input: the raw bytes of a **key event log**:
 The object has exactly the members `type` (exactly
 `"warded.key-event-log"`) and `key_events` (an array of 0–256 elements).
 It has no `spec` member (§5.8) and no `witness_checkpoints` member, and
-the entry point takes no `at`: it does not judge freshness (§7.6).
+the entry point takes no `at`: it does not judge freshness (§7.6). It takes
+no supplied key history either (§6.6): it judges one log alone.
 
 Steps:
 
@@ -1269,14 +1670,142 @@ are verified; an element of a reserved key event type (K1) is noted
 The result is the same object for witnessed key events: the witnesses of
 an identity are read from its tip, not from its report.
 
+The two entry points below read no protocol version, no `at` and no bundle.
+Their results are part of this specification, byte for byte, so that every
+implementation makes the same key snapshot from the same logs, and anyone
+can audit one.
+
+### 8.1 CheckKeySnapshot
+
+`CheckKeySnapshot(bytes)` checks the form of a key snapshot (§5.12), given
+as raw bytes. The first failing step decides:
+
+- **P1.** The `warded-json-v1` checks (RFC-0006 §2.1); on failure, the
+  reported code.
+- **S1. Schema.** The value satisfies §5.12: the members of the object and
+  of each record, `records[0]` with `key` and `next` and without
+  `compromised`, `key` and `next` absent from the last record only, W1 for
+  `identity`, and rules 1–4 (§3.1) for every `key`, `compromised` entry and
+  `witnesses.keys` entry. Otherwise `E_SCHEMA`.
+- **S2. Keys.** For each record in order, `key` if present, then each entry
+  of `compromised`, then each entry of `witnesses.keys`, satisfies rules
+  5–6 (§3.1). Otherwise `E_KEY`.
+- **S3. Binding.** `records[0].event` is `"sha256:"` followed by the 64 hex
+  digits of `identity` (§2.2). Otherwise `E_KEY_SNAPSHOT`.
+- **S4. Distinct events.** No two records have the same `event`. Otherwise
+  `E_KEY_SNAPSHOT`.
+
+```json
+{ "verdict": "VALID | INVALID", "error": "E_… or null", "snapshot_id": "sha256:… or null" }
+```
+
+The verdict is VALID, with `error` `null` and the `snapshot_id` of §5.12,
+if every step passes; otherwise INVALID, with the code and `snapshot_id`
+`null`. The result has exactly these three keys, except that an
+implementation MAY add a non-normative `detail` string, as in §8.
+
+VALID says that the bytes are a key snapshot, and nothing more. S1–S4
+compare no record with another, except for equal events, and compare none
+with a key event: records are claims, a made-up chain passes, and the only
+audit is to make the key snapshot again (§8.2).
+
+### 8.2 SnapshotKeyEvents
+
+`SnapshotKeyEvents(log, identity, anchor, base)` makes a key snapshot. Its
+inputs are the bytes of a key event log (§8); a `did:warded`; the
+`event_id` of the last key event to summarize, or `null` for the tip; and
+the bytes of an earlier key snapshot of the same identity, or `null`. With
+a `base`, the log needs only the key events that the base lacks. An
+`identity` that fails W1, and an `anchor` that is not a `hashref`, are
+usage errors: there is no result.
+
+The record of a resolved key event `n` (§6.2) is `Rec(n)`: the object with
+`event` = `event_id(n)`, and the members `nonce`, `key`, `next`,
+`compromised` and `witnesses` of `n`, each present if and only if `n` has
+it. Rec applies to an element and to a pure record node alike.
+
+The first failing step gives `error`:
+
+- **N0. Base.** If `base` is not `null`, it passes CheckKeySnapshot with
+  VALID, and its `identity` is `identity`. Otherwise `E_KEY_SNAPSHOT`.
+- **N1. Verification.** P1 and L1 (§8) on `log`, then K1–K9 (§6) with its
+  elements as own elements and a supplied key history that holds no log,
+  and `base` as its only key snapshot if there is one. If a step fails, its
+  code. Then, if any element was marked at K1, `E_UNSUPPORTED_KEY_EVENT`;
+  otherwise, if any was marked at K4, `E_UNSUPPORTED_ALG`: the element may
+  be a key event of `identity`.
+- **N2. Presence.** `E(identity)` is not empty. Otherwise `E_KEL_MISSING`.
+  Unlike KS1 (§7.1), this step comes before the one on conflicts: if `log`
+  shows that every event that `base` names belongs to another identity,
+  there is nothing of `identity` to summarize, and the error is
+  `E_KEL_MISSING` although KC marked a conflict.
+- **N3. One established chain.** `Conflict(identity)` is false, otherwise
+  `E_KEY_SNAPSHOT_CONFLICT`; then `Gap(identity)` is false, otherwise
+  `E_KEL_MISSING`; then `Fork(identity)` is none, otherwise
+  `E_KEL_DUPLICITY`.
+- **N4. Anchor.** Let `A` be `Tip(identity)` if `anchor` is `null`, and
+  otherwise the event of `E(identity)` whose `event_id` is `anchor`. If
+  there is none, `E_KEL_MISSING`.
+- **N5. Limits.** The chain from the inception to `A` has at most 1024 key
+  events, and the `warded-jcs-v1` form of the key snapshot of N6 has at
+  most 1 MiB (RFC-0006 §2.1). Otherwise `E_KEY_SNAPSHOT_LIMIT`.
+- **N6. Result.** The key snapshot is `{"type": "warded.key-snapshot",
+  "identity": identity, "records": [Rec(n), …]}`, with one record for each
+  key event of the chain from the inception to `A`, in order.
+
+```json
+{ "error": "E_… or null", "snapshot_id": "sha256:… or null", "sequence": 41 }
+```
+
+On success, `error` is `null`, `snapshot_id` is that of the key snapshot,
+`sequence` is the `sequence` of `A`, and the entry point also returns the
+key snapshot itself, as its `warded-jcs-v1` bytes. On error, `snapshot_id`
+and `sequence` are `null` and there is no key snapshot. The result object
+has exactly these three keys (and possibly `detail`, as in §8).
+
+Below, Snap(`log`, `anchor`, `base`) stands for the key snapshot made for
+one identity:
+
+- **Deterministic.** The same inputs give the same bytes everywhere. The
+  order of the key events in the log can change which error is reported
+  first, never the key snapshot.
+- **Rolling.** `Snap(L2, null, Snap(L1, null, null))` is the key snapshot
+  that a single log with the key events of `L1` and `L2` gives, when both
+  succeed. `L2` may repeat key events that the base summarizes: they are
+  compared with it (KC). A history longer than one log is therefore
+  summarized log by log, in the order of the chain.
+- **Never shorter.** With `anchor` `null`, the result has every record of
+  `base`, because the records of `base` are resolved events and a fork is
+  an error. Whoever always extends its own key snapshot cannot be taken
+  back to an earlier state by an older log.
+- **A fork is never summarized.** If the log and the base show a fork of
+  the identity, there is no key snapshot, whatever `anchor` is (N3): making
+  one would hide the duplicity. A key snapshot made before the fork was
+  known stays usable, and both branches are supplied as logs (§11).
+- **Other identities.** The log may hold key events of other identities.
+  Their gaps and forks do not matter. A defect that makes the log INVALID
+  and an unsupported element do (N1).
+- **Audit.** Whoever holds the logs makes the key snapshot again and
+  compares `snapshot_id`.
+
+| Code | Entry point | Step |
+|---|---|---|
+| the codes of P1 (§8), `E_SCHEMA`, `E_KEY` | CheckKeySnapshot | P1, S1, S2 |
+| `E_KEY_SNAPSHOT` | CheckKeySnapshot; SnapshotKeyEvents | S3, S4; N0 |
+| the INVALID codes of §8, `E_UNSUPPORTED_KEY_EVENT`, `E_UNSUPPORTED_ALG` | SnapshotKeyEvents | N1 |
+| `E_KEL_MISSING` | SnapshotKeyEvents | N2, N3, N4 |
+| `E_KEY_SNAPSHOT_CONFLICT`, `E_KEL_DUPLICITY` | SnapshotKeyEvents | N3 |
+| `E_KEY_SNAPSHOT_LIMIT` | SnapshotKeyEvents | N5 |
+
 ## 9. Meaning and limits
 
 ### 9.1 What a judgement establishes
 
-An ok judgement establishes, relative to the presented key events only,
-that `k` was an op key of `X` in a chain authorized, from the inception
-that `X` names, by the rotation keys each state committed to, and that `k`
-was introduced before any fork. In addition:
+An ok judgement establishes, relative only to the presented key events and
+to the key snapshots that the verifier supplied (§6.6), that `k` was an op
+key of `X` in a chain authorized, from the inception that `X` names, by the
+rotation keys each state committed to, and that `k` was introduced before
+any fork. In addition:
 
 - **current**: `k` is the op key of the tip, which is not terminal;
 - **superseded**: `k` is not the op key of a non-terminal tip without a
@@ -1298,22 +1827,26 @@ forbid both copies in one bundle, and assemblers keep the copy whose key
 counts.
 
 For a witnessed identity, **fresh(t)** (§7.6) establishes in addition,
-relative to the bundle bytes and `at`, that:
+relative to the bundle bytes, the supplied key history and `at`, that:
 
-- at least `threshold` distinct witnesses designated by the presented tip
-  each declared, between `t` and `at`, that the latest key event of the
-  identity it had accepted is one that the bundle holds, and `t` is at
-  most `max_age` seconds before `at`;
+- at least `threshold` distinct witnesses designated by the tip each
+  declared, between `t` and `at`, that the latest key event of the identity
+  it had accepted is one that the run has, presented or summarized, and `t`
+  is at most `max_age` seconds before `at`;
 - no designated witness declared, in a checkpoint of the bundle dated at or
-  before `at`, a key event that the bundle lacks.
+  before `at`, a key event that the run lacks.
 
 ### 9.2 What a judgement does not establish
 
 - **Not that the presented key events are the latest.** A later rotation,
-  compromise declaration or fork branch may exist that the bundle does not
-  hold (§9.3). For a witnessed identity found fresh, §9.3 bounds how long
-  an event that enough witnesses accepted can be withheld; the bound says
-  nothing about an event that they were not given.
+  compromise declaration or fork branch may exist that neither the bundle
+  nor the supplied key history holds (§9.3). For a witnessed identity found
+  fresh, §9.3 bounds how long an event that enough witnesses accepted can
+  be withheld; the bound says nothing about an event that they were not
+  given.
+- **Not that a supplied key snapshot is true.** The verifier vouches for it
+  (§5.12). `key_snapshots` names each one that a judgement could rest on,
+  and only making it again from the logs checks it (§8.2).
 - **Not that the witnesses are honest, or that their clocks are right.**
   `"fresh"` rests on the witnesses that the identity itself chose (§10,
   Witnesses). They bound the withholding of what they accepted: they
@@ -1362,25 +1895,37 @@ INDETERMINATE:
   (confirmation 12): no rule that lets a `did:warded` status revoke
   anything can judge its key without the key events presented.
 
-**The bound for witnessed identities** (new in `warded/0.8`, ADR-0012).
-Let a bundle present, for an identity `X`, a chain whose tip `P`
-designates the witnesses `K` with threshold `t` and maximum age `m`, and
-let it withhold an authentic key event `E*` of `X` that comes after `P`.
-Let `H` be the witnesses of `K` that accepted `E*`, or a later event, at
-or before a time `τ`, and `D` the witnesses of `K` that do not follow WO-1
-to WO-6 (§5.11). Then:
+**What the verifier holds cannot be withheld from it** (new in
+`warded/0.8`, ADR-0013). Every run judges by the supplied key history as
+well as by the bundle (§6.6): a rotation, a declaration or a fork that the
+verifier supplies, or summarizes in a key snapshot, applies whatever the
+bundle leaves out. A verifier that keeps the key events it has accepted,
+and always supplies them, therefore has a **floor**: no presenter can take
+it back to an earlier state of an identity, witnessed or not. Above the
+floor nothing changes: an event that neither the bundle nor the verifier
+holds is missed, for a bounded time if the identity is witnessed (below),
+and without a bound otherwise. The floor is as durable as the verifier's
+storage: restoring an old copy lowers it.
+
+**The bound for witnessed identities** (new in `warded/0.8`, ADR-0012). Let
+a run have, from the bundle and from the supplied key history, a chain of
+an identity `X` whose tip `P` designates the witnesses `K` with threshold
+`t` and maximum age `m`, and let it lack an authentic key event `E*` of `X`
+that comes after `P`. Let `H` be the witnesses of `K` that accepted `E*`,
+or a later event, at or before a time `τ`, and `D` the witnesses of `K`
+that do not follow WO-1 to WO-6 (§5.11). Then:
 
 - if `|K \ H| + |H ∩ D| < t`, KeyFresh(X, `at`) is not fresh for any `at`
-  later than `τ + m`: every grant of `X` in that bundle is INDETERMINATE;
+  later than `τ + m`: every grant of `X` in that run is INDETERMINATE;
 - as soon as the bundle holds one usable checkpoint, dated at or before
   `at`, by a witness of `K` that names `E*` or a later event, KeyFresh is
   conflict, whatever `at` is.
 
 A witness of `H` that follows the rules signs, once it has accepted `E*`,
-only `E*` or later events (WO-3), none of which the bundle holds; its
-consistent checkpoints are therefore dated `τ` at the latest (WO-6) and
-leave the window at `τ + m`. After that, only the witnesses outside `H`
-and the dishonest ones can count, and they are fewer than `t`.
+only `E*` or later events (WO-3), none of which the run has; its consistent
+checkpoints are therefore dated `τ` at the latest (WO-6) and leave the
+window at `τ + m`. After that, only the witnesses outside `H` and the
+dishonest ones can count, and they are fewer than `t`.
 
 If all the witnesses follow the rules, it suffices that `E*` reached `n −
 t + 1` of the `n` witnesses of `P`. **Withholding a key event stops
@@ -1401,8 +1946,9 @@ The bound does not cover:
   or after the adoption is then `E_KEY_UNKNOWN` (KS3); a key introduced
   before it is judged as a key of an unwitnessed identity, so a statement
   can be VALID with `"unchecked"`, never with `"fresh"`. A witnessed
-  inception leaves no such prefix (§11, HO-1), and a relying party that
-  needs the bound requires `key_revocation: "fresh"`;
+  inception leaves no such prefix (§11, HO-1), a verifier whose key history
+  holds or summarizes the adopting rotation has it in every run, and a
+  relying party that needs the bound requires `key_revocation: "fresh"`;
 - the outer record of a negotiation, which reads no verification time
   (RFC-0005 §9.1);
 - the `revoked` lists of statuses, which count whether or not their issuer
@@ -1410,14 +1956,15 @@ The bound does not cover:
 
 Other mitigations: results report, in `identities`, the tip, fork and
 compromised keys of each judged identity; VerifyKeyEvents (§8) verifies a
-key event log obtained elsewhere. A relying party making a current
-decision SHOULD obtain the actor's latest key events, and the latest
-checkpoints of a witnessed actor, by its own means (from the actor, from a
-counterparty, from a designated witness, or from a file the actor
-publishes), add them to the bundle (merged by `event_id` and by
-`checkpoint_id`, and for a negotiation bundle also to each embedded bundle
-that judges the identity, §5.9), and verify again. Publication and
-discovery are transport: no verification step depends on them.
+key event log obtained elsewhere. A relying party making a current decision
+SHOULD obtain the actor's latest key events, and the latest checkpoints of
+a witnessed actor, by its own means (from the actor, from a counterparty,
+from a designated witness, or from a file the actor publishes). It supplies
+the key events as key history (§6.6), which also reaches every embedded
+bundle, or adds them to the bundle, merged by `event_id`. It adds the
+checkpoints to the bundle, merged by `checkpoint_id`, and to each embedded
+bundle that judges the identity (§5.9). Then it verifies again. Publication
+and discovery are transport: no verification step depends on them.
 
 ### 9.4 `key_revocation`
 
@@ -1433,22 +1980,21 @@ RFC-0007 §9.2) is:
   signature of at least one actor and every such actor is a **witnessed**
   `did:warded` (§6.4). RFC-0004 step C9b and RFC-0003 step C15.2 count a
   witnessed actor only when KeyFresh finds it fresh, so each was fresh at
-  the verification time, and a key event withheld from the bundle is
-  bounded as §9.3 states. It is the identity-key counterpart of a chain
+  the verification time, and the withholding of a key event is bounded as
+  §9.3 states. It is the identity-key counterpart of a chain
   whose links all have `check=status` (RFC-0003 §9). The outer result of
   RFC-0005 never has this value: it reads no verification time;
 - `"unchecked"` otherwise: the result relies on the signature of at least
   one actor, every such actor is a `did:warded`, and at least one is not
   witnessed (in the outer result of RFC-0005, whether or not it is). The
-  compromise declarations among the presented key events were applied, and
-  declarations withheld from the bundle are unbounded. It is the
-  identity-key counterpart of a `check=none` delegation link (RFC-0003
-  §4.1).
+  compromise declarations presented or summarized were applied, and nothing
+  bounds how long another one can be withheld (§9.3). It is the identity-key
+  counterpart of a `check=none` delegation link (RFC-0003 §4.1).
 
 The **actors a result relies on** are:
 
-- for an RFC-0004 result (VerifyBundle, and the `result` of each
-  candidate of RFC-0005), the participants whose consent was counted
+- for an RFC-0004 result (Verify, and the `result` of each candidate of
+  RFC-0005), the participants whose consent was counted
   (`valid_consents`), whether the consent was signed with the
   participant's own key or through a delegation chain rooted in the
   participant;
@@ -1474,7 +2020,7 @@ RFC-0004 §9.3, RFC-0005 §11.3 and RFC-0007 §9.2 apply this definition.
 
 For a `did:key` actor, a signature by another key fails
 `E_SIGNER_MISMATCH` (INVALID). For a `did:warded` actor, a signature by a
-key that the presented key events do not contain is INDETERMINATE
+key that no presented or summarized key event names is INDETERMINATE
 (`E_KEY_UNKNOWN`), because a withheld rotation could introduce that key and
 INVALID must depend only on the bytes presented. Consumers MUST treat
 INDETERMINATE as "not established" (RFC-0004 §9.1). Defective key events
@@ -1499,6 +2045,43 @@ key, seals what must keep counting (in earlier hard rotations if more than
 op key that may survive, sends it to its counterparties, and destroys the
 rotation keys of every state that it still holds (§10, Retired rotation
 keys; §11).
+
+### 9.7 What a supplied key history establishes, and its limits
+
+A supplied log proves itself: its events are checked, from the inception,
+as those of a bundle are, and its effect is that of inlining (§5.12, E1). A
+key snapshot replaces a part of that proof by a verification that its maker
+did earlier. Compared with the whole history (informative):
+
+| Property | Supplied logs | A key snapshot |
+|---|---|---|
+| the identifier commits to the inception | checked in every run | the snapshot is bound to the identifier (step S3), and every presented event is hashed |
+| every rotation was authorized by the keys its parent committed to | checked in every run | up to the anchor, checked once, by the maker of the snapshot (§8.2); after it, in every run |
+| no promotion, no former op key among the signers, separate witness keys (§5.7, §5.10) | exact | exact, over all the ancestors: records keep `nonce`, `key` and `next` |
+| compromise declarations, which reach back | exact | exact: records keep `key` and `compromised` |
+| duplicity | seen when both branches are presented | seen when a presented rotation forks from any record; a fork is never summarized |
+| witnesses and freshness (§7.6) | exact | exact: records keep `witnesses`, and a checkpoint may name a summarized event |
+| seals | exact | only those of the rotations that are presented (§5.12, Seals on demand) |
+| return to a state older than what the verifier holds | impossible (§9.3) | impossible |
+| withholding of later events | not detected, or bounded by witnesses (§9.3) | the same |
+| INVALID | reproducible from the bundle and the logs | no K step fails because of a record; its judgements act on delegation chains and revocations as those of the logs do (RFC-0004 §9.1) |
+
+**Reproducibility.** A result is a function of the bundle bytes, the
+supplied key history and `at`. Whoever keeps a result as evidence keeps the
+history with it: the documents, or their SHA-256 digests and a store that
+holds them. Another party that verifies the same bundle without the history
+may obtain another result, typically INDETERMINATE `E_KEL_MISSING`. With
+the logs it obtains the same one, up to the differences of E2 (§5.12), and
+it need not trust anybody's key snapshot: it makes its own.
+
+**Limits.** A run judges an identity from at most 1024 records and 1024
+presented key events, 256 of the bundle and 768 supplied: about 2048 key
+events in all, which is 39 years at one rotation a week, or 5.6 years at
+one a day. A key snapshot has at most 1024 records (`E_KEY_SNAPSHOT_LIMIT`,
+§8.2); the later events are then supplied as logs, with the last key
+snapshot that could be made. The holder of an identity that comes near
+these limits moves to a new identity, as for a frozen one (§10, Loss). A
+key snapshot with more records would be another `type` (§5.8).
 
 ## 10. Security and privacy considerations
 
@@ -1619,8 +2202,10 @@ keys; §11).
   statements that must keep counting, re-sign the others on request, and
   retire keys by hard rotations early and often rather than all at once.
   Gateways SHOULD sign consents through short-lived delegations
-  (RFC-0003), so that a declaration needs few seals. Compaction of key
-  event logs, required before 1.0, is recorded as debt (ADR-0009).
+  (RFC-0003), so that a declaration needs few seals. With a supplied key
+  history, a run needs only the rotations that seal the statements it
+  judges, in the bundle or in supplied logs of up to 16 MiB in all, and
+  not those that seal the rest of the history (§5.12, Seals on demand).
 - **Repudiation.** Declaring a key compromised un-establishes every
   unsealed statement it signed, including genuine ones, whoever declares
   it: the owner, or a thief holding m rotation keys of any state (Rotation
@@ -1663,10 +2248,10 @@ keys; §11).
     authentic event with another `sequence` proves that it signed a false
     statement. Anyone can check such evidence with CP1–CP7 and send it to
     the holder. Verification needs no rule of its own for it: a checkpoint
-    that names an event the bundle lacks, or a false `sequence`, is a
-    conflict (KF3), and equivocation among presented events gives a
-    dishonest witness nothing more than its own vouching. It is never
-    INVALID and never silences the identity by itself.
+    that names an event the run lacks, or a false `sequence`, is a conflict
+    (KF3), and equivocation among presented events gives a dishonest
+    witness nothing more than its own vouching. It is never INVALID and
+    never silences the identity by itself.
   - *Residual risks* (ADR-0012, R1 to R8). Between the theft of an op key
     and its declaration, the statements of the thief count (R1). The
     witnesses must be trusted, as above (R2). A presenter who withholds
@@ -1691,58 +2276,85 @@ keys; §11).
     signs and vouches. A witness key that is an op key of another
     identity, or a rotation key that only an earlier event of the same
     chain committed to, is not detected; WO-8 forbids both.
+- **Trusted key snapshots.** A key snapshot is a trust input, as a
+  configured trust root is: whoever can write one into the key history of a
+  verifier decides, for that verifier, which keys are op keys of the
+  identity it names. A false key snapshot can make a forged statement
+  count, and nothing reveals it until a genuine key event contradicts it
+  (`E_KEY_SNAPSHOT_CONFLICT`) or forks from it (`E_KEL_DUPLICITY`). A
+  verifier therefore supplies only those that §5.12 allows, protects its
+  key history as it protects its configuration, and keeps the logs, from
+  which every key snapshot can be made again. Results name the key
+  snapshots they used (`key_snapshots`), so an auditor who has the logs can
+  check them. The damage stops at the verifiers that trust the snapshot: no
+  bundle carries one.
 - **Poisoning.** Anyone can add key events to a bundle. An element with an
   unsupported `alg` or of a reserved type makes the result INDETERMINATE
   (K4, K1). A dangling rotation naming an identity makes INDETERMINATE
   only the results that judge that identity (KS2). An authentic but
   unauthorized rotation chained to a real event makes the bundle INVALID
-  (K9), as a junk consent does (RFC-0004 §13), and so does a second copy
-  of an event the bundle already holds (K3). Anyone can also add witness
+  (K9), as a junk consent does (RFC-0004 §13), and so does a second copy of
+  an event the bundle already holds (K3). An unauthorized rotation chained to
+  an event that only a supplied key snapshot summarizes puts the identities
+  of that rotation and of its parent in conflict (KS0): INDETERMINATE, for
+  the verifiers that supply the snapshot. Anyone can also add witness
   checkpoints: one that fails a CP step, or repeats one the bundle holds,
   makes the bundle INVALID, one with an unsupported `alg` makes it
-  INDETERMINATE (CP5), and one by a key that the tip does not designate
-  has no effect (KF2), so only a designated witness can put an identity in
-  conflict. None of these ever yields a false VALID. Assemblers drop such
-  events and checkpoints, and whoever adds key events merges them by
-  `event_id`, and checkpoints by `checkpoint_id` (§5.9).
+  INDETERMINATE (CP5), and one by a key that the tip does not designate has
+  no effect (KF2), so only a designated witness can put an identity in
+  conflict with its witnesses. None of these ever yields a false VALID.
+  Assemblers drop such events and checkpoints, and whoever adds key events
+  merges them by `event_id`, and checkpoints by `checkpoint_id` (§5.9). The
+  key history of a verifier is out of the reach of whoever makes the bundles,
+  but not of whoever feeds it key events: a defect in it is a usage error of
+  every call (H4, H6), an unsupported element a note in every result (K1,
+  K4), and a rotation that is dangling, or that only a false key snapshot
+  authorizes, can make a bundle that holds its parent INVALID, as if the
+  bundle held both. An importer stores none of these (§11, Keeping key
+  history).
 - **Withholding and adding authentic key events.** Whoever assembles a
   bundle chooses which authentic key events it holds. Besides hiding a
-  declaration or a fork (§9.3), that choice can flip a result between
-  VALID (or INDETERMINATE) and INVALID `E_REVOKED`: withholding the
-  declaration, fork branch or dangling rotation that keeps a revocation
-  status's key from being judged ok, or adding a rotation that seals that
-  status or introduces its key, makes the status revoke every delegation
-  of its issuer instead of only those its key signed, or instead of none;
-  the reverse makes it revoke less. A presenter can therefore obtain
-  VALID for a delegation that the complete key events revoke, or
-  `E_REVOKED` for one they do not. This is accepted (ADR-0009,
-  confirmation 12): a relying party making a current decision obtains the
-  issuer's latest key events itself and verifies again (§9.3), and
-  `identities` reports the tip that each judgement used. The checkpoints
-  of a bundle are chosen in the same way: leaving some out can only cost
-  freshness or hide a conflict (KF3), never make a stale identity fresh,
-  and §9.3 bounds what a presenter gains by hiding a conflict.
+  declaration or a fork (§9.3), that choice can flip a result between VALID
+  (or INDETERMINATE) and INVALID `E_REVOKED`: withholding the declaration,
+  fork branch or dangling rotation that keeps a revocation status's key
+  from being judged ok, or adding a rotation that seals that status or
+  introduces its key, makes the status revoke every delegation of its
+  issuer instead of only those its key signed, or instead of none; the
+  reverse makes it revoke less. A presenter can therefore obtain VALID for
+  a delegation that the complete key events revoke, or `E_REVOKED` for one
+  they do not. This is accepted (ADR-0009, confirmation 12): a relying
+  party making a current decision obtains the issuer's latest key events
+  itself and verifies again (§9.3), and `identities` reports the tip that
+  each judgement used. What the verifier supplies itself is out of the
+  presenter's hands (§6.6). The checkpoints of a bundle are chosen in the
+  same way: leaving some out can only cost freshness or hide a conflict
+  (KF3), never make a stale identity fresh, and §9.3 bounds what a
+  presenter gains by hiding a conflict.
 - **Denial of service.** At most 256 key events per bundle or log, 9
   signatures per event, 8 commitments, 16 declarations and 256 seals per
   event: at most 2304 signature verifications and, with 8 witness keys per
-  event, 37 239 `nextdigest` computations (§6.4, quadratic in the length
-  of a chain), and resolution is linear in the number of events. At most
-  256 witness checkpoints per bundle add 256 signature verifications
-  (§6.5); KeyFresh is linear in the checkpoints of an identity, with one
-  `event_id` lookup each. A key event envelope of either defined type has
-  depth at most 4 (envelope → `payload` → `next` → `digests`, or
-  `witnesses` → `keys`), so a bundle or a key event log reaches depth 6
-  through such events; a bundle reaches depth 4 through a witness
-  checkpoint; an element of a reserved type (K1) is bounded only by the
-  depth limit of P1 (RFC-0006 §2.1).
+  event, 37 239 `nextdigest` computations (§6.4, quadratic in the length of
+  a chain), and resolution is linear in the number of events. A supplied
+  key history adds at most 6912 signature verifications and 1 094 784
+  `nextdigest` computations, once per call, and raises the `nextdigest`
+  bound of a run to 1 590 784, of which a bundle can cause at most 496 000
+  (§6.4). A verifier SHOULD supply only the history of the identities that
+  the bundle may judge. At most 256 witness checkpoints per bundle add 256
+  signature verifications (§6.5); KeyFresh is linear in the checkpoints of
+  an identity, with one `event_id` lookup each. A key event envelope of
+  either defined type has depth at most 4 (envelope → `payload` → `next` →
+  `digests`, or `witnesses` → `keys`), so a bundle or a key event log
+  reaches depth 6 through such events; a bundle reaches depth 4 through a
+  witness checkpoint; a key snapshot has depth at most 5; an element of a
+  reserved type (K1) is bounded only by the depth limit of P1 (RFC-0006
+  §2.1).
 - **Lifetime.** The limit of 256 key events per bundle is shared by every
-  identity the bundle judges. An identity with a long history can only be
-  judged in a bundle holding its whole chain from the inception, and a
-  witness can only follow it while that chain fits in one log (WO-1).
-  Witness checkpoints do not shorten key event logs; compaction of key
-  event logs is required before 1.0 (ADR-0009). The limit of 256
-  checkpoints per bundle holds one checkpoint by each of 8 witnesses for
-  32 identities.
+  identity the bundle judges. With no supplied key history, an identity
+  with a longer history cannot be judged at all, and a negotiation bundle
+  needs the history again in each embedded bundle. A supplied key history
+  removes both limits, up to those of §9.7, and a witness can follow an
+  identity for up to 1024 key events (WO-1). The limit of 256 checkpoints
+  per bundle holds one checkpoint by each of 8 witnesses for 32 identities.
 - **Correlation (AN-008).** Commitments are salted per event, so the same
   rotation key (for example one guardian helping several people) gives
   unrelated digests until it signs. Once it signs a rotation, its
@@ -1751,8 +2363,12 @@ keys; §11).
   key events it carries: the op key history, the number of rotations, the
   keys declared compromised, and the seals. A seal reveals nothing about a
   statement without the statement, but confirms a guess, and a list of
-  seals reveals how many statements were ratified. Selective disclosure is
-  deferred.
+  seals reveals how many statements were ratified. A bundle made for a
+  verifier that holds the history need not carry it (§5.9), so the history
+  is disclosed to each verifier once, not with every bundle. The
+  `key_snapshots` of a result tell its readers that the verifier held a
+  history of the identity and, if they have the logs, up to which event.
+  Selective disclosure is deferred.
 - **Visibility to witnesses, and of witnesses (AN-008).** A witness sees
   the whole key event log of each identity it follows: its op keys, its
   declarations, the number of its seals and the cadence of its rotations;
@@ -1775,8 +2391,9 @@ keys; §11).
 
 ## 11. Operations (informative)
 
-This section gathers, as checklists, what §5 to §10 imply for the holder
-of a `did:warded` identity, and for a witness. It adds no rule.
+This section gathers, as checklists, what §5 to §10 imply for the holder of
+a `did:warded` identity, for a witness, and for a verifier that keeps key
+history. It adds no rule.
 
 **Incept.**
 
@@ -1854,14 +2471,42 @@ identity:
   that is still witnessed, and that goes stale (WO-2, WO-3).
 
 **Running a witness** (§5.11, WO-1 to WO-9). A witness keeps, for each
-identity it follows, the merged key event log and the last `head`,
-`sequence` and `issued_at` that it signed. It receives key events over any
-transport, merges them by `event_id`, runs VerifyKeyEvents on the
-identity's log, and, if the verdict is VALID and the tip or its parent
-designates it, stores the new state and then signs a checkpoint of the tip
-at the current time. It signs again at least every `max_age / 2`, and
+identity it follows, its key events, the key snapshot that it made from
+them, and the last `head`, `sequence` and `issued_at` that it signed. It
+receives key events over any transport and merges them by `event_id`. It
+runs VerifyKeyEvents on the log, or SnapshotKeyEvents on the new events
+with its own key snapshot as `base`, which works for a history of any
+number of logs (WO-1). If nothing is wrong and the tip or its parent
+designates it, it stores the new state and then signs a checkpoint of the
+tip at the current time. It signs again at least every `max_age / 2`, and
 publishes its checkpoints in a file, a mailbox or a repository, as it
 chooses. It needs neither a server nor the network.
+
+**Keeping key history** (§5.12, §6.6, §8.2). For a relying party, a gateway
+or any other verifier that meets the same identities again:
+
+1. Keep, for each identity, the key event logs that were accepted, and at
+   most one key snapshot, made by SnapshotKeyEvents.
+2. To take in key events, put them in a log and run SnapshotKeyEvents with
+   the key snapshot of the identity as `base` (none the first time) and no
+   `anchor`. A history of several logs is taken in log by log, in the order
+   of the chain. If there is no error, keep the log, and the new key
+   snapshot in place of the old one.
+3. Otherwise keep the old key snapshot, and act on the code.
+   `E_KEL_MISSING`: obtain the events in between, then try again.
+   `E_KEL_DUPLICITY`: the identity has forked. Keep the log all the same,
+   and supply it from now on, so that every run sees both branches.
+   `E_KEY_SNAPSHOT_CONFLICT`: the log holds a rotation that the summarized
+   chain does not authorize; drop it. `E_KEY_SNAPSHOT_LIMIT`: supply the
+   later events as logs (§9.7). Any other code: drop the log.
+4. At each verification, supply the history of the identities that the
+   bundle may judge. Logs alone need no trust, and suffice up to 768 key
+   events in all. Otherwise supply the key snapshot, with the logs of the
+   events after its anchor, of the fork branches it lacks, and of the older
+   rotations that seal statements.
+5. Keep the history with each result that is kept as evidence (§9.7). Back
+   it up, and after restoring an old copy take in the later key events
+   again before relying on a result (§9.3).
 
 **Pitfalls.**
 
@@ -1886,10 +2531,17 @@ chooses. It needs neither a server nor the network.
 - A rotation of a witnessed identity states its `witnesses` in full
   (§5.10, No inheritance): one built as a key event of type
   `"warded.key-event"` ends witnessing without a warning.
+- A bundle that relies on a verifier's key snapshot lacks the seals of the
+  summarized rotations: include, or deliver as logs, each older rotation
+  that seals a statement of the bundle (§5.9).
+- A key event that this version does not support, once it is in the
+  supplied key history, makes every result INDETERMINATE (§6.6); one that
+  is not authorized makes every call a usage error. SnapshotKeyEvents
+  refuses both.
 
 ## 12. Version history
 
-- `warded/0.8` (milestone M6, ADR-0011 and ADR-0012):
+- `warded/0.8` (milestone M6, ADR-0011, ADR-0012 and ADR-0013):
   - identifiers, key events of type `"warded.key-event"`, KeyState and
     InChain do not change, and K1–K9 give the same outcome as in
     `warded/0.6` and `warded/0.7` for every list of such events;
@@ -1907,6 +2559,20 @@ chooses. It needs neither a server nor the network.
   - the withholding bound (§9.3), which discharges for witnessed
     identities the debt of ADR-0009 (decision D4), and its residual risks
     (§10, Witnesses);
+  - key snapshots (§5.12, type `"warded.key-snapshot"`, tag
+    `warded/v1/key-snapshot-id`) and the entry points CheckKeySnapshot
+    (§8.1) and SnapshotKeyEvents (§8.2), with codes `E_KEY_SNAPSHOT` and
+    `E_KEY_SNAPSHOT_LIMIT`;
+  - the supplied key history (§6.6, steps H1–H6), an optional input of the
+    entry points that verify a bundle, and the steps that read it: the
+    merge of supplied copies at K3, records and anchored rotations at K8a,
+    the comparison KC, and conflicts at K9 and KS0 (§6.1 to §6.4, §7.1),
+    with code `E_KEY_SNAPSHOT_CONFLICT`; the `key_snapshots` list (§7.5).
+    With no key history, none of them does anything;
+  - key snapshots and the supplied key history discharge the debt
+    "compaction of key event logs, required before 1.0" of ADR-0009 and the
+    256 key event limit on what can be judged; §9.7 states the limits that
+    remain;
   - §5.8 states the rule for later versions: the outcome of verifying a
     frozen format does not change, and a new format gets new tags only
     where a construction changes. It also records that RFC-0004 §4.1

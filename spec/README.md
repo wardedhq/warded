@@ -16,8 +16,9 @@ continuity (ADR-0011), is specified; the Go reference verifier
 re-minted under `warded/0.8`, with the frozen `warded/0.7` fixtures of
 `testvectors/continuity/`. Its second part, witness checkpoints for the
 key state of `did:warded` identities (ADR-0012), is specified and
-implemented in both verifiers too. Compaction of key event logs comes next
-in the same bump.
+implemented in both verifiers too. Its third part, compaction of key event
+logs (ADR-0013: key snapshots, and key history that a verifier supplies
+beside the bundle), is specified and implemented in both verifiers too.
 
 ## Milestone M1 — signed agreements, verified independently
 
@@ -165,11 +166,11 @@ ADR-0010 and is not part of the protocol.
 | [ADR-0006](adr/ADR-0006-warded-ucan-boundary.md) | Amendment of 2026-12-09: section 2 superseded, section 3 amended, the criteria answered natively | Accepted, amended |
 | [testvectors/README.md](../testvectors/README.md) | Re-mint under `warded/0.7`, `request/` category, M5 required coverage | Draft |
 
-## Milestone M6 — agreement continuity and witness checkpoints (`warded/0.8`)
+## Milestone M6 — agreement continuity, witness checkpoints and key snapshots (`warded/0.8`)
 
 One bump carries three topics (decision M6-1): agreement continuity,
-witness checkpoints (M2b.1) and compaction of key event logs, the last one
-not specified yet.
+witness checkpoints (M2b.1), and compaction of key event logs by key
+snapshots and supplied key history.
 
 ### Agreement continuity
 
@@ -227,6 +228,33 @@ every `did:key`, is judged as before.
 | [ADR-0012](adr/ADR-0012-witness-checkpoints.md) | Context, prior art, decisions M6-4, M6-5 and M6-9 (part) and the options rejected, designer choices, residual risks R1–R8, explicit statements, clarifications 1–8, deferred items, debt | Accepted |
 | [testvectors/README.md](../testvectors/README.md) | `key_freshness` in every result, `keys/` outputs monotone across versions, required coverage for M6 witnesses | Draft |
 
+### Key snapshots and supplied key history
+
+Goal: an identity stays verifiable when its history no longer fits in a
+bundle, and one history, held once, serves a bundle and every bundle
+embedded in it. A verifier gives, beside the bundle, the key event logs
+that it holds, or a summary that it made itself of the older part. Nothing
+in a bundle changes, nothing is fetched, and what a verifier merely trusts
+never makes a result INVALID by a failing key step.
+
+State: specified (`warded/0.8`); design and maintainer decisions M6-6 to
+M6-8 and the part of M6-9 on key snapshots recorded in ADR-0013
+(*Accepted*, 2026-12-10), which discharges the compaction that ADR-0009
+required before 1.0. The Go reference verifier and the clean-room
+TypeScript verifier implement it, and both reproduce every vector. A
+verifier that supplies nothing judges every bundle as before.
+
+| Document | Content | Status |
+|---|---|---|
+| [RFC-0002](RFC-0002-identity.md) | Key snapshots: format, `snapshot_id`, properties E1, E2 and F (§5.12); supplied key history and its checks H1–H6 (§6.6); presented key events, the merge at K3, steps K8a and KC, the conflicts of K9 (§6.1–§6.4); KS0 (§7.1); `key_snapshots` (§7.5); the entry points CheckKeySnapshot (§8.1) and SnapshotKeyEvents (§8.2); the floor against rollback (§9.3); meaning and limits (§9.7); operations (informative, §11) | Draft, normative for M1 to M6 and M2b |
+| [RFC-0006](RFC-0006-canonical-json-and-signatures.md) | Hash tag `warded/v1/key-snapshot-id`; key snapshots carry no `spec` and no signature | Draft, normative for M1 to M6 and M2b |
+| [RFC-0004](RFC-0004-agreements.md) | Optional input: the supplied key history, checked after `at` and before P1 (§8.1); usage errors; what INVALID depends on (§9.1); computed `key_snapshots`; code `E_KEY_SNAPSHOT_CONFLICT`; bounds (§13); §14.1 | Draft, normative for M1 to M6 and M2b; embedded unchanged by RFC-0005 and RFC-0007 |
+| [RFC-0005](RFC-0005-negotiation.md) | The same input for VerifyNegotiation, passed to every embedded run (O4); an embedded result equals the standalone one with the same `at` and the same history (§3); outer and candidate `key_snapshots`; §21.1 | Draft, normative for M3, M4, M2b and M6 |
+| [RFC-0007](RFC-0007-resource-requests.md) | The same input for VerifyRequest, passed to the run of QA step 2; `key_snapshots`; what a server holds, supplies and records (§11.1, §11.5, §11.8); §16 | Draft, normative for M5 and M6 |
+| [RFC-0003](RFC-0003-delegation-and-revocation.md) | Keys of issuers are judged from the presented key events, supplied ones included; no object and no step changes; §15 | Draft, normative for M2 to M6 and M2b |
+| [ADR-0013](adr/ADR-0013-key-snapshots-and-supplied-key-history.md) | Context, why a trust input is unavoidable, prior art, decisions M6-6 to M6-8 and M6-9 (part) and the options rejected, designer choices, threats, residual limits, explicit statements, clarifications 1–19, deferred items, debt discharged | Accepted |
+| [testvectors/README.md](../testvectors/README.md) | `key_history` in descriptors, usage errors, `key_snapshots` in every result, `snapshots/` category, required coverage for M6 key snapshots | Draft |
+
 ## Decisions
 
 | ADR | Decision | Status |
@@ -243,15 +271,13 @@ every `did:key`, is judged as before.
 | [ADR-0010](adr/ADR-0010-m5-resource-requests.md) | Warded-native resource authority: resource delegations (`servers`, `resources`) whose kind is fixed by the root, per-call requests signed by the agent and checked by VerifyRequest, agreement binding at step QA, single use as a server obligation, one revocation mechanism for both kinds, no external capability format; `warded/0.7` | Accepted |
 | [ADR-0011](adr/ADR-0011-agreement-continuity.md) | Agreement continuity: a continuity set of `spec` values for lineage elements, carry-forward amendments that keep `agreement_id`, earlier-labelled objects as structure only, a stability rule binding every later version, statements re-issued and never re-minted; one `warded/0.8` bump on a release branch; frozen outcomes, not text | Accepted |
 | [ADR-0012](adr/ADR-0012-witness-checkpoints.md) | Witness checkpoints for identity key state (M2b.1): witnesses and a maximum age designated in key events, a version-free checkpoint naming the latest key event a witness accepted, grants of a witnessed identity counted only when fresh (INDETERMINATE otherwise, never INVALID), withdrawals never gated; `warded/0.8` | Accepted |
+| [ADR-0013](adr/ADR-0013-key-snapshots-and-supplied-key-history.md) | Compaction of key event logs: two optional verifier inputs never read from a bundle, key event logs and unsigned key snapshots that a verifier makes itself, one record per key event, the same history for every embedded run, a defect against a record a conflict (INDETERMINATE) and a defect of the history alone a usage error; `warded/0.8` | Accepted |
 
 ## Planned documents
 
-RFC-0001 Constitution. Lifecycle (EPIC 5: supersession, ending,
-suspension, termination, dependency evaluation) will extend RFC-0004 and
-RFC-0005 under a new `spec` value. Compaction of key event logs is
-planned in the same `warded/0.8` bump as continuity and witness
-checkpoints, with its own ADR; if it is not ready at the cut it moves to
-`warded/0.9` (decision M6-1). Every type `warded.key-event.*` other than
+RFC-0001 Constitution. Lifecycle (EPIC 5: supersession, ending, suspension,
+termination, dependency evaluation) will extend RFC-0004 and RFC-0005 under
+a new `spec` value. Every type `warded.key-event.*` other than
 `warded.key-event.witnessed` stays reserved: `warded/0.8` verifiers note
 such a key event (`E_UNSUPPORTED_KEY_EVENT`) rather than reject it.
 Prospective revocation, durable evidence of past operations and signed
@@ -263,19 +289,18 @@ the gateway's documentation work (ADR-0010).
 
 From handoff §18, not decided by M1 to M6 and M2b: a bound on key events
 withheld from identities that designate no witnesses, from the log before
-an identity adopted them, and from the outer record of a negotiation
-(Q12, answered by ADR-0012 for the grants of witnessed identities);
-third-party time evidence against backdating and repudiation (Q11, Q12,
-evidence work); dependency invalidation semantics (Q8, declared only in
-M4, evaluation in EPIC 5); conflict detection beyond declarations (Q9);
-evidence retention and privacy (Q10); legal interpretation (Q14);
-compaction of key event logs, required before 1.0 (ADR-0009). The
-cross-spec continuity mechanism for agreement identities (ADR-0008, D4)
-is decided for M6 (below). The gateway moved to its own repository,
-wardedhq/warded-mcp (ADR-0002, update of 2026-12-08).
+an identity adopted them, and from the outer record of a negotiation (Q12,
+answered by ADR-0012 for the grants of witnessed identities); third-party
+time evidence against backdating and repudiation (Q11, Q12, evidence work);
+dependency invalidation semantics (Q8, declared only in M4, evaluation in
+EPIC 5); conflict detection beyond declarations (Q9); evidence retention
+and privacy (Q10); legal interpretation (Q14). The cross-spec continuity
+mechanism for agreement identities (ADR-0008, D4) and the compaction of key
+event logs (ADR-0009) are decided for M6 (below). The gateway moved to its
+own repository, wardedhq/warded-mcp (ADR-0002, update of 2026-12-08).
 
-Decided for M6 (ADR-0011 and ADR-0012, Accepted, maintainer decisions
-M6-1 to M6-5, and M6-9 in part, of 2026-12-10):
+Decided for M6 (ADR-0011, ADR-0012 and ADR-0013, Accepted, maintainer
+decisions M6-1 to M6-9 of 2026-12-10):
 
 - release (M6-1): continuity, witness checkpoints and compaction share
   one `warded/0.8` bump, built on a release branch while `main` stays
@@ -291,20 +316,34 @@ M6-1 to M6-5, and M6-9 in part, of 2026-12-10):
   statements, negotiations and requests are re-issued under each
   version, never re-minted; results under an earlier version come from
   that version's tagged verifier;
-- witnesses (Q12, M6-4): an identity designates its witnesses, a
-  threshold and a maximum age in its own key events, from its inception
-  or from any rotation; a consent that it signs, or a delegation chain
-  that it roots, counts only while the identity is fresh, and is otherwise
-  INDETERMINATE (`E_KEY_STATE_STALE`, or `E_KEY_STATE_CONFLICT` when a
-  designated witness names a key event that the bundle lacks), never
-  INVALID; the revocations it signs are never gated; an identity without
-  witnesses stays `"unchecked"`; a verifier input that requires witnessing
-  is deferred;
+- witnesses (Q12, M6-4): an identity designates its witnesses, a threshold
+  and a maximum age in its own key events, from its inception or from any
+  rotation; a consent that it signs, or a delegation chain that it roots,
+  counts only while the identity is fresh, and is otherwise INDETERMINATE
+  (`E_KEY_STATE_STALE`, or `E_KEY_STATE_CONFLICT` when a designated witness
+  names a key event that the verifier does not see), never INVALID; the
+  revocations it signs are never gated; an identity without witnesses stays
+  `"unchecked"`; a verifier input that requires witnessing is deferred;
 - checkpoints (M6-5): a signed statement of six members, without a `spec`
   value, that names the latest key event its witness accepted; it proves
   no time for any statement, and no agreement among witnesses;
-- reporting (M6-9, in part): `key_freshness` gives the state of each
-  witnessed identity judged and the time it rests on.
+- reporting (M6-9): `key_freshness` gives the state of each witnessed
+  identity judged and the time it rests on; `key_snapshots` names each
+  supplied key snapshot whose identity was judged;
+- key history (M6-6): two optional inputs of a verifier, never read from a
+  bundle: key event logs, which prove themselves and act as if the bundle
+  and every bundle embedded in it held them, and key snapshots, unsigned
+  summaries that a verifier makes itself and vouches for; making and
+  checking one is normative, and gives the same bytes in every
+  implementation;
+- key snapshots (M6-7): one record per key event, with the witnesses it
+  designated, without seals and signatures, so that a later rotation is
+  checked exactly wherever it attaches; a seal of a summarized rotation
+  counts only if that rotation is presented;
+- what a supplied history can change (M6-8): a defect that only a key
+  snapshot shows is INDETERMINATE `E_KEY_SNAPSHOT_CONFLICT`, never INVALID;
+  a defect of the history alone is a usage error, without a result; a run
+  judges an identity from at most about 2048 key events.
 
 Decided for M5 (ADR-0010, Accepted, decisions MD1–MD4, decisions D2–D6
 of the first M5 round as carried, and maintainer confirmations 1–5):
@@ -341,9 +380,10 @@ confirmations 1–12):
 
 - identity model (Q1, D1): rotatable `did:warded` identities,
   self-certifying from their inception, whose key event logs travel in
-  bundles and are verified offline; no registry, resolver or witness (*an
-  identity may designate witnesses since `warded/0.8`, still verified
-  offline from the bundle, ADR-0012*);
+  bundles and are verified offline; no registry, resolver or witness
+  (*since `warded/0.8`, an identity may designate witnesses, still verified
+  offline from the bundle, ADR-0012, and a verifier may supply the logs
+  that it holds, ADR-0013*);
 - historical signatures (Q11, D2): after a routine rotation, earlier keys
   keep counting (superseded); a hard rotation declares a key compromised,
   retroactively, and its statements count only if sealed or re-signed;

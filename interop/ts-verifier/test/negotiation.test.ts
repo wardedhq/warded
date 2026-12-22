@@ -7,7 +7,6 @@
 
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { hashref, parse, serialize, utf8Encode } from "../src/canonical.ts";
@@ -23,7 +22,8 @@ import type { NegotiationResult } from "../src/negotiation.ts";
 import { SPEC, TAG_CONSENT, UsageError } from "../src/verify.ts";
 import { agreementVersionId, bytesOf, envelope, makeAgreement, makeBundle, makeConsent, testKey, toJson } from "./helpers.ts";
 import type { Envelope, Plain, TestKey } from "./helpers.ts";
-import { loadIndex, readJson } from "./vector-runner.ts";
+import { loadIndex, readBundleVector } from "./vector-runner.ts";
+import type { BundleVector } from "./vector-runner.ts";
 
 const AT = "2026-12-08T12:00:00Z";
 const alice = testKey("alice");
@@ -173,7 +173,7 @@ describe("RFC-0005 MVP (§19)", () => {
     assert.deepEqual(keys, [
       "verdict", "error", "negotiation_id", "state", "members", "heads", "inert",
       "ignored_agreements", "candidates", "conflicts", "key_revocation", "identities", "key_basis",
-      "conflict_check", "time",
+      "key_snapshots", "conflict_check", "time",
     ]);
     const c = JSON.parse(negotiationResultToJson(run(nbundle(mvp, [v2Accepted])))).candidates[0];
     assert.deepEqual(Object.keys(c), [
@@ -624,9 +624,13 @@ describe("depth (§7.3)", () => {
 // Invariance over the shared vectors: permuting `events`, `key_events` and
 // `agreements` changes nothing but `error` (§7.1, §13), and nothing at all
 // for a non-INVALID result, whose first note is fixed by step order (§11.3).
+// Every run has the supplied key history of its vector; a vector that expects
+// a usage error has no result, and is left out.
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "testvectors");
-const negotiationIds = loadIndex(root).negotiation;
+const negotiationVectors: [string, BundleVector][] = loadIndex(root)
+  .negotiation.map((id): [string, BundleVector] => [id, readBundleVector(root, "negotiation", id)])
+  .filter(([, v]) => !v.usageError);
 
 /** Deterministic Fisher–Yates shuffle (xorshift32). */
 function shuffle<T>(xs: T[], seed: number): T[] {
@@ -647,15 +651,12 @@ function shuffle<T>(xs: T[], seed: number): T[] {
 describe("invariance over the negotiation vectors", () => {
   test("permuting events, key_events and agreements (5 shuffles per vector)", () => {
     let checked = 0;
-    for (const id of negotiationIds) {
-      const dir = join(root, id);
-      const desc = readJson(join(dir, "vector.json"));
-      const input = readFileSync(join(dir, "negotiation.json"));
+    for (const [id, { input, at, history }] of negotiationVectors) {
       const parsed = parse(input);
       if (!parsed.ok) continue;
       const b = parsed.value;
       if (!(b instanceof Map) || !Array.isArray(b.get("events"))) continue;
-      const base = verifyNegotiation(input, desc.verification_time);
+      const base = verifyNegotiation(input, at, history);
       for (let seed = 1; seed <= 5; seed++) {
         const m: JsonObject = new Map(b);
         m.set("events", shuffle(b.get("events") as JsonValue[], seed * 7919));
@@ -663,7 +664,7 @@ describe("invariance over the negotiation vectors", () => {
         if (Array.isArray(b.get("key_events"))) m.set("key_events", shuffle(b.get("key_events") as JsonValue[], seed * 15485863));
         const out = serialize(m);
         if (out.length > 1048576) continue;
-        const r = verifyNegotiation(out, desc.verification_time);
+        const r = verifyNegotiation(out, at, history);
         if (base.verdict === "INVALID") {
           assert.equal(r.verdict, "INVALID", `${id} seed ${seed}`);
           assert.equal(negotiationResultToJson({ ...r, error: null }), negotiationResultToJson({ ...base, error: null }), id);
@@ -677,13 +678,10 @@ describe("invariance over the negotiation vectors", () => {
   });
 
   test("an INVALID vector stays INVALID with the same error at any `at`", () => {
-    for (const id of negotiationIds) {
-      const dir = join(root, id);
-      const desc = readJson(join(dir, "vector.json"));
+    for (const [id, { desc, input, history }] of negotiationVectors) {
       if (desc.expected.verdict !== "INVALID") continue;
-      const input = readFileSync(join(dir, "negotiation.json"));
       for (const at of ["1970-01-01T00:00:00Z", "2026-12-08T09:00:00Z", "9999-12-31T23:59:59Z"]) {
-        const r = verifyNegotiation(input, at);
+        const r = verifyNegotiation(input, at, history);
         assert.equal(r.verdict, "INVALID", id);
         assert.equal(r.error, desc.expected.error, id);
       }
@@ -691,12 +689,9 @@ describe("invariance over the negotiation vectors", () => {
   });
 
   test("only status, result, state and three conflict members depend on `at` (§9.1)", () => {
-    for (const id of negotiationIds) {
-      const dir = join(root, id);
-      const desc = readJson(join(dir, "vector.json"));
-      const input = readFileSync(join(dir, "negotiation.json"));
-      const a = verifyNegotiation(input, desc.verification_time);
-      const b = verifyNegotiation(input, "2099-01-01T00:00:00Z");
+    for (const [id, { input, at, history }] of negotiationVectors) {
+      const a = verifyNegotiation(input, at, history);
+      const b = verifyNegotiation(input, "2099-01-01T00:00:00Z", history);
       const strip = (r: NegotiationResult): string =>
         negotiationResultToJson({
           ...r,

@@ -527,6 +527,7 @@ describe("RFC-0004 §8 verification", () => {
       identities: null,
       key_basis: null,
       key_freshness: null,
+      key_snapshots: null,
       delegation_revocation: null,
       authority: null,
       dependency_check: "unsupported",

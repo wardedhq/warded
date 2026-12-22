@@ -3,23 +3,43 @@
 
 // Command-line interface:
 //
-//   node src/cli.ts verify --at <timestamp> <file|->
+//   node src/cli.ts verify --at <timestamp> [<history>] <file|->
 //       prints one line of JSON (RFC-0004 §9.3 result) and exits
 //       0 VALID, 1 INVALID, 2 INDETERMINATE, 64 usage error.
-//   node src/cli.ts verify-negotiation --at <timestamp> <file|->
+//   node src/cli.ts verify-negotiation --at <timestamp> [<history>] <file|->
 //       same arguments and exit codes; prints the RFC-0005 §11.3 result.
 //   node src/cli.ts verify-request --at <timestamp> [--owner <actor>]
-//                   [--server <actor>] <file|->
+//                   [--server <actor>] [<history>] <file|->
 //       prints the RFC-0007 §9.2 result, same exit codes. It compares the
 //       `owner` and `server` of the result with --owner and --server, if
 //       given (RFC-0007 §11.9), and reports on stderr, for each, whether it
 //       matches or was not compared; it exits 3 when the result is VALID
 //       but names another owner or server. The comparison is outside
 //       VerifyRequest and never changes the result printed.
+//   <history>: [--key-events <file|->]... [--key-snapshot <file|->]...
+//       the supplied key history (RFC-0002 §6.6) of the three commands above:
+//       key event logs, in the order given, and key snapshots. One that
+//       fails H1–H6 is a usage error, like an unreadable file: exit 64 and
+//       nothing on stdout, whatever the bundle.
 //   node src/cli.ts keys <file|->
 //       verifies a key event log (RFC-0002 §8, VerifyKeyEvents, which takes
-//       no `at`: any option, `--at` included, is a usage error); prints
+//       no `at` and no key history: any option is a usage error); prints
 //       {"verdict","error","identities"} on one line, same exit codes.
+//   node src/cli.ts keys check-snapshot <file|->
+//       checks the form of a key snapshot (RFC-0002 §8.1, CheckKeySnapshot);
+//       prints {"verdict","error","snapshot_id"} on one line and exits
+//       0 VALID, 1 INVALID.
+//   node src/cli.ts keys snapshot --identity <did:warded>
+//                   [--anchor <event_id>] [--base <file|->] [--out <file>]
+//                   [--check <file|->] <file|->
+//       makes the key snapshot of an identity from a key event log (RFC-0002
+//       §8.2, SnapshotKeyEvents) and prints {"error","snapshot_id",
+//       "sequence"} on one line; exits 0 if `error` is null, 1 otherwise.
+//       --out receives the bytes of the key snapshot, only when the command
+//       exits 0, and is replaced as a whole or not at all. --check names a
+//       key snapshot to audit: the command exits 1 if its `snapshot_id` is
+//       not that of the key snapshot made here. A log file named `snapshot`
+//       or `check-snapshot` is given to `keys` as `./snapshot`, and so on.
 //       `keys merge ...` is assembler tooling of the Go CLI only, not a
 //       verification command: it merges key events by `event_id`, and
 //       witness checkpoints by `checkpoint_id`, into a bundle and, for a
@@ -34,13 +54,20 @@
 //       writes the exact canonical bytes to stdout and exits 0, or prints
 //       {"error":"E_..."} and exits 1. Usage errors exit 64.
 
-import { closeSync, openSync, readSync } from "node:fs";
+import { closeSync, fsyncSync, openSync, readSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import process from "node:process";
 import { canonicalize, MAX_INPUT_BYTES } from "./canonical.ts";
+import type { KeyHistoryInput } from "./history.ts";
 import { keyEventsResultToJson, verifyKeyEvents } from "./keylog.ts";
 import { negotiationResultToJson, verifyNegotiation } from "./negotiation.ts";
 import { requestResultToJson, verifyRequest } from "./request.ts";
 import { isActor } from "./schema.ts";
+import {
+  checkKeySnapshot,
+  checkKeySnapshotResultToJson,
+  snapshotKeyEvents,
+  snapshotKeyEventsResultToJson,
+} from "./snapshot.ts";
 import { resultToJson, UsageError, verifyBundle } from "./verify.ts";
 
 const EXIT_USAGE = 64;
@@ -50,15 +77,23 @@ const PROGRAM = "cli.ts";
 
 const USAGE =
   "usage:\n" +
-  "  node src/cli.ts verify --at <timestamp> <file|->\n" +
-  "  node src/cli.ts verify-negotiation --at <timestamp> <file|->\n" +
-  "  node src/cli.ts verify-request --at <timestamp> [--owner <actor>] [--server <actor>] <file|->\n" +
+  "  node src/cli.ts verify --at <timestamp> [<history>] <file|->\n" +
+  "  node src/cli.ts verify-negotiation --at <timestamp> [<history>] <file|->\n" +
+  "  node src/cli.ts verify-request --at <timestamp> [--owner <actor>] [--server <actor>] [<history>] <file|->\n" +
   "  node src/cli.ts keys <file|->\n" +
+  "  node src/cli.ts keys check-snapshot <file|->\n" +
+  "  node src/cli.ts keys snapshot --identity <did:warded> [--anchor <event_id>] [--base <file|->]\n" +
+  "                                [--out <file>] [--check <file|->] <file|->\n" +
   "  node src/cli.ts canonicalize <file|->\n" +
-  'A file of "-" reads standard input. verify-request compares the owner and\n' +
-  "the server of its result with --owner and --server, if given, and reports\n" +
-  "on stderr whether each matches or was not compared; it exits 3 when the\n" +
-  "result is VALID but names another owner or server (RFC-0007 §11.9).\n" +
+  "with <history>: [--key-events <file|->]... [--key-snapshot <file|->]...\n" +
+  'A file of "-" reads standard input, at most once per command. --key-events\n' +
+  "supplies a key event log, which proves itself, and --key-snapshot a key\n" +
+  "snapshot, which you vouch for (RFC-0002 §5.12, §6.6). verify-request compares\n" +
+  "the owner and the server of its result with --owner and --server, if given,\n" +
+  "and reports on stderr whether each matches or was not compared; it exits 3\n" +
+  "when the result is VALID but names another owner or server (RFC-0007 §11.9).\n" +
+  "keys snapshot makes a key snapshot from a key event log (RFC-0002 §8.2):\n" +
+  "--base extends an earlier one, --out writes it, --check compares it with one.\n" +
   'There is no "keys merge" here: it is\n' +
   "assembler tooling of the Go CLI (warded-verify) only, not a verification\n" +
   "command (RFC-0002 §5.9); a log file named merge is given as ./merge.\n";
@@ -107,58 +142,120 @@ function readInput(path: string): Uint8Array {
   return buf.subarray(0, n);
 }
 
-// Argument grammar shared with the Go CLI by "verify", "verify-negotiation"
-// and "verify-request": "--at <ts>" or "--at=<ts>" exactly once, in any
-// position; for "verify-request" only, "--owner <actor>" and
-// "--server <actor>" (or "--owner=<actor>", "--server=<actor>") at most
-// once each, in any position. An option given as a separate argument takes
-// the next argument as its value, whatever it is ("-" included). Exactly
-// one positional file ("-" is stdin); any other argument starting with "-"
-// is a usage error. Then, in this order: "--at" is present, there is
-// exactly one file, and each expected actor satisfies the syntax rules of
-// RFC-0002 §3.3 (a did:key, rules 1–4, or a did:warded, W1); the value of
-// "--at" is checked by the verifier (RFC-0004 §8.1, RFC-0007 §8.1).
+// readInputs reads the files that one command names, in order; an absent one
+// stays undefined. Standard input can be read once only, so a second "-" is a
+// usage error, before anything is read.
+function readInputs(paths: readonly (string | undefined)[]): (Uint8Array | undefined)[] {
+  if (paths.filter((p) => p === "-").length > 1) usage('standard input ("-") named more than once');
+  return paths.map((p) => (p === undefined ? undefined : readInput(p)));
+}
+
+// replaceFile gives the file `path` the content `bytes`, as a whole or not at
+// all: the bytes go to a new file of the same directory, which then takes the
+// name `path`. A file that cannot be written is a usage error.
+function replaceFile(path: string, bytes: Uint8Array): void {
+  const name = `${path}.${process.pid}.tmp`;
+  let created = false;
+  try {
+    const fd = openSync(name, "wx");
+    created = true;
+    try {
+      writeFileSync(fd, bytes);
+      fsyncSync(fd);
+    } finally {
+      closeSync(fd);
+    }
+    renameSync(name, path);
+  } catch (e) {
+    if (created) rmSync(name, { force: true });
+    usage("cannot write " + path + ": " + String(e));
+  }
+}
+
+// Options shared with the Go CLI: "--name <value>" or "--name=<value>", in any
+// position. An option given as a separate argument takes the next argument as
+// its value, whatever it is ("-" included). The names of `once` are given at
+// most once each, those of `repeated` any number of times. Any other argument
+// is a file ("-" is stdin), unless it starts with "-": then it is a usage
+// error.
+interface Options {
+  values: Map<string, string[]>;
+  files: string[];
+}
+
+function parseOptions(rest: readonly string[], once: readonly string[], repeated: readonly string[] = []): Options {
+  const values = new Map<string, string[]>();
+  const files: string[] = [];
+  for (let i = 0; i < rest.length; i++) {
+    const a = rest[i]!;
+    const name = [...once, ...repeated].find((n) => a === "--" + n || a.startsWith("--" + n + "="));
+    if (name === undefined) {
+      if (a !== "-" && a.startsWith("-")) usage("unknown option " + a);
+      files.push(a);
+      continue;
+    }
+    let value: string;
+    if (a === "--" + name) {
+      if (i + 1 >= rest.length) usage("--" + name + " requires a value");
+      value = rest[++i]!;
+    } else {
+      value = a.slice(name.length + 3);
+    }
+    const given = values.get(name);
+    if (given === undefined) values.set(name, [value]);
+    else if (once.includes(name)) usage("--" + name + " given more than once");
+    else given.push(value);
+  }
+  return { values, files };
+}
+
+// Arguments of "verify", "verify-negotiation" and "verify-request": "--at"
+// exactly once, the files of the supplied key history ("--key-events",
+// "--key-snapshot"), for "verify-request" only "--owner" and "--server", and
+// exactly one bundle. Then, in this order: "--at" is present, there is exactly
+// one bundle, each expected actor satisfies the syntax rules of RFC-0002 §3.3
+// (a did:key, rules 1–4, or a did:warded, W1), and every file is readable. The
+// value of "--at", then H1–H6 on the history, are checked by the verifier
+// (RFC-0004 §8.1, RFC-0005 §9.1, RFC-0007 §8.1).
 interface VerifyArgs {
   at: string;
-  file: string;
+  input: Uint8Array;
+  history: KeyHistoryInput;
   owner: string | undefined;
   server: string | undefined;
 }
 
 function parseVerifyArgs(rest: string[], withExpected: boolean): VerifyArgs {
-  const names = withExpected ? ["at", "owner", "server"] : ["at"];
-  const values = new Map<string, string>();
-  const positional: string[] = [];
-  for (let i = 0; i < rest.length; i++) {
-    const a = rest[i]!;
-    let name: string | undefined;
-    let value: string | undefined;
-    for (const n of names) {
-      if (a === "--" + n) {
-        if (i + 1 >= rest.length) usage("--" + n + " requires a value");
-        [name, value] = [n, rest[++i]!];
-      } else if (a.startsWith("--" + n + "=")) {
-        [name, value] = [n, a.slice(n.length + 3)];
-      }
-      if (name !== undefined) break;
-    }
-    if (name !== undefined) {
-      if (values.has(name)) usage("--" + name + " given more than once");
-      values.set(name, value!);
-    } else if (a !== "-" && a.startsWith("-")) {
-      usage("unknown option " + a);
-    } else {
-      positional.push(a);
-    }
-  }
-  const at = values.get("at");
+  const once = withExpected ? ["at", "owner", "server"] : ["at"];
+  const { values, files } = parseOptions(rest, once, ["key-events", "key-snapshot"]);
+  const at = values.get("at")?.[0];
   if (at === undefined) usage("missing --at <timestamp>");
-  if (positional.length !== 1) usage("expected exactly one input file");
-  for (const n of ["owner", "server"]) {
-    const v = values.get(n);
+  if (files.length !== 1) usage("expected exactly one input file");
+  const [owner, server] = ["owner", "server"].map((n) => {
+    const v = values.get(n)?.[0];
     if (v !== undefined && !isActor(v)) usage("--" + n + " " + JSON.stringify(v) + " is not an actor identifier (did:key or did:warded)");
+    return v;
+  });
+  const logs = values.get("key-events") ?? [];
+  const snapshots = values.get("key-snapshot") ?? [];
+  const [input, ...supplied] = readInputs([files[0]!, ...logs, ...snapshots]) as Uint8Array[];
+  return {
+    at,
+    input: input!,
+    history: { logs: supplied.slice(0, logs.length), snapshots: supplied.slice(logs.length) },
+    owner,
+    server,
+  };
+}
+
+/** Runs an entry point; its usage errors (`at`, H1–H6) become those of the command. */
+function orUsage<T>(run: () => T): T {
+  try {
+    return run();
+  } catch (e) {
+    if (e instanceof UsageError) usage(e.message);
+    throw e;
   }
-  return { at, file: positional[0]!, owner: values.get("owner"), server: values.get("server") };
 }
 
 /**
@@ -176,18 +273,47 @@ function compareActor(what: "owner" | "server", got: string | null, expected: st
 
 const EXIT: Record<string, number> = { VALID: 0, INVALID: 1, INDETERMINATE: 2 };
 
+/** `keys check-snapshot <file>` (RFC-0002 §8.1). */
+function checkSnapshotCommand(rest: string[]): number {
+  const { files } = parseOptions(rest, []);
+  if (files.length !== 1) usage("expected exactly one key snapshot");
+  const r = checkKeySnapshot(readInput(files[0]!));
+  process.stdout.write(checkKeySnapshotResultToJson(r) + "\n");
+  return EXIT[r.verdict]!;
+}
+
+/** `keys snapshot --identity <did:warded> [options] <log>` (RFC-0002 §8.2). */
+function snapshotCommand(rest: string[]): number {
+  const { values, files } = parseOptions(rest, ["identity", "anchor", "base", "out", "check"]);
+  const [identity, anchor, base, out, check] = ["identity", "anchor", "base", "out", "check"].map((n) => values.get(n)?.[0]);
+  if (identity === undefined) usage("missing --identity <did:warded>");
+  if (files.length !== 1) usage("expected exactly one key event log");
+  if (out === "-") usage("--out names a file, not standard output");
+  const [log, baseBytes, checked] = readInputs([files[0]!, base, check]);
+  const { result, bytes } = orUsage(() => snapshotKeyEvents(log!, identity, anchor ?? null, baseBytes ?? null));
+
+  // The audit compares identifiers and never changes the result printed.
+  let ok = bytes !== null;
+  if (bytes !== null && checked !== undefined) {
+    const c = checkKeySnapshot(checked);
+    if (c.snapshot_id !== result.snapshot_id) {
+      ok = false;
+      const got = c.snapshot_id === null ? `is not a key snapshot (${c.error})` : `is key snapshot ${c.snapshot_id}`;
+      process.stderr.write(`${PROGRAM}: check: ${check} ${got}, not ${result.snapshot_id}\n`);
+    }
+  }
+  // Before the result is printed: a file that cannot be written is a usage
+  // error, which prints nothing on stdout.
+  if (ok && out !== undefined) replaceFile(out, bytes!);
+  process.stdout.write(snapshotKeyEventsResultToJson(result) + "\n");
+  return ok ? 0 : 1;
+}
+
 function main(argv: string[]): number {
   const [command, ...rest] = argv;
   if (command === "verify-request") {
-    const { at, file, owner, server } = parseVerifyArgs(rest, true);
-    const input = readInput(file);
-    let r;
-    try {
-      r = verifyRequest(input, at);
-    } catch (e) {
-      if (e instanceof UsageError) usage(e.message);
-      throw e;
-    }
+    const { at, input, history, owner, server } = parseVerifyArgs(rest, true);
+    const r = orUsage(() => verifyRequest(input, at, history));
     process.stdout.write(requestResultToJson(r) + "\n");
     const o = compareActor("owner", r.owner, owner);
     const s = compareActor("server", r.server, server);
@@ -195,33 +321,27 @@ function main(argv: string[]): number {
     if (r.verdict === "VALID" && (o.mismatch || s.mismatch)) return EXIT_MISMATCH;
     return EXIT[r.verdict]!;
   }
-  if (command === "verify" || command === "verify-negotiation") {
-    const { at, file } = parseVerifyArgs(rest, false);
-    const input = readInput(file);
-    let line: string;
-    let verdict: string;
-    try {
-      if (command === "verify") {
-        const r = verifyBundle(input, at);
-        [line, verdict] = [resultToJson(r), r.verdict];
-      } else {
-        const r = verifyNegotiation(input, at);
-        [line, verdict] = [negotiationResultToJson(r), r.verdict];
-      }
-    } catch (e) {
-      if (e instanceof UsageError) usage(e.message);
-      throw e;
-    }
-    process.stdout.write(line + "\n");
-    return EXIT[verdict]!;
+  if (command === "verify") {
+    const { at, input, history } = parseVerifyArgs(rest, false);
+    const r = orUsage(() => verifyBundle(input, at, history));
+    process.stdout.write(resultToJson(r) + "\n");
+    return EXIT[r.verdict]!;
+  }
+  if (command === "verify-negotiation") {
+    const { at, input, history } = parseVerifyArgs(rest, false);
+    const r = orUsage(() => verifyNegotiation(input, at, history));
+    process.stdout.write(negotiationResultToJson(r) + "\n");
+    return EXIT[r.verdict]!;
   }
   if (command === "keys") {
-    // Exactly one positional file ("-" is stdin); VerifyKeyEvents takes no
-    // `at`, so every other argument starting with "-" is a usage error.
     if (rest[0] === "merge") usage("keys merge is assembler tooling of the Go CLI only; give a log file named merge as ./merge");
-    for (const a of rest) if (a !== "-" && a.startsWith("-")) usage("unknown option " + a);
-    if (rest.length !== 1) usage("expected exactly one input file");
-    const r = verifyKeyEvents(readInput(rest[0]!));
+    if (rest[0] === "check-snapshot") return checkSnapshotCommand(rest.slice(1));
+    if (rest[0] === "snapshot") return snapshotCommand(rest.slice(1));
+    // Exactly one log ("-" is stdin); VerifyKeyEvents takes no `at` and no
+    // supplied key history, so there is no option.
+    const { files } = parseOptions(rest, []);
+    if (files.length !== 1) usage("expected exactly one input file");
+    const r = verifyKeyEvents(readInput(files[0]!));
     process.stdout.write(keyEventsResultToJson(r) + "\n");
     return EXIT[r.verdict]!;
   }

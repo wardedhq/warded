@@ -34,7 +34,9 @@ func TestRequestCoverage(t *testing.T) {
 		if v.at == "" || v.desc == "" || v.category == "" {
 			t.Errorf("%s: no verification time, description or category", v.name)
 		}
-		checkRequestShape(t, v)
+		if !v.usageError { // TestSnapshotCoverage checks these
+			checkRequestShape(t, v)
+		}
 	}
 	for _, c := range []string{"valid", "invalid", "indeterminate", "adversarial"} {
 		if !cats[c] {
@@ -55,10 +57,11 @@ func TestRequestCoverage(t *testing.T) {
 		}
 	}
 	// The continuity vectors (cont-*) are TestContinuityCoverage's, the
-	// witness vectors (witness-*) TestWitnessCoverage's.
+	// witness vectors (witness-*) TestWitnessCoverage's, those of a supplied
+	// key history (kel-history-*, history-usage-*) TestSnapshotCoverage's.
 	for _, v := range vs {
 		if _, ok := requestChecklist[v.name]; !ok && !strings.HasPrefix(v.name, "twin-") && !strings.HasPrefix(v.name, "cont-") &&
-			!strings.HasPrefix(v.name, "witness-") {
+			!strings.HasPrefix(v.name, "witness-") && !strings.HasPrefix(v.name, "kel-history-") && !v.usageError {
 			t.Errorf("request vector %s is not in the request checklist", v.name)
 		}
 	}
@@ -151,8 +154,8 @@ func TestRequestCoverage(t *testing.T) {
 
 	// Every agreement summary of a run that reached QA step 2 equals the
 	// corresponding fields of the standalone RFC-0004 result of the
-	// embedded bundle, verified at the same time; QA step 1 (no embedded
-	// bundle) gives four nulls.
+	// embedded bundle, verified at the same time with the same supplied key
+	// history; QA step 1 (no embedded bundle) gives four nulls.
 	summaries := 0
 	for _, v := range vs {
 		a := v.exp.Agreement
@@ -172,7 +175,7 @@ func TestRequestCoverage(t *testing.T) {
 			continue
 		}
 		summaries++
-		res, err := verifier.Verify(canonical.Encode(emb), v.at)
+		res, err := verifier.VerifyWithHistory(canonical.Encode(emb), v.at, v.history.input())
 		if err != nil {
 			t.Fatalf("%s: %v", v.name, err)
 		}
@@ -299,6 +302,7 @@ func checkRequestShape(t *testing.T, v reqVector) {
 	if (e.KeyFreshness == nil) != (e.Identities == nil) {
 		fail("key_freshness and identities disagree on null")
 	}
+	checkSnapshotIDs(t, v.name, e.Identities, e.KeySnapshots)
 	// The request names an agreement exactly when QA can run; a VALID
 	// result of a bound request carries the summary.
 	b, err := canonical.Parse(v.bundle)
@@ -445,6 +449,8 @@ var requestCodeSteps = []struct{ code, step, vector string }{
 	{"E_KEY_UNKNOWN", "C10", "code-c10-key-unknown"},
 	{"E_KEY_COMPROMISED", "C10", "warded-owner-compromised"},
 	{"E_KEL_DUPLICITY", "C10", "code-c10-kel-duplicity"},
+	{"E_KEY_SNAPSHOT_CONFLICT", "S8", "kel-history-status-conflict"},
+	{"E_KEY_SNAPSHOT_CONFLICT", "C10", "kel-history-owner-conflict"},
 	{"E_AUTHORITY_MISSING", "C10", "chain-leaf-absent"},
 	{"E_AGREEMENT_UNCONFIRMED", "QA", "bound-no-embedded"},
 	{"E_REQUEST_NOT_YET_VALID", "QT", "time-issued-minus-61"},

@@ -1,0 +1,16 @@
+{
+  "id": "072-snapshot-limit-1024",
+  "description": "RFC-0002 §8.2 N5: the base has 1023 records and the log holds rotation 1023: a snapshot of 1024 records, the maximum.",
+  "category": "valid",
+  "invariants": [],
+  "entry": "snapshot",
+  "identity": "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+  "anchor": null,
+  "base": "base-snapshot.json",
+  "expected": {
+    "error": null,
+    "snapshot_id": "sha256:f66c37e138f5a273a88a68717101d02dc93fe675d830a2d64e24bb761cdf6171",
+    "sequence": 1023
+  },
+  "expected_snapshot": "expected-snapshot.json"
+}

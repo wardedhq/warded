@@ -10,12 +10,14 @@ import (
 	"github.com/wardedhq/warded/protocol/identity"
 )
 
-// event is an element of the presented key events that passed K1 and K2,
-// and what later steps compute for it.
+// event is a key event: an element of the presented key events that passed
+// K1 and K2, or the event that a record of a key snapshot describes. It is
+// not modified after K7, so that every run of a call shares the events of
+// the supplied key history.
 type event struct {
-	payload     canonical.Value
+	payload     canonical.Value // unset for the event of a record
 	kind        string
-	identity    string // payload.identity (rotation); Id(e) for an inception is set at K8
+	identity    string // Id(E): payload.identity, or identity(E) for an inception
 	sequence    int64
 	prev        string // rotation
 	nonce       string
@@ -27,9 +29,7 @@ type event struct {
 	witnesses   *Witnesses // a witnessed event (RFC-0002 §5.10); nil for the plain type
 	sigs        []Signature
 
-	id       string // event_id (K3)
-	resolved bool   // K8
-	parent   *event // K9: the resolved event whose event_id is prev
+	id string // event_id (K3)
 }
 
 // terminal reports whether e is a terminal rotation (no key, no next).
@@ -45,61 +45,95 @@ func (e *event) signedBy(k string) bool {
 	return false
 }
 
+// node is a node of the key event tree of one run (RFC-0002 §6.2): a
+// usable element of the presented key events, or the event of a snapshot
+// record that no usable element is (a pure record node).
+type node struct {
+	*event
+	record bool  // a pure record node (K8a)
+	proven bool  // a supplied rotation that passed K9 in the history run (H6)
+	real   bool  // in R0: reaches its inception through elements only (K8)
+	in     bool  // in R1 (K8a)
+	parent *node // the node of R1 whose event_id is prev
+}
+
+// supplied is an element of the supplied key event logs that survived the
+// merge of H4, with the outcome of K1–K7 for it.
+type supplied struct {
+	ev     *event // nil for an element marked at K1
+	marked bool   // marked at K4
+	proven bool   // a rotation that was resolved, and passed K9, at H6
+}
+
 // State is the outcome of steps K1–K9 (RFC-0002 §6) on a list of key
-// events, and the derived state of §6.4 when no step failed.
+// events and a supplied key history, and the derived state of §6.4 when no
+// step failed.
 type State struct {
 	// Code is the INVALID code of the first failing step, "" when no step
 	// failed. The other fields are meaningful only when Code is "".
 	Code string
 	// Notes are the pending notes of K1 (E_UNSUPPORTED_KEY_EVENT) then K4
-	// (E_UNSUPPORTED_ALG), one per marked element, each in array order
-	// (RFC-0002 §6.1). The caller appends them to its own notes.
+	// (E_UNSUPPORTED_ALG), one per marked element, each in the order of the
+	// presented key events (RFC-0002 §6.1). The caller appends them to its
+	// own notes.
 	Notes []string
 
-	resolved []*event            // in array order
-	byID     map[string]*event   // resolved events by event_id
+	nodes    []*node             // R1: the elements in order, then the pure record nodes
+	byID     map[string]*node    // R1 by event_id
 	ids      map[string]*idState // E(X) and its terms, per identity X
-	gap      map[string]bool     // identities of dangling rotations
+	gap      map[string]bool     // Gap(X): identities of dangling rotations
+	conflict map[string]bool     // Conflict(X)
+	snaps    []*snapshot         // the supplied key snapshots
 }
 
-// idState holds the terms of RFC-0002 §6.4 for one identity X with a
-// resolved inception.
+// idState holds the terms of RFC-0002 §6.4 for one identity X whose E(X)
+// is not empty. Under Conflict(X) only opKeys is set.
 type idState struct {
-	events      []*event
+	nodes       []*node
 	fork        int64 // -1 when there is no fork
-	tip         *event
+	tip         *node
 	opKeys      map[string]bool
 	compromised map[string]bool
 	seals       map[string]bool
 }
 
 // Check runs K1–K9 on the presented key events elems (RFC-0002 §6), in
-// array order, and derives the key state.
-func Check(elems []canonical.Value) *State {
-	st := &State{byID: map[string]*event{}, ids: map[string]*idState{}, gap: map[string]bool{}}
-	var usable []*event
+// array order, and derives the key state, with no supplied key history.
+func Check(elems []canonical.Value) *State { return check(elems, nil, nil) }
+
+// CheckWithHistory is Check with the supplied key history h (nil holds
+// none): the presented key events are elems, then the elements of h
+// (RFC-0002 §6), and the records of h's key snapshots are nodes of the key
+// event tree (§6.2).
+func CheckWithHistory(elems []canonical.Value, h *CheckedHistory) *State {
+	if h == nil {
+		return check(elems, nil, nil)
+	}
+	return check(elems, h.elems, h.snaps)
+}
+
+// check runs K1–K9 on the presented key events U, the elements own then
+// the supplied elements, with the key snapshots snaps, and derives the key
+// state.
+func check(own []canonical.Value, more []supplied, snaps []*snapshot) *State {
+	st := &State{byID: map[string]*node{}, ids: map[string]*idState{}, gap: map[string]bool{},
+		conflict: map[string]bool{}, snaps: snaps}
+	var usable []*node
 	k1, k4 := 0, 0
 	seen := map[string]bool{}
-	for _, e := range elems {
-		// K1. The witnessed type is checked like the plain type; another
-		// reserved key event type is noted; otherwise the schema.
-		if isReserved(e) {
+	for _, e := range own {
+		// K1, K2.
+		ev, code := readElement(e)
+		switch code {
+		case "":
+		case EUnsupportedKeyEvent:
 			k1++
 			continue
-		}
-		ev, ok := parseEvent(e)
-		if !ok {
-			st.Code = ESchema
+		default:
+			st.Code = code
 			return st
 		}
-		// K2. Key validity of key, compromised entries, witness keys,
-		// signature keys.
-		if !keysValid(ev) {
-			st.Code = EKey
-			return st
-		}
-		// K3. event_id, unique among the elements that reached K3.
-		ev.id = EventID(ev.payload)
+		// K3. event_id, unique among the own elements that reached K3.
 		if seen[ev.id] {
 			st.Code = EDuplicateKeyEvent
 			return st
@@ -108,12 +142,26 @@ func Check(elems []canonical.Value) *State {
 		// K4–K7.
 		switch code := signaturesAndInception(ev); code {
 		case "":
-			usable = append(usable, ev)
+			usable = append(usable, &node{event: ev})
 		case EUnsupportedAlg:
 			k4++
 		default:
 			st.Code = code
 			return st
+		}
+	}
+	// The supplied elements: H4 ran K1, K2 and K4–K7, which read nothing but
+	// the element, and none failed. K3 merges a copy of an own element,
+	// usable or not: the copy of the bundle wins.
+	for _, s := range more {
+		switch {
+		case s.ev == nil:
+			k1++
+		case seen[s.ev.id]:
+		case s.marked:
+			k4++
+		default:
+			usable = append(usable, &node{event: s.ev, proven: s.proven})
 		}
 	}
 	for i := 0; i < k1; i++ {
@@ -123,54 +171,158 @@ func Check(elems []canonical.Value) *State {
 		st.Notes = append(st.Notes, EUnsupportedAlg)
 	}
 
-	// K8. Resolution: every usable inception, then every usable rotation
-	// whose prev is a resolved event_id. The set does not depend on the
-	// order of the elements.
-	children := map[string][]*event{}
-	var queue []*event
-	for _, ev := range usable {
-		if ev.kind == KindInception {
-			ev.identity = identityOfID(ev.id)
-			ev.resolved = true
-			queue = append(queue, ev)
+	differs := st.resolve(usable)
+	if code := st.chainChecks(differs); code != "" {
+		st.Code = code
+		return st
+	}
+	st.derive()
+	return st
+}
+
+// readElement runs K1 and K2 on one element. The witnessed type is checked
+// like the plain type; another reserved key event type gives
+// E_UNSUPPORTED_KEY_EVENT (a mark, not a failure) and no event. The event
+// carries its event_id (K3) and Id(E).
+func readElement(e canonical.Value) (*event, string) {
+	if isReserved(e) {
+		return nil, EUnsupportedKeyEvent
+	}
+	ev, ok := parseEvent(e)
+	if !ok {
+		return nil, ESchema
+	}
+	if !keysValid(ev) {
+		return nil, EKey
+	}
+	ev.id = EventID(ev.payload)
+	if ev.kind == KindInception {
+		ev.identity = identityOfID(ev.id)
+	}
+	return ev, ""
+}
+
+// resolve is K8, K8a and KC (RFC-0002 §6.2, §6.3): it builds the key event
+// tree from the usable elements, in order, and the key snapshots, and
+// marks the identities of the snapshots whose records disagree with an
+// element that covers them. It reports whether some record did. The tree
+// does not depend on the order of the elements.
+func (st *State) resolve(usable []*node) (differs bool) {
+	elements := map[string]*node{}
+	children := map[string][]*node{}
+	var queue []*node
+	for _, n := range usable {
+		elements[n.id] = n
+		if n.kind == KindInception {
+			n.real, n.in = true, true
+			queue = append(queue, n)
 		} else {
-			children[ev.prev] = append(children[ev.prev], ev)
+			children[n.prev] = append(children[n.prev], n)
 		}
 	}
-	for len(queue) > 0 {
-		p := queue[0]
-		queue = queue[1:]
-		for _, c := range children[p.id] {
-			if !c.resolved {
-				c.resolved = true
-				c.parent = p
-				queue = append(queue, c)
+	// spread adds to R1 every rotation reachable from the queued nodes.
+	spread := func(real bool) {
+		for len(queue) > 0 {
+			p := queue[0]
+			queue = queue[1:]
+			for _, c := range children[p.id] {
+				if !c.in {
+					c.in, c.real, c.parent = true, real, p
+					queue = append(queue, c)
+				}
 			}
 		}
 	}
-	for _, ev := range usable {
-		if ev.resolved {
-			st.resolved = append(st.resolved, ev)
-			st.byID[ev.id] = ev
-		} else {
-			st.gap[ev.identity] = true // a dangling rotation
+	// K8. R0: every usable inception, then every usable rotation whose prev
+	// is the event_id of an element of R0.
+	spread(true)
+	// K8a. R1: R0, every pure record node, and every usable rotation whose
+	// prev is the event_id of a node of R1. A usable element whose event_id
+	// is in a record covers that record.
+	var records []*node
+	for _, s := range st.snaps {
+		for _, r := range s.records {
+			if e := elements[r.id]; e != nil {
+				// KC. The element that covers a record agrees with it.
+				if !sameEvent(e.event, r) {
+					differs = true
+					st.conflict[s.identity] = true
+				}
+				continue
+			}
+			n := &node{event: r, record: true, in: true}
+			records = append(records, n)
+			queue = append(queue, n)
 		}
 	}
+	spread(false)
 
-	// K9. Chain checks, for each resolved rotation in array order, all
-	// four clauses before the next rotation.
-	for _, r := range st.resolved {
-		if r.kind != KindRotation {
+	for _, n := range usable {
+		if n.in {
+			st.nodes = append(st.nodes, n)
+		} else {
+			st.gap[n.identity] = true // a dangling rotation
+		}
+	}
+	st.nodes = append(st.nodes, records...)
+	for _, n := range st.nodes {
+		st.byID[n.id] = n
+	}
+	for _, n := range records {
+		if n.kind == KindRotation {
+			n.parent = st.byID[n.prev] // nil only under a conflict of its snapshot
+		}
+	}
+	return differs
+}
+
+// sameEvent is KC (RFC-0002 §6.3): the element e has the fields of the
+// event r that a record describes. Absent equals absent; seals are not
+// compared, a record has none.
+func sameEvent(e, r *event) bool {
+	if e.kind != r.kind || e.identity != r.identity || e.sequence != r.sequence || e.prev != r.prev ||
+		e.nonce != r.nonce || e.key != r.key || e.threshold != r.threshold ||
+		!equalStrings(e.digests, r.digests) || !equalStrings(e.compromised, r.compromised) {
+		return false
+	}
+	if e.witnesses == nil || r.witnesses == nil {
+		return e.witnesses == r.witnesses
+	}
+	return e.witnesses.Threshold == r.witnesses.Threshold && e.witnesses.MaxAge == r.witnesses.MaxAge &&
+		equalStrings(e.witnesses.Keys, r.witnesses.Keys)
+}
+
+// chainChecks is K9 for each rotation of R1 that is an element, in the
+// order of the presented key events, all four clauses before the next
+// rotation (RFC-0002 §6.3). It returns the code of the first failing
+// rotation of R0. A failing anchored rotation (R1 without R0) fails
+// nothing: it marks a conflict of its identity and of its parent's.
+//
+// Two cases are skipped, which changes no outcome. K9 reads the rotation,
+// the signature keys of the rotation and the payload fields of its
+// ancestors only: a supplied rotation that passed it in the history run
+// passes it here unless an element disagrees with a record (differs). And
+// an anchored rotation whose failure would mark nothing new needs no
+// check.
+func (st *State) chainChecks(differs bool) string {
+	for _, r := range st.nodes {
+		if r.record || r.kind != KindRotation || (r.proven && !differs) {
 			continue
 		}
-		if code := chainCheck(r); code != "" {
-			st.Code = code
-			return st
+		if !r.real && st.conflict[r.identity] && st.conflict[r.parent.identity] {
+			continue
 		}
+		code := chainCheck(r.event, ancestors(r, len(st.nodes)))
+		if code == "" {
+			continue
+		}
+		if r.real {
+			return code
+		}
+		st.conflict[r.identity] = true
+		st.conflict[r.parent.identity] = true
 	}
-
-	st.derive()
-	return st
+	return ""
 }
 
 // isReserved is the second test of K1: e is an object whose member
@@ -279,20 +431,23 @@ func signaturesAndInception(ev *event) string {
 	return ""
 }
 
-// ancestors returns Anc(R) for a resolved rotation: its parent and every
-// event reachable from it through prev.
-func ancestors(r *event) []*event {
+// ancestors returns Anc(R) for a rotation r of R1: its parent and every
+// node reached from it through prev, the parent first. A chain has at most
+// max nodes: the walk stops there, because the records of a snapshot that
+// an element contradicts (KC) can close a loop, whose nodes the walk then
+// returns more than once. K9 reads the list as a set.
+func ancestors(r *node, max int) []*event {
 	var out []*event
-	for p := r.parent; p != nil; p = p.parent {
-		out = append(out, p)
+	for p := r.parent; p != nil && len(out) < max; p = p.parent {
+		out = append(out, p.event)
 	}
 	return out
 }
 
-// chainCheck is K9 for one resolved rotation r (RFC-0002 §6.3).
-func chainCheck(r *event) string {
-	p := r.parent
-	anc := ancestors(r)
+// chainCheck is K9 for one rotation r whose ancestors, its parent first,
+// are anc (RFC-0002 §6.3).
+func chainCheck(r *event, anc []*event) string {
+	p := anc[0]
 	// Clause 1. Same identity, next sequence, parent not terminal.
 	if r.identity != p.identity || r.sequence != p.sequence+1 || p.terminal() {
 		return EKEL
@@ -305,27 +460,19 @@ func chainCheck(r *event) string {
 	// not declared, is not committed by the rotation itself (no
 	// self-commitment) and was not committed as a rotation key by any
 	// ancestor, revealed or not (no promotion).
-	ancKeys := map[string]bool{}
-	declared := map[string]bool{}
 	for _, c := range r.compromised {
-		declared[c] = true
-	}
-	for _, a := range anc {
-		if a.key != "" {
-			ancKeys[a.key] = true
-		}
-		for _, c := range a.compromised {
-			declared[c] = true
-		}
-	}
-	for _, c := range r.compromised {
-		if !ancKeys[c] {
+		if !opKeyOf(c, anc) {
 			return EKEL
 		}
 	}
 	if r.key != "" {
-		if declared[r.key] || contains(r.digests, NextDigest(r.key, r.nonce)) {
+		if contains(r.compromised, r.key) || contains(r.digests, NextDigest(r.key, r.nonce)) {
 			return EKEL
+		}
+		for _, a := range anc {
+			if contains(a.compromised, r.key) {
+				return EKEL
+			}
 		}
 		if promoted(r.key, anc) {
 			return EKEL
@@ -336,13 +483,23 @@ func chainCheck(r *event) string {
 	// nor a rotation key it commits to.
 	if r.witnesses != nil {
 		for _, w := range r.witnesses.Keys {
-			if (r.key != "" && w == r.key) || ancKeys[w] ||
+			if w == r.key || opKeyOf(w, anc) ||
 				(len(r.digests) > 0 && contains(r.digests, NextDigest(w, r.nonce))) {
 				return EKEL
 			}
 		}
 	}
 	return ""
+}
+
+// opKeyOf reports whether k is the op key of an event of anc.
+func opKeyOf(k string, anc []*event) bool {
+	for _, a := range anc {
+		if a.key == k {
+			return true
+		}
+	}
+	return false
 }
 
 // promoted reports whether an event of anc committed to k as a rotation
@@ -389,46 +546,50 @@ func signerRules(r, p *event, anc []*event) bool {
 	return true
 }
 
-// derive computes the terms of RFC-0002 §6.4 for every identity with a
-// resolved inception. It runs after K9, so the resolved events of each
-// identity form a tree rooted at its inception.
+// derive computes the terms of RFC-0002 §6.4 for every identity X whose
+// E(X) is not empty. It runs after K9: unless X is in conflict, the nodes
+// of X form a tree rooted at its inception. Under Conflict(X) nothing of
+// X's state is established, and only E(X) and OpKeys(X) are kept.
 func (st *State) derive() {
-	for _, ev := range st.resolved {
-		x := st.ids[ev.identity]
+	for _, n := range st.nodes {
+		x := st.ids[n.identity]
 		if x == nil {
 			x = &idState{fork: -1, opKeys: map[string]bool{}, compromised: map[string]bool{}, seals: map[string]bool{}}
-			st.ids[ev.identity] = x
+			st.ids[n.identity] = x
 		}
-		x.events = append(x.events, ev)
+		x.nodes = append(x.nodes, n)
+		if n.key != "" {
+			x.opKeys[n.key] = true
+		}
 	}
-	for _, x := range st.ids {
-		// Fork: the smallest sequence at which two distinct events share
-		// a prev (both then have the parent's sequence plus 1, by K9).
+	for id, x := range st.ids {
+		if st.conflict[id] {
+			continue
+		}
+		// Fork: the smallest sequence at which two distinct nodes share a
+		// prev (both then have the parent's sequence plus 1, by K9).
 		byPrev := map[string]int{}
-		for _, ev := range x.events {
-			if ev.kind != KindRotation {
+		for _, n := range x.nodes {
+			if n.kind != KindRotation {
 				continue
 			}
-			byPrev[ev.prev]++
-			if byPrev[ev.prev] == 2 && (x.fork < 0 || ev.sequence < x.fork) {
-				x.fork = ev.sequence
+			byPrev[n.prev]++
+			if byPrev[n.prev] == 2 && (x.fork < 0 || n.sequence < x.fork) {
+				x.fork = n.sequence
 			}
 		}
-		for _, ev := range x.events {
-			if ev.key != "" {
-				x.opKeys[ev.key] = true
-			}
-			for _, c := range ev.compromised {
+		for _, n := range x.nodes {
+			for _, c := range n.compromised {
 				x.compromised[c] = true
 			}
-			if x.fork >= 0 && ev.sequence >= x.fork {
+			if x.fork >= 0 && n.sequence >= x.fork {
 				continue // not in Prefix
 			}
-			for _, s := range ev.seals {
+			for _, s := range n.seals { // none on a pure record node
 				x.seals[s] = true
 			}
-			if x.tip == nil || ev.sequence > x.tip.sequence {
-				x.tip = ev
+			if x.tip == nil || n.sequence > x.tip.sequence {
+				x.tip = n
 			}
 		}
 	}
@@ -442,12 +603,14 @@ type Judgement struct {
 }
 
 // KeyState judges a signature made for the did:warded actor x by the key k
-// on a statement whose seal is given by seal (RFC-0002 §7.1, rules KS1 to
+// on a statement whose seal is given by seal (RFC-0002 §7.1, rules KS0 to
 // KS6, the first matching rule wins). seal is called only at KS5. It must
 // be called only on a State whose Code is "".
 func (st *State) KeyState(x, k string, seal func() string) Judgement {
 	ids := st.ids[x]
 	switch {
+	case st.conflict[x]: // KS0
+		return Judgement{Code: EKeySnapshotConflict}
 	case ids == nil: // KS1
 		return Judgement{Code: EKELMissing}
 	case st.gap[x]: // KS2
@@ -457,8 +620,8 @@ func (st *State) KeyState(x, k string, seal func() string) Judgement {
 	}
 	if ids.fork >= 0 { // KS4
 		before := false
-		for _, ev := range ids.events {
-			if ev.key == k && ev.sequence < ids.fork {
+		for _, n := range ids.nodes {
+			if n.key == k && n.sequence < ids.fork {
 				before = true
 				break
 			}
@@ -479,15 +642,15 @@ func (st *State) KeyState(x, k string, seal func() string) Judgement {
 	return Judgement{Basis: BasisSuperseded}
 }
 
-// InChain reports InChain(x, k) (RFC-0002 §7.3): x has a resolved
-// inception and k is an op key of one of its resolved events.
+// InChain reports InChain(x, k) (RFC-0002 §7.3): k is an op key of a node
+// of E(x), whether or not x is in conflict with a key snapshot.
 func (st *State) InChain(x, k string) bool {
 	ids := st.ids[x]
 	return ids != nil && ids.opKeys[k]
 }
 
-// OpKeys returns OpKeys(x) (RFC-0002 §6.4), sorted; nil when x has no
-// resolved inception.
+// OpKeys returns OpKeys(x) (RFC-0002 §6.4), sorted; nil when E(x) is
+// empty.
 func (st *State) OpKeys(x string) []string {
 	ids := st.ids[x]
 	if ids == nil {
@@ -496,10 +659,11 @@ func (st *State) OpKeys(x string) []string {
 	return sortedKeys(ids.opKeys)
 }
 
-// Witnesses returns Witnesses(x) (RFC-0002 §6.4): the witnesses member of
-// Tip(x) when x has a resolved inception and Tip(x) is of the witnessed
-// type, nil (none) otherwise. Under a fork, Tip(x) is the last event of
-// Prefix(x). x is witnessed if and only if the result is not nil.
+// Witnesses returns Witnesses(x) (RFC-0002 §6.4): the witness
+// configuration of Tip(x), of an element or of a record, when Tip(x) is of
+// the witnessed type, nil (none) otherwise. Under a fork, Tip(x) is the
+// last node of Prefix(x); under Conflict(x), or when E(x) is empty, there
+// is none. x is witnessed if and only if the result is not nil.
 func (st *State) Witnesses(x string) *Witnesses {
 	ids := st.ids[x]
 	if ids == nil || ids.tip == nil {
@@ -508,11 +672,29 @@ func (st *State) Witnesses(x string) *Witnesses {
 	return ids.tip.witnesses
 }
 
-// holds reports whether E(x) holds an event whose event_id is id and
-// whose sequence is seq (RFC-0002 §7.6, KF2).
+// holds reports whether E(x) holds a node whose event_id is id and whose
+// sequence is seq (RFC-0002 §7.6, KF2): an event of the bundle, of the
+// supplied logs or of a key snapshot.
 func (st *State) holds(x, id string, seq int64) bool {
-	ev := st.byID[id]
-	return ev != nil && ev.identity == x && ev.sequence == seq
+	n := st.byID[id]
+	return n != nil && n.identity == x && n.sequence == seq
+}
+
+// KeySnapshots returns the key_snapshots member of a result (RFC-0002
+// §7.5): the snapshot_id of each supplied key snapshot whose identity has
+// a report in reports, in byte order; never nil.
+func (st *State) KeySnapshots(reports []IdentityReport) []string {
+	out := []string{}
+	for _, s := range st.snaps {
+		for _, r := range reports {
+			if r.Identity == s.identity {
+				out = append(out, s.id)
+				break
+			}
+		}
+	}
+	sort.Strings(out)
+	return out
 }
 
 // HasGap reports whether some usable rotation is dangling.
@@ -529,8 +711,9 @@ func (st *State) HasFork() bool {
 }
 
 // IdentityReport is the identity report of RFC-0002 §7.5. Tip, Sequence,
-// Terminal and Fork are nil (null) when the identity has no resolved
-// inception; Fork also when it has no fork. Compromised is never nil.
+// Terminal and Fork are nil (null) when no state of the identity is
+// established (no node, or a conflict with a key snapshot); Fork also when
+// it has no fork. Compromised is never nil.
 type IdentityReport struct {
 	Identity    string   `json:"identity"`
 	Tip         *string  `json:"tip"`
@@ -551,7 +734,7 @@ type KeyBasis struct {
 func (st *State) Report(x string) IdentityReport {
 	r := IdentityReport{Identity: x, Compromised: []string{}}
 	ids := st.ids[x]
-	if ids == nil {
+	if ids == nil || st.conflict[x] {
 		return r
 	}
 	tip, seq, term := ids.tip.id, ids.tip.sequence, ids.tip.terminal()
@@ -578,7 +761,7 @@ func (st *State) Reports(xs []string) []IdentityReport {
 	return out
 }
 
-// Identities returns the identities with a resolved inception, sorted.
+// Identities returns the identities X whose E(X) is not empty, sorted.
 func (st *State) Identities() []string {
 	out := make([]string, 0, len(st.ids))
 	for x := range st.ids {
@@ -619,6 +802,18 @@ func sortedKeys(m map[string]bool) []string {
 	}
 	sort.Strings(out)
 	return out
+}
+
+func equalStrings(a, b []string) bool {
+	if len(a) != len(b) {
+		return false
+	}
+	for i := range a {
+		if a[i] != b[i] {
+			return false
+		}
+	}
+	return true
 }
 
 func contains(list []string, s string) bool {

@@ -1,0 +1,17 @@
+{
+  "type": "warded.key-snapshot",
+  "identity": "did:warded:492f6583ff2e8c840b5b379cbc9e67abef3422473567a644124dd0b2db5a7d8e",
+  "records": [
+    {
+      "event": "sha256:492f6583ff2e8c840b5b379cbc9e67abef3422473567a644124dd0b2db5a7d8e",
+      "nonce": "5tr1lDpxetuUaiY3yHd73Q",
+      "key": "did:key:z6MkjSDm18AH9M8X87e2aiAHiP2DgdKq3GzV8v5mpe242duW",
+      "next": {
+        "threshold": 1,
+        "digests": [
+          "sha256:5a464e62cf5ddcea9cf87a9c9971f982faa5e88967440b6fa3aaab92ad2f122e"
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,33 @@
+{
+  "id": "653-kel-history-log-at-independent",
+  "description": "RFC-0004 §8.1, §9.1: kel-history-log-joint-authority verified at 2031-01-01T00:00:00Z. INVALID and its code depend on the bundle bytes and the supplied key history only, never on the verification time: INVALID E_KEL_AUTHORITY.",
+  "category": "invalid",
+  "invariants": [],
+  "verification_time": "2031-01-01T00:00:00Z",
+  "key_history": {
+    "logs": [
+      "log-1.json"
+    ],
+    "snapshots": []
+  },
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_KEL_AUTHORITY",
+    "agreement_id": null,
+    "version_id": null,
+    "lineage": null,
+    "depends_on": null,
+    "state": null,
+    "missing_consents": null,
+    "window": null,
+    "key_revocation": "unsupported",
+    "identities": null,
+    "key_basis": null,
+    "key_freshness": null,
+    "key_snapshots": null,
+    "delegation_revocation": null,
+    "authority": null,
+    "dependency_check": "unsupported",
+    "supersession": "unchecked"
+  }
+}

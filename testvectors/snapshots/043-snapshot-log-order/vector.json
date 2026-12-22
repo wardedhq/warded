@@ -1,0 +1,16 @@
+{
+  "id": "043-snapshot-log-order",
+  "description": "RFC-0002 §8.2, §6.4: the events of snapshot-tip in reverse order, with bob-w's inception between them. The same bytes: neither the order of the log nor another identity's events matter.",
+  "category": "valid",
+  "invariants": [],
+  "entry": "snapshot",
+  "identity": "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+  "anchor": null,
+  "base": null,
+  "expected": {
+    "error": null,
+    "snapshot_id": "sha256:e5ecc1acf4d190f554e4760e254bdd2cc84c014f04c47c18efe71dc320333787",
+    "sequence": 3
+  },
+  "expected_snapshot": "expected-snapshot.json"
+}

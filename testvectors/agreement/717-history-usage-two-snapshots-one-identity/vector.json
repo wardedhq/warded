@@ -1,0 +1,15 @@
+{
+  "id": "717-history-usage-two-snapshots-one-identity",
+  "description": "RFC-0002 §6.6 H3: two supplied key snapshots of alice-w, of her inception and of her inception and rotation 1. One extends the other, but a verifier supplies one snapshot per identity. The bundle is that of kel-baseline (VALID); the history is a usage error: no result.",
+  "category": "usage",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "key_history": {
+    "logs": [],
+    "snapshots": [
+      "snapshot-1.json",
+      "snapshot-2.json"
+    ]
+  },
+  "expected_usage_error": true
+}

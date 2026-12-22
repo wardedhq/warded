@@ -43,6 +43,7 @@
     ],
     "key_basis": [],
     "key_freshness": [],
+    "key_snapshots": [],
     "agreement": null
   }
 }

@@ -8,6 +8,7 @@ import (
 	"crypto/ed25519"
 	"crypto/sha256"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -115,7 +116,21 @@ func (w *tool) run(code int, stdin string, args ...string) (stdout, stderr strin
 // it attests and what stderr says ("" for nothing at all).
 func (w *tool) sign(code int, log, says string, heads ...string) []canonical.Value {
 	w.t.Helper()
-	out, errs := w.run(code, log, "sign", "--dir", w.dir, "-")
+	return w.signAll(code, []string{log}, says, heads...)
+}
+
+// signAll is sign with several logs: files, but the last on standard input.
+func (w *tool) signAll(code int, logs []string, says string, heads ...string) []canonical.Value {
+	w.t.Helper()
+	args, last := []string{"sign", "--dir", w.dir}, len(logs)-1
+	for i, log := range logs[:last] {
+		path := filepath.Join(w.t.TempDir(), fmt.Sprintf("log-%d.json", i))
+		if err := os.WriteFile(path, []byte(log), 0o600); err != nil {
+			w.t.Fatal(err)
+		}
+		args = append(args, path)
+	}
+	out, errs := w.run(code, logs[last], append(args, "-")...)
 	v, err := canonical.Parse([]byte(out))
 	if err != nil || v.Kind != canonical.KindArray {
 		w.t.Fatalf("sign printed %q: %v", out, err)
@@ -254,7 +269,7 @@ func TestSignSeveralIdentities(t *testing.T) {
 	if b.x < a.x {
 		first, second = b, a
 	}
-	w.sign(1, logOf(second.envs[0], gap.envs[1], first.envs[0]), gap.x+": refused: its key event log is INDETERMINATE E_KEL_MISSING",
+	w.sign(1, logOf(second.envs[0], gap.envs[1], first.envs[0]), gap.x+": refused: its key events give E_KEL_MISSING",
 		first.ids[0], second.ids[0])
 	if got := w.show(); len(got) != 2 {
 		t.Fatalf("the refused key event was kept: %+v", got)
@@ -305,14 +320,137 @@ func TestSignLostState(t *testing.T) {
 	c := newChain("alice", by(3600, w.did))
 	c.rotate(by(3600, w.did))
 	w.sign(0, logOf(c.envs...), "", c.ids[1])
-	if err := os.Remove(w.stateFile(c.x, ".json")); err != nil {
-		t.Fatal(err)
+	lose := func(x string) {
+		t.Helper()
+		if err := errors.Join(os.Remove(w.stateFile(x, ".json")), os.Remove(w.stateFile(x, ".snapshot"))); err != nil {
+			t.Fatal(err)
+		}
 	}
+	lose(c.x)
 	w.sign(1, logOf(c.envs[0]), "the state was lost")
 	if got := w.show(); len(got) != 1 || *got[0].Head != c.ids[1] {
 		t.Fatalf("show: %+v", got)
 	}
 	w.sign(0, logOf(c.envs...), "", c.ids[1])
+	// A log of another branch than the one that was attested: refused for
+	// the same reason, and a fork as soon as the attested branch is back.
+	lose(c.x)
+	w.sign(1, logOf(c.envs[0], c.child(1, "-twin", by(3600, w.did))), "the state was lost")
+	w.sign(1, logOf(c.envs...), "fork: two key events at sequence 1")
+}
+
+// logsOf divides the key events of c into logs of at most n.
+func (c *chain) logsOf(n int) []string {
+	var out []string
+	for part := range slices.Chunk(c.envs, n) {
+		out = append(out, logOf(part...))
+	}
+	return out
+}
+
+// TestSignLongHistory follows an identity whose history does not fit in one
+// key event log (WO-1): all its logs in one run, then the new events alone.
+// The snapshot of the witness is the one that anybody makes from the logs,
+// and the log files together hold every key event accepted.
+func TestSignLongHistory(t *testing.T) {
+	w := newTool(t)
+	c := newChain("alice", by(3600, w.did))
+	grow := func(n int) {
+		for len(c.envs) < n {
+			c.rotate(by(3600, w.did))
+		}
+	}
+	snapshot := func() []byte {
+		t.Helper()
+		var base []byte
+		for _, log := range c.logsOf(100) {
+			r, err := keylog.SnapshotKeyEvents([]byte(log), c.x, "", base)
+			if err != nil || r.Error != nil {
+				t.Fatalf("%+v, %v", r, err)
+			}
+			base = r.Snapshot
+		}
+		return base
+	}
+	grow(300)
+	logs := c.logsOf(256)
+	w.signAll(1, []string{logs[1], logs[0]}, "refused: its key events give E_KEL_MISSING")
+	if got := w.show(); len(got) != 0 {
+		t.Fatalf("something was kept: %+v", got)
+	}
+	// One checkpoint, of the last head only.
+	w.signAll(0, logs, "", c.ids[299])
+	grow(520)
+	w.sign(0, logOf(c.envs[300:520]...), "", c.ids[519])
+	w.signAll(0, c.logsOf(256), "", c.ids[519])
+	got, err := os.ReadFile(w.stateFile(c.x, ".snapshot"))
+	if err != nil || !bytes.Equal(got, snapshot()) {
+		t.Fatalf("the state is not the key snapshot of the logs (%v)", err)
+	}
+	seen := map[string]bool{}
+	for _, name := range []string{"-1.json", "-2.json", ".json"} {
+		data, err := os.ReadFile(w.stateFile(c.x, name))
+		if err != nil {
+			t.Fatal(err)
+		}
+		v, err := canonical.Parse(data)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if r := keylog.VerifyKeyEvents(data); r.Verdict == keylog.Invalid {
+			t.Fatalf("%s: %+v", name, r)
+		}
+		list, _ := v.Get("key_events")
+		for _, e := range list.Elems {
+			p, _ := e.Get("payload")
+			seen[keylog.EventID(p)] = true
+		}
+	}
+	if len(seen) != 520 {
+		t.Fatalf("the log files hold %d key events", len(seen))
+	}
+	// A key snapshot has at most 1024 records (RFC-0002 §8.2 N5): the
+	// witness follows the identity up to there.
+	grow(1025)
+	w.signAll(0, []string{logOf(c.envs[520:770]...), logOf(c.envs[770:1024]...)}, "", c.ids[1023])
+	w.sign(1, logOf(c.envs[1024]), "refused: its key events give E_KEY_SNAPSHOT_LIMIT")
+	w.sign(0, logOf(c.envs[1023]), "", c.ids[1023])
+	// A fork far below the last head, whose other side is in an older log
+	// file, ends the attestations for good (WO-4).
+	w.sign(1, logOf(c.child(7, "-twin", nil)), "fork: two key events at sequence 7")
+	w.sign(1, logOf(c.envs[1023]), "fork: two key events at sequence 7")
+	if got := w.show(); len(got) != 1 || got[0].Fork == nil || *got[0].Fork != 7 || *got[0].Sequence != 1023 {
+		t.Fatalf("show: %+v", got)
+	}
+	// Without its snapshot, the last log file alone is not a chain: only the
+	// operator can put that right.
+	if err := os.Remove(w.stateFile(c.x, ".snapshot")); err != nil {
+		t.Fatal(err)
+	}
+	w.sign(1, logOf(c.envs[0]), "give E_KEL_MISSING: part of the state was lost")
+}
+
+// TestSignInterrupted: a run that wrote key events and no snapshot is
+// completed by the next one, whatever that one is given.
+func TestSignInterrupted(t *testing.T) {
+	w := newTool(t)
+	c := newChain("alice", by(3600, w.did))
+	w.sign(0, logOf(c.envs...), "", c.ids[0])
+	c.rotate(by(3600, w.did))
+	if err := os.WriteFile(w.stateFile(c.x, ".json"), []byte(logOf(c.envs...)), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	w.sign(0, logOf(c.envs[0]), "", c.ids[1])
+	if err := os.Remove(w.stateFile(c.x, ".snapshot")); err != nil {
+		t.Fatal(err)
+	}
+	c.rotate(by(3600, w.did))
+	w.sign(0, logOf(c.envs[2]), "", c.ids[2])
+	// A damaged snapshot is not replaced: the operator decides.
+	if err := os.WriteFile(w.stateFile(c.x, ".snapshot"), []byte("{}"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	w.sign(1, logOf(c.envs...), "not a key snapshot: E_SCHEMA")
 }
 
 // TestSignRecordsFirst is WO-5: the record of a checkpoint is on disk when
@@ -364,23 +502,25 @@ func TestSignRejectsTheLog(t *testing.T) {
 	reserved := canonical.Object(canonical.M("payload", canonical.Object(
 		canonical.M("type", canonical.String("warded.key-event.future")))), canonical.M("signatures", canonical.Array()))
 	for _, x := range []struct{ log, says string }{
-		{logOf(c.envs[0], c.envs[1], forged, d.envs[0]), "the key event log is INVALID E_SIGNATURE"},
-		{logOf(c.envs[0], reserved), "the key event log is INDETERMINATE E_UNSUPPORTED_KEY_EVENT"},
-		{"{", "the key event log is INVALID E_JSON"},
-		{`{"type":"warded.bundle"}`, "the key event log is INVALID E_SCHEMA"},
+		{logOf(c.envs[0], c.envs[1], forged, d.envs[0]), "nothing signed: key event log 1 is INVALID E_SIGNATURE"},
+		{logOf(c.envs[0], reserved), "nothing signed: key event log 1 is INDETERMINATE E_UNSUPPORTED_KEY_EVENT"},
+		{"{", "nothing signed: key event log 1 is INVALID E_JSON"},
+		{`{"type":"warded.bundle"}`, "nothing signed: key event log 1 is INVALID E_SCHEMA"},
 	} {
 		w.sign(1, x.log, x.says)
 	}
+	// One such log among several refuses them all.
+	w.signAll(1, []string{logOf(d.envs...), "{"}, "nothing signed: key event log 2 is INVALID E_JSON")
 	if got := w.show(); len(got) != 0 {
 		t.Fatalf("something was kept: %+v", got)
 	}
 	w.sign(0, logOf(), "")
-	// An event that only the merge shows to be bad is refused alone.
+	// An event that only the state shows to be bad is refused alone.
 	w.sign(0, logOf(c.envs...), "", c.ids[1])
 	bad := keylog.Event{Kind: keylog.KindRotation, Identity: c.x, Sequence: 2, Prev: c.ids[1], Nonce: testNonce("bad"),
 		Key: testDID("bad-op"), Witnesses: by(3600, w.did)}
 	bad.Next = keylog.Commit(bad.Nonce, 1, testDID("bad-rot"))
-	w.sign(1, logOf(keylog.Sign(bad.Value(), testKey("bad-op"), testKey("thief"))), "refused: its key event log is INVALID E_KEL_AUTHORITY")
+	w.sign(1, logOf(keylog.Sign(bad.Value(), testKey("bad-op"), testKey("thief"))), "refused: its key events give E_KEY_SNAPSHOT_CONFLICT")
 	w.sign(0, logOf(c.envs[1]), "", c.ids[1])
 }
 

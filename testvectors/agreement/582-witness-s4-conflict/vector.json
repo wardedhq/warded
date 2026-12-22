@@ -48,6 +48,7 @@
         "witnessed_at": null
       }
     ],
+    "key_snapshots": [],
     "delegation_revocation": "none",
     "authority": [],
     "dependency_check": "unsupported",

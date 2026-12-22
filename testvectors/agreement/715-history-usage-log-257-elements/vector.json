@@ -1,0 +1,14 @@
+{
+  "id": "715-history-usage-log-257-elements",
+  "description": "RFC-0002 §6.6 H2: one supplied log of 257 elements of the reserved type warded.key-event.witness; a key event log holds at most 256 (L1). The bundle is that of kel-baseline (VALID); the history is a usage error: no result.",
+  "category": "usage",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "key_history": {
+    "logs": [
+      "log-1.json"
+    ],
+    "snapshots": []
+  },
+  "expected_usage_error": true
+}

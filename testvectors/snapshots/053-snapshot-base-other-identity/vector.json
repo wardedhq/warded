@@ -1,0 +1,16 @@
+{
+  "id": "053-snapshot-base-other-identity",
+  "description": "RFC-0002 §8.2 N0: the base is a key snapshot of bob-w (E_KEY_SNAPSHOT).",
+  "category": "invalid",
+  "invariants": [],
+  "entry": "snapshot",
+  "identity": "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+  "anchor": null,
+  "base": "base-snapshot.json",
+  "expected": {
+    "error": "E_KEY_SNAPSHOT",
+    "snapshot_id": null,
+    "sequence": null
+  },
+  "expected_snapshot": null
+}

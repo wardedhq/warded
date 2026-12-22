@@ -1,0 +1,12 @@
+{
+  "id": "033-schema-records-1025",
+  "description": "RFC-0002 §8.1 S1, §9.7: a snapshot of alice-w with 1025 records, her inception and 1024 made-up records; at most 1024 (E_SCHEMA).",
+  "category": "invalid",
+  "invariants": [],
+  "entry": "check-snapshot",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_SCHEMA",
+    "snapshot_id": null
+  }
+}

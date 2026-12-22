@@ -59,6 +59,7 @@
           "identities": null,
           "key_basis": null,
           "key_freshness": null,
+          "key_snapshots": null,
           "delegation_revocation": null,
           "authority": null,
           "dependency_check": "unsupported",
@@ -70,6 +71,7 @@
     "key_revocation": "unsupported",
     "identities": [],
     "key_basis": [],
+    "key_snapshots": [],
     "conflict_check": "declared",
     "time": "declared"
   }

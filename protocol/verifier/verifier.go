@@ -15,9 +15,15 @@
 // that check one delegation against statuses, key events and witness
 // checkpoints with those same steps.
 //
-// Verify, VerifyNegotiation, VerifyRequest and CheckLink are pure: their
-// results depend only on the bytes and the verification time they are
-// given. They read no clock, network or state.
+// VerifyWithHistory, VerifyNegotiationWithHistory, VerifyRequestWithHistory
+// and CheckLinkWith also take the key history that the verifier supplies
+// (RFC-0002 §6.6): key event logs and key snapshots, checked once per call
+// (H1–H6), and given to every embedded run.
+//
+// Verify, VerifyNegotiation, VerifyRequest and CheckLink, with or without a
+// history, are pure: their results depend only on the bytes, the
+// verification time and the history they are given. They read no clock,
+// network or state.
 package verifier
 
 import (
@@ -119,6 +125,7 @@ type Result struct {
 	Identities           []keylog.IdentityReport  `json:"identities"`
 	KeyBasis             []keylog.KeyBasis        `json:"key_basis"`
 	KeyFreshness         []keylog.FreshnessReport `json:"key_freshness"`
+	KeySnapshots         []string                 `json:"key_snapshots"`
 	DelegationRevocation *string                  `json:"delegation_revocation"`
 	Authority            []AuthorityEntry         `json:"authority"`
 	DependencyCheck      string                   `json:"dependency_check"`
@@ -190,15 +197,33 @@ func (r *run) halt(code string) {
 }
 
 // Verify runs the RFC-0004 §8 algorithm on the raw bundle bytes at
-// verification time at. It returns ErrInvalidTime, and no result, when at
-// is not a valid timestamp.
+// verification time at, with no supplied key history. It returns
+// ErrInvalidTime, and no result, when at is not a valid timestamp.
 func Verify(bundle []byte, at string) (Result, error) {
-	if !canonical.IsTimestamp(at) {
-		return Result{}, ErrInvalidTime
+	return VerifyWithHistory(bundle, at, keylog.History{})
+}
+
+// VerifyWithHistory is Verify with a supplied key history (RFC-0004 §8.1).
+// The events of its logs count as if they were in the bundle, and its key
+// snapshots stand for the events they summarize (RFC-0002 §5.12); the
+// result lists the snapshots of the identities it judges in KeySnapshots.
+// It returns ErrInvalidTime, or an error that wraps ErrInvalidHistory when
+// the history fails one of H1–H6 (RFC-0002 §6.6), and then no result.
+func VerifyWithHistory(bundle []byte, at string, history keylog.History) (Result, error) {
+	h, err := checkInputs(at, history)
+	if err != nil {
+		return Result{}, err
 	}
+	return verifyAgreement(bundle, at, h), nil
+}
+
+// verifyAgreement runs the algorithm on inputs that checkInputs passed. The
+// embedded runs of VerifyNegotiation (O4) and VerifyRequest (QA) call it
+// with the history of their outer run.
+func verifyAgreement(bundle []byte, at string, history *keylog.CheckedHistory) Result {
 	r := &run{validConsents: map[string]bool{}}
-	r.exec(bundle, at)
-	return r.result(), nil
+	r.exec(bundle, at, history)
+	return r.result()
 }
 
 // parseCode is the code of a P1 failure (RFC-0006 §2.1).
@@ -224,7 +249,7 @@ func optArray(v canonical.Value, name string, max int) ([]canonical.Value, bool)
 	return m.Elems, true
 }
 
-func (r *run) exec(bundle []byte, at string) {
+func (r *run) exec(bundle []byte, at string, history *keylog.CheckedHistory) {
 	// P1. warded-json-v1 checks (RFC-0006 §2.1).
 	root, err := canonical.Parse(bundle)
 	if err != nil {
@@ -312,9 +337,10 @@ func (r *run) exec(bundle []byte, at string) {
 	}
 
 	// K1–K9. Key events (RFC-0002 §6): every element, in array order, then
-	// the pending notes (K1 first, then K4), then resolution and the chain
-	// checks. The derived state is fixed for the rest of the run.
-	judge, keyNotes, code := keySteps(keyElems, at)
+	// the supplied elements, then the pending notes (K1 first, then K4),
+	// then resolution and the chain checks. The derived state is fixed for
+	// the rest of the run.
+	judge, keyNotes, code := keySteps(keyElems, history, at)
 	if code != "" {
 		r.fail(code)
 		return
@@ -904,6 +930,7 @@ func (r *run) result() Result {
 		res.Identities = r.judge.identities()
 		res.KeyBasis = r.judge.keyBasis()
 		res.KeyFreshness = r.judge.keyFreshness(res.Identities)
+		res.KeySnapshots = r.judge.keySnapshots(res.Identities)
 		// Entries ordered by the participant's position (§9.3).
 		sort.Slice(r.entries, func(i, j int) bool { return r.entries[i].position < r.entries[j].position })
 		res.Authority = []AuthorityEntry{}

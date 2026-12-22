@@ -21,10 +21,11 @@ const (
 //   - INVALID: Error is the failing code; every other field is nil, and
 //     KeyRevocation is "unsupported".
 //   - Otherwise: DelegationID, Issuer, Audience and Kind describe the link,
-//     and Identities, KeyBasis and KeyFreshness report the key state
-//     judgements (at D9 and S8) and the key-state freshness of the
-//     witnessed identities among them at at, as in RFC-0004 §9.3. When
-//     the link counts at at, DelegationRevocation is "fresh" (StatusTime
+//     and Identities, KeyBasis, KeyFreshness and KeySnapshots report the
+//     key state judgements (at D9 and S8), the key-state freshness of the
+//     witnessed identities among them at at, and the supplied key
+//     snapshots of the judged identities, as in RFC-0004 §9.3. When the
+//     link counts at at, DelegationRevocation is "fresh" (StatusTime
 //     is then the greatest issued_at among the usable statuses that make
 //     it fresh) or "unchecked" (check=none; StatusTime is nil), and
 //     KeyRevocation is "fresh" if the issuer is a witnessed did:warded
@@ -43,13 +44,18 @@ type LinkResult struct {
 	Identities           []keylog.IdentityReport  `json:"identities"`
 	KeyBasis             []keylog.KeyBasis        `json:"key_basis"`
 	KeyFreshness         []keylog.FreshnessReport `json:"key_freshness"`
+	KeySnapshots         []string                 `json:"key_snapshots"`
 }
 
-// LinkInputs are the optional inputs of CheckLinkWith: the raw bytes of
-// at most 256 witness checkpoint envelopes (RFC-0002 §5.11), the bound of
-// a bundle. The zero value supplies none.
+// LinkInputs are the optional inputs of CheckLinkWith. The zero value
+// supplies none.
 type LinkInputs struct {
+	// Checkpoints are the raw bytes of at most 256 witness checkpoint
+	// envelopes (RFC-0002 §5.11), the bound of a bundle.
 	Checkpoints [][]byte
+	// History is the supplied key history (RFC-0002 §6.6), as for
+	// VerifyRequestWithHistory.
+	History keylog.History
 }
 
 // CheckLink is an experimental helper (ADR-0010 MD2), not part of any
@@ -87,14 +93,18 @@ func CheckLink(link []byte, statuses, keyEvents [][]byte, at string) (LinkResult
 // checkpoints in.Checkpoints pass P1 after the key events, then CP1–CP7
 // (RFC-0002 §6.5) after K1–K9, and serve KeyFresh at C15.2 and in
 // KeyFreshness, as the witness_checkpoints of a bundle do. More than 256
-// checkpoints is E_SCHEMA. Like CheckLink, it is an experimental helper,
-// not part of any specification, and pure.
+// checkpoints is E_SCHEMA. The key history in.History is checked before
+// any other step (H1–H6; a failure returns an error that wraps
+// ErrInvalidHistory, and no result) and serves K1–K9 as in
+// VerifyRequestWithHistory. Like CheckLink, CheckLinkWith is an
+// experimental helper, not part of any specification, and pure.
 func CheckLinkWith(link []byte, statuses, keyEvents [][]byte, in LinkInputs, at string) (LinkResult, error) {
-	if !canonical.IsTimestamp(at) {
-		return LinkResult{}, ErrInvalidTime
+	h, err := checkInputs(at, in.History)
+	if err != nil {
+		return LinkResult{}, err
 	}
 	r := &linkRun{}
-	r.exec(link, statuses, keyEvents, in.Checkpoints, at)
+	r.exec(link, statuses, keyEvents, in.Checkpoints, at, h)
 	return r.result(), nil
 }
 
@@ -107,7 +117,7 @@ type linkRun struct {
 	unchecked  bool // check=none
 }
 
-func (r *linkRun) exec(link []byte, statuses, keyEvents, checkpoints [][]byte, at string) {
+func (r *linkRun) exec(link []byte, statuses, keyEvents, checkpoints [][]byte, at string, history *keylog.CheckedHistory) {
 	if len(statuses) > request.MaxRevocations || len(keyEvents) > request.MaxKeyEvents || len(checkpoints) > keylog.MaxCheckpoints {
 		r.fail(ESchema)
 		return
@@ -143,7 +153,7 @@ func (r *linkRun) exec(link []byte, statuses, keyEvents, checkpoints [][]byte, a
 	}
 
 	// K1–K9.
-	judge, keyNotes, code := keySteps(keyVals, at)
+	judge, keyNotes, code := keySteps(keyVals, history, at)
 	if code != "" {
 		r.fail(code)
 		return
@@ -207,6 +217,7 @@ func (r *linkRun) result() LinkResult {
 	res.Identities = r.judge.identities()
 	res.KeyBasis = r.judge.keyBasis()
 	res.KeyFreshness = r.judge.keyFreshness(res.Identities)
+	res.KeySnapshots = r.judge.keySnapshots(res.Identities)
 	if r.counted {
 		res.StatusTime = r.statusTime
 		if r.unchecked {

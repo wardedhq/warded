@@ -549,3 +549,12 @@ export function toHex(b: Uint8Array): string {
 export function hashref(tag: string, v: JsonValue): string {
   return "sha256:" + toHex(sha256(taggedInput(tag, v)));
 }
+
+/**
+ * hashref(tag, v) of a value whose canonical text C(v) the caller writes
+ * itself: for a small form that is hashed very often (`nextdigest`, RFC-0002
+ * §6.4), this skips the generic serializer. The hash input is the same.
+ */
+export function hashrefOfCanonicalText(tag: string, text: string): string {
+  return "sha256:" + createHash("sha256").update(tag + "\0" + text).digest("hex");
+}

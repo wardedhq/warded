@@ -1,0 +1,33 @@
+{
+  "id": "735-kel-history-snapshot-conflict-then-invalid",
+  "description": "RFC-0002 §6.3 K9: kel-history-snapshot-forged-rotation with two more key events, bob-w's inception and a rotation 1 of bob-w that declares mallory-op, no op key of his chain. The first rotation fails clause 2 against a record: a conflict of alice-w, and K9 goes on. The second is resolved without any record and fails clause 3: INVALID E_KEL, not E_KEL_AUTHORITY, which nothing reports, and not INDETERMINATE.",
+  "category": "invalid",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "key_history": {
+    "logs": [],
+    "snapshots": [
+      "snapshot-1.json"
+    ]
+  },
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_KEL",
+    "agreement_id": null,
+    "version_id": null,
+    "lineage": null,
+    "depends_on": null,
+    "state": null,
+    "missing_consents": null,
+    "window": null,
+    "key_revocation": "unsupported",
+    "identities": null,
+    "key_basis": null,
+    "key_freshness": null,
+    "key_snapshots": null,
+    "delegation_revocation": null,
+    "authority": null,
+    "dependency_check": "unsupported",
+    "supersession": "unchecked"
+  }
+}

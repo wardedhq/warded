@@ -1,0 +1,16 @@
+{
+  "id": "070-snapshot-anchor-other-identity",
+  "description": "RFC-0002 §8.2 N4: the inceptions of alice-w and bob-w; the anchor is bob-w's (E_KEL_MISSING).",
+  "category": "indeterminate",
+  "invariants": [],
+  "entry": "snapshot",
+  "identity": "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+  "anchor": "sha256:ae5ba34f346856edc509703d0424585453b6645ac8d5e2823319a3fe8d3ca251",
+  "base": null,
+  "expected": {
+    "error": "E_KEL_MISSING",
+    "snapshot_id": null,
+    "sequence": null
+  },
+  "expected_snapshot": null
+}

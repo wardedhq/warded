@@ -1,0 +1,16 @@
+{
+  "id": "067-snapshot-forged-base",
+  "description": "RFC-0002 §8.2 N3 (Conflict), §6.3: the base has a record of rotation 1 with made-up next digests; the log holds rotation 2, which reveals the genuine ones and so fails K9 clause 2 against the record (E_KEY_SNAPSHOT_CONFLICT).",
+  "category": "adversarial",
+  "invariants": [],
+  "entry": "snapshot",
+  "identity": "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+  "anchor": null,
+  "base": "base-snapshot.json",
+  "expected": {
+    "error": "E_KEY_SNAPSHOT_CONFLICT",
+    "snapshot_id": null,
+    "sequence": null
+  },
+  "expected_snapshot": null
+}

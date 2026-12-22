@@ -979,7 +979,7 @@ each point is kept below as it was put to the maintainer.
 | Authority that waives human confirmation | Its own ADR and threat analysis |
 | Delegated negotiation events; a standalone result for consent authority | M3.1; ADR-0005 |
 | The separate informative profile `spec/profiles/warded-mcp-1.md`, and an explicit `spec/profiles/` line in `LICENSING.md` | The M5 implementation, documentation item (W6 of the design's ship plan) |
-| Compaction of key event logs | Required before 1.0 (shared with ADR-0009) |
+| Compaction of key event logs | Required before 1.0 (shared with ADR-0009); *done by ADR-0013 (`warded/0.8`): a server supplies the owner's key event logs, or a key snapshot that it made from them, beside the request bundle (RFC-0007 §8.1); support in warded-mcp follows its move to `warded/0.8`* |
 
 ## Debt recorded
 

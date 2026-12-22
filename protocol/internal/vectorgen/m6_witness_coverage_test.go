@@ -89,8 +89,8 @@ func TestWitnessCoverage(t *testing.T) {
 // orders of a longer list (orders).
 func TestWitnessPermutations(t *testing.T) {
 	g := newGen()
-	verify := func(bundle []byte, at string) []byte {
-		r, err := verifier.Verify(bundle, at)
+	verify := func(bundle []byte, at string, h vecHistory) []byte {
+		r, err := verifier.VerifyWithHistory(bundle, at, h.input())
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -98,8 +98,8 @@ func TestWitnessPermutations(t *testing.T) {
 		j, _ := json.Marshal(r)
 		return j
 	}
-	verifyRequest := func(bundle []byte, at string) []byte {
-		r, err := verifier.VerifyRequest(bundle, at)
+	verifyRequest := func(bundle []byte, at string, h vecHistory) []byte {
+		r, err := verifier.VerifyRequestWithHistory(bundle, at, h.input())
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -109,7 +109,7 @@ func TestWitnessPermutations(t *testing.T) {
 	}
 	// check reports whether bundle has two or more checkpoints, after
 	// verifying the other orders.
-	check := func(name string, bundle []byte, at string, run func([]byte, string) []byte) bool {
+	check := func(name string, bundle []byte, at string, h vecHistory, run func([]byte, string, vecHistory) []byte) bool {
 		b, err := canonical.Parse(bundle)
 		if err != nil || b.Kind != canonical.KindObject {
 			return false
@@ -118,13 +118,13 @@ func TestWitnessPermutations(t *testing.T) {
 		if !ok || cps.Kind != canonical.KindArray || len(cps.Elems) < 2 {
 			return false
 		}
-		base := run(bundle, at)
+		base := run(bundle, at, h)
 		for _, order := range orders(len(cps.Elems)) {
 			p := make([]canonical.Value, len(order))
 			for i, j := range order {
 				p[i] = cps.Elems[j]
 			}
-			if got := run(pretty(set(b, "witness_checkpoints", canonical.Array(p...))), at); !bytes.Equal(got, base) {
+			if got := run(pretty(set(b, "witness_checkpoints", canonical.Array(p...))), at, h); !bytes.Equal(got, base) {
 				t.Errorf("%s: order %v changes more than the error:\n  %s\n  %s", name, order, base, got)
 			}
 		}
@@ -132,12 +132,12 @@ func TestWitnessPermutations(t *testing.T) {
 	}
 	agr, req := 0, 0
 	for _, v := range g.agreementVectors() {
-		if check(v.name, v.bundle, v.at, verify) {
+		if !v.usageError && check(v.name, v.bundle, v.at, v.history, verify) {
 			agr++
 		}
 	}
 	for _, v := range g.requestVectors() {
-		if check(v.name, v.bundle, v.at, verifyRequest) {
+		if !v.usageError && check(v.name, v.bundle, v.at, v.history, verifyRequest) {
 			req++
 		}
 	}

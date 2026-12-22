@@ -1,0 +1,16 @@
+{
+  "id": "073-snapshot-base-names-rotation",
+  "description": "RFC-0002 §8.2 N2 (before N3): the identity has the digits of the event_id of alice-w's rotation 1, not of an inception; the only record of the base is that rotation, and the log holds alice-w's inception and rotation 1. The element covers the record and belongs to alice-w (KC marks a conflict), so that no event of the identity is left: its absence is reported, not the conflict (E_KEL_MISSING).",
+  "category": "adversarial",
+  "invariants": [],
+  "entry": "snapshot",
+  "identity": "did:warded:4b346012f9c12075e802e8811989b657c549ad128bb29cfa2f8e30a8e48cff3d",
+  "anchor": null,
+  "base": "base-snapshot.json",
+  "expected": {
+    "error": "E_KEL_MISSING",
+    "snapshot_id": null,
+    "sequence": null
+  },
+  "expected_snapshot": null
+}

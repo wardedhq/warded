@@ -1,0 +1,16 @@
+{
+  "id": "051-snapshot-witnessed-log",
+  "description": "RFC-0002 §5.10, §5.12, §8.2: the log of alice-x: a witnessed inception, a witnessed rotation 1 and a plain rotation 2. Records 0 and 1 have the witnesses of their events, record 2 none.",
+  "category": "valid",
+  "invariants": [],
+  "entry": "snapshot",
+  "identity": "did:warded:7667a13ac2a43d188c7c2482a3c50d0eb86cc0e529652afe75492adfdd46f67a",
+  "anchor": null,
+  "base": null,
+  "expected": {
+    "error": null,
+    "snapshot_id": "sha256:a36e347d889e55f59805f93e517c478eb71f901289a702b8fb8599f21efc46f8",
+    "sequence": 2
+  },
+  "expected_snapshot": "expected-snapshot.json"
+}

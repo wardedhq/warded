@@ -1,0 +1,16 @@
+{
+  "id": "726-history-usage-snapshot-log-kc",
+  "description": "RFC-0002 §6.6 H6: a supplied log with alice-w's inception and rotation 1, and the key snapshot of kel-history-snapshot-kc-key, whose record of rotation 1 names another op key (KC). The bundle is that of kel-baseline (VALID); the history is a usage error: no result.",
+  "category": "usage",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "key_history": {
+    "logs": [
+      "log-1.json"
+    ],
+    "snapshots": [
+      "snapshot-1.json"
+    ]
+  },
+  "expected_usage_error": true
+}

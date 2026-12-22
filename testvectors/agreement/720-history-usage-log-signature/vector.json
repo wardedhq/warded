@@ -1,0 +1,14 @@
+{
+  "id": "720-history-usage-log-signature",
+  "description": "RFC-0002 §6.6 H4: the supplied log holds alice-w's rotation 1 with a signature over another message (K6: E_SIGNATURE). Its parent is not supplied: every element is checked on its own. The bundle is that of kel-baseline (VALID); the history is a usage error: no result.",
+  "category": "usage",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "key_history": {
+    "logs": [
+      "log-1.json"
+    ],
+    "snapshots": []
+  },
+  "expected_usage_error": true
+}

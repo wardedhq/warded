@@ -1,0 +1,110 @@
+{
+  "id": "271-kel-history-snapshot-v9-conflict",
+  "description": "RFC-0005 §9.5 V9, RFC-0002 §7.1 KS0: the outer key_events and V2's bundle each hold only a rotation 1 of alice-w signed by keys her inception never committed to; the inception is known only from the supplied key snapshot. V9 notes E_KEY_SNAPSHOT_CONFLICT for both of alice-w's events, which are not established: outer INDETERMINATE E_KEY_SNAPSHOT_CONFLICT; she is not a member, charlie's join is inert (E_NOT_INVITED); V2's result is INDETERMINATE E_KEY_SNAPSHOT_CONFLICT, so V2 is PENDING; all reports of alice-w in the null form; key_snapshots [the snapshot_id] in both results.",
+  "category": "adversarial",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "key_history": {
+    "logs": [],
+    "snapshots": [
+      "snapshot-1.json"
+    ]
+  },
+  "expected": {
+    "verdict": "INDETERMINATE",
+    "error": "E_KEY_SNAPSHOT_CONFLICT",
+    "negotiation_id": "sha256:8918534bc86c0ca4d53fba0bc983622e5b72fa5fef4d8c43d0806d82330dd33f",
+    "state": "UNDER_DISCUSSION",
+    "members": [
+      "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp"
+    ],
+    "heads": [
+      "sha256:f257dda23007f04fe2e0a9e31edff7ff54c6a9bfcf5fb535fb19d328231ce6b9"
+    ],
+    "inert": [
+      {
+        "event": "sha256:f257dda23007f04fe2e0a9e31edff7ff54c6a9bfcf5fb535fb19d328231ce6b9",
+        "code": "E_NOT_INVITED"
+      }
+    ],
+    "ignored_agreements": [],
+    "candidates": [
+      {
+        "version_id": "sha256:3f8d10e7ecb179ff16f77ba91d434b46fab3ca36648024f81703c146dd1023c2",
+        "version": 1,
+        "agreement_id": "sha256:3f8d10e7ecb179ff16f77ba91d434b46fab3ca36648024f81703c146dd1023c2",
+        "amends_origin": false,
+        "proposals": [
+          "sha256:580de3ec15b523659c37b15ac0156dace38ab5888a6eca006e10ebd9ccb2ce6d"
+        ],
+        "proposers": [
+          "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp"
+        ],
+        "counters": [],
+        "participants": [
+          "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+          "did:key:z6Mkknjg4x8w8VChHsBeLeY6u86VUkfZr133eTrDcrdt7mMp",
+          "did:key:z6MkgWu8FzVU3VdKyakFy1ggFHTqeQYKKAJMg1P5YzDBuVWe"
+        ],
+        "unadmitted": [
+          "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+          "did:key:z6MkgWu8FzVU3VdKyakFy1ggFHTqeQYKKAJMg1P5YzDBuVWe"
+        ],
+        "rejected_by": [],
+        "withdrawn": false,
+        "status": "PENDING",
+        "result": {
+          "verdict": "INDETERMINATE",
+          "error": "E_KEY_SNAPSHOT_CONFLICT",
+          "agreement_id": "sha256:3f8d10e7ecb179ff16f77ba91d434b46fab3ca36648024f81703c146dd1023c2",
+          "version_id": "sha256:3f8d10e7ecb179ff16f77ba91d434b46fab3ca36648024f81703c146dd1023c2",
+          "lineage": [],
+          "depends_on": [],
+          "state": "PROPOSED",
+          "missing_consents": [
+            "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0"
+          ],
+          "window": null,
+          "key_revocation": "unsupported",
+          "identities": [
+            {
+              "identity": "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+              "tip": null,
+              "sequence": null,
+              "terminal": null,
+              "fork": null,
+              "compromised": []
+            }
+          ],
+          "key_basis": [],
+          "key_freshness": [],
+          "key_snapshots": [
+            "sha256:2446b68e2aadc5c733e20c16e86053b3937801490928c648ecf99246d48a0c6c"
+          ],
+          "delegation_revocation": "none",
+          "authority": [],
+          "dependency_check": "unsupported",
+          "supersession": "unchecked"
+        }
+      }
+    ],
+    "conflicts": [],
+    "key_revocation": "unsupported",
+    "identities": [
+      {
+        "identity": "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+        "tip": null,
+        "sequence": null,
+        "terminal": null,
+        "fork": null,
+        "compromised": []
+      }
+    ],
+    "key_basis": [],
+    "key_snapshots": [
+      "sha256:2446b68e2aadc5c733e20c16e86053b3937801490928c648ecf99246d48a0c6c"
+    ],
+    "conflict_check": "declared",
+    "time": "declared"
+  }
+}

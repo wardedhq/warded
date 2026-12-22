@@ -1,0 +1,12 @@
+{
+  "id": "025-schema-compromised-17",
+  "description": "RFC-0002 §8.1 S1: life-cycle-terminal whose record 2 declares 17 keys; at most 16 (E_SCHEMA).",
+  "category": "invalid",
+  "invariants": [],
+  "entry": "check-snapshot",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_SCHEMA",
+    "snapshot_id": null
+  }
+}

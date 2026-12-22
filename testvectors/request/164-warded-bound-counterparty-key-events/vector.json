@@ -33,6 +33,7 @@
     "identities": [],
     "key_basis": [],
     "key_freshness": [],
+    "key_snapshots": [],
     "agreement": {
       "verdict": "INDETERMINATE",
       "error": "E_KEL_MISSING",

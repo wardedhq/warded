@@ -1,0 +1,52 @@
+{
+  "id": "688-kel-history-snapshot-party-key",
+  "description": "RFC-0004 C14a, §9.1, RFC-0003 §7.7: the bundle of kel-delegation (VALID); the supplied key snapshot summarizes the inception and a rotation 1 whose op key is agent-a, the delegate. The op keys of a participant include those of the records: INDETERMINATE E_PARTY_KEY, missing [alice-w]; key_basis [{alice-w, alice-op-1, superseded}], as kel-party-key-promotion.",
+  "category": "adversarial",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "key_history": {
+    "logs": [],
+    "snapshots": [
+      "snapshot-1.json"
+    ]
+  },
+  "expected": {
+    "verdict": "INDETERMINATE",
+    "error": "E_PARTY_KEY",
+    "agreement_id": "sha256:193d3fdabe3ce80e2da81be58470362a1aac5e4677be10fe4106c506107e3960",
+    "version_id": "sha256:193d3fdabe3ce80e2da81be58470362a1aac5e4677be10fe4106c506107e3960",
+    "lineage": [],
+    "depends_on": [],
+    "state": "PROPOSED",
+    "missing_consents": [
+      "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0"
+    ],
+    "window": null,
+    "key_revocation": "unsupported",
+    "identities": [
+      {
+        "identity": "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+        "tip": "sha256:5f40caee81b78b5280e00c189525dfdff73da3713e1af4478c2185ddf4d82943",
+        "sequence": 1,
+        "terminal": false,
+        "fork": null,
+        "compromised": []
+      }
+    ],
+    "key_basis": [
+      {
+        "actor": "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+        "key": "did:key:z6MkjSDm18AH9M8X87e2aiAHiP2DgdKq3GzV8v5mpe242duW",
+        "basis": "superseded"
+      }
+    ],
+    "key_freshness": [],
+    "key_snapshots": [
+      "sha256:19235d847e4b74da2be34b08917a54b8fb46b204c63a4f806d6c114dfc4ce748"
+    ],
+    "delegation_revocation": "none",
+    "authority": [],
+    "dependency_check": "unsupported",
+    "supersession": "unchecked"
+  }
+}

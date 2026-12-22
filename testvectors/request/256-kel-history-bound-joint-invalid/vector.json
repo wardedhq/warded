@@ -1,0 +1,33 @@
+{
+  "id": "256-kel-history-bound-joint-invalid",
+  "description": "RFC-0007 §8.7 QA step 3, RFC-0002 §6.3: the request binds to a version between alice-w and bob-w; the request bundle holds alice-w's inception, the embedded bundle both inceptions. The supplied log holds a rotation 1 of bob-w signed by keys that his inception never committed to: dangling on its own and in the request's run, which resolves the chain of alice-w. In the embedded run it resolves and fails K9, so the embedded result is INVALID E_KEL_AUTHORITY: INVALID E_AGREEMENT.",
+  "category": "invalid",
+  "invariants": [],
+  "verification_time": "2026-12-10T09:03:00Z",
+  "key_history": {
+    "logs": [
+      "log-1.json"
+    ],
+    "snapshots": []
+  },
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_AGREEMENT",
+    "request_id": null,
+    "owner": null,
+    "agent": null,
+    "server": null,
+    "action": null,
+    "resource": null,
+    "resources": null,
+    "args": null,
+    "authority": null,
+    "delegation_revocation": null,
+    "key_revocation": "unsupported",
+    "identities": null,
+    "key_basis": null,
+    "key_freshness": null,
+    "key_snapshots": null,
+    "agreement": null
+  }
+}

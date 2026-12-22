@@ -6,7 +6,7 @@
 - License of this document: CC-BY-4.0
 - Protocol version: `warded/0.8`, which supersedes `warded/0.7`. The same
   bump carries agreement continuity (ADR-0011) and compaction of key event
-  logs (its own ADR) (decision M6-1, recorded in ADR-0011).
+  logs (ADR-0013) (decision M6-1, recorded in ADR-0011).
 - Discharges: decision D4 of ADR-0009 (option B, "planned as M2b.1"), its
   deferred row "Witness checkpoints with `max_age`", and, for witnessed
   identities, its debt "Withholding of key events", narrowed to the
@@ -90,9 +90,11 @@ fork resolution, no transport, no new verifier input (AC9).
 6. **Freshness.** `KeyFresh(X, at)` is unwitnessed, fresh(t), stale or
    conflict (RFC-0002 §7.6). A designated witness counts with its newest
    checkpoint within the maximum age whose `head` is a presented event of
-   `X` at that `sequence`; `threshold` of them make `X` fresh. A
-   checkpoint by a designated witness, dated at or before `at`, that names
-   an event the bundle lacks makes `X` conflict, however old it is.
+   `X` at that `sequence`; `threshold` of them make `X` fresh. A checkpoint
+   by a designated witness, dated at or before `at`, that names an event
+   the bundle lacks makes `X` conflict, however old it is. *Note (M6): an
+   event that the verifier supplies, or summarizes in a key snapshot, is
+   not lacking (ADR-0013, RFC-0002 §7.6).*
 7. **Grants only.** A self-signed consent (new RFC-0004 step C9b) and a
    chain rooted in the identity (new RFC-0003 step C15.2, applied to
    requests by RFC-0007 QT.2) count only when the identity is unwitnessed
@@ -118,8 +120,8 @@ New codes: `E_DUPLICATE_CHECKPOINT` (INVALID), `E_KEY_STATE_STALE` and
 
 The maintainer took every recommendation of the M6 integration plan.
 Decisions M6-1 to M6-3 are recorded in ADR-0011, and M6-6 to M6-8, on
-compaction, with it. Decision M6-9 covers two result members: the one for
-key freshness is recorded here, the one for key snapshots with compaction.
+compaction, in ADR-0013. Decision M6-9 covers two result members: the one
+for key freshness is recorded here, the one for key snapshots in ADR-0013.
 
 ### M6-2, applied to key events: freeze outcomes, not text
 
@@ -183,8 +185,7 @@ Sub-variants considered within A:
 
 ### M6-9 (part): Reporting — a new member `key_freshness`
 
-Chosen: option A. The member for key snapshots is recorded with
-compaction.
+Chosen: option A. The member for key snapshots is recorded in ADR-0013.
 
 | Option | Trade-off | Outcome |
 |---|---|---|
@@ -337,7 +338,8 @@ independently from the text, were compared.
    the identity's log, from its inception, passes VerifyKeyEvents, which
    takes at most 256 events. RFC-0002 §5.11 says so, and that compaction of
    key event logs extends the rule: the entry point it needs does not exist
-   without compaction.
+   without compaction. *Note (M6): it is SnapshotKeyEvents (ADR-0013,
+   RFC-0002 §8.2).*
 2. **CP3 and unusable elements.** A checkpoint is compared with every
    earlier element, including those that CP5 marked unusable:
    `checkpoint_id` covers the payload, not the signature or its `alg`.
@@ -375,7 +377,7 @@ independently from the text, were compared.
 | A verifier input that requires given identities to be witnessed (option D of M6-4) | Later; it changes no format |
 | Gossip among witnesses, and transport of key events and checkpoints | Transport; not in the protocol |
 | `did:warded` witnesses | Later, with its own ADR |
-| Compaction anchored on checkpoints | Not planned: anchoring by the witnesses that the log designates is circular; a new object under its own ADR would be needed |
+| Compaction anchored on checkpoints | Not planned: anchoring by the witnesses that the log designates is circular; a new object under its own ADR would be needed (ADR-0013) |
 | Third-party time evidence for statements, including witness-attested time | Evidence work (EPIC 5) |
 | Owners and counterparties with witnesses in warded-mcp: storing and importing checkpoints, restating `witnesses` at each rotation, warnings before a key state goes stale | warded-mcp, after its move to `warded/0.8` |
 
@@ -385,7 +387,9 @@ independently from the text, were compared.
   holders deliver their key events. The protocol cannot check either.
 - **Lifetime.** A witness can follow an identity only while its whole
   history fits in one log, and checkpoints do not shorten logs. Compaction
-  of key event logs stays required before 1.0 (ADR-0009).
+  of key event logs stays required before 1.0 (ADR-0009). *Note (M6): done
+  by ADR-0013. A witness checks new events against its own key snapshot,
+  and can follow an identity for up to 1024 key events.*
 
 ## Consequences
 

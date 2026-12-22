@@ -48,6 +48,7 @@ type RequestResult struct {
 	Identities           []keylog.IdentityReport  `json:"identities"`
 	KeyBasis             []keylog.KeyBasis        `json:"key_basis"`
 	KeyFreshness         []keylog.FreshnessReport `json:"key_freshness"`
+	KeySnapshots         []string                 `json:"key_snapshots"`
 	Agreement            *AgreementSummary        `json:"agreement"`
 }
 
@@ -190,23 +191,32 @@ func (r *reqRun) halt(code string) {
 }
 
 // VerifyRequest runs the RFC-0007 §8 algorithm on the raw request bundle
-// bytes at verification time at. It returns ErrInvalidTime, and no
-// result, when at is not a valid timestamp.
+// bytes at verification time at, with no supplied key history. It returns
+// ErrInvalidTime, and no result, when at is not a valid timestamp.
 //
 // A VALID result names the owner whose authority it establishes, whoever
 // that actor is: the caller compares Owner and Server with the owner and
 // the server it recognizes (RFC-0007 §11.2, §11.9), and a server enforces
 // single use itself (§11.4).
 func VerifyRequest(bundle []byte, at string) (RequestResult, error) {
-	if !canonical.IsTimestamp(at) {
-		return RequestResult{}, ErrInvalidTime
+	return VerifyRequestWithHistory(bundle, at, keylog.History{})
+}
+
+// VerifyRequestWithHistory is VerifyRequest with a supplied key history
+// (RFC-0007 §8.1), which the request and its embedded agreement run share.
+// It returns ErrInvalidTime, or an error that wraps ErrInvalidHistory when
+// the history fails one of H1–H6 (RFC-0002 §6.6), and then no result.
+func VerifyRequestWithHistory(bundle []byte, at string, history keylog.History) (RequestResult, error) {
+	h, err := checkInputs(at, history)
+	if err != nil {
+		return RequestResult{}, err
 	}
 	r := &reqRun{}
-	r.exec(bundle, at)
+	r.exec(bundle, at, h)
 	return r.result(), nil
 }
 
-func (r *reqRun) exec(bundle []byte, at string) {
+func (r *reqRun) exec(bundle []byte, at string, history *keylog.CheckedHistory) {
 	// P1. warded-json-v1 checks (RFC-0006 §2.1).
 	root, err := canonical.Parse(bundle)
 	if err != nil {
@@ -307,7 +317,7 @@ func (r *reqRun) exec(bundle []byte, at string) {
 
 	// K1–K9. Key events (RFC-0002 §6), as RFC-0004 §8.4: the derived
 	// state is fixed for the rest of the run.
-	judge, keyNotes, code := keySteps(keyElems, at)
+	judge, keyNotes, code := keySteps(keyElems, history, at)
 	if code != "" {
 		r.fail(code)
 		return
@@ -372,7 +382,7 @@ func (r *reqRun) exec(bundle []byte, at string) {
 	// QA. Agreement binding, only for a bound leaf.
 	if leaf.agreements != nil {
 		r.qaRan = true
-		if !r.agreementBinding(agrBundle, hasAgreement, pq.agreement, r.owner, leaf.counterparties[0], at) {
+		if !r.agreementBinding(agrBundle, hasAgreement, pq.agreement, r.owner, leaf.counterparties[0], at, history) {
 			return
 		}
 	}
@@ -417,19 +427,16 @@ func requestInScope(leaf *parsedDelegation, pq parsedRequest) bool {
 // counterparty is counterparty, and the request naming the version
 // version: every failing condition is decided before any note that
 // depends on at. It returns false when the run failed.
-func (r *reqRun) agreementBinding(bundle canonical.Value, present bool, version, owner, counterparty, at string) bool {
+func (r *reqRun) agreementBinding(bundle canonical.Value, present bool, version, owner, counterparty, at string, history *keylog.CheckedHistory) bool {
 	// 1. No embedded bundle: the binding is not confirmed.
 	if !present {
 		r.note(EAgreementUnconfirmed)
 		return true
 	}
 	// 2. The RFC-0004 algorithm on the canonical bytes of the embedded
-	// bundle, at the same at: an independent run, with its own key events.
-	er, err := Verify(canonical.Encode(bundle), at)
-	if err != nil { // unreachable: at was checked
-		r.fail(EAgreement)
-		return false
-	}
+	// bundle, at the same at and with the same supplied history: an
+	// independent run, with its own key events and witness checkpoints.
+	er := verifyAgreement(canonical.Encode(bundle), at, history)
 	// 3. An INVALID embedded bundle.
 	if er.Verdict == Invalid {
 		r.fail(EAgreement)
@@ -495,6 +502,7 @@ func (r *reqRun) result() RequestResult {
 		res.Identities = r.judge.identities()
 		res.KeyBasis = r.judge.keyBasis()
 		res.KeyFreshness = r.judge.keyFreshness(res.Identities)
+		res.KeySnapshots = r.judge.keySnapshots(res.Identities)
 	}
 	if r.resolved {
 		res.Owner = ptr(r.owner)

@@ -39,35 +39,69 @@ func indexPaths(t *testing.T, category string) []string {
 	return paths
 }
 
+// vectorDesc holds the descriptor members that the CLI needs.
+type vectorDesc struct {
+	VerificationTime string          `json:"verification_time"`
+	Expected         json.RawMessage `json:"expected"`
+	KeyHistory       struct {
+		Logs      []string `json:"logs"`
+		Snapshots []string `json:"snapshots"`
+	} `json:"key_history"`
+	ExpectedUsageError bool `json:"expected_usage_error"`
+}
+
+func readDesc(t *testing.T, dir string) vectorDesc {
+	t.Helper()
+	var d vectorDesc
+	raw, err := os.ReadFile(filepath.Join(dir, "vector.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := json.Unmarshal(raw, &d); err != nil {
+		t.Fatal(err)
+	}
+	return d
+}
+
+// historyArgs returns the options that supply the key history of d, whose
+// files are in dir.
+func (d vectorDesc) historyArgs(dir string) []string {
+	var args []string
+	for _, f := range d.KeyHistory.Logs {
+		args = append(args, "--key-events", filepath.Join(dir, f))
+	}
+	for _, f := range d.KeyHistory.Snapshots {
+		args = append(args, "--key-snapshot", filepath.Join(dir, f))
+	}
+	return args
+}
+
 // runVectorDir runs one CLI subcommand over every vector of an index
-// category and checks the exit code and the exact output line. The keys
-// command takes no --at (VerifyKeyEvents takes no verification time).
+// category, with the key history it supplies, and checks the exit code and
+// the exact output line; a usage error prints nothing and exits 64. The
+// keys command takes no --at (VerifyKeyEvents takes no verification time).
 func runVectorDir(t *testing.T, category, cmd, file string) int {
 	t.Helper()
 	paths := indexPaths(t, category)
 	exits := map[string]int{"VALID": 0, "INVALID": 1, "INDETERMINATE": 2}
 	for _, p := range paths {
 		dir := filepath.Join(vectors, p)
-		var d struct {
-			VerificationTime string          `json:"verification_time"`
-			Expected         json.RawMessage `json:"expected"`
+		d := readDesc(t, dir)
+		args := append([]string{cmd, "--at", d.VerificationTime, filepath.Join(dir, file)}, d.historyArgs(dir)...)
+		if cmd == "keys" {
+			args = []string{cmd, filepath.Join(dir, file)}
 		}
-		db, err := os.ReadFile(filepath.Join(dir, "vector.json"))
-		if err != nil {
-			t.Fatal(err)
-		}
-		if err := json.Unmarshal(db, &d); err != nil {
-			t.Fatal(err)
+		code, out, errOut := runCLI(t, nil, args...)
+		if d.ExpectedUsageError {
+			if code != exitUsage || out != "" || !strings.Contains(errOut, "key history") {
+				t.Errorf("%s: exit %d, stdout %q, stderr %q, want a usage error of the key history", p, code, out, errOut)
+			}
+			continue
 		}
 		var exp struct{ Verdict string }
 		if err := json.Unmarshal(d.Expected, &exp); err != nil {
 			t.Fatal(err)
 		}
-		args := []string{cmd, "--at", d.VerificationTime, filepath.Join(dir, file)}
-		if cmd == "keys" {
-			args = []string{cmd, filepath.Join(dir, file)}
-		}
-		code, out, _ := runCLI(t, nil, args...)
 		if want, ok := exits[exp.Verdict]; !ok || code != want {
 			t.Errorf("%s: exit %d, verdict %q", p, code, exp.Verdict)
 		}

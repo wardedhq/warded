@@ -6,8 +6,10 @@
 
 declare module "node:crypto" {
   export interface Hash {
-    update(data: Uint8Array): Hash;
+    /** A string is hashed as its UTF-8 bytes. */
+    update(data: Uint8Array | string): Hash;
     digest(): Uint8Array;
+    digest(encoding: "hex"): string;
   }
   export function createHash(algorithm: string): Hash;
 
@@ -32,11 +34,23 @@ declare module "node:fs" {
   export function openSync(path: string, flags: string): number;
   export function readSync(fd: number, buffer: Uint8Array, offset: number, length: number, position: number | null): number;
   export function closeSync(fd: number): void;
+  export function writeFileSync(file: string | number, data: Uint8Array | string): void;
+  export function fsyncSync(fd: number): void;
+  export function renameSync(from: string, to: string): void;
+  export function rmSync(path: string, options?: { force?: boolean; recursive?: boolean }): void;
+  export function mkdirSync(path: string): void;
+  export function mkdtempSync(prefix: string): string;
+  export function readdirSync(path: string): string[];
+}
+
+declare module "node:os" {
+  export function tmpdir(): string;
 }
 
 declare module "node:path" {
   export function join(...parts: string[]): string;
   export function dirname(p: string): string;
+  export function basename(p: string): string;
 }
 
 declare module "node:url" {
@@ -47,7 +61,7 @@ declare module "node:child_process" {
   export function spawnSync(
     command: string,
     args: readonly string[],
-    options: { input?: string; encoding: "utf8" },
+    options: { input?: string | Uint8Array; encoding: "utf8"; cwd?: string },
   ): { status: number | null; stdout: string; stderr: string; error?: Error };
 }
 
@@ -58,6 +72,7 @@ declare module "node:process" {
   const process: {
     argv: string[];
     execPath: string;
+    pid: number;
     exitCode: number | undefined;
     stdout: WritableLike;
     stderr: WritableLike;
@@ -81,6 +96,7 @@ declare module "node:assert/strict" {
     notDeepEqual(actual: unknown, expected: unknown, message?: string): void;
     ok(value: unknown, message?: string): asserts value;
     throws(fn: () => unknown, message?: string): void;
+    throws(fn: () => unknown, error: RegExp | (new (message?: string) => Error), message?: string): void;
     match(value: string, re: RegExp, message?: string): void;
     fail(message?: string): never;
   }

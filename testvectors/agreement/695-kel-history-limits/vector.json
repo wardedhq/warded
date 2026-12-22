@@ -1,0 +1,74 @@
+{
+  "id": "695-kel-history-limits",
+  "description": "RFC-0002 §6.6 H1: the bundle of kel-baseline with 16 supplied logs, each holding alice-w's inception, and 16 supplied key snapshots of 16 other identities: the maximum of each. VALID, as kel-baseline; key_snapshots [] (none of the 16 identities is judged).",
+  "category": "valid",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "key_history": {
+    "logs": [
+      "log-1.json",
+      "log-2.json",
+      "log-3.json",
+      "log-4.json",
+      "log-5.json",
+      "log-6.json",
+      "log-7.json",
+      "log-8.json",
+      "log-9.json",
+      "log-10.json",
+      "log-11.json",
+      "log-12.json",
+      "log-13.json",
+      "log-14.json",
+      "log-15.json",
+      "log-16.json"
+    ],
+    "snapshots": [
+      "snapshot-1.json",
+      "snapshot-2.json",
+      "snapshot-3.json",
+      "snapshot-4.json",
+      "snapshot-5.json",
+      "snapshot-6.json",
+      "snapshot-7.json",
+      "snapshot-8.json",
+      "snapshot-9.json",
+      "snapshot-10.json",
+      "snapshot-11.json",
+      "snapshot-12.json",
+      "snapshot-13.json",
+      "snapshot-14.json",
+      "snapshot-15.json",
+      "snapshot-16.json"
+    ]
+  },
+  "expected": {
+    "verdict": "VALID",
+    "error": null,
+    "agreement_id": "sha256:193d3fdabe3ce80e2da81be58470362a1aac5e4677be10fe4106c506107e3960",
+    "version_id": "sha256:193d3fdabe3ce80e2da81be58470362a1aac5e4677be10fe4106c506107e3960",
+    "lineage": [],
+    "depends_on": [],
+    "state": "ACCEPTED",
+    "missing_consents": [],
+    "window": "WITHIN_VALIDITY",
+    "key_revocation": "unsupported",
+    "identities": [
+      {
+        "identity": "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+        "tip": "sha256:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+        "sequence": 0,
+        "terminal": false,
+        "fork": null,
+        "compromised": []
+      }
+    ],
+    "key_basis": [],
+    "key_freshness": [],
+    "key_snapshots": [],
+    "delegation_revocation": "none",
+    "authority": [],
+    "dependency_check": "unsupported",
+    "supersession": "unchecked"
+  }
+}

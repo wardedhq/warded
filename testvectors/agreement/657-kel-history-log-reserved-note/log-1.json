@@ -1,0 +1,10 @@
+{
+  "type": "warded.key-event-log",
+  "key_events": [
+    {
+      "payload": {
+        "type": "warded.key-event.witness"
+      }
+    }
+  ]
+}

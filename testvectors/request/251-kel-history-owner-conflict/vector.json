@@ -1,0 +1,44 @@
+{
+  "id": "251-kel-history-owner-conflict",
+  "description": "RFC-0007 C10, RFC-0002 §7.1 KS0: key_events holds a rotation 1 of alice-w signed by keys that her inception never committed to; the inception is known only from the supplied key snapshot. D9 records E_KEY_SNAPSHOT_CONFLICT, which C10 notes: INDETERMINATE E_KEY_SNAPSHOT_CONFLICT; owner null; report in the null form; key_snapshots [the snapshot_id].",
+  "category": "adversarial",
+  "invariants": [],
+  "verification_time": "2026-12-10T09:03:00Z",
+  "key_history": {
+    "logs": [],
+    "snapshots": [
+      "snapshot-1.json"
+    ]
+  },
+  "expected": {
+    "verdict": "INDETERMINATE",
+    "error": "E_KEY_SNAPSHOT_CONFLICT",
+    "request_id": "sha256:073e0cef04cd165cde87729a1c712e401f4beb6da7d7d168b3e07671fc163284",
+    "owner": null,
+    "agent": "did:key:z6MkeiBDeo3KRL84h69esRpTYb5jZ8BGC47Yg8BMRwpoNLho",
+    "server": "did:key:z6Mkgqkihigo2vWRRhsikHiyWwwSGdZfKfNNuNy87qB99tWS",
+    "action": "msg.send",
+    "resource": "wa:12025550101@s.whatsapp.net",
+    "resources": null,
+    "args": "verified",
+    "authority": null,
+    "delegation_revocation": null,
+    "key_revocation": "unsupported",
+    "identities": [
+      {
+        "identity": "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+        "tip": null,
+        "sequence": null,
+        "terminal": null,
+        "fork": null,
+        "compromised": []
+      }
+    ],
+    "key_basis": [],
+    "key_freshness": [],
+    "key_snapshots": [
+      "sha256:2446b68e2aadc5c733e20c16e86053b3937801490928c648ecf99246d48a0c6c"
+    ],
+    "agreement": null
+  }
+}

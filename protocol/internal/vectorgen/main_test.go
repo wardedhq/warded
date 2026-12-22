@@ -50,8 +50,8 @@ func TestRegenerationIsByteIdentical(t *testing.T) {
 }
 
 // listFiles returns index.json, keys.json and everything under
-// canonical/, agreement/, negotiation/, keys/ and request/ (not
-// continuity/, which the generator never writes).
+// canonical/, agreement/, negotiation/, keys/, request/ and snapshots/
+// (not continuity/, which the generator never writes).
 func listFiles(t *testing.T, root string) map[string][]byte {
 	t.Helper()
 	out := map[string][]byte{}
@@ -62,7 +62,7 @@ func listFiles(t *testing.T, root string) map[string][]byte {
 		}
 		out[f] = b
 	}
-	for _, sub := range []string{"canonical", "agreement", "negotiation", "keys", "request"} {
+	for _, sub := range categories {
 		err := filepath.WalkDir(filepath.Join(root, sub), func(p string, d fs.DirEntry, err error) error {
 			if err != nil || d.IsDir() {
 				return err
@@ -113,12 +113,14 @@ func TestCoverage(t *testing.T) {
 		"E_DUPLICATE_KEY_EVENT", "E_KEL", "E_KEL_AUTHORITY", "E_UNSUPPORTED_KEY_EVENT", "E_KEL_MISSING",
 		"E_KEY_UNKNOWN", "E_KEY_COMPROMISED", "E_KEL_DUPLICITY", "E_PARTY_KEY",
 		// M6 witnesses (RFC-0004 §11, RFC-0002 §6.5, §7.6).
-		"E_DUPLICATE_CHECKPOINT", "E_KEY_STATE_STALE", "E_KEY_STATE_CONFLICT"} {
+		"E_DUPLICATE_CHECKPOINT", "E_KEY_STATE_STALE", "E_KEY_STATE_CONFLICT",
+		// M6 key snapshots (RFC-0004 §11, RFC-0002 §7.1 KS0).
+		"E_KEY_SNAPSHOT_CONFLICT"} {
 		if !codes[c] {
 			t.Errorf("no agreement vector for %s", c)
 		}
 	}
-	for _, c := range []string{"valid", "invalid", "indeterminate", "adversarial"} {
+	for _, c := range []string{"valid", "invalid", "indeterminate", "adversarial", categoryUsage} {
 		if !cats[c] {
 			t.Errorf("no agreement vector in category %s", c)
 		}
@@ -126,7 +128,9 @@ func TestCoverage(t *testing.T) {
 	byName := map[string]agrVector{}
 	for _, v := range g.agreementVectors() {
 		byName[v.name] = v
-		checkExpectedShape(t, v)
+		if !v.usageError { // TestSnapshotCoverage checks these
+			checkExpectedShape(t, v)
+		}
 	}
 	// testvectors/README.md "Required coverage for M2": vector name →
 	// expected first code ("" for VALID).
@@ -190,7 +194,7 @@ func TestCoverage(t *testing.T) {
 	// earlier version, but for warded/0.7 in the lineage elements of the
 	// continuity vectors (cont-*, checked by TestContinuityCoverage).
 	for _, v := range g.agreementVectors() {
-		if v.exp.Verdict == "INVALID" || (v.exp.Error != nil && *v.exp.Error == "E_UNSUPPORTED_SPEC") {
+		if v.exp.Verdict == "INVALID" || v.usageError || (v.exp.Error != nil && *v.exp.Error == "E_UNSUPPORTED_SPEC") {
 			continue
 		}
 		bad := !bytes.Contains(v.bundle, []byte(`"warded/0.8"`))
@@ -240,10 +244,10 @@ func checkExpectedShape(t *testing.T, v agrVector) {
 		t.Errorf("%s: fixed members %q %q", v.name, e.DependencyCheck, e.Supersession)
 	}
 	// key_revocation is computed, "unchecked" or "fresh" only on a run
-	// that did not halt; identities, key_basis and key_freshness are null
-	// exactly when agreement_id is (INVALID or halted, RFC-0004 §9.3),
-	// each sorted. "fresh" needs a witnessed identity, so at least one
-	// key_freshness entry.
+	// that did not halt; identities, key_basis, key_freshness and
+	// key_snapshots are null exactly when agreement_id is (INVALID or
+	// halted, RFC-0004 §9.3), each sorted. "fresh" needs a witnessed
+	// identity, so at least one key_freshness entry.
 	if e.KeyRevocation != "unsupported" && ((e.KeyRevocation != "unchecked" && e.KeyRevocation != "fresh") || e.AgreementID == nil) {
 		t.Errorf("%s: key_revocation %q", v.name, e.KeyRevocation)
 	}
@@ -255,6 +259,7 @@ func checkExpectedShape(t *testing.T, v agrVector) {
 		t.Errorf("%s: identities, key_basis and key_freshness must be null exactly when agreement_id is", v.name)
 	}
 	checkKeyReports(t, v.name, e.Identities, e.KeyBasis)
+	checkSnapshotIDs(t, v.name, e.Identities, e.KeySnapshots)
 	if (e.DelegationRevocation == nil) != (e.Authority == nil) {
 		t.Errorf("%s: delegation_revocation and authority must be null together", v.name)
 	}

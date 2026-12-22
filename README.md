@@ -30,15 +30,18 @@ needed, and no provider owns the protocol.
 > release branch: its first two parts, agreement continuity across
 > protocol versions and witness checkpoints that bound how long a withheld
 > key rotation or compromise declaration can go unnoticed (both added by
-> `warded/0.8`), are specified and implemented by both verifiers. The M2,
-> M3, M4, M2b, M5 and M6 designs
+> `warded/0.8`), are specified and implemented by both verifiers. So is
+> its third part, key snapshots and key history that a verifier supplies
+> beside a bundle (`warded/0.8` too). The M2, M3, M4, M2b, M5 and M6
+> designs
 > ([ADR-0005](spec/adr/ADR-0005-delegation-and-revocation.md),
 > [ADR-0007](spec/adr/ADR-0007-negotiation-event-graph.md),
 > [ADR-0008](spec/adr/ADR-0008-amendments-dependencies-conflicts.md),
 > [ADR-0009](spec/adr/ADR-0009-identity-rotation-and-recovery.md),
 > [ADR-0010](spec/adr/ADR-0010-m5-resource-requests.md),
 > [ADR-0011](spec/adr/ADR-0011-agreement-continuity.md),
-> [ADR-0012](spec/adr/ADR-0012-witness-checkpoints.md)) are
+> [ADR-0012](spec/adr/ADR-0012-witness-checkpoints.md),
+> [ADR-0013](spec/adr/ADR-0013-key-snapshots-and-supplied-key-history.md)) are
 > *Accepted*. Nothing here is ready for production signatures yet; see
 > [Roadmap](#roadmap) and [Open decisions](#open-decisions).
 
@@ -71,8 +74,10 @@ The most important rule of the project:
   server.** An agreement version is accepted at the moment the last required
   consent exists. Every verifier computes the same identifier and the same
   result from the same bytes.
-- **Everything is verifiable offline.** A verifier takes a bundle and a
-  verification time, and nothing else: no clock, no network, no registry.
+- **Everything is verifiable offline.** A verifier takes a bundle, a
+  verification time and, if it has one, the key history that it holds
+  itself (since `warded/0.8`), and nothing else: no clock, no network, no
+  registry.
 - **Three verdicts, never two.**
   - `VALID`: established from the evidence.
   - `INVALID`: something is wrong, permanently.
@@ -123,7 +128,7 @@ full in [docs/PROJECT_HANDOFF.md](docs/PROJECT_HANDOFF.md) §3:
 - Constitutional integrity
 - Negotiated cooperation
 
-## What works today (M1 to M4, M2b, M5 requests, M6 continuity and witnesses)
+## What works today (M1 to M4, M2b, M5 requests, M6)
 
 - **Strict canonical JSON** ([RFC-0006](spec/RFC-0006-canonical-json-and-signatures.md)).
   RFC 8785 (JCS) with a strict input profile: UTF-8 only, duplicate keys
@@ -218,19 +223,29 @@ full in [docs/PROJECT_HANDOFF.md](docs/PROJECT_HANDOFF.md) §3:
   leaves out: the result is INDETERMINATE, never INVALID, and
   revocations always count. An identity without witnesses is judged as
   before. Implemented in both verifiers.
+- **Key snapshots and supplied key history** (M6, `warded/0.8`,
+  [RFC-0002 §5.12, §6.6 and §8.1–§8.2](spec/RFC-0002-identity.md),
+  [ADR-0013](spec/adr/ADR-0013-key-snapshots-and-supplied-key-history.md)):
+  the history of a `did:warded` identity need not fit in every bundle. A
+  verifier may supply, beside the bundle, the key event logs that it
+  holds, which prove themselves, and key snapshots, summaries of older key
+  events that it made itself and vouches for. A bundle can neither carry
+  nor name a key snapshot, and a result lists those it relied on. One that
+  key events contradict gives INDETERMINATE, never INVALID. Implemented in
+  both verifiers.
 - **Two independent verifiers.**
   - Go: [`protocol/`](protocol/), standard library only.
   - TypeScript: [`interop/ts-verifier/`](interop/ts-verifier/), written from
     the specification alone, without reading the Go code.
-- **Shared test vectors** ([`testvectors/`](testvectors/)): 1428
+- **Shared test vectors** ([`testvectors/`](testvectors/)): 1616
   positive, negative and adversarial cases under `warded/0.8` (117
-  canonicalization; 646 agreement, amendment, delegation, revocation, key
-  rotation, continuity and witnesses; 265 negotiation and declared
-  conflicts; 153 key event logs; 247 resource requests), and 5 frozen
-  `warded/0.7` agreement objects that continuity vectors carry forward.
-  CI runs both implementations on every vector on every protocol change
-  and fails unless they agree with each other and with the expected
-  results; both pass all of them.
+  canonicalization; 737 agreement, amendment, delegation, revocation, key
+  rotation, continuity, witnesses and key history; 274 negotiation and
+  declared conflicts; 153 key event logs; 259 resource requests; 76 key
+  snapshots), and 5 frozen `warded/0.7` agreement objects that continuity
+  vectors carry forward. CI runs both implementations on every vector on
+  every protocol change and fails unless they agree with each other and
+  with the expected results.
 
 ### Try it
 
@@ -250,7 +265,7 @@ Both print the same result and exit with 0 (VALID), 1 (INVALID) or 2
 (INDETERMINATE):
 
 ```json
-{"verdict":"VALID","error":null,"agreement_id":"sha256:10a63c75…","version_id":"sha256:10a63c75…","lineage":[],"depends_on":[],"state":"ACCEPTED","missing_consents":[],"window":"WITHIN_VALIDITY","key_revocation":"unsupported","identities":[],"key_basis":[],"key_freshness":[],"delegation_revocation":"none","authority":[],"dependency_check":"unsupported","supersession":"unchecked"}
+{"verdict":"VALID","error":null,"agreement_id":"sha256:10a63c75…","version_id":"sha256:10a63c75…","lineage":[],"depends_on":[],"state":"ACCEPTED","missing_consents":[],"window":"WITHIN_VALIDITY","key_revocation":"unsupported","identities":[],"key_basis":[],"key_freshness":[],"key_snapshots":[],"delegation_revocation":"none","authority":[],"dependency_check":"unsupported","supersession":"unchecked"}
 ```
 
 A negotiation bundle (RFC-0005) is verified with `verify-negotiation`, which
@@ -285,12 +300,29 @@ node src/cli.ts verify-request --at 2026-12-10T09:03:00Z \
   ../../testvectors/request/001-valid-send/request-bundle.json
 ```
 
+A verifier gives the key history that it holds beside the bundle, with
+`--key-events` (a key event log) and `--key-snapshot` (a key snapshot),
+which `verify`, `verify-negotiation` and `verify-request` take any number
+of times (RFC-0002 §6.6). This bundle names a `did:warded` identity and
+carries none of its key events:
+
+```sh
+cd ../../protocol
+go run ./cmd/warded-verify verify --at 2026-12-08T12:00:00Z \
+  --key-snapshot ../testvectors/agreement/663-kel-history-snapshot-only/snapshot-1.json \
+  ../testvectors/agreement/663-kel-history-snapshot-only/bundle.json
+```
+
+`keys snapshot` makes a key snapshot from a key event log, and `keys
+check-snapshot` checks the format of one. Never take a key snapshot from
+the party that sends the bundle: a log proves itself, a snapshot does not.
+
 The Go command also has `keys merge`, assembler tooling (not a
 verification step) that adds an actor's latest key events and witness
 checkpoints to a bundle, merged by `event_id` and by `checkpoint_id`. A
 second Go command, `warded-witness`, is a minimal offline witness: it
 signs checkpoints of the key event logs that it is given (see
-[`protocol/README.md`](protocol/README.md) for both).
+[`protocol/README.md`](protocol/README.md) for all of them).
 
 To run the whole cross-implementation check:
 
@@ -313,7 +345,7 @@ The order is deliberate: verify locally first, network last.
 | M3.1 | Agents in negotiations: a negotiation-scoped delegation caveat, so an agent can sign negotiation events for its principal | Planned |
 | M2b.1 | Witness checkpoints for identity key state: a maximum age for the key events a result relies on, bounding withheld rotations and compromise declarations (`key_revocation: "fresh"`, [ADR-0009](spec/adr/ADR-0009-identity-rotation-and-recovery.md) decision D4) | In the M6 `warded/0.8` bump: specified and implemented in both verifiers; design ([ADR-0012](spec/adr/ADR-0012-witness-checkpoints.md)) Accepted |
 | **M5** | warded-mcp ([wardedhq/warded-mcp](https://github.com/wardedhq/warded-mcp)) as reference resource server: before acting, it checks the request signed by the agent for each operation against the owner's resource delegation (which agent, which chats, which actions, until when; optionally bound to an agreement with the recipient) and its revocation, on top of its local policy and human confirmation ([RFC-0007](spec/RFC-0007-resource-requests.md)) | In progress: specified (`warded/0.7`) and implemented in both verifiers (resource delegations, VerifyRequest, `request/` vectors); design ([ADR-0010](spec/adr/ADR-0010-m5-resource-requests.md)) Accepted, Warded-native with no external capability format, amending [ADR-0006](spec/adr/ADR-0006-warded-ucan-boundary.md); enforcement merged in warded-mcp |
-| **M6** | One `warded/0.8` bump: agreement continuity across protocol versions (carry-forward amendments that keep `agreement_id`), then witness checkpoints (M2b.1) and compaction of key event logs | In progress on a release branch: continuity and witness checkpoints specified and implemented in both verifiers, designs ([ADR-0011](spec/adr/ADR-0011-agreement-continuity.md), [ADR-0012](spec/adr/ADR-0012-witness-checkpoints.md)) Accepted; compaction next |
+| **M6** | One `warded/0.8` bump: agreement continuity across protocol versions (carry-forward amendments that keep `agreement_id`), then witness checkpoints (M2b.1) and compaction of key event logs (key snapshots, key history that a verifier supplies) | In progress on a release branch: specified and implemented in both verifiers; designs ([ADR-0011](spec/adr/ADR-0011-agreement-continuity.md), [ADR-0012](spec/adr/ADR-0012-witness-checkpoints.md), [ADR-0013](spec/adr/ADR-0013-key-snapshots-and-supplied-key-history.md)) Accepted |
 | Later | Evidence and lifecycle events, HTTP and MCP adapters, full SDKs, then an optional shared registry | Not started |
 
 The end goal of the first MVP: two independent implementations verify a
@@ -411,9 +443,11 @@ rather than silently. Among the open ones (full list in
   witnesses that bound withheld key events (M2b.1,
   [ADR-0012](spec/adr/ADR-0012-witness-checkpoints.md), *Accepted*,
   2026-12-10); a result that relies on a `did:warded` without witnesses
-  still says `"key_revocation": "unchecked"`. Still open: third-party time
-  evidence against backdating and repudiation, compaction of key event
-  logs (required before 1.0), `did:warded` delegation audiences and
+  still says `"key_revocation": "unchecked"`. The compaction of key event
+  logs that 1.0 requires is decided by
+  [ADR-0013](spec/adr/ADR-0013-key-snapshots-and-supplied-key-history.md)
+  (*Accepted*, 2026-12-10). Still open: third-party time evidence against
+  backdating and repudiation, `did:warded` delegation audiences and
   several op keys per key state (threshold-signed statements), and a
   provenance link from a `did:key` (EPIC 5).
 - **After M4:** M4's rules for amendments, dependencies and conflicts are

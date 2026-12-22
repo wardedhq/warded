@@ -9,12 +9,13 @@
 // those of RFC-0002 §6.5 (witness.ts), D1–D9 and S1–S8 those of RFC-0004
 // §8.5–§8.6 (verify.ts), and C10, C12, C14 and C15 those of RFC-0003 §10.2
 // (authority.ts), run unchanged. The embedded agreement bundle is verified
-// at QA by the RFC-0004 entry point (verify.ts) on its canonical bytes, with
-// its own key events and witness checkpoints only.
+// at QA by RFC-0004 (verify.ts) on its canonical bytes, with its own key
+// events and witness checkpoints, and with the supplied key history of the
+// request (RFC-0002 §6.6), which reaches both runs.
 
 import { hashref, parse, serialize, taggedInput } from "./canonical.ts";
 import type { JsonObject, JsonValue } from "./canonical.ts";
-import { isTimestamp, isValidKey, parseDidKey, secs } from "./identity.ts";
+import { isValidKey, parseDidKey, secs } from "./identity.ts";
 import {
   SPEC,
   envelopeOk,
@@ -34,8 +35,8 @@ import { attenuationOk, chainRevoked, chainTime, resolveChain } from "./authorit
 import type { Delegation } from "./authority.ts";
 import { KeyLog, MAX_KEY_EVENTS, basisToPlain, reportToPlain, runKeyEvents } from "./keylog.ts";
 import type { IdentityReport, KeyBasisEntry } from "./keylog.ts";
-import { UsageError, checkDelegationsAndStatuses, checkSignature, verifyBundle } from "./verify.ts";
-import type { Result, Verdict } from "./verify.ts";
+import { checkDelegationsAndStatuses, checkInputs, checkSignature, runBundle } from "./verify.ts";
+import type { KeyHistoryInput, Result, Verdict } from "./verify.ts";
 import { KeyFreshness, MAX_WITNESS_CHECKPOINTS, freshnessToPlain, keyRevocation, runCheckpoints } from "./witness.ts";
 import type { KeyFreshnessEntry, KeyRevocation } from "./witness.ts";
 
@@ -92,6 +93,8 @@ export interface RequestResult {
   identities: IdentityReport[] | null;
   key_basis: KeyBasisEntry[] | null;
   key_freshness: KeyFreshnessEntry[] | null;
+  /** `snapshot_id` of each supplied key snapshot of a judged identity (RFC-0002 §7.5). */
+  key_snapshots: string[] | null;
   agreement: AgreementSummary | null;
 }
 
@@ -114,6 +117,7 @@ function emptyResult(verdict: Verdict, error: string): RequestResult {
     identities: null,
     key_basis: null,
     key_freshness: null,
+    key_snapshots: null,
     agreement: null,
   };
 }
@@ -178,11 +182,13 @@ function participantActors(agreementBundle: JsonObject): string[] {
 }
 
 /**
- * Verifies a request bundle given as raw bytes at verification time `at`
- * (RFC-0007 §8). Throws UsageError if `at` is not a valid timestamp.
+ * Verifies a request bundle given as raw bytes at verification time `at`,
+ * with the key history that the relying party supplies, if any (RFC-0007
+ * §8). Throws UsageError if `at` is not a valid timestamp or if the history
+ * fails H1–H6 (RFC-0002 §6.6).
  */
-export function verifyRequest(input: Uint8Array, at: string): RequestResult {
-  if (!isTimestamp(at)) throw new UsageError("invalid verification time: " + JSON.stringify(at));
+export function verifyRequest(input: Uint8Array, at: string, historyInput?: KeyHistoryInput): RequestResult {
+  const history = checkInputs(at, historyInput);
 
   const invalid = (code: string): RequestResult => emptyResult("INVALID", code);
   const indeterminate: string[] = [];
@@ -222,6 +228,7 @@ export function verifyRequest(input: Uint8Array, at: string): RequestResult {
       identities,
       key_basis: keyLog.keyBasis(),
       key_freshness: freshness.entries(identities),
+      key_snapshots: keyLog.judgedSnapshots(),
       agreement: agreementSummary,
     };
   };
@@ -286,8 +293,9 @@ export function verifyRequest(input: Uint8Array, at: string): RequestResult {
   if (bundle.has("args") && hashref(TAG_REQUEST_ARGS, bundle.get("args")!) !== p.get("args")) return invalid("E_REQUEST_ARGS");
   argsState = bundle.has("args") ? "verified" : p.has("args") ? "undisclosed" : "none";
 
-  // K1–K9 (RFC-0002 §6) on the request bundle's own key events.
-  const kel = runKeyEvents(keyEventElements);
+  // K1–K9 (RFC-0002 §6) on the request bundle's own key events, then the
+  // supplied ones.
+  const kel = runKeyEvents(keyEventElements, history);
   if (!kel.ok) return invalid(kel.code);
   indeterminate.push(...kel.notes);
   keyLog = kel.log;
@@ -347,9 +355,10 @@ export function verifyRequest(input: Uint8Array, at: string): RequestResult {
       indeterminate.push("E_AGREEMENT_UNCONFIRMED");
       agreementSummary = { verdict: null, error: null, version_id: null, window: null };
     } else {
-      // 2. An independent RFC-0004 run on the canonical bytes, at `at`: the
-      // key events and checkpoints of the request bundle take no part in it.
-      const r = verifyBundle(serialize(embedded), at);
+      // 2. An independent RFC-0004 run on the canonical bytes, at `at`, with
+      // the same supplied key history: the key events and checkpoints of the
+      // request bundle take no part in it.
+      const r = runBundle(serialize(embedded), at, history);
       // 3.
       if (r.verdict === "INVALID") return invalid("E_AGREEMENT");
       agreementSummary = { verdict: r.verdict, error: r.error, version_id: r.version_id, window: r.window };
@@ -404,6 +413,7 @@ export function requestResultToPlain(r: RequestResult): Record<string, unknown> 
     identities: r.identities === null ? null : r.identities.map(reportToPlain),
     key_basis: r.key_basis === null ? null : r.key_basis.map(basisToPlain),
     key_freshness: r.key_freshness === null ? null : r.key_freshness.map(freshnessToPlain),
+    key_snapshots: r.key_snapshots,
     agreement:
       r.agreement === null
         ? null

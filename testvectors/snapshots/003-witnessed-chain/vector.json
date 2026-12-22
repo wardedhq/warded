@@ -1,0 +1,12 @@
+{
+  "id": "003-witnessed-chain",
+  "description": "RFC-0002 §5.10, §5.12: the key snapshot of a mixed chain of alice-x: a witnessed inception, a witnessed rotation 1, a plain rotation 2 (its record has no witnesses) and a witnessed terminal rotation 3, whose record has event, nonce and witnesses. VALID.",
+  "category": "valid",
+  "invariants": [],
+  "entry": "check-snapshot",
+  "expected": {
+    "verdict": "VALID",
+    "error": null,
+    "snapshot_id": "sha256:32b3bf75ad6fdebdf86addf47b3d50231aeef14468c3f0d455f81950b62e0864"
+  }
+}
