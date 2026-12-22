@@ -1,0 +1,51 @@
+{
+  "id": "271-kel-history-bound-snapshots-embedded-only",
+  "description": "RFC-0007 §9.2, RFC-0002 §7.5: alice, a did:key, owns the resource, and the request binds to a version between alice and bob-w, whose inception is known only from the supplied key snapshot. Only the embedded run judges bob-w: VALID; identities []; key_snapshots []; agreement.key_snapshots [the snapshot_id].",
+  "category": "valid",
+  "invariants": [],
+  "verification_time": "2026-12-10T09:03:00Z",
+  "key_history": {
+    "logs": [],
+    "snapshots": [
+      "snapshot-1.json"
+    ]
+  },
+  "expected": {
+    "verdict": "VALID",
+    "error": null,
+    "request_id": "sha256:2af917d99c44047f2bbd70dd651b2772ebfc24b6534e4ea12f40e5f6787659cf",
+    "owner": "did:key:z6MkgMZscj5zZd6sK6PxA6fyPnbdha8ngs5gajiPsqKhCLS7",
+    "agent": "did:key:z6MkeiBDeo3KRL84h69esRpTYb5jZ8BGC47Yg8BMRwpoNLho",
+    "server": "did:key:z6Mkgqkihigo2vWRRhsikHiyWwwSGdZfKfNNuNy87qB99tWS",
+    "action": "msg.send",
+    "resource": "wa:12025550101@s.whatsapp.net",
+    "resources": [
+      "wa:12025550101@s.whatsapp.net",
+      "wa:184467440737095@lid"
+    ],
+    "args": "verified",
+    "authority": {
+      "chain": [
+        "sha256:cc25b00f12d2b66a1d1633b863de31c18a21871ec160a19789d568fe3a1110e7"
+      ],
+      "status_times": [
+        "2026-12-10T09:00:00Z"
+      ]
+    },
+    "delegation_revocation": "fresh",
+    "key_revocation": "unsupported",
+    "identities": [],
+    "key_basis": [],
+    "key_freshness": [],
+    "key_snapshots": [],
+    "agreement": {
+      "verdict": "VALID",
+      "error": null,
+      "version_id": "sha256:0c24dce99585e4c687062105a687af52c99ceeebc7b146febe64a6809690585b",
+      "window": "WITHIN_VALIDITY",
+      "key_snapshots": [
+        "sha256:cc400d031488644eca6d7ab55ad6003d464b21eeaca8b63cc37a55efee81af7e"
+      ]
+    }
+  }
+}

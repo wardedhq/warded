@@ -1597,12 +1597,12 @@ produces them.
   itself designated, on their honesty and on their clocks (RFC-0002 §9.2,
   §10). A relying party that needs more reads the `witnesses` of the
   presented key events and `witnessed_at`, and applies its own policy.
-  Nothing requires a participant to be witnessed, and a bundle that
-  withholds the adoption of witnesses reports `"unchecked"`, never
-  `"fresh"` (RFC-0002 §9.3): a relying party that needs the bound requires
-  `key_revocation: "fresh"`. Freshness is a property of one `at`: a bundle
-  that is VALID becomes INDETERMINATE at a later `at` unless newer
-  checkpoints are added, and stays VALID at the earlier one.
+  Nothing requires a participant to be witnessed, and a bundle that stops
+  its chain at a state without witnesses, or adds a fork from one, reports
+  `"unchecked"`, never `"fresh"` (RFC-0002 §9.3): a relying party that needs
+  the bound requires `key_revocation: "fresh"`. Freshness is a property of
+  one `at`: a bundle that is VALID becomes INDETERMINATE at a later `at`
+  unless newer checkpoints are added, and stays VALID at the earlier one.
 - **Trusted key snapshots.** A key snapshot is as good as whoever made it:
   a false one can make a forged consent count for the verifier that
   supplies it (RFC-0002 §10). A verifier supplies only those that it made
@@ -1636,10 +1636,10 @@ produces them.
   `nextdigest` computations for key events, RFC-0002 §6.4, §6.5, §10). A
   supplied key history adds, once per call (H4, H6), at most 6912 signature
   verifications and 1 094 784 `nextdigest` computations, and raises the
-  `nextdigest` bound of a run to 1 590 784, of which a bundle can cause at
-  most 496 000 (RFC-0002 §6.4). A lineage does not change the nesting
-  depth, but `key_events` does: a schema-conforming bundle has depth at
-  most 6 (bundle → `key_events` → envelope → `payload` → `next` →
+  `nextdigest` bound of a run to 1 590 784, of which the rotations of the
+  bundle cost at most 496 000 (RFC-0002 §6.4). A lineage does not change
+  the nesting depth, but `key_events` does: a schema-conforming bundle has
+  depth at most 6 (bundle → `key_events` → envelope → `payload` → `next` →
   `digests`, or `witnesses` → `keys`), and at most 5 without key events
   (bundle → `lineage` → agreement → `participants` → participant); witness
   checkpoints reach depth 4. Continuity mode adds one membership test and

@@ -264,12 +264,17 @@ Stated in RFC-0002 §9.3 and §10:
   limit it.
 - **R4, downgrade before an adoption.** The log of an identity can be
   presented without the rotation that adopted witnesses: a key used before
-  it still counts, as `"unchecked"`, never as `"fresh"`. A witnessed
-  inception leaves no such prefix; otherwise the relying party requires
-  `key_revocation: "fresh"`.
-- **R5, theft of rotation keys.** Whoever holds m rotation keys controls
-  the identity and its witnesses. No rule picks the winner of a fork;
-  honest witnesses stop signing, so the identity goes stale.
+  it still counts, as `"unchecked"`, never as `"fresh"`. A log
+  whose every event designates witnesses from its inception on leaves no
+  such prefix; otherwise the relying party requires `key_revocation:
+  "fresh"`. A fork from a state without witnesses, signed by m rotation keys
+  of that state, has the same effect on a verifier that holds the adopting
+  rotation (clarification 9). The maintainer decided to keep it as a
+  documented limit of `warded/0.8` (2026-12-22).
+- **R5, theft of rotation keys.** Whoever holds m rotation keys controls the
+  identity and its witnesses. No rule picks the winner of a fork; honest
+  witnesses stop signing, so the identity goes stale, unless the fork is
+  from a state without witnesses (R4).
 - **R6, availability.** Witnesses unreachable for longer than `max_age`
   make every grant of the identity INDETERMINATE at a current `at`.
   Archival verification uses the bundle as it was verified, with its
@@ -296,8 +301,9 @@ Guaranteed by `warded/0.8`:
 - For a bundle without a witnessed key event, every verdict and code is
   unchanged; results gain `key_freshness`, `[]` or `null`.
 - A result with `key_revocation: "fresh"` relies only on identities whose
-  witnesses vouched, within their maximum age, for key events that the
-  bundle holds.
+  witnesses vouched, within their maximum age, for key events that the run
+  has: from the bundle or, since ADR-0013, from the key history that the
+  verifier supplies.
 - `warded/0.6` and `warded/0.7` verifiers note witnessed key events
   (`E_UNSUPPORTED_KEY_EVENT`), never reject them.
 
@@ -332,7 +338,8 @@ Not guaranteed:
 
 None changes a decision above. Clarification 8 was made when the Go
 reference verifier and the clean-room TypeScript verifier, written
-independently from the text, were compared.
+independently from the text, were compared, and clarification 9 when the
+whole of `warded/0.8` was reviewed.
 
 1. **WO-1 and the limit of 256 events.** A witness accepts an event only if
    the identity's log, from its inception, passes VerifyKeyEvents, which
@@ -369,6 +376,30 @@ independently from the text, were compared.
    event reveals, or that only an ancestor committed to, is accepted, and
    §10 says that it is not detected. The two verifiers already agreed;
    `keys/153-witnessed-k9-parent-rotation-keys` pins it.
+9. **A fork from a state without witnesses.** Under a fork, `Witnesses(X)`
+   is that of the last event before it (RFC-0002 §6.4). If that event
+   designates none, for example because the fork is from a plain inception,
+   the identity is unwitnessed (KF1): a key introduced before the fork
+   counts as `"unchecked"` and nothing goes stale, even in a run that has a
+   later rotation that adopts witnesses, from the bundle or from the key
+   history of the verifier. Only m rotation keys of that state can sign such
+   a fork. Under a fork from a witnessed state, the witnesses of that state
+   apply, even if a later rotation dropped witnesses and another adopted
+   them again. The text said without this exception that a forked identity
+   goes stale (RFC-0002 §5.11, §7.6; R5) and that a verifier which supplies
+   what it holds cannot be taken back (RFC-0002 §9.3; ADR-0013,
+   clarification 24). It now states the exception, and HO-2 tells holders to
+   destroy the rotation keys of every state before the adoption. No outcome
+   changes: judging the keys introduced before a fork normally is scenario
+   S5 of ADR-0009. The maintainer decided on 2026-12-22 that this stays a
+   documented limit of `warded/0.8`: they are not gated under such a fork,
+   and no rule changes. `agreement/754-witness-adoption-forked` and
+   `request/270-witness-owner-adoption-forked` pin it with the adoption in
+   the bundle, `agreement/755-kel-history-log-adoption-forked` and
+   `agreement/756-kel-history-snapshot-adoption-forked` with the adoption in
+   the key history of the verifier;
+   `agreement/757-kel-history-log-adoption-forked-declared` shows that a
+   declaration which the verifier holds still applies.
 
 ## Deferred items
 

@@ -338,8 +338,8 @@ verifications in all (1 + 8 + 32 + 2304 + 256 in the request bundle, 32 +
 A supplied key history (§8.1), whose documents each have the limits of P1
 (RFC-0006 §2), adds at most 6912 signature verifications and 1 094 784
 `nextdigest` computations, once per call, and raises the `nextdigest` bound
-of the two runs together to 3 181 568, of which the request bundle can
-cause at most 992 000 (RFC-0002 §6.4).
+of the two runs together to 3 181 568, of which the rotations of the two
+bundles cost at most 992 000 (RFC-0002 §6.4).
 
 ## 6. Identifiers and tags
 
@@ -568,8 +568,9 @@ bundle; it never authorizes a request (QS).
   delegation_id(chain[i])) ∈ RevokedSet`, fail `E_REVOKED` (RFC-0003 §8).
 
 RFC-0003 steps C13 and C14a do not apply to requests: there is no consent
-and no participant. Since C10 to C14 depend only on the bytes, so do
-`E_AUTHORITY_CHAIN`, `E_AMPLIFICATION`, `E_SCOPE` and `E_REVOKED`.
+and no participant. Since C10 to C14 depend only on the bundle bytes and
+the supplied key history (RFC-0003 §10.4), so do `E_AUTHORITY_CHAIN`,
+`E_AMPLIFICATION`, `E_SCOPE` and `E_REVOKED`.
 
 ### 8.7 Agreement binding
 
@@ -671,11 +672,12 @@ request's digest; nothing in the bundle was unsupported. *VALID
 establishes, from the bundle, `at` and the supplied key history alone, that
 the authority delegated by the owner named in the result, whoever that
 actor is, covers this request at `at`* (§12.1). A result whose
-`key_snapshots` is not empty also rests on those key snapshots, for which
-whoever supplied them vouches (RFC-0002 §9.2). Anyone can create a key and
-issue a root, so VALID establishes nothing about a particular resource or
-server until the relying party has compared `owner` and `server` with the
-owner and the server it recognizes (§11.2, §11.9).
+`key_snapshots`, or whose `agreement.key_snapshots`, is not empty (§9.2)
+also rests on the key snapshots listed there, and whoever supplied them
+vouches for them (RFC-0002 §9.2). Anyone can create a key and issue a root,
+so VALID establishes nothing about a particular resource or server until
+the relying party has compared `owner` and `server` with the owner and the
+server it recognizes (§11.2, §11.9).
 
 **INVALID** — the bundle contains something that is wrong: malformed or
 non-canonicalizable input, a schema violation (including an embedded
@@ -758,7 +760,8 @@ A verifier reports:
   ],
   "key_snapshots": ["sha256:…"],
   "agreement": { "verdict": "VALID", "error": null,
-                 "version_id": "sha256:…", "window": "WITHIN_VALIDITY" }
+                 "version_id": "sha256:…", "window": "WITHIN_VALIDITY",
+                 "key_snapshots": ["sha256:…"] }
 }
 ```
 
@@ -813,14 +816,29 @@ and S8), whether or not the chain was counted; `key_freshness` also reads
 the usable checkpoints of the request bundle, and `at`, and `key_snapshots`
 lists the supplied key snapshots whose `identity` has a report in
 `identities`. For a bundle in which every actor is a `did:key`, the four
-are `[]`. The embedded agreement run reports its own key state, freshness
-and key snapshots, which the summary below does not repeat.
+are `[]`. All four are those of the run of the request bundle only. The
+embedded agreement run judges its own identities, and `key_snapshots` does
+not list a key snapshot of an identity that only that run judged, for
+example the counterparty: the summary below lists it.
 
 The `agreement` summary, when QA ran, has exactly the keys `verdict`,
-`error`, `version_id` and `window`, copied from the embedded result `r`;
-if QA ended at its step 1 (no embedded bundle), all four are `null`. The
-counterparty is not repeated: it is `leaf.counterparties[0]`, which a
-relying party reads from the leaf in the bundle (§11.2).
+`error`, `version_id`, `window` and `key_snapshots`, copied from the
+embedded result `r`; if QA ended at its step 1 (no embedded bundle), all
+five are `null`. `agreement.key_snapshots` is therefore the list that
+RFC-0004 §9.3 gives for the embedded run, in the same form and order: the
+supplied key snapshots whose `identity` has a report in `r.identities`,
+`[]` if there is none, and `null` if that run halted (RFC-0004 B1 or A7.1).
+It shows that the agreement was judged with a key snapshot, and with which
+one. Neither list is derived from the other or merged with it: a key
+snapshot of an identity that both runs judged, as they usually do for a
+`did:warded` owner, is in both, and one of an identity that a single run
+judged is in the list of that run only. The summary repeats nothing else of
+the embedded run's key state: VerifyBundle on the embedded bundle, at the
+same `at` and with the same key history, gives its `identities`,
+`key_basis` and `key_freshness`. In an INVALID result both `key_snapshots`
+and `agreement` are `null`, so neither list shows. The counterparty is not
+repeated: it is `leaf.counterparties[0]`, which a relying party reads from
+the leaf in the bundle (§11.2).
 
 An implementation MAY add a non-normative human-readable `detail` string,
 at the top level only. Conformance compares the parsed result with exactly
@@ -1090,10 +1108,11 @@ result reads "VALID on the bytes held at `at`".
 The documents of a supplied key history rarely change between two requests.
 A server can keep each document once, and name it in each record by the
 SHA-256 digest of its bytes, in the order in which it supplied them
-(RFC-0002 §9.7). A record whose result lists `key_snapshots` rests on them:
-the server keeps the key event logs that they summarize as well, so that
-whoever checks the record can make each key snapshot again and compare
-`snapshot_id` (RFC-0002 §8.2), or supply the logs instead.
+(RFC-0002 §9.7). A record whose result rests on key snapshots, listed in its
+`key_snapshots` or in its `agreement` summary (§9.2), rests on them too: the
+server keeps the key event logs that they summarize as well, so that whoever
+checks the record can make each key snapshot again and compare `snapshot_id`
+(RFC-0002 §8.2), or supply the logs instead.
 
 The recorded bytes are exactly the bytes the server verified: a server that
 verified a bundle without the arguments object (§11.3) records it without
@@ -1126,9 +1145,11 @@ is outside VerifyRequest, whose result depends only on the bytes, `at` and
 the supplied key history.
 
 Nor does such a party take over the trust of another in a key snapshot. A
-result whose `key_snapshots` is not empty is evidence for it only after it
-verified again with key event logs, or with key snapshots that it made from
-them (RFC-0002 §5.12, §9.7).
+result that rests on one is evidence for it only after it verified again
+with key event logs, or with key snapshots that it made from them (RFC-0002
+§5.12, §9.7). For a bound request it reads both lists: an empty
+`key_snapshots` does not show that the result rests on none, since
+`agreement.key_snapshots` may name some (§9.2).
 
 ## 12. Meaning and limits
 
@@ -1295,18 +1316,23 @@ the same user."
   checkpoints of the earlier state are then too old, or name an event the
   server lacks (QT.2, RFC-0002 §9.3). The bound assumes that the owner
   delivers its key events to its witnesses, that the witnesses are honest,
-  and that the server knows the key event by which the owner adopted them:
-  a store that lacks this event reports `"unchecked"`, never `"fresh"`. A
-  key event that the server holds and presents at every verification
-  (§11.1) can no longer be withheld from it (RFC-0002 §9.3).
+  that the last key event of the owner that the server knows designates
+  witnesses, and that the run has no fork from a state without witnesses,
+  which m rotation keys of that state can sign. If that event designates
+  none, or with such a fork, the owner is judged as one without witnesses:
+  the result says `"unchecked"`, never `"fresh"`. A key event that the
+  server holds and presents at every verification (§11.1) can no longer be
+  withheld from it (RFC-0002 §9.3).
 - **Trusted key snapshots.** A key snapshot that a server supplies decides
   which keys are op keys of the owner: a false one lets whoever made it
   sign authority in the owner's name at that server. A server therefore
   makes its own, never takes one that came with a request (§11.1), and
   protects the stored ones as it protects the owner identifier that it
   recognizes (§11.2): changing either lets someone else sign for the owner.
-  `key_snapshots` in the result names those it rests on. Key event logs
-  need no such trust.
+  `key_snapshots` in the result names those of the identities that the run
+  of the request itself judged, and `agreement.key_snapshots` those of the
+  identities that the embedded agreement run judged (§9.2).
+  Key event logs need no such trust.
 - **Rollback of the server's store.** A server whose store is rolled back
   to before a revocation keeps accepting the revoked delegation only until
   the delegation's last positive status is older than `max_age`, or its
@@ -1430,7 +1456,9 @@ the same user."
     VerifyRequest (§8.1), checked once by H1–H6 before P1 (a failure is a
     usage error), read by K1–K9 (§8.5) and by the embedded agreement run
     (QA step 2). New code `E_KEY_SNAPSHOT_CONFLICT` (INDETERMINATE), at S8
-    and C10; new result key `key_snapshots`, after `key_freshness` (§9.2).
+    and C10; new result key `key_snapshots`, after `key_freshness`, and new
+    key `key_snapshots`, the last one, of the `agreement` summary, for the
+    embedded run (§9.2).
     INVALID now depends on the bundle bytes and the supplied key history
     (§9.1). A server presents the key events it holds in the bundle or as
     key history (§11.1), and its records keep that history (§11.8). New
@@ -1442,7 +1470,8 @@ the same user."
     by them, and the new keys `key_freshness` and `key_snapshots`, which
     are `[]` (or `null` where `identities` is `null`) for every request
     bundle without a witnessed key event and every call without a key
-    snapshot.
+    snapshot, that of the `agreement` summary included (`[]`, or `null`
+    where the embedded run is absent or halted).
   - Every `request/` vector is re-minted under `warded/0.8`; vectors that
     used `warded/0.8` as an unsupported `spec` value now use
     `warded/0.9`; new vectors cover witnessed owners and the supplied key

@@ -1,0 +1,54 @@
+{
+  "id": "757-kel-history-log-adoption-forked-declared",
+  "description": "RFC-0002 §6.4 Compromised(X), §7.1 KS5, §9.3, §11 HO-2: kel-history-log-adoption-forked where the supplied log also holds a rotation 2 of alice-w, after the adoption, that declares alice-op-1 compromised. Declarations count on every branch, so the fork does not hide this one: INDETERMINATE E_KEY_COMPROMISED, missing [alice-w]; report fork 1, compromised [alice-op-1]; key_revocation unchecked (bob-w); key_freshness [].",
+  "category": "indeterminate",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "key_history": {
+    "logs": [
+      "log-1.json"
+    ],
+    "snapshots": []
+  },
+  "expected": {
+    "verdict": "INDETERMINATE",
+    "error": "E_KEY_COMPROMISED",
+    "agreement_id": "sha256:51a530ef4df69d12f5a69ffc26dcacea8bc07f310ee9afadce61212dbbb625bc",
+    "version_id": "sha256:51a530ef4df69d12f5a69ffc26dcacea8bc07f310ee9afadce61212dbbb625bc",
+    "lineage": [],
+    "depends_on": [],
+    "state": "PROPOSED",
+    "missing_consents": [
+      "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0"
+    ],
+    "window": null,
+    "key_revocation": "unchecked",
+    "identities": [
+      {
+        "identity": "did:warded:ae5ba34f346856edc509703d0424585453b6645ac8d5e2823319a3fe8d3ca251",
+        "tip": "sha256:ae5ba34f346856edc509703d0424585453b6645ac8d5e2823319a3fe8d3ca251",
+        "sequence": 0,
+        "terminal": false,
+        "fork": null,
+        "compromised": []
+      },
+      {
+        "identity": "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+        "tip": "sha256:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+        "sequence": 0,
+        "terminal": false,
+        "fork": 1,
+        "compromised": [
+          "did:key:z6MkjSDm18AH9M8X87e2aiAHiP2DgdKq3GzV8v5mpe242duW"
+        ]
+      }
+    ],
+    "key_basis": [],
+    "key_freshness": [],
+    "key_snapshots": [],
+    "delegation_revocation": "none",
+    "authority": [],
+    "dependency_check": "unsupported",
+    "supersession": "unchecked"
+  }
+}

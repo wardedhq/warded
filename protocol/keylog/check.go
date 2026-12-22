@@ -84,6 +84,7 @@ type State struct {
 	gap      map[string]bool     // Gap(X): identities of dangling rotations
 	conflict map[string]bool     // Conflict(X)
 	snaps    []*snapshot         // the supplied key snapshots
+	walked   int                 // the ancestors that K9 read, which RFC-0002 §6.4 bounds
 }
 
 // idState holds the terms of RFC-0002 §6.4 for one identity X whose E(X)
@@ -304,23 +305,48 @@ func sameEvent(e, r *event) bool {
 // passes it here unless an element disagrees with a record (differs). And
 // an anchored rotation whose failure would mark nothing new needs no
 // check.
+//
+// Where an element disagrees with a record, the marks of clause 1 come
+// first, which keeps the run within the bounds of §6.4. Such elements can
+// join the records of several key snapshots into one chain. But a rotation
+// of R0 descends from elements only, and all the ancestors of an anchored
+// rotation that is still examined are of its own identity, which has one
+// key snapshot at most (H3).
 func (st *State) chainChecks(differs bool) string {
-	for _, r := range st.nodes {
-		if r.record || r.kind != KindRotation || (r.proven && !differs) {
+	mark := func(r *node) {
+		st.conflict[r.identity] = true
+		st.conflict[r.parent.identity] = true
+	}
+	var rotations []*node
+	for _, n := range st.nodes {
+		if !n.record && n.kind == KindRotation {
+			rotations = append(rotations, n)
+		}
+	}
+	if differs {
+		for _, r := range rotations {
+			if !r.real && !follows(r.event, r.parent.event) {
+				mark(r)
+			}
+		}
+	}
+	for _, r := range rotations {
+		if r.proven && !differs {
 			continue
 		}
 		if !r.real && st.conflict[r.identity] && st.conflict[r.parent.identity] {
 			continue
 		}
-		code := chainCheck(r.event, ancestors(r, len(st.nodes)))
+		anc := ancestors(r, len(st.nodes))
+		st.walked += len(anc)
+		code := chainCheck(r.event, anc)
 		if code == "" {
 			continue
 		}
 		if r.real {
 			return code
 		}
-		st.conflict[r.identity] = true
-		st.conflict[r.parent.identity] = true
+		mark(r)
 	}
 	return ""
 }
@@ -444,12 +470,17 @@ func ancestors(r *node, max int) []*event {
 	return out
 }
 
+// follows is clause 1 of K9 for the rotation r and its parent p: the same
+// identity, the next sequence, and a parent that is not terminal.
+func follows(r, p *event) bool {
+	return r.identity == p.identity && r.sequence == p.sequence+1 && !p.terminal()
+}
+
 // chainCheck is K9 for one rotation r whose ancestors, its parent first,
 // are anc (RFC-0002 §6.3).
 func chainCheck(r *event, anc []*event) string {
 	p := anc[0]
-	// Clause 1. Same identity, next sequence, parent not terminal.
-	if r.identity != p.identity || r.sequence != p.sequence+1 || p.terminal() {
+	if !follows(r, p) {
 		return EKEL
 	}
 	// Clause 2. Signer rules 1–4 of RFC-0002 §5.7 with respect to p.

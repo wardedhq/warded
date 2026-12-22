@@ -101,6 +101,8 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
+	"math/rand/v2"
 	"os"
 	"strings"
 
@@ -818,19 +820,32 @@ func (in *inputs) read(name string) []byte {
 // data. A relying party extends its own key snapshot in place that way
 // (--base F --out F) and never loses it.
 func replaceFile(name string, data []byte) error {
-	tmp := name + ".tmp"
-	f, err := os.OpenFile(tmp, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o666)
+	f, err := createBeside(name)
 	if err != nil {
 		return err
 	}
 	_, err = f.Write(data)
 	if err = errors.Join(err, f.Sync(), f.Close()); err == nil {
-		err = os.Rename(tmp, name)
+		err = os.Rename(f.Name(), name)
 	}
 	if err != nil {
-		return errors.Join(err, os.Remove(tmp))
+		return errors.Join(err, os.Remove(f.Name()))
 	}
 	return nil
+}
+
+// createBeside creates a new file beside the file name, called name, a
+// random number and ".tmp": a file that a killed run left behind never stops
+// a later one. It has the mode of any file that a command creates, where
+// os.CreateTemp makes one that only its owner can read.
+func createBeside(name string) (*os.File, error) {
+	for try := 1; ; try++ {
+		tmp := fmt.Sprintf("%s.%08x.tmp", name, rand.Uint32())
+		f, err := os.OpenFile(tmp, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o666)
+		if try == 100 || !errors.Is(err, fs.ErrExist) {
+			return f, err
+		}
+	}
 }
 
 // readInput reads a file (or stdin for "-") as raw bytes. At most

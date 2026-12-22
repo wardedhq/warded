@@ -1,0 +1,60 @@
+{
+  "id": "765-kel-history-snapshot-kc-witnesses-max-age",
+  "description": "RFC-0002 §6.3 KC (witnesses), §7.1 KS0, §6.4: as kel-history-snapshot-kc-witnesses, where the record of alice-x's inception has another max_age, 3600 in place of 86400, and nothing else differs. INDETERMINATE E_KEY_SNAPSHOT_CONFLICT, missing [alice-x]; her report in the null form; key_freshness has no entry for her (bob-x's only).",
+  "category": "adversarial",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "key_history": {
+    "logs": [],
+    "snapshots": [
+      "snapshot-1.json"
+    ]
+  },
+  "expected": {
+    "verdict": "INDETERMINATE",
+    "error": "E_KEY_SNAPSHOT_CONFLICT",
+    "agreement_id": "sha256:c947c0c226fdc39b5a6b65c7f045583f78c223c6d63fda059aa62d2affd2de3d",
+    "version_id": "sha256:c947c0c226fdc39b5a6b65c7f045583f78c223c6d63fda059aa62d2affd2de3d",
+    "lineage": [],
+    "depends_on": [],
+    "state": "PROPOSED",
+    "missing_consents": [
+      "did:warded:7667a13ac2a43d188c7c2482a3c50d0eb86cc0e529652afe75492adfdd46f67a"
+    ],
+    "window": null,
+    "key_revocation": "fresh",
+    "identities": [
+      {
+        "identity": "did:warded:6cd10cd0e11893320991f918a700969240bb5219addd26ab34ac1ad129a3a432",
+        "tip": "sha256:6cd10cd0e11893320991f918a700969240bb5219addd26ab34ac1ad129a3a432",
+        "sequence": 0,
+        "terminal": false,
+        "fork": null,
+        "compromised": []
+      },
+      {
+        "identity": "did:warded:7667a13ac2a43d188c7c2482a3c50d0eb86cc0e529652afe75492adfdd46f67a",
+        "tip": null,
+        "sequence": null,
+        "terminal": null,
+        "fork": null,
+        "compromised": []
+      }
+    ],
+    "key_basis": [],
+    "key_freshness": [
+      {
+        "identity": "did:warded:6cd10cd0e11893320991f918a700969240bb5219addd26ab34ac1ad129a3a432",
+        "freshness": "fresh",
+        "witnessed_at": "2026-12-08T11:00:00Z"
+      }
+    ],
+    "key_snapshots": [
+      "sha256:2008eb569a47a10e5f52b858bbb9dc6dac4c4bbb38d453a04332613e2b42f8a4"
+    ],
+    "delegation_revocation": "none",
+    "authority": [],
+    "dependency_check": "unsupported",
+    "supersession": "unchecked"
+  }
+}

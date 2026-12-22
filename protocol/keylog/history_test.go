@@ -4,11 +4,13 @@
 package keylog
 
 import (
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"math/rand"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 
@@ -290,7 +292,8 @@ func ownDuplicate(own []canonical.Value) bool {
 //     (theorem F of RFC-0002 §5.12: with a history that passes H1–H6, a
 //     run fails or marks a conflict only through an own element);
 //   - skipping the supplied rotations that H6 checked, and the anchored
-//     rotations that would mark nothing new, changes nothing (§6.4);
+//     rotations that would mark nothing new, changes nothing (§6.4): the
+//     run finds what K9 as written finds;
 //   - without snapshots, supplied events count as own events (E1);
 //   - the order of the own elements and of the supplied logs changes
 //     nothing but the INVALID code.
@@ -317,6 +320,11 @@ func TestHistoryRandomized(t *testing.T) {
 		}
 		if again := m.describe(CheckWithHistory(own, plain)); again != want {
 			t.Fatalf("run %d: skipping the proven rotations changes the outcome\n%s\n%s", i, want, again)
+		}
+		if len(got.nodes) > 0 { // no step before K8 failed
+			if code, conflicts, _ := literal(got); code != got.Code || code == "" && !reflect.DeepEqual(conflicts, got.conflict) {
+				t.Fatalf("run %d: K9 as written gives %q %v, the run %q %v", i, code, conflicts, got.Code, got.conflict)
+			}
 		}
 		if got.Code != "" {
 			invalid++
@@ -362,6 +370,37 @@ func TestHistoryRandomized(t *testing.T) {
 	if usage < 200 || invalid < 200 || conflicts < 100 || inline < 200 {
 		t.Errorf("too few cases of a kind: %d usage errors, %d INVALID, %d with a conflict, %d compared inline", usage, invalid, conflicts, inline)
 	}
+}
+
+// literal is K9 as RFC-0002 §6.3 writes it, on the key event tree of a run
+// that reached it: each rotation of R1 that is an element, in order, none
+// skipped. It returns the code of the first failing rotation of R0, or else
+// the identities in conflict, those that KC marks included; and the number
+// of ancestors read.
+func literal(st *State) (code string, conflicts map[string]bool, walked int) {
+	conflicts = map[string]bool{}
+	for _, s := range st.snaps {
+		for _, r := range s.records {
+			if n := st.byID[r.id]; !n.record && !sameEvent(n.event, r) {
+				conflicts[s.identity] = true
+			}
+		}
+	}
+	for _, n := range st.nodes {
+		if n.record || n.kind != KindRotation {
+			continue
+		}
+		anc := ancestors(n, len(st.nodes))
+		walked += len(anc)
+		switch c := chainCheck(n.event, anc); {
+		case c == "":
+		case n.real:
+			return c, nil, walked
+		default:
+			conflicts[n.identity], conflicts[n.parent.identity] = true, true
+		}
+	}
+	return "", conflicts, walked
 }
 
 func countReserved(elems []canonical.Value) int {
@@ -464,5 +503,183 @@ func TestConflictLoop(t *testing.T) {
 		if !st.InChain(a.x, did("loop-a-op-3")) || st.InChain(a.x, did("loop-b-op-2")) {
 			t.Error("InChain under conflict")
 		}
+	}
+}
+
+// TestJoinedSnapshots runs K9 on false key snapshots that elements join into
+// one chain: an element covers a record of one snapshot, which it
+// contradicts, and descends from a record of another. In any order of the
+// elements, the run marks what K9 as written marks, and it stays within the
+// bound of RFC-0002 §6.4: its n rotations have at most the ancestors of a
+// chain of n rotations over the records of one snapshot.
+func TestJoinedSnapshots(t *testing.T) {
+	const snapshots, records = 4, 6
+	free := func(label string) string {
+		return "sha256:" + hex.EncodeToString(append(nonce(label), nonce(label+"'")...))
+	}
+	// Every event commits to one rotation key, so that a rotation passes
+	// clauses 2 and 3 of K9 whatever its parent is.
+	rotation := func(x, prev string, seq int64, label string) canonical.Value {
+		e := Event{Kind: KindRotation, Identity: x, Sequence: seq, Prev: prev, Nonce: nonce(label), Key: did("join op " + label)}
+		e.Next = Commit(e.Nonce, 1, did("join rot"))
+		return Sign(e.Value(), key("join rot"), key("join op "+label))
+	}
+	id := func(e canonical.Value) string {
+		p, _ := e.Get("payload")
+		return EventID(p)
+	}
+	var roots []*chain
+	for i := 0; i <= snapshots; i++ {
+		roots = append(roots, newChain(fmt.Sprintf("join-%d", i)))
+	}
+	z := roots[snapshots].x // an identity without a snapshot
+	// falsely returns the snapshot of identity i whose records name the
+	// given events after its inception, or any event for "".
+	falsely := func(i int, events []string) Snapshot {
+		s := Snapshot{Identity: roots[i].x, Records: []Record{roots[i].record(0)}}
+		for j, ev := range events {
+			label := fmt.Sprintf("join record %d %d", i, j+1)
+			if ev == "" {
+				ev = free(label)
+			}
+			n := nonce(label)
+			s.Records = append(s.Records, Record{Event: ev, Nonce: identity.EncodeB64URL(n), Key: did("join op " + label), Next: Commit(n, 1, did("join rot"))})
+		}
+		return s
+	}
+	// within runs K9 on own and h and compares it with K9 as written. It
+	// reports whether the latter exceeds the bound.
+	within := func(name string, own []canonical.Value, h *CheckedHistory) (exceeds bool) {
+		t.Helper()
+		st := CheckWithHistory(own, h)
+		code, conflicts, walked := literal(st)
+		if code != st.Code || code == "" && !reflect.DeepEqual(conflicts, st.conflict) {
+			t.Fatalf("%s: K9 as written gives %q %v, the run %q %v", name, code, conflicts, st.Code, st.conflict)
+		}
+		longest, bound := 0, 0
+		for _, s := range h.snaps {
+			longest = max(longest, len(s.records))
+		}
+		for i := range own {
+			bound += longest + i
+		}
+		for i := range h.elems {
+			bound += longest + len(own) + i
+		}
+		if st.walked > bound {
+			t.Fatalf("%s: K9 reads %d ancestors, more than %d", name, st.walked, bound)
+		}
+		return walked > bound
+	}
+
+	// One chain through all the records: rotation i continues the snapshot
+	// i-1 and is what the second record of the snapshot i names. Rotations of
+	// z then descend from the last snapshot.
+	var snaps []Snapshot
+	var own, tail []canonical.Value
+	prev := ""
+	for i := 0; i < snapshots; i++ {
+		events := make([]string, records-1)
+		if i > 0 {
+			own = append(own, rotation(roots[i-1].x, prev, records, fmt.Sprintf("bridge %d", i)))
+			events[0] = id(own[i-1])
+		}
+		snaps = append(snaps, falsely(i, events))
+		prev = snaps[i].Records[records-1].Event
+	}
+	for i := int64(0); i < 8; i++ {
+		tail = append(tail, rotation(z, prev, records+i, fmt.Sprintf("tail %d", i)))
+		prev = id(tail[i])
+	}
+	h, err := CheckHistory(History{Snapshots: encodeAll(snaps...)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	rng := rand.New(rand.NewSource(11))
+	all := append(append([]canonical.Value{}, own...), tail...)
+	for i := 0; i < 20; i++ {
+		if !within(fmt.Sprintf("one chain, order %d", i), all, h) {
+			t.Fatal("K9 as written stays within the bound: the test shows nothing")
+		}
+		if i == 0 {
+			slices.Reverse(all) // the rotation that leaves the last snapshot comes last
+		} else {
+			rng.Shuffle(len(all), func(a, b int) { all[a], all[b] = all[b], all[a] })
+		}
+	}
+	// The end of the chain is supplied, and dangling there.
+	h, err = CheckHistory(History{Snapshots: encodeAll(snaps...), Logs: [][]byte{logOf(tail[1:]...)}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !within("supplied end", append(append([]canonical.Value{}, own...), tail[0]), h) {
+		t.Error("supplied end: K9 as written stays within the bound")
+	}
+
+	// Random trees: each rotation descends from any event and mostly passes
+	// clause 1, and the snapshots name some of the rotations.
+	exceeding, invalid := 0, 0
+	for run := 0; run < 250; run++ {
+		type at struct {
+			x   string
+			id  string
+			seq int64
+		}
+		var parents []at
+		names := make([][]string, snapshots)
+		var holes [][2]int
+		for i := range names {
+			names[i] = make([]string, 1+rng.Intn(records-1))
+			for j := range names[i] {
+				if rng.Intn(3) == 0 {
+					holes = append(holes, [2]int{i, j})
+				} else {
+					names[i][j] = free(fmt.Sprintf("run %d record %d %d", run, i, j))
+					parents = append(parents, at{roots[i].x, names[i][j], int64(j + 1)})
+				}
+			}
+		}
+		all = all[:0]
+		if rng.Intn(4) == 0 { // an inception, so that some rotations are of R0
+			i := rng.Intn(len(roots))
+			all = append(all, roots[i].envs[0])
+			parents = append(parents, at{roots[i].x, roots[i].ids[0], 0})
+		}
+		for i := 3 + rng.Intn(8); i > 0 && len(parents) > 0; i-- {
+			p := parents[max(rng.Intn(len(parents)), rng.Intn(len(parents)))]
+			e := at{p.x, "", p.seq + 1}
+			if rng.Intn(4) == 0 {
+				e.x = roots[rng.Intn(len(roots))].x
+			}
+			if rng.Intn(8) == 0 {
+				e.seq += int64(rng.Intn(3))
+			}
+			r := rotation(e.x, p.id, e.seq, fmt.Sprintf("run %d rotation %d", run, i))
+			e.id = id(r)
+			all, parents = append(all, r), append(parents, e)
+			if len(holes) > 0 && rng.Intn(2) == 0 {
+				names[holes[0][0]][holes[0][1]] = e.id
+				holes = holes[1:]
+			}
+		}
+		snaps = snaps[:0]
+		for i := range names {
+			snaps = append(snaps, falsely(i, names[i]))
+		}
+		h, err := CheckHistory(History{Snapshots: encodeAll(snaps...)})
+		if err != nil {
+			t.Fatal(err)
+		}
+		rng.Shuffle(len(all), func(a, b int) { all[a], all[b] = all[b], all[a] })
+		if within(fmt.Sprintf("run %d", run), all, h) {
+			exceeding++
+		}
+		if CheckWithHistory(all, h).Code != "" {
+			invalid++
+		}
+	}
+	t.Logf("K9 as written exceeds the bound in %d random trees; %d are INVALID", exceeding, invalid)
+	if exceeding < 10 || invalid < 10 {
+		t.Errorf("too few cases of a kind: %d beyond the bound, %d INVALID", exceeding, invalid)
 	}
 }

@@ -155,11 +155,11 @@ interoperability surface.
 
 - Strings carry any Unicode scalar value except noncharacters (§2.1).
 - **No Unicode normalization** is applied, ever. The one-code-point string
-  U+00E9 (LATIN SMALL LETTER E WITH ACUTE, escaped `"é"`) and the
-  two-code-point string U+0065 U+0301 (escaped `"é"`) render alike but
+  U+00E9 (LATIN SMALL LETTER E WITH ACUTE, escaped `"\u00e9"`) and the
+  two-code-point string U+0065 U+0301 (escaped `"e\u0301"`) render alike but
   are different strings, different member names, and produce different
   canonical bytes and hashes.
-- Escapes in the input are accepted in any valid form (`é`, `é`,
+- Escapes in the input are accepted in any valid form (`\u00e9`, `\u00E9`,
   `\/`, ...) and are decoded before any comparison; canonical output
   re-escapes per §3. Noncharacters are rejected whether written raw (as
   UTF-8, which passes the §2.1 UTF-8 check) or escaped.

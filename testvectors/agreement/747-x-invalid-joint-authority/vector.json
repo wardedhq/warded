@@ -1,0 +1,33 @@
+{
+  "id": "747-x-invalid-joint-authority",
+  "description": "RFC-0002 §6.3, §5.12 (E1, F), RFC-0004 §9.1 (X11): the bundle of witness-fresh, VALID on its own; the supplied log holds only a rotation 1 of alice-x signed by mallory-op and mallory-rot-1, keys that her inception never committed to. Alone it is dangling, which H6 allows; with the inception of the bundle it fails K9: INVALID E_KEL_AUTHORITY, however fresh the checkpoints are.",
+  "category": "invalid",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "key_history": {
+    "logs": [
+      "log-1.json"
+    ],
+    "snapshots": []
+  },
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_KEL_AUTHORITY",
+    "agreement_id": null,
+    "version_id": null,
+    "lineage": null,
+    "depends_on": null,
+    "state": null,
+    "missing_consents": null,
+    "window": null,
+    "key_revocation": "unsupported",
+    "identities": null,
+    "key_basis": null,
+    "key_freshness": null,
+    "key_snapshots": null,
+    "delegation_revocation": null,
+    "authority": null,
+    "dependency_check": "unsupported",
+    "supersession": "unchecked"
+  }
+}

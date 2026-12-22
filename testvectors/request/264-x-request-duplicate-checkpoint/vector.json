@@ -1,0 +1,27 @@
+{
+  "id": "264-x-request-duplicate-checkpoint",
+  "description": "RFC-0007 §8.5 CP steps (RFC-0002 CP3), §9.1 (X11): witness-owner with witness-1's checkpoint a second time: INVALID E_DUPLICATE_CHECKPOINT.",
+  "category": "invalid",
+  "invariants": [],
+  "verification_time": "2026-12-10T09:03:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_DUPLICATE_CHECKPOINT",
+    "request_id": null,
+    "owner": null,
+    "agent": null,
+    "server": null,
+    "action": null,
+    "resource": null,
+    "resources": null,
+    "args": null,
+    "authority": null,
+    "delegation_revocation": null,
+    "key_revocation": "unsupported",
+    "identities": null,
+    "key_basis": null,
+    "key_freshness": null,
+    "key_snapshots": null,
+    "agreement": null
+  }
+}

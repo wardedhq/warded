@@ -337,6 +337,11 @@ func (g *gen) witnessKeyVectors() []keyVector {
 	add("witnessed-k9-parent-rotation-keys", "valid",
 		"RFC-0002 K9 clause 4, §5.10, ADR-0012 (clarification 8): the witnessed inception of alice-x, committing to alice-rot-1 to alice-rot-3, then a witnessed rotation 1 (alice-op-2, committing to alice-rot-4 to alice-rot-6, signed by alice-rot-1, alice-rot-2 and alice-op-2) whose witnesses are alice-rot-1, which it reveals, alice-rot-3, which only its parent committed to, and witness-1. Clause 4 reads the commitments of the rotation alone, not those of its ancestors; WO-8 forbids a witness to use such a key, and verifiers do not check it. VALID, sequence 1.",
 		keyLog(ax.env, xParent.env), keyValid(g.report(xParent, -1)))
+	xOwn := g.rotate(ax, rot{label: "alice-x rotation 1 witnessed-k9-new-op-key", op: "alice-op-2", rots: rots(4, 6),
+		witnesses: g.wit(2, 86400, "alice-op-2", "witness-1", "witness-2"), signers: sig("alice-rot-1", "alice-rot-2", "alice-op-2", "mallory-op")})
+	add("witnessed-k9-signer-first", "invalid",
+		"RFC-0002 K9 clause 2 before clause 4: the witnessed inception of alice-x and the rotation 1 of witnessed-k9-new-op-key, whose witness alice-op-2 is its own op key (E_KEL), also signed by mallory-op, which is neither a rotation key that it reveals nor its op key. Clause 2 checks the signers before clause 4 checks role separation: INVALID E_KEL_AUTHORITY.",
+		keyLog(ax.env, xOwn.env), keyInvalid("E_KEL_AUTHORITY"))
 	return vs
 }
 
@@ -806,39 +811,52 @@ func specSlug(spec string) string {
 	return string(out)
 }
 
-// witnessContinuityVectors are the carry-forwards of the warded/0.7
-// fixture F3 with witnessed participants (X6): alice-w and bob-w adopt
-// witnesses in a witnessed rotation 1 each.
+// carriedF3 is the carry-forward of the warded/0.7 fixture F3 whose
+// participants alice-w and bob-w adopt witnesses (X6): its version 2, the
+// witnessed rotation 1 of each, the consents that their new op keys sign
+// over the lineage [F3], and fresh checkpoints of both rotations. valid is
+// its result with all of their key events.
+type carriedF3 struct {
+	v2             canonical.Value
+	aliceR1, bobR1 kev
+	consents, cps  []canonical.Value
+	ids            []idReport
+	valid          expected
+}
+
+func (g *gen) witnessedF3() carriedF3 {
+	f3, sw := g.fx.F3, g.stdW()
+	lineage := []canonical.Value{f3.value}
+	c := carriedF3{v2: carry(f3.value, "f3 witnessed"),
+		aliceR1: g.rotate(g.incs["alice-w"], rot{label: "alice-w witnessed rotation 1", op: "alice-op-2", rots: names("alice-rot-", 4, 6), witnesses: sw,
+			signers: []string{"alice-rot-1", "alice-rot-2", "alice-op-2"}}),
+		bobR1: g.rotate(g.incs["bob-w"], rot{label: "bob-w witnessed rotation 1", op: "bob-op-2", rots: names("bob-rot-", 4, 6), witnesses: sw,
+			signers: []string{"bob-rot-1", "bob-rot-2", "bob-op-2"}})}
+	c.consents = []canonical.Value{g.signAs(g.vpayload(c.v2, lineage, "alice-w", "resource-owner"), "alice-op-2"),
+		g.signAs(g.vpayload(c.v2, lineage, "bob-w", "counterparty"), "bob-op-2")}
+	c.cps = append(g.freshPair(c.aliceR1, wT1, wT2), g.freshPair(c.bobR1, wT1, wT2)...)
+	c.ids = []idReport{g.report(c.aliceR1, -1), g.report(c.bobR1, -1)}
+	c.valid = withFresh(withKeys(lineageOf(expValid(agreement.VersionID(c.v2), "WITHIN_VALIDITY"), f3.vid), "fresh", c.ids),
+		freshE(g.did("alice-w"), wT1), freshE(g.did("bob-w"), wT1))
+	return c
+}
+
+// witnessContinuityVectors are the carry-forwards of F3 with witnessed
+// participants (carriedF3).
 func (g *gen) witnessContinuityVectors() []agrVector {
 	var vs []agrVector
 	add := func(name, category, desc string, bundle canonical.Value, exp expected) {
 		vs = append(vs, agrVector{name: name, desc: desc, category: category, at: verifyAt, bundle: pretty(bundle), exp: exp,
 			fixture: fixtureRef("F3")})
 	}
-	L := func(v ...canonical.Value) []canonical.Value { return v }
-	sw := g.stdW()
-	fx := g.fx
-	f3 := fx.F3.value
-	k := g.alice()
-	binc := g.incs["bob-w"]
-	aR1 := g.rotate(k.inc, rot{label: "alice-w witnessed rotation 1", op: "alice-op-2", rots: names("alice-rot-", 4, 6), witnesses: sw,
-		signers: []string{"alice-rot-1", "alice-rot-2", "alice-op-2"}})
-	bR1 := g.rotate(binc, rot{label: "bob-w witnessed rotation 1", op: "bob-op-2", rots: names("bob-rot-", 4, 6), witnesses: sw,
-		signers: []string{"bob-rot-1", "bob-rot-2", "bob-op-2"}})
-	v2 := carry(f3, "f3 witnessed")
-	consents := L(g.signAs(g.vpayload(v2, L(f3), "alice-w", "resource-owner"), "alice-op-2"),
-		g.signAs(g.vpayload(v2, L(f3), "bob-w", "counterparty"), "bob-op-2"))
-	kes := append(append([]canonical.Value{}, fx.F3.keyEvents...), aR1.env, bR1.env)
-	b := agreement.WithKeyEvents(versionBundle(v2, L(f3), consents...), kes)
-	cps := L(g.cp(aR1, "witness-1", wT1), g.cp(aR1, "witness-2", wT2), g.cp(bR1, "witness-1", wT1), g.cp(bR1, "witness-2", wT2))
+	fx, c := g.fx, g.witnessedF3()
+	kes := append(append([]canonical.Value{}, fx.F3.keyEvents...), c.aliceR1.env, c.bobR1.env)
+	b := agreement.WithKeyEvents(versionBundle(c.v2, []canonical.Value{fx.F3.value}, c.consents...), kes)
 	aw, bw := g.did("alice-w"), g.did("bob-w")
-	ids := []idReport{g.report(aR1, -1), g.report(bR1, -1)}
-	vid := agreement.VersionID(v2)
 	add("cont-carry-forward-f3-witnessed", "valid",
 		"RFC-0004 §4.1, C9b, RFC-0002 §5.10 (X6): a warded/0.8 version 2 of the warded/0.7 fixture F3 (participants alice-w and bob-w), lineage [F3]; key_events are F3's key events, carried unchanged, then a witnessed rotation 1 of each (alice-op-2 and bob-op-2; witnesses witness-1 to witness-3, threshold 2, max_age 86400), whose new op keys sign the consents; witness_checkpoints holds, for each rotation, checkpoints by witness-1 at "+wT1+" and witness-2 at "+wT2+". VALID; agreement_id = vid(F3); key_revocation fresh; key_freshness both fresh at "+wT1+".",
-		agreement.WithCheckpoints(b, cps),
-		withFresh(withKeys(lineageOf(expValid(vid, "WITHIN_VALIDITY"), fx.F3.vid), "fresh", ids), freshE(aw, wT1), freshE(bw, wT1)))
-	stale := withKeys(lineageOf(expIndet("E_KEY_STATE_STALE", vid, []string{aw, bw}), fx.F3.vid), keyRevocation, ids)
+		agreement.WithCheckpoints(b, c.cps), c.valid)
+	stale := withKeys(lineageOf(expIndet("E_KEY_STATE_STALE", agreement.VersionID(c.v2), []string{aw, bw}), fx.F3.vid), keyRevocation, c.ids)
 	add("cont-carry-forward-f3-witnessed-stale", "indeterminate",
 		"RFC-0004 §4.1, C9b (X6): cont-carry-forward-f3-witnessed without witness_checkpoints. Both consents are noted at C9b: INDETERMINATE E_KEY_STATE_STALE, state PROPOSED, missing [alice-w, bob-w]; agreement_id = vid(F3); key_revocation unsupported (no consent counted); key_freshness both stale.",
 		b, withFresh(stale, staleE(aw), staleE(bw)))

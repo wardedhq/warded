@@ -1,0 +1,46 @@
+{
+  "id": "762-kel-history-snapshot-k9-witness",
+  "description": "RFC-0002 §6.3 K9 (anchored rotations), §7.1 KS0: the supplied key snapshot summarizes alice-w's inception and rotation 1 (alice-op-2); key_events holds a witnessed rotation 2 whose witnesses are alice-op-2, witness-1 and witness-2. Clause 4 reads the op keys of the records: a witness is one of them. The rotation is chained to a record: a conflict, not a failure. INDETERMINATE E_KEY_SNAPSHOT_CONFLICT, missing [alice-w]; her report in the null form; key_snapshots lists the snapshot.",
+  "category": "adversarial",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "key_history": {
+    "logs": [],
+    "snapshots": [
+      "snapshot-1.json"
+    ]
+  },
+  "expected": {
+    "verdict": "INDETERMINATE",
+    "error": "E_KEY_SNAPSHOT_CONFLICT",
+    "agreement_id": "sha256:193d3fdabe3ce80e2da81be58470362a1aac5e4677be10fe4106c506107e3960",
+    "version_id": "sha256:193d3fdabe3ce80e2da81be58470362a1aac5e4677be10fe4106c506107e3960",
+    "lineage": [],
+    "depends_on": [],
+    "state": "PROPOSED",
+    "missing_consents": [
+      "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0"
+    ],
+    "window": null,
+    "key_revocation": "unsupported",
+    "identities": [
+      {
+        "identity": "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+        "tip": null,
+        "sequence": null,
+        "terminal": null,
+        "fork": null,
+        "compromised": []
+      }
+    ],
+    "key_basis": [],
+    "key_freshness": [],
+    "key_snapshots": [
+      "sha256:2cf94d7479b3f4c1000eeaaad04725d7c555a01842b34e8a761be2754ba00332"
+    ],
+    "delegation_revocation": "none",
+    "authority": [],
+    "dependency_check": "unsupported",
+    "supersession": "unchecked"
+  }
+}

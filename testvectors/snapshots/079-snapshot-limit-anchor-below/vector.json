@@ -1,0 +1,16 @@
+{
+  "id": "079-snapshot-limit-anchor-below",
+  "description": "RFC-0002 §8.2 N5: the log and the base of snapshot-limit-1025, a chain of 1025 events, with rotation 1 as anchor. The limit counts the events from the inception to the anchor, not to the tip: records 0 and 1.",
+  "category": "valid",
+  "invariants": [],
+  "entry": "snapshot",
+  "identity": "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+  "anchor": "sha256:1c82a8cb720e30ace32bd1872bf2a0ca6a1e0b87d6ea2a4a927fe7696da36438",
+  "base": "base-snapshot.json",
+  "expected": {
+    "error": null,
+    "snapshot_id": "sha256:f1ae86bb593f16924382878feb64e5416b5d0280f0f84e056d0a2e310238aead",
+    "sequence": 1
+  },
+  "expected_snapshot": "expected-snapshot.json"
+}

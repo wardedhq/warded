@@ -25,7 +25,7 @@
 
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { copyFileSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -83,6 +83,8 @@ const sameKeys = (o, want, optional = new Set()) => {
   const ks = Object.keys(o).filter((k) => !optional.has(k));
   return ks.length === want.length && want.every((k) => ks.includes(k));
 };
+// A list of distinct snapshot_ids in byte order (RFC-0002 §7.5).
+const isSnapshotList = (l) => Array.isArray(l) && l.every((x, i, a) => typeof x === 'string' && HASHREF.test(x) && (i === 0 || a[i - 1] < x));
 // Key sets of the `identities`, `key_basis` and `key_freshness` elements of
 // a result, and the form of its `key_snapshots`: null exactly when
 // `identities` is, otherwise distinct snapshot_ids in byte order, at most
@@ -112,9 +114,7 @@ const keyReportShapeError = (r) => {
     if ((r.key_snapshots === null) !== (r.identities === null)) return 'key_snapshots is not null exactly when identities is';
     if (r.key_snapshots !== null) {
       if (!Array.isArray(r.key_snapshots)) return 'key_snapshots is neither null nor an array';
-      if (!r.key_snapshots.every((x, i, a) => typeof x === 'string' && HASHREF.test(x) && (i === 0 || a[i - 1] < x))) {
-        return 'key_snapshots does not hold distinct snapshot_ids in byte order';
-      }
+      if (!isSnapshotList(r.key_snapshots)) return 'key_snapshots does not hold distinct snapshot_ids in byte order';
       if (r.key_snapshots.length > r.identities.length) return 'key_snapshots has more entries than identities';
     }
   }
@@ -355,7 +355,10 @@ for (const id of index.keys) {
 // RFC-0007 §9.2 (warded/0.8): the request result object has exactly these
 // keys (plus an optional top-level `detail`, never compared); `authority`,
 // when set, has exactly `chain` and `status_times`; the `agreement`
-// summary, when set, exactly `verdict`, `error`, `version_id` and `window`;
+// summary, when set, exactly `verdict`, `error`, `version_id`, `window` and
+// `key_snapshots`, the last one `null` exactly when the embedded run did not
+// take place (`verdict` null) or halted (RFC-0004 B1 or A7.1), otherwise
+// distinct snapshot_ids in byte order;
 // every `identities`, `key_basis` and `key_freshness` element has the keys
 // of RFC-0002 §7.5.
 const REQ_FIELDS = [
@@ -364,7 +367,8 @@ const REQ_FIELDS = [
   'key_snapshots', 'agreement',
 ];
 const REQ_AUTHORITY_FIELDS = ['chain', 'status_times'];
-const AGREEMENT_SUMMARY_FIELDS = ['verdict', 'error', 'version_id', 'window'];
+const AGREEMENT_SUMMARY_FIELDS = ['verdict', 'error', 'version_id', 'window', 'key_snapshots'];
+const HALT_CODES = ['E_UNSUPPORTED_SPEC', 'E_LINEAGE_MISSING'];
 const requestShapeError = (r) => {
   const keys = keyReportShapeError(r);
   if (keys !== null) return keys;
@@ -373,6 +377,13 @@ const requestShapeError = (r) => {
   }
   if (r.agreement !== null && (!isObj(r.agreement) || !sameKeys(r.agreement, AGREEMENT_SUMMARY_FIELDS))) {
     return 'agreement summary key set is not the RFC-0007 §9.2 key set';
+  }
+  if (r.agreement !== null) {
+    const { verdict, error, key_snapshots: list } = r.agreement;
+    if ((list === null) !== (verdict === null || HALT_CODES.includes(error))) {
+      return 'agreement.key_snapshots is not null exactly when the embedded run is absent or halted';
+    }
+    if (list !== null && !isSnapshotList(list)) return 'agreement.key_snapshots does not hold distinct snapshot_ids in byte order';
   }
   return null;
 };
@@ -834,7 +845,8 @@ if ([onlyId, inlineId, tipId, rollingId].includes(undefined)) {
 
   // --out and --check: a snapshot is extended in place (one file as --base
   // and --out); the file keeps its content, and none is created, when the
-  // command does not exit 0; and the result printed does not depend on
+  // command does not exit 0; a temporary file that an interrupted run left
+  // behind changes nothing; and the result printed does not depend on
   // either option.
   for (const [name, impl] of Object.entries(impls)) {
     total++;
@@ -854,6 +866,13 @@ if ([onlyId, inlineId, tipId, rollingId].includes(undefined)) {
     const none = join(tmp, `${name}-none.json`);
     const run4 = impl(['keys', 'snapshot', '--identity', X, '--out', none, '--check', base, life]);
     if (run4.code !== 1 || existsSync(none)) fail(id, `${name}: exit ${run4.code}, or a file is created when --check differs`);
+    const left = `${own}.tmp`;
+    writeFileSync(left, 'x');
+    copyFileSync(base, own);
+    const run5 = impl(['keys', 'snapshot', '--identity', X, '--base', own, '--out', own, life]);
+    if (run5.code !== 0 || !readFileSync(own).equals(readFileSync(whole))) fail(id, `${name}: exit ${run5.code}, or the snapshot is not extended beside a leftover ${left}`);
+    const beside = readdirSync(tmp).filter((f) => f.startsWith(`${name}-own-snapshot.json`));
+    if (beside.length !== 2 || readFileSync(left, 'utf8') !== 'x') fail(id, `${name}: --out leaves ${beside.join(', ')}, or changes a file that is not its own`);
   }
 }
 
@@ -993,7 +1012,7 @@ if (boundId === undefined) {
         if (['verdict', 'error', 'agreement'].includes(f)) continue;
         if (canon(got[f]) !== canon(bv.expected[f])) fail(id, `${name}: ${f} = ${JSON.stringify(got[f])}, want ${JSON.stringify(bv.expected[f])}`);
       }
-      const want = { verdict: 'VALID', error: null, version_id: bv.expected.agreement?.version_id, window: 'WITHIN_VALIDITY' };
+      const want = { verdict: 'VALID', error: null, version_id: bv.expected.agreement?.version_id, window: 'WITHIN_VALIDITY', key_snapshots: [] };
       if (canon(got.agreement) !== canon(want)) fail(id, `${name}: agreement = ${JSON.stringify(got.agreement)}, want ${JSON.stringify(want)}`);
     }
     if (results.go && results.ts && canon(results.go) !== canon(results.ts)) fail(id, 'go/ts disagree on the merged request bundle');
@@ -1177,10 +1196,13 @@ const checkProperty = (id, command, at, args, want) => {
 };
 // The result r, when the only supplied key snapshot is the one with
 // snapshot_id sid, of the identity x: listed in each result object that has
-// a report of x (RFC-0002 §7.5).
-const withSnapshot = (r, x, sid) => {
-  const list = (o) => ({ ...o, key_snapshots: o.identities === null ? null : o.identities.some((i) => i.identity === x) ? [sid] : [] });
+// a report of x (RFC-0002 §7.5). `inner` is the `identities` of the run of
+// the agreement embedded in a request, which its summary does not show.
+const withSnapshot = (r, x, sid, inner) => {
+  const listOf = (identities) => (identities === null ? null : identities.some((i) => i.identity === x) ? [sid] : []);
+  const list = (o) => ({ ...o, key_snapshots: listOf(o.identities) });
   const out = list(r);
+  if (isObj(out.agreement)) out.agreement = { ...out.agreement, key_snapshots: listOf(inner) };
   if (Array.isArray(out.candidates)) out.candidates = out.candidates.map((c) => (c.result === null ? c : { ...c, result: list(c.result) }));
   return out;
 };
@@ -1207,6 +1229,14 @@ for (const [kind, { command, file, embedded }] of Object.entries(KINDS)) {
       want = viewOf(impls.go([command, '--at', v.verification_time, tmpFile('inlined.json', Buffer.from(text))]).out);
       if (want === null) { fail(id, 'E1: go: no result for the inlined form'); continue; }
       checkProperty(`${id} (E1, inlined)`, command, v.verification_time, [join(tmp, 'inlined.json')], want);
+    }
+    // The identities that the run of an embedded agreement judges, from its
+    // standalone result: null without an agreement summary, or if it halted.
+    let inner = null;
+    if (kind === 'request' && isObj(want.agreement) && isObj(input.agreement)) {
+      const r = viewOf(impls.go(['verify', '--at', v.verification_time, tmpFile('embedded.json', { ...input.agreement, key_events: events })]).out);
+      if (r === null) { fail(id, 'E2: go: no result for the embedded agreement'); continue; }
+      inner = r.identities;
     }
     for (const b of bundles) delete b.key_events;
     const bare = tmpFile('bare.json', input);
@@ -1237,7 +1267,7 @@ for (const [kind, { command, file, embedded }] of Object.entries(KINDS)) {
         const rest = events.filter((e) => !own(e) || e.payload.sequence > cut || 'seals' in e.payload);
         checkProperty(`${id} (E2, ${identity} up to ${cut})`, command, v.verification_time,
           ['--key-snapshot', tmpFile('snapshot.json', made.bytes), '--key-events', tmpFile('rest.json', logOf(rest)), bare],
-          withSnapshot(want, identity, made.result.snapshot_id));
+          withSnapshot(want, identity, made.result.snapshot_id, inner));
       }
     }
   }

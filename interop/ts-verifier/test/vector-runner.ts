@@ -22,9 +22,8 @@ import {
 } from "../src/snapshot.ts";
 import { SPEC, UsageError, checkAgreement, resultToJson, TAG_AGREEMENT_VERSION, verifyBundle } from "../src/verify.ts";
 
-function readText(path: string): string {
-  const b = readFileSync(path);
-  if (firstInvalidUtf8(b) >= 0) throw new Error("descriptor is not UTF-8: " + path);
+function textOf(b: Uint8Array): string {
+  if (firstInvalidUtf8(b) >= 0) throw new Error("not UTF-8");
   let s = "";
   for (let i = 0; i < b.length; ) {
     const c = b[i]!;
@@ -41,9 +40,20 @@ function readText(path: string): string {
   return s;
 }
 
-// Descriptors are test metadata, not inputs under test: JSON.parse is fine.
+/**
+ * The JSON value of a file that a test reads by itself. Descriptors are test
+ * metadata, not inputs under test: JSON.parse is fine.
+ */
+export function jsonOf(b: Uint8Array): any {
+  return JSON.parse(textOf(b));
+}
+
 export function readJson(path: string): any {
-  return JSON.parse(readText(path));
+  try {
+    return jsonOf(readFileSync(path));
+  } catch (e) {
+    throw new Error(`${path}: ${String(e)}`);
+  }
 }
 
 function bytesEqual(a: Uint8Array, b: Uint8Array): boolean {
@@ -172,7 +182,7 @@ export const REQ_FIELDS = [
   "agreement",
 ] as const;
 export const REQ_AUTHORITY_FIELDS = ["chain", "status_times"];
-export const AGREEMENT_SUMMARY_FIELDS = ["verdict", "error", "version_id", "window"];
+export const AGREEMENT_SUMMARY_FIELDS = ["verdict", "error", "version_id", "window", "key_snapshots"];
 // RFC-0002 §8.1 CheckKeySnapshot and §8.2 SnapshotKeyEvents result keys.
 export const CHECK_SNAPSHOT_FIELDS = ["verdict", "error", "snapshot_id"] as const;
 export const SNAPSHOT_FIELDS = ["error", "snapshot_id", "sequence"] as const;
@@ -671,7 +681,8 @@ function checkNegotiationVector(root: string, id: string): Outcome {
  * (RFC-0007 §8.7): for a run that reached QA step 2, the embedded bundle
  * verified alone on its canonical bytes with the RFC-0004 entry point, at
  * the same time and with the same supplied key history, gives the
- * `verdict`, `error`, `version_id` and `window` of the summary.
+ * `verdict`, `error`, `version_id`, `window` and `key_snapshots` of the
+ * summary.
  */
 function checkRequestVector(root: string, id: string): Outcome {
   const v = readBundleVector(root, "request", id);
@@ -693,9 +704,12 @@ function checkRequestVector(root: string, id: string): Outcome {
     if (r.agreement !== null && !hasKeys(r.agreement, AGREEMENT_SUMMARY_FIELDS)) {
       diffs.push(`${side}: agreement summary key set is not the RFC-0007 §9.2 key set`);
     }
+    if (r.agreement !== null && r.agreement.verdict === null && !Object.values(r.agreement).every((x) => x === null)) {
+      diffs.push(`${side}: agreement summary without an embedded run, but not all null`);
+    }
   }
   // A summary with a non-null verdict comes from QA step 2 (step 1 gives
-  // four nulls; a run that failed at QA is INVALID, without a summary). The
+  // five nulls; a run that failed at QA is INVALID, without a summary). The
   // expected summary is checked, and this implementation's own summary too
   // when it differs from it.
   let embeddedChecks = 0;
@@ -709,7 +723,13 @@ function checkRequestVector(root: string, id: string): Outcome {
     } else {
       const alone = runEntryPoint("agreement", serialize(embedded), at, v.history);
       embeddedChecks++;
-      const fromAlone = { verdict: alone.verdict, error: alone.error, version_id: alone.version_id, window: alone.window };
+      const fromAlone = {
+        verdict: alone.verdict,
+        error: alone.error,
+        version_id: alone.version_id,
+        window: alone.window,
+        key_snapshots: alone.key_snapshots,
+      };
       for (const [side, r] of [
         ["expected", expected],
         ["result", got],

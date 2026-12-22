@@ -51,7 +51,8 @@
       "verdict": "INDETERMINATE",
       "error": "E_KEY_STATE_STALE",
       "version_id": "sha256:21bd001912e012cbcb1cfb18406b9974b3e5add501dcdf2633c4d78a2d481b78",
-      "window": null
+      "window": null,
+      "key_snapshots": []
     }
   }
 }

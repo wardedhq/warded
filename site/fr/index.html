@@ -78,7 +78,7 @@
 <section class="hero" data-stage="hero" data-ch="hero">
   <div class="wrap">
     <div>
-      <span class="chip rv"><span class="dot"></span>Spec <span>warded/0.7</span><b>brouillon · pré-version</b></span>
+      <span class="chip rv"><span class="dot"></span>Spec <span>warded/0.8</span><b>brouillon · pré-version</b></span>
       <h1 class="rv d1">La preuve de qui a accepté, et de qui <em class="s grad">avait le droit d'agir.</em></h1>
       <p class="lede rv d2">Warded est un protocole ouvert pour les personnes, les organisations et les agents IA. On signe des accords, on donne à un agent une autorité limitée, et on la reprend. Chacun peut ensuite vérifier, hors ligne et sans faire confiance à une plateforme, ce qui a été convenu et si chaque action était autorisée.</p>
       <div class="cta rv d3">
@@ -89,7 +89,7 @@
     </div>
     <dl class="hero-meta rv d4">
       <div><dt>Vérificateurs</dt><dd>2 indépendants, Go et TypeScript</dd></div>
-      <div><dt>Vecteurs de test</dt><dd>1227 partagés, tous d'accord</dd></div>
+      <div><dt>Vecteurs de test</dt><dd>1676 partagés, tous d'accord</dd></div>
       <div><dt>Serveurs nécessaires</dt><dd>aucun</dd></div>
     </dl>
   </div>
@@ -281,7 +281,7 @@
 
       <div class="case" role="tabpanel" id="p-assist" aria-labelledby="t-assist">
         <div class="case-story">
-          <p class="case-tag">Jalon M5 · protocole terminé, contrôle dans warded-mcp ensuite</p>
+          <p class="case-tag">Jalon M5 · protocole terminé, contrôle intégré à warded-mcp, désactivé par défaut</p>
           <h3>Alice laisse son assistant IA écrire à Bob pour elle, et à personne d'autre.</h3>
           <p>Alice utilise un assistant via <a href="#gateway">warded-mcp</a>, un serveur MCP pour ses messages. Elle ne veut pas confier tout son compte. Elle veut une seule chose : « tu peux envoyer des messages à Bob, pendant les sept prochains jours ».</p>
           <ol class="flow">
@@ -425,7 +425,7 @@
       <article class="glass step" data-stage="how-3">
         <span class="n">05 — Vérifier</span>
         <h3>Chacun obtient la même réponse.</h3>
-        <p>Un vérificateur prend les preuves et une heure de vérification. Pas d'horloge, pas de réseau, pas de registre. Mêmes octets et même heure donnent le même objet résultat, qui dit aussi exactement sur quelles preuves de révocation il s'est appuyé.</p>
+        <p>Un vérificateur prend les preuves, une heure de vérification et, s'il en a un, l'historique de clés qu'il détient déjà. Pas d'horloge, pas de réseau, pas de registre. Les mêmes entrées donnent le même objet résultat, qui dit aussi sur quelles preuves de révocation et de clés il s'est appuyé.</p>
       </article>
     </div>
   </div>
@@ -483,9 +483,9 @@
     <div class="glass proof rv">
       <div class="stats">
         <div class="stat"><b class="grad">2</b><span>vérificateurs indépendants, un seul résultat</span></div>
-        <div class="stat"><b>1227</b><span>vecteurs de test partagés, positifs, négatifs et adverses</span></div>
+        <div class="stat"><b>1676</b><span>vecteurs de test partagés, positifs, négatifs et adverses</span></div>
         <div class="stat"><b>0</b><span>dépendance hors de la bibliothèque standard Go</span></div>
-        <div class="stat"><b>6</b><span>spécifications, et dix décisions d'architecture consignées</span></div>
+        <div class="stat"><b>6</b><span>spécifications, et treize décisions d'architecture consignées</span></div>
       </div>
       <div class="twin">
         <div class="term">
@@ -504,7 +504,7 @@
         </div>
         <nav class="rfcs" aria-label="Spécifications">
           <p class="cp-label">Les spécifications</p>
-          <a class="rfc" href="https://github.com/wardedhq/warded/blob/main/spec/RFC-0002-identity.md"><span class="id">RFC-0002</span><span class="t">Identité<small>did:key, did:warded à rotation de clés avec journaux d'événements</small></span></a>
+          <a class="rfc" href="https://github.com/wardedhq/warded/blob/main/spec/RFC-0002-identity.md"><span class="id">RFC-0002</span><span class="t">Identité<small>did:key, did:warded à rotation de clés, témoins, instantanés de clés</small></span></a>
           <a class="rfc" href="https://github.com/wardedhq/warded/blob/main/spec/RFC-0003-delegation-and-revocation.md"><span class="id">RFC-0003</span><span class="t">Délégation et révocation<small>chaînes qui se restreignent, statuts signés</small></span></a>
           <a class="rfc" href="https://github.com/wardedhq/warded/blob/main/spec/RFC-0004-agreements.md"><span class="id">RFC-0004</span><span class="t">Accords<small>consentements, avenants, objet résultat</small></span></a>
           <a class="rfc" href="https://github.com/wardedhq/warded/blob/main/spec/RFC-0005-negotiation.md"><span class="id">RFC-0005</span><span class="t">Négociation<small>graphe d'événements signés, conflits déclarés</small></span></a>
@@ -570,17 +570,19 @@
         <div class="layer" data-layer="protocol">
           <p class="layer-t">Protocole<small>extensions</small></p>
           <div class="nodes">
+            <button class="node now" data-node="cont"><i></i>Continuité des accords</button>
+            <button class="node now" data-node="m2b1"><i></i>Points de contrôle témoins</button>
+            <button class="node now" data-node="snap"><i></i>Instantanés de clés</button>
             <button class="node plan" data-node="m31"><i></i>Agents en négociation</button>
-            <button class="node plan" data-node="m2b1"><i></i>Points de contrôle témoins</button>
           </div>
         </div>
         <div class="layer core" data-layer="core">
           <p class="layer-t">Cœur<small>terminé, vérifié deux fois</small></p>
           <div class="nodes">
-            <button class="node now" data-node="spec"><i></i>Spécification warded/0.7</button>
+            <button class="node now" data-node="spec"><i></i>Spécification warded/0.8</button>
             <button class="node now" data-node="go"><i></i>Vérificateur Go</button>
             <button class="node now" data-node="ts"><i></i>Vérificateur TypeScript</button>
-            <button class="node now" data-node="vectors"><i></i>1227 vecteurs de test</button>
+            <button class="node now" data-node="vectors"><i></i>1676 vecteurs de test</button>
           </div>
         </div>
       </div>
@@ -599,8 +601,9 @@
       <div class="ms done"><span class="id">M2b</span><span class="st">Terminé</span><p>Rotation et récupération des clés d'identité, compromission déclarée.</p></div>
       <div class="ms done"><span class="id">M3</span><span class="st">Terminé</span><p>La négociation comme graphe d'événements signés en ajout seul.</p></div>
       <div class="ms done"><span class="id">M4</span><span class="st">Terminé</span><p>Avenants, dépendances et conflits, résolus seulement avec consentement.</p></div>
-      <div class="ms dec"><span class="id">M5</span><span class="st">Protocole terminé</span><p>Délégations de ressources et requêtes signées. Ensuite : warded-mcp vérifie chaque opération.</p></div>
-      <div class="ms"><span class="id">Ensuite</span><span class="st">Prévu</span><p>M3.1 agents en négociation, M2b.1 témoins, preuves, adaptateurs, SDK.</p></div>
+      <div class="ms dec"><span class="id">M5</span><span class="st">Protocole terminé</span><p>Délégations de ressources et requêtes signées. Le contrôle est intégré à warded-mcp, désactivé par défaut.</p></div>
+      <div class="ms done"><span class="id">M6</span><span class="st">Terminé</span><p>Des accords qui survivent à un changement de protocole, points de contrôle témoins, instantanés de clés.</p></div>
+      <div class="ms"><span class="id">Ensuite</span><span class="st">Prévu</span><p>M3.1 agents en négociation, preuves, adaptateurs, SDK.</p></div>
     </div>
   </div>
 </section>
@@ -626,7 +629,7 @@
       <div class="open-col mcp">
         <p class="cp-label">Premier serveur de ressources</p>
         <h3>warded<em class="s">-mcp</em></h3>
-        <p>Un serveur MCP qui laisse un assistant IA lire les conversations que vous choisissez et n'envoyer des messages qu'après votre approbation, un par un. Le modèle ne voit ni ne modifie jamais la politique, le stockage est chiffré, et un journal d'audit consigne chaque envoi. Prochaine étape : il vérifie la requête Warded signée par l'agent avant chaque opération.</p>
+        <p>Un serveur MCP qui laisse un assistant IA lire les conversations que vous choisissez et n'envoyer des messages qu'après votre approbation, un par un. Le modèle ne voit ni ne modifie jamais la politique, le stockage est chiffré, et un journal d'audit consigne chaque envoi. Le serveur peut aussi vérifier la requête Warded signée par l'agent avant chaque opération ; ce contrôle est intégré, et désactivé par défaut.</p>
         <div class="install"><code id="install">go install github.com/wardedhq/warded-mcp/cmd/warded@latest</code><button class="copy" type="button" data-copy="install">copier</button></div>
         <div class="gw-links"><a href="https://github.com/wardedhq/warded-mcp">Guide d'utilisation</a><a href="https://github.com/wardedhq/warded-mcp/blob/main/THREAT_MODEL.md">Modèle de menaces</a><a href="https://github.com/wardedhq/warded-mcp/blob/main/SECURITY.md">Politique de sécurité</a></div>
         <p class="disclaimer">La passerelle utilise une implémentation non officielle du protocole WhatsApp et peut mettre le compte en danger. warded est un projet open source indépendant, ni affilié à, ni approuvé ni parrainé par Meta Platforms, Inc. ou WhatsApp LLC.</p>

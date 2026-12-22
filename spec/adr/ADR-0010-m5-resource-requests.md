@@ -670,7 +670,8 @@ decisions above. Clarifications 30 and 31 were made while implementing
     `JCS(bundle.agreement)` at the same `at`, with its own key events; its
     notes are not the request's, and its `key_revocation` and identity
     reports are not merged. The result's `agreement` summary carries its
-    verdict, error, `version_id` and `window` only.
+    verdict, error, `version_id` and `window` only. *Note (M6): and, since
+    `warded/0.8`, its `key_snapshots` (ADR-0013, clarification 22).*
 14. **The 60-second allowance applies to `issued_at` only.** A request is
     within its lifetime while `issued_at − 60 s ≤ at < expires_at`, so it
     is usable for at most 360 seconds of the server's time; the server
@@ -752,7 +753,8 @@ decisions above. Clarifications 30 and 31 were made while implementing
     of its bytes (the schema requires unique elements, not an order). The
     `agreement` summary has exactly four keys, all `null` when QA ended at
     its step 1 (no embedded bundle), so that its key set never depends on
-    the path taken.
+    the path taken. *Note (M6): five since `warded/0.8`, with
+    `key_snapshots` (ADR-0013, clarification 22).*
 27. **The agent is a `did:key`.** The design restricts the request
     `issuer` to a `did:key` ("issuer: did:key only"). This follows from
     C11: a delegation's `audience` is always a `did:key` (RFC-0003 §4.1),

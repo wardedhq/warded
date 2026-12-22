@@ -67,13 +67,15 @@ export interface RequestAuthority {
 
 /**
  * The `agreement` summary (RFC-0007 §9.2), copied from the embedded
- * RFC-0004 result; four `null` values if QA ended at its step 1.
+ * RFC-0004 result; five `null` values if QA ended at its step 1.
  */
 export interface AgreementSummary {
   verdict: Verdict | null;
   error: string | null;
   version_id: string | null;
   window: Result["window"];
+  /** The list of the embedded run only; `null` if it halted or did not run. */
+  key_snapshots: Result["key_snapshots"];
 }
 
 export interface RequestResult {
@@ -93,7 +95,11 @@ export interface RequestResult {
   identities: IdentityReport[] | null;
   key_basis: KeyBasisEntry[] | null;
   key_freshness: KeyFreshnessEntry[] | null;
-  /** `snapshot_id` of each supplied key snapshot of a judged identity (RFC-0002 §7.5). */
+  /**
+   * `snapshot_id` of each supplied key snapshot of an identity that the run
+   * of the request bundle judged (RFC-0002 §7.5), without those that only
+   * the embedded run judged.
+   */
   key_snapshots: string[] | null;
   agreement: AgreementSummary | null;
 }
@@ -353,7 +359,7 @@ export function verifyRequest(input: Uint8Array, at: string, historyInput?: KeyH
     if (embedded === undefined) {
       // 1. No embedded bundle.
       indeterminate.push("E_AGREEMENT_UNCONFIRMED");
-      agreementSummary = { verdict: null, error: null, version_id: null, window: null };
+      agreementSummary = { verdict: null, error: null, version_id: null, window: null, key_snapshots: null };
     } else {
       // 2. An independent RFC-0004 run on the canonical bytes, at `at`, with
       // the same supplied key history: the key events and checkpoints of the
@@ -361,7 +367,7 @@ export function verifyRequest(input: Uint8Array, at: string, historyInput?: KeyH
       const r = runBundle(serialize(embedded), at, history);
       // 3.
       if (r.verdict === "INVALID") return invalid("E_AGREEMENT");
-      agreementSummary = { verdict: r.verdict, error: r.error, version_id: r.version_id, window: r.window };
+      agreementSummary = { verdict: r.verdict, error: r.error, version_id: r.version_id, window: r.window, key_snapshots: r.key_snapshots };
       if (r.version_id === null) {
         // 4. Halted at RFC-0004 B1.
         indeterminate.push("E_AGREEMENT_UNCONFIRMED");
@@ -417,7 +423,13 @@ export function requestResultToPlain(r: RequestResult): Record<string, unknown> 
     agreement:
       r.agreement === null
         ? null
-        : { verdict: r.agreement.verdict, error: r.agreement.error, version_id: r.agreement.version_id, window: r.agreement.window },
+        : {
+            verdict: r.agreement.verdict,
+            error: r.agreement.error,
+            version_id: r.agreement.version_id,
+            window: r.agreement.window,
+            key_snapshots: r.agreement.key_snapshots,
+          },
   };
 }
 

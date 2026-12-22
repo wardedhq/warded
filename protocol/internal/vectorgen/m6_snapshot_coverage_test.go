@@ -39,8 +39,8 @@ var historyPrefixes = []string{"kel-history-", "history-usage-", "kel-key-snapsh
 
 // TestSnapshotCoverage checks the README "Required coverage for M6 key
 // snapshots" list, both ways: one named vector per item with its outcome,
-// and no other vector with a supplied key history. A usage error expects no
-// result.
+// and no other vector with a supplied key history but those of
+// TestIntegrationCoverage. A usage error expects no result.
 func TestSnapshotCoverage(t *testing.T) {
 	g := newGen()
 	check := func(kind string, list, got map[string]string) {
@@ -66,7 +66,7 @@ func TestSnapshotCoverage(t *testing.T) {
 			listed = listed || strings.HasPrefix(name, p)
 		}
 		supplied := len(h.logs)+len(h.snapshots) > 0
-		if !listed && supplied {
+		if !listed && supplied && !integrationVector(name) {
 			t.Errorf("%s: a supplied key history outside the snapshot checklist", name)
 		}
 		if !listed {
@@ -147,9 +147,47 @@ func TestSnapshotCoverage(t *testing.T) {
 	check("snapshots", snapshotsChecklist, made)
 }
 
+// TestBoundSnapshotLists checks that the vectors of boundSnapshots separate
+// the two key_snapshots lists of a bound request (RFC-0007 §9.2): neither
+// list can be had by copying the other, or by listing whatever was supplied.
+func TestBoundSnapshotLists(t *testing.T) {
+	g := newGen()
+	a, b := keylog.SnapshotID(snapshotOf(g.incs["alice-w"])), keylog.SnapshotID(snapshotOf(g.incs["bob-w"]))
+	both := []string{a, b}
+	sort.Strings(both)
+	want := map[string]struct {
+		supplied   int
+		top, inner []string
+	}{
+		"kel-history-bound-snapshots-embedded-only": {1, []string{}, []string{b}},
+		"kel-history-bound-snapshots-request-only":  {1, []string{a}, []string{}},
+		"kel-history-bound-snapshots-each-own":      {2, []string{a}, []string{b}},
+		"kel-history-bound-snapshots-shared":        {2, []string{a}, both},
+		"kel-history-bound-snapshots-neither":       {1, []string{}, []string{}},
+	}
+	seen := 0
+	for _, v := range g.requestVectors() {
+		w, ok := want[v.name]
+		if !ok {
+			continue
+		}
+		seen++
+		if len(v.history.snapshots) != w.supplied || len(v.history.logs) != 0 || bytes.Contains(v.bundle, []byte(`"key_events"`)) {
+			t.Errorf("%s: other key history than one of %d key snapshots", v.name, w.supplied)
+		}
+		if v.exp.Agreement == nil || !reflect.DeepEqual(v.exp.KeySnapshots, w.top) || !reflect.DeepEqual(v.exp.Agreement.KeySnapshots, w.inner) {
+			t.Errorf("%s: key_snapshots %v, agreement %+v", v.name, v.exp.KeySnapshots, v.exp.Agreement)
+		}
+	}
+	if seen != len(want) {
+		t.Errorf("%d vectors, want %d", seen, len(want))
+	}
+}
+
 // TestHistoryTwins checks the vectors whose point is that a supplied key
 // history changes nothing: the result of kel-history-log-equals-inline and
-// its variants is the result of the bundle that holds the same key events.
+// of the others listed is the result of the bundle that holds the same key
+// events.
 func TestHistoryTwins(t *testing.T) {
 	agr := map[string]agrVector{}
 	for _, v := range newGen().agreementVectors() {
@@ -161,6 +199,7 @@ func TestHistoryTwins(t *testing.T) {
 		"kel-history-log-identical-copies": "kel-soft-rotation",
 		"kel-history-log-copy-encoding":    "kel-soft-rotation",
 		"kel-history-log-unusable-copy":    "kel-baseline",
+		"kel-history-log-adoption-forked":  "witness-adoption-forked",
 	} {
 		a, _ := json.Marshal(agr[name].exp)
 		b, _ := json.Marshal(agr[inline].exp)
@@ -245,6 +284,11 @@ var snapshotAgreementChecklist = map[string]string{
 	"kel-history-snapshot-conflict-status-in-chain":     "VALID",
 	"kel-history-snapshot-conflict-party-key":           "INDETERMINATE E_PARTY_KEY",
 	"kel-history-snapshot-conflict-then-invalid":        "INVALID E_KEL",
+	"kel-history-snapshot-k9-threshold":                 "INDETERMINATE E_KEY_SNAPSHOT_CONFLICT",
+	"kel-history-snapshot-k9-revealed-op-key":           "INDETERMINATE E_KEY_SNAPSHOT_CONFLICT",
+	"kel-history-snapshot-k9-declared-key":              "INDETERMINATE E_KEY_SNAPSHOT_CONFLICT",
+	"kel-history-snapshot-k9-witness":                   "INDETERMINATE E_KEY_SNAPSHOT_CONFLICT",
+	"kel-history-snapshot-kc-threshold":                 "INDETERMINATE E_KEY_SNAPSHOT_CONFLICT",
 	"kel-history-limits":                                "VALID",
 	"kel-history-halted":                                "INDETERMINATE E_UNSUPPORTED_SPEC",
 	// Never read from a bundle.
@@ -262,6 +306,12 @@ var snapshotAgreementChecklist = map[string]string{
 	"kel-history-log-newer-tip-other-witnesses":    "INDETERMINATE E_KEY_STATE_STALE",
 	"kel-history-log-newer-tip-plain":              "VALID",
 	"kel-history-log-adopts-witnesses":             "INDETERMINATE E_KEY_STATE_STALE",
+	"kel-history-snapshot-kc-witnesses-max-age":    "INDETERMINATE E_KEY_SNAPSHOT_CONFLICT",
+	"kel-history-snapshot-kc-witnesses-keys":       "INDETERMINATE E_KEY_SNAPSHOT_CONFLICT",
+	"kel-history-snapshot-kc-witnesses-added":      "INDETERMINATE E_KEY_SNAPSHOT_CONFLICT",
+	"kel-history-log-adoption-forked":              "VALID",
+	"kel-history-snapshot-adoption-forked":         "VALID",
+	"kel-history-log-adoption-forked-declared":     "INDETERMINATE E_KEY_COMPROMISED",
 	// Usage errors (H1–H6).
 	"history-usage-17-logs":                    "usage",
 	"history-usage-17-snapshots":               "usage",
@@ -274,6 +324,7 @@ var snapshotAgreementChecklist = map[string]string{
 	"history-usage-event-in-two-snapshots":     "usage",
 	"history-usage-log-schema":                 "usage",
 	"history-usage-log-signature":              "usage",
+	"history-usage-log-key-rejected":           "usage",
 	"history-usage-copies-differ":              "usage",
 	"history-usage-769-events":                 "usage",
 	"history-usage-log-invalid":                "usage",
@@ -311,6 +362,11 @@ var snapshotRequestChecklist = map[string]string{
 	"kel-history-bound-joint-invalid":            "INVALID E_AGREEMENT",
 	"kel-history-bound-witnessed":                "VALID",
 	"kel-history-bound-witnessed-embedded-stale": "INDETERMINATE E_AGREEMENT_UNCONFIRMED",
+	"kel-history-bound-snapshots-embedded-only":  "VALID",
+	"kel-history-bound-snapshots-request-only":   "VALID",
+	"kel-history-bound-snapshots-each-own":       "VALID",
+	"kel-history-bound-snapshots-shared":         "VALID",
+	"kel-history-bound-snapshots-neither":        "VALID",
 	"history-usage-request":                      "usage",
 }
 
@@ -397,6 +453,11 @@ var snapshotsChecklist = map[string]string{
 	"snapshot-gap-before-fork":        "E_KEL_MISSING",
 	"snapshot-size-1048576":           "made",
 	"snapshot-size-1048577":           "E_KEY_SNAPSHOT_LIMIT",
+	// The order of N1 to N5, and what they do not read.
+	"snapshot-reserved-element-no-inception": "E_UNSUPPORTED_KEY_EVENT",
+	"snapshot-other-identity-fork":           "made",
+	"snapshot-limit-anchor-below":            "made",
+	"snapshot-limit-anchor-unknown":          "E_KEL_MISSING",
 }
 
 // TestCheckSnapshotVectorsDetectsMismatch makes sure the generator's guard

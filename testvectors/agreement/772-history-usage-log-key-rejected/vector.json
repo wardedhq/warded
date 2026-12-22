@@ -1,0 +1,14 @@
+{
+  "id": "772-history-usage-log-key-rejected",
+  "description": "RFC-0002 §6.6 H4: the supplied log holds only a rotation 1 of alice-w, signed by alice-rot-1, alice-rot-2 and alice-op-2, whose compromised list holds 0100000000000000000000000000000000000000000000000000000000000000 (RFC-0006 §6.5 entry 1), a key that K2 rejects (E_KEY). Its parent is not supplied: every element is checked on its own, and every key that it names, not only those that sign. The bundle is that of kel-baseline (VALID); the history is a usage error: no result.",
+  "category": "usage",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "key_history": {
+    "logs": [
+      "log-1.json"
+    ],
+    "snapshots": []
+  },
+  "expected_usage_error": true
+}

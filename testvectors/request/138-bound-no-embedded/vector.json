@@ -1,6 +1,6 @@
 {
   "id": "138-bound-no-embedded",
-  "description": "RFC-0007 QA step 1: the bound baseline without the embedded bundle. INDETERMINATE E_AGREEMENT_UNCONFIRMED; agreement with four null values; QT still runs, so authority is set.",
+  "description": "RFC-0007 QA step 1: the bound baseline without the embedded bundle. INDETERMINATE E_AGREEMENT_UNCONFIRMED; agreement with five null values; QT still runs, so authority is set.",
   "category": "indeterminate",
   "invariants": [
     "NEG-002"
@@ -38,7 +38,8 @@
       "verdict": null,
       "error": null,
       "version_id": null,
-      "window": null
+      "window": null,
+      "key_snapshots": null
     }
   }
 }

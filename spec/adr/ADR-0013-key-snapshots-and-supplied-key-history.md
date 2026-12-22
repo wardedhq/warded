@@ -129,12 +129,13 @@ Analogies only: nothing normative depends on them.
    checkpoints are never part of a history.
 8. **Reporting.** A new result member, `key_snapshots`, lists the
    `snapshot_id` of each supplied key snapshot whose identity was judged,
-   in the results of the three entry points and in each candidate result
-   (RFC-0002 §7.5).
+   in the results of the three entry points, in each candidate result, and
+   in the `agreement` summary of a request result for the embedded run
+   (RFC-0002 §7.5, RFC-0007 §9.2; clarification 22).
 9. **Limits.** 16 logs, 16 key snapshots, 768 supplied events after
    merging, 1024 records per key snapshot. RFC-0002 §6.4 derives the
-   bounds: 1 590 784 `nextdigest` computations per run, of which a bundle
-   can cause at most 496 000.
+   bounds: 1 590 784 `nextdigest` computations per run, of which the
+   rotations of the bundle cost at most 496 000.
 
 New codes: `E_KEY_SNAPSHOT_CONFLICT` (INDETERMINATE; also an error of
 SnapshotKeyEvents), and `E_KEY_SNAPSHOT` and `E_KEY_SNAPSHOT_LIMIT`, which
@@ -155,8 +156,9 @@ RFC-0002 §5.12 states three properties, which the conformance suite tests:
   verifier's own store never touches an unrelated bundle.
 
 A fourth one follows for the verifier that keeps what it accepted: nobody
-can take it back to an older state of an identity, witnessed or not (the
-floor of RFC-0002 §9.3).
+can take it back to an older state of an identity, witnessed or not, by
+leaving key events out (the floor of RFC-0002 §9.3; clarification 24 for a
+fork).
 
 ## Maintainer decisions (2026-12-10)
 
@@ -293,15 +295,15 @@ Taken as the design recommended; each can be revisited only under a new
 | Threat | Outcome |
 |---|---|
 | A presenter withholds the newest key events | Unchanged above what the verifier holds: bounded for witnessed identities (ADR-0012), unbounded otherwise |
-| A presenter shows an older chain to a verifier that knows a newer one | Closed: what the verifier supplies is in every run |
+| A presenter shows an older chain to a verifier that knows a newer one | Closed: what the verifier supplies is in every run. An older chain with a fork is the case of old rotation keys, below |
 | Someone gives a verifier a false key snapshot | A matter of trust: the verifier makes its own. A false one can be caught by real events (conflict, or a fork), is named in the result, and does not survive an audit from the logs |
-| A holder of old rotation keys forks the identity below the anchor | Detected and judged as in a full verification: the branch attaches to a record |
+| A holder of old rotation keys forks the identity below the anchor | Detected and judged as in a full verification: the branch attaches to a record. The keys introduced before the fork still count, and without witnesses if the state that the branch starts from designates none (clarification 24) |
 | A thief gets its branch summarized first | The owner's branch is then seen as a fork (`E_KEL_DUPLICITY`), never replaced silently |
 | A stolen op key is promoted to rotation key, or the reverse | The checks stay exact over all the ancestors, summarized or not |
 | Junk attached to a summarized event | A conflict of the identities concerned, and of no other |
 | Junk in the verifier's own store | A usage error at the next call, before any bundle is read. A rotation whose parent only a bundle holds acts as if that bundle held it. Importers store neither |
 | A chosen order or a doctored copy among the supplied logs | No effect on a verdict: copies must be identical, and order changes at most which document is reported |
-| Exhausting a verifier | The history costs a fixed amount per call; a bundle can cause at most 496 000 `nextdigest` computations per run |
+| Exhausting a verifier | The history costs a fixed amount per call, and every run is bounded; the rotations of a bundle cost at most 496 000 `nextdigest` computations per run (clarification 20 for a false key snapshot) |
 | A key snapshot sent inside a bundle | `E_SCHEMA`: no member takes one |
 | Mixing protocol versions | Key snapshots carry no `spec` and have their own type and tag; a `warded/0.7` verifier never sees a history, and notes the gap of a bundle that relies on one |
 
@@ -330,7 +332,8 @@ Taken as the design recommended; each can be revisited only under a new
 Guaranteed by `warded/0.8`:
 
 - With no supplied key history, every verdict and every code is the one
-  without this change. Results gain `key_snapshots`, `[]` or `null`.
+  without this change. Results gain `key_snapshots`, `[]` or `null`,
+  and so does the `agreement` summary of a request result.
 - INVALID and the INVALID code depend only on the bundle bytes and the
   supplied key history, never on `at`.
 - No key step fails because of a record. A key snapshot changes whether a
@@ -338,7 +341,9 @@ Guaranteed by `warded/0.8`:
   status revokes, and which chains are resolved far enough to be found
   defective.
 - A supplied log gives the result of the same events in the bundle.
-- A result that used a key snapshot names it.
+- A run that used a key snapshot names it in its result. The result of a
+  request bound to an agreement has one list for the run of the request, and
+  one in its `agreement` summary for the embedded run (clarification 22).
 - Two implementations make the same bytes from the same log, and
   `snapshot_id` identifies them.
 
@@ -370,7 +375,9 @@ Not guaranteed:
 
 None changes a decision above. Clarifications 15 to 19 were made when the
 Go reference verifier and the clean-room TypeScript verifier, written
-independently from the text, were compared.
+independently from the text, were compared, 20 to 23 when the three
+parts of `warded/0.8` (ADR-0011, ADR-0012 and this one) were tested
+together in the same way, and 24 when the whole was reviewed.
 
 1. **Records can lie, so chains can loop.** A false key snapshot and a real
    event can together make `prev` links that form a cycle. `Anc(R)` is
@@ -467,6 +474,51 @@ independently from the text, were compared.
     N3, and a gap before a fork; N5 counts bytes too, up to exactly 1 MiB.
     `testvectors/README.md` also says when a file that `keys snapshot
     --out` cannot write is a usage error.
+20. **The bounds when a key snapshot is false.** RFC-0002 §6.4 counts, in
+    one chain, the records of one key snapshot. Elements that contradict
+    false key snapshots can join the records of all 16 into one chain. The
+    clean-room verifier then computed about 16.5 million `nextdigest`, more
+    than ten times the bound of a run, and the Go verifier exceeded it too,
+    in some orders of the key events. No outcome was wrong and no figure
+    changes. RFC-0002 §6.4 now says which checks an implementation can
+    leave out to stay within the bounds, and both verifiers do so. It also
+    says what 496 000 counts: the cost of the bundle's own rotations. A
+    bundle can make a run examine supplied rotations as well, by completing
+    a chain that the history leaves dangling or by contradicting a key
+    snapshot (clarification 13), within the bound of the run.
+21. **Both conflicts on one identity.** An identity can be in conflict with
+    a key snapshot while a checkpoint names a key event that the run lacks.
+    KS0 decides, and an identity in conflict with a key snapshot has no
+    witnesses (clarification 2): the code is `E_KEY_SNAPSHOT_CONFLICT`, and
+    `key_freshness` has no entry for it. The rule was in the text;
+    `agreement/744-x-conflicts-one-identity` pins it.
+22. **Each `key_snapshots` is the list of one run.** The list of a bound
+    request is that of the run of the request bundle. It can be empty
+    although the agreement was judged with a key snapshot, for example of
+    the counterparty, and the `agreement` summary did not say so: whoever
+    audited a bound request had to verify its embedded bundle too. The
+    maintainer decided on 2026-12-22 that the summary also carries the
+    `key_snapshots` of the embedded run, in the same form and order; the
+    list of the request does not change (RFC-0007 §9.2). No input, verdict
+    or code changes. `request/261-x-request-bound-conflicts` and
+    `request/271` to `275` separate the two lists: used by the embedded run
+    only, by the run of the request only, by each its own, by both, and by
+    neither. RFC-0002 §5.12 and §7.5, RFC-0007 §9.1, §9.2, §11.8, §11.9 and
+    §13, and the explicit statements above say what each list holds.
+23. **C10 to C14 read the supplied key history.** RFC-0007 §8.6 still said
+    that they depend only on the bytes. It now says the same as RFC-0003
+    §10.4 and RFC-0007 §9.1.
+24. **The floor and forks.** RFC-0002 §9.3 and §9.7 and this ADR said that
+    no presenter can take a verifier back to an earlier state than the one
+    it holds. That is true of leaving key events out, not of adding one: a
+    fork signed by m rotation keys of an earlier state ends the chain at
+    that state in every run that has it, whatever the verifier supplies. The
+    keys introduced up to it count as superseded, as without a history
+    (ADR-0009, scenario S5), and without the witnesses that a later rotation
+    adopted (ADR-0012, clarification 9); a declaration that the verifier
+    holds still applies. The texts now say so. RFC-0002 §11 also says to set
+    aside a log that holds an element of a later format, where it said to
+    drop it: the element may be a declaration.
 
 ## Deferred items
 
@@ -503,8 +555,9 @@ independently from the text, were compared.
   §10.2, §11.1 to §11.3, §13 to §18, §20 and §21.1.
 - RFC-0006: §2 (one document at a time) and §5 (one hash tag, the paragraph
   on formats without `spec`).
-- RFC-0007: §1 to §3, §5.1 to §5.3, §8.1, §8.5, §8.7 (QA step 2), §9.1,
-  §9.2, §10, §11.1, §11.5, §11.8, §11.9, §12.1 to §12.3, §13, §15 and §16.
+- RFC-0007: §1 to §3, §5.1 to §5.3, §8.1, §8.5, §8.6, §8.7 (QA step 2),
+  §9.1, §9.2, §10, §11.1, §11.5, §11.8, §11.9, §12.1 to §12.3, §13, §15 and
+  §16.
 - A verifier gains H1–H6, the merge at K3, K8a, KC, the conflicts of K9 and
   KS0, the two entry points and one result member. Existing vectors keep
   their bytes, verdicts and codes; `agreement/`, `negotiation/` and

@@ -856,7 +856,42 @@
     "agreement/734-kel-history-snapshot-names-rotation",
     "agreement/735-kel-history-snapshot-conflict-then-invalid",
     "agreement/736-kel-history-snapshot-conflict-party-key",
-    "agreement/737-kel-history-snapshot-false-record-joint-authority"
+    "agreement/737-kel-history-snapshot-false-record-joint-authority",
+    "agreement/738-x-snapshot-and-witnesses",
+    "agreement/739-x-conflicts-snapshot-first",
+    "agreement/740-x-conflicts-witness-first",
+    "agreement/741-x-conflicts-status-first",
+    "agreement/742-x-conflicts-checkpoint-alg-first",
+    "agreement/743-x-conflicts-supplied-event-first",
+    "agreement/744-x-conflicts-one-identity",
+    "agreement/745-x-invalid-duplicate-checkpoint",
+    "agreement/746-x-invalid-duplicate-checkpoint-later",
+    "agreement/747-x-invalid-joint-authority",
+    "agreement/748-x-invalid-joint-authority-later",
+    "agreement/749-x-flip-fresh",
+    "agreement/750-x-flip-stale",
+    "agreement/751-x-flip-stale-before",
+    "agreement/752-cont-carry-forward-f3-snapshots",
+    "agreement/753-witness-adoption-presented",
+    "agreement/754-witness-adoption-forked",
+    "agreement/755-kel-history-log-adoption-forked",
+    "agreement/756-kel-history-snapshot-adoption-forked",
+    "agreement/757-kel-history-log-adoption-forked-declared",
+    "agreement/758-witness-revoking-status-successor-stale",
+    "agreement/759-witness-revoking-status-successor-conflict",
+    "agreement/760-kel-history-snapshot-k9-threshold",
+    "agreement/761-kel-history-snapshot-k9-declared-key",
+    "agreement/762-kel-history-snapshot-k9-witness",
+    "agreement/763-kel-history-snapshot-k9-revealed-op-key",
+    "agreement/764-kel-history-snapshot-kc-threshold",
+    "agreement/765-kel-history-snapshot-kc-witnesses-max-age",
+    "agreement/766-kel-history-snapshot-kc-witnesses-keys",
+    "agreement/767-kel-history-snapshot-kc-witnesses-added",
+    "agreement/768-witness-cp-sequence-65535",
+    "agreement/769-witness-cp-sequence-negative",
+    "agreement/770-witness-cp-alg-malformed",
+    "agreement/771-witness-cp-value-malformed",
+    "agreement/772-history-usage-log-key-rejected"
   ],
   "negotiation": [
     "negotiation/001-mvp-resolved-self-signed",
@@ -1132,7 +1167,11 @@
     "negotiation/271-kel-history-snapshot-v9-conflict",
     "negotiation/272-kel-history-log-joint-invalid",
     "negotiation/273-kel-history-log-each-run",
-    "negotiation/274-history-usage-negotiation"
+    "negotiation/274-history-usage-negotiation",
+    "negotiation/275-x-negotiation-conflicts",
+    "negotiation/276-x-negotiation-flip-fresh",
+    "negotiation/277-x-negotiation-flip-stale",
+    "negotiation/278-cont-proposed-f1-relabelled-bundle"
   ],
   "keys": [
     "keys/001-fixed-identity",
@@ -1287,7 +1326,8 @@
     "keys/150-witnessed-fork",
     "keys/151-witnessed-k7-signer-first",
     "keys/152-witnessed-k9-older-ancestor-op-key",
-    "keys/153-witnessed-k9-parent-rotation-keys"
+    "keys/153-witnessed-k9-parent-rotation-keys",
+    "keys/154-witnessed-k9-signer-first"
   ],
   "request": [
     "request/001-valid-send",
@@ -1548,7 +1588,23 @@
     "request/256-kel-history-bound-joint-invalid",
     "request/257-kel-history-bound-witnessed",
     "request/258-kel-history-bound-witnessed-embedded-stale",
-    "request/259-history-usage-request"
+    "request/259-history-usage-request",
+    "request/260-x-request-conflicts",
+    "request/261-x-request-bound-conflicts",
+    "request/262-x-request-flip-fresh",
+    "request/263-x-request-flip-stale",
+    "request/264-x-request-duplicate-checkpoint",
+    "request/265-x-request-duplicate-checkpoint-later",
+    "request/266-witness-request-cp-schema",
+    "request/267-witness-request-cp-key",
+    "request/268-witness-request-cp-signer-mismatch",
+    "request/269-witness-request-cp-signature-encoding",
+    "request/270-witness-owner-adoption-forked",
+    "request/271-kel-history-bound-snapshots-embedded-only",
+    "request/272-kel-history-bound-snapshots-request-only",
+    "request/273-kel-history-bound-snapshots-each-own",
+    "request/274-kel-history-bound-snapshots-shared",
+    "request/275-kel-history-bound-snapshots-neither"
   ],
   "snapshots": [
     "snapshots/001-inception-only",
@@ -1626,7 +1682,11 @@
     "snapshots/073-snapshot-base-names-rotation",
     "snapshots/074-snapshot-gap-before-fork",
     "snapshots/075-snapshot-size-1048576",
-    "snapshots/076-snapshot-size-1048577"
+    "snapshots/076-snapshot-size-1048577",
+    "snapshots/077-snapshot-reserved-element-no-inception",
+    "snapshots/078-snapshot-other-identity-fork",
+    "snapshots/079-snapshot-limit-anchor-below",
+    "snapshots/080-snapshot-limit-anchor-unknown"
   ],
   "continuity": [
     "continuity/warded-0.7"

@@ -1,0 +1,163 @@
+{
+  "type": "warded.request-bundle",
+  "spec": "warded/0.8",
+  "request": {
+    "payload": {
+      "type": "warded.request",
+      "spec": "warded/0.8",
+      "issuer": "did:key:z6MkeiBDeo3KRL84h69esRpTYb5jZ8BGC47Yg8BMRwpoNLho",
+      "server": "did:key:z6Mkgqkihigo2vWRRhsikHiyWwwSGdZfKfNNuNy87qB99tWS",
+      "action": "msg.send",
+      "resource": "wa:12025550101@s.whatsapp.net",
+      "args": "sha256:4fddee9fd63703a5c067b7e4999e7f3e603aee00fc39eed8d8cb6b69d1de58ce",
+      "authority": "sha256:b5fb9d5eb49d1d3b98c8a91a9843ac87ee7d802c545e2dd20a8c6b76e7518884",
+      "agreement": "sha256:aaa8bfe8482f1878f9bf0c2083ed10a4d1d0ffbc39256a36996f4e605907caa5",
+      "nonce": "SvyAp4lBlLuSSFkxIr0jq6hMQEUfcUWWnHW7C7AGVyQ",
+      "issued_at": "2026-12-10T09:02:00Z",
+      "expires_at": "2026-12-10T09:07:00Z"
+    },
+    "signature": {
+      "alg": "Ed25519",
+      "key": "did:key:z6MkeiBDeo3KRL84h69esRpTYb5jZ8BGC47Yg8BMRwpoNLho",
+      "value": "pjMLwJejmxND2vjSXUyxBk5onAz4SosBFRaL8fw6C75FZooJz9N2zl_GubNJVKQonUrbFbe7wLhRIGr1ALvVDg"
+    }
+  },
+  "args": {
+    "salt": "tfQOFANQHGiSKK_GMIQPtg",
+    "text": "Hello Bob"
+  },
+  "delegations": [
+    {
+      "payload": {
+        "type": "warded.delegation",
+        "spec": "warded/0.8",
+        "issuer": "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+        "audience": "did:key:z6MkeiBDeo3KRL84h69esRpTYb5jZ8BGC47Yg8BMRwpoNLho",
+        "nonce": "wyCRMn6pSNRED3xUIt_sXQ",
+        "actions": [
+          "msg.read",
+          "msg.send"
+        ],
+        "servers": [
+          "did:key:z6Mkgqkihigo2vWRRhsikHiyWwwSGdZfKfNNuNy87qB99tWS"
+        ],
+        "resources": [
+          "wa:12025550101@s.whatsapp.net",
+          "wa:184467440737095@lid"
+        ],
+        "agreements": [
+          "sha256:aaa8bfe8482f1878f9bf0c2083ed10a4d1d0ffbc39256a36996f4e605907caa5"
+        ],
+        "counterparties": [
+          "did:warded:ae5ba34f346856edc509703d0424585453b6645ac8d5e2823319a3fe8d3ca251"
+        ],
+        "delegate": 0,
+        "validity": {
+          "not_before": "2026-12-10T09:00:00Z",
+          "not_after": "2026-12-10T10:00:00Z"
+        },
+        "revocation": {
+          "check": "status",
+          "max_age": 3600
+        }
+      },
+      "signature": {
+        "alg": "Ed25519",
+        "key": "did:key:z6MkjSDm18AH9M8X87e2aiAHiP2DgdKq3GzV8v5mpe242duW",
+        "value": "0x-4lZpdVko82d2-dsVbsnD1_EwwKvbQ3z0OsUGOfOoRhTdutgfIzJPpwkyYEQiB-ghYPUxCw7HkM3xsm1r9BA"
+      }
+    }
+  ],
+  "revocations": [
+    {
+      "payload": {
+        "type": "warded.revocation-status",
+        "spec": "warded/0.8",
+        "issuer": "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+        "issued_at": "2026-12-10T09:00:00Z",
+        "active": [
+          "sha256:b5fb9d5eb49d1d3b98c8a91a9843ac87ee7d802c545e2dd20a8c6b76e7518884"
+        ],
+        "revoked": []
+      },
+      "signature": {
+        "alg": "Ed25519",
+        "key": "did:key:z6MkjSDm18AH9M8X87e2aiAHiP2DgdKq3GzV8v5mpe242duW",
+        "value": "kJZMhR6cKAMDALunh3EbPwsAfKMeqwYwo_EKn3hf5RWU4Fvgz5hYrRih-2eWYptMaP3XbvOcQj68on9lAi1yBg"
+      }
+    }
+  ],
+  "agreement": {
+    "type": "warded.bundle",
+    "spec": "warded/0.8",
+    "agreement": {
+      "type": "warded.agreement",
+      "spec": "warded/0.8",
+      "version": 1,
+      "nonce": "GUFPvjpJEi2wyMt8TKTEKQ",
+      "created_at": "2026-12-08T10:00:00Z",
+      "title": "Calendar coordination",
+      "intent": "Alice and Bob coordinate meeting slots.",
+      "participants": [
+        {
+          "actor": "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+          "role": "resource-owner"
+        },
+        {
+          "actor": "did:warded:ae5ba34f346856edc509703d0424585453b6645ac8d5e2823319a3fe8d3ca251",
+          "role": "counterparty"
+        }
+      ],
+      "commitments": [
+        {
+          "id": "c1",
+          "by": "did:warded:ae5ba34f346856edc509703d0424585453b6645ac8d5e2823319a3fe8d3ca251",
+          "text": "Bob answers scheduling requests within 2 business days."
+        }
+      ],
+      "consent": {
+        "rule": "unanimous"
+      },
+      "validity": {
+        "not_before": "2026-12-08T00:00:00Z",
+        "not_after": "2027-12-08T00:00:00Z"
+      }
+    },
+    "consents": [
+      {
+        "payload": {
+          "type": "warded.consent",
+          "spec": "warded/0.8",
+          "agreement_id": "sha256:aaa8bfe8482f1878f9bf0c2083ed10a4d1d0ffbc39256a36996f4e605907caa5",
+          "version_id": "sha256:aaa8bfe8482f1878f9bf0c2083ed10a4d1d0ffbc39256a36996f4e605907caa5",
+          "participant": "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+          "role": "resource-owner",
+          "decision": "accept",
+          "signed_at": "2026-12-08T10:14:00Z"
+        },
+        "signature": {
+          "alg": "Ed25519",
+          "key": "did:key:z6MkjSDm18AH9M8X87e2aiAHiP2DgdKq3GzV8v5mpe242duW",
+          "value": "wzYIEuYT_zkIBReFtDpbk1KlrXwz4Oj-coGgOGONAT_d-JHlXK8xqDAVobUn5Ar7Rc4XNwdo1tAIx_iM6FfzAg"
+        }
+      },
+      {
+        "payload": {
+          "type": "warded.consent",
+          "spec": "warded/0.8",
+          "agreement_id": "sha256:aaa8bfe8482f1878f9bf0c2083ed10a4d1d0ffbc39256a36996f4e605907caa5",
+          "version_id": "sha256:aaa8bfe8482f1878f9bf0c2083ed10a4d1d0ffbc39256a36996f4e605907caa5",
+          "participant": "did:warded:ae5ba34f346856edc509703d0424585453b6645ac8d5e2823319a3fe8d3ca251",
+          "role": "counterparty",
+          "decision": "accept",
+          "signed_at": "2026-12-08T10:15:00Z"
+        },
+        "signature": {
+          "alg": "Ed25519",
+          "key": "did:key:z6MkkyvgW2qz8E2qpcwdqqn4HgTvT6uoU3J3ik2QhDUseDQw",
+          "value": "i8hneB2OO-hyXCF-uHLKi7CDSkQ57lERLoaUjg4mNZA3CWp5jco3I5ucUgPlQ0o9LWkktv0o3un45t0hvKaWDA"
+        }
+      }
+    ]
+  }
+}

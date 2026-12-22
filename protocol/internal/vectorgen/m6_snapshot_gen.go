@@ -379,6 +379,20 @@ func (g *gen) makeSnapshotVectors() []snapVector {
 	base, end = g.sizedSnapshot(1<<20 + 1)
 	bad("snapshot-size-1048577", "invalid", "E_KEY_SNAPSHOT_LIMIT", "RFC-0002 §8.2 N5: snapshot-size-1048576 with one more byte in the base. The base is still a key snapshot, and the chain has far fewer than 1024 events, but the key snapshot would have 1048577 bytes, more than any verifier reads",
 		snapVector{log: log(end), base: canonical.Encode(canonicalSnapshot(aw, base...))})
+
+	// ------------------------------------------------------------------
+	// The order of N1 to N5, and what they do not read; added when the whole
+	// of warded/0.8 was reviewed (m6_review_gen.go)
+	// ------------------------------------------------------------------
+	bad("snapshot-reserved-element-no-inception", "indeterminate", "E_UNSUPPORTED_KEY_EVENT", "RFC-0002 §8.2 N1 before N2: alice-w's rotation 1 without her inception, and an element of the reserved type warded.key-event.witness. A mark of K1 is reported before anything is said of the chain, since the element may be the event that is missing",
+		snapVector{log: keyLog(k.r1.env, reserved())})
+	b1b := g.rotate(g.incs["bob-w"], rot{label: "bob-w branch rotation 1", op: "bob-op-1", rots: names("bob-rot-", 4, 6), signers: []string{"bob-rot-2", "bob-rot-3", "bob-op-1"}})
+	ok("snapshot-other-identity-fork", "RFC-0002 §8.2 N3 (Other identities): the log holds alice-w's inception and rotation 1, and bob-w's inception and two rotations 1. The fork is bob-w's, not alice-w's: records 0 and 1.",
+		snapVector{log: log(k.inc, k.r1, g.incs["bob-w"], b1, b1b)}, k.inc, k.r1)
+	ok("snapshot-limit-anchor-below", "RFC-0002 §8.2 N5: the log and the base of snapshot-limit-1025, a chain of 1025 events, with rotation 1 as anchor. The limit counts the events from the inception to the anchor, not to the tip: records 0 and 1.",
+		snapVector{log: log(long[1024]), base: at(long[:1024]...), anchor: long[1].id}, long[:2]...)
+	bad("snapshot-limit-anchor-unknown", "indeterminate", "E_KEL_MISSING", "RFC-0002 §8.2 N4 before N5: the log and the base of snapshot-limit-1025, with the event_id of rotation 1 of keys/005-life-cycle as anchor, which is no event of this chain. The anchor is looked up before the limits are checked",
+		snapVector{log: log(long[1024]), base: at(long[:1024]...), anchor: k.r1.id})
 	return vs
 }
 

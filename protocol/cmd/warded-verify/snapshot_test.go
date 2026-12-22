@@ -231,15 +231,40 @@ func TestKeysSnapshot(t *testing.T) {
 	if got, _ := os.ReadFile(rolling); !bytes.Equal(got, wantBytes) {
 		t.Fatal("the rolled snapshot has other bytes")
 	}
-	// The new file takes the place of the old one only when it is complete.
-	if err := os.WriteFile(rolling+".tmp", nil, 0o600); err != nil {
+	// The new file takes the place of an old one, a temporary file that a
+	// killed run left behind does not stop it, and a failure leaves every
+	// file as it was.
+	dirOut := filepath.Join(tmp, "taken")
+	if err := os.Mkdir(dirOut, 0o700); err != nil {
 		t.Fatal(err)
 	}
-	if code, printed, _ := runCLI(t, nil, "keys", "snapshot", id, "--anchor", early, "--out", rolling, log); code != exitUsage || printed != "" {
-		t.Fatalf("--out that cannot be written: exit %d, %s", code, printed)
+	if err := os.WriteFile(rolling+".tmp", []byte("left behind"), 0o600); err != nil {
+		t.Fatal(err)
 	}
-	if got, _ := os.ReadFile(rolling); !bytes.Equal(got, wantBytes) {
-		t.Fatal("a failed --out changed the file")
+	for range 2 {
+		if err := os.WriteFile(rolling, []byte("old"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		if code, printed, errOut := runCLI(t, nil, "keys", "snapshot", id, "--out", rolling, log); code != 0 || printed != line {
+			t.Fatalf("--out beside a leftover: exit %d, %s%s", code, printed, errOut)
+		}
+		if got, _ := os.ReadFile(rolling); !bytes.Equal(got, wantBytes) {
+			t.Fatal("--out beside a leftover has other bytes")
+		}
+	}
+	if code, printed, errOut := runCLI(t, nil, "keys", "snapshot", id, "--anchor", early, "--out", dirOut, log); code != exitUsage || printed != "" || errOut == "" {
+		t.Fatalf("--out that names a directory: exit %d, stdout %q, stderr %q", code, printed, errOut)
+	}
+	var names []string
+	entries, err := os.ReadDir(tmp)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, e := range entries {
+		names = append(names, e.Name())
+	}
+	if got := strings.Join(names, " "); got != "rolling.json rolling.json.tmp taken" {
+		t.Fatalf("--out leaves %s", got)
 	}
 	if code, printed, _ := runCLI(t, wantBytes, "keys", "check-snapshot", "-"); code != 0 || !strings.HasPrefix(printed, `{"verdict":"VALID","error":null,"snapshot_id":"sha256:`) {
 		t.Fatalf("check-snapshot: exit %d, %s", code, printed)

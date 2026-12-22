@@ -37,8 +37,11 @@ interface Run {
   stderr: string;
 }
 
-function runCli(args: string[], options: { input?: Uint8Array; cwd?: string } = {}): Run {
-  const r = spawnSync(process.execPath, [cli, ...args], { input: "", ...options, encoding: "utf8" });
+function runCli(args: string[], options: { input?: Uint8Array; cwd?: string; pid?: number } = {}): Run {
+  const { pid, ...spawn } = options;
+  // `pid` makes the process id that the CLI sees a known one.
+  const node = pid === undefined ? [] : ["--import", `data:text/javascript,Object.defineProperty(process,"pid",{value:${pid}})`];
+  const r = spawnSync(process.execPath, [...node, cli, ...args], { input: "", ...spawn, encoding: "utf8" });
   if (r.error !== undefined) throw r.error;
   return r;
 }
@@ -396,6 +399,13 @@ test("keys snapshot --out: the bytes, and nothing else, only when the command ex
     rmSync(out);
     assertResult(runCli([...command, "--base", base, "--out=out.json"], { cwd: dir }), made.v.expected, 0, "relative");
     assert.deepEqual(written(), exactly);
+    // Beside the temporary files of killed runs, one of the same process id
+    // included (in a container, most runs have the same one).
+    const left = ["out.json.4242.tmp", "out.json.tmp"].map((name) => [name, [...utf8Encode("left behind")]]);
+    for (const [name] of left) writeFileSync(join(dir, name as string), "left behind");
+    assertResult(runCli([...command, "--base", base, "--out", out], { pid: 4242 }), made.v.expected, 0, "leftovers");
+    assert.deepEqual(written(), [...exactly, ...left]);
+    for (const [name] of left) rmSync(join(dir, name as string));
     // An error leaves the file as it is, and creates none.
     const failed = madeCase("E_KEL_AUTHORITY", false, false);
     const failing = ["keys", "snapshot", "--identity", failed.v.identity, failed.file(LOG), "--out", out];
