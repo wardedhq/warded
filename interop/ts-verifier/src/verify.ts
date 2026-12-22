@@ -6,9 +6,10 @@
 // S1–S8, RevokedSet, C1–C15 with C9a, C9b and C14a, R1–R4), and the
 // verification result object (RFC-0004 §9.3). Delegation and revocation
 // status semantics and VerifyChain (C10–C15) are in authority.ts (RFC-0003);
-// key events, KeyState and InChain are in keylog.ts, witness checkpoints and
-// KeyFresh in witness.ts (RFC-0002). Steps D1–D9 and S1–S8 are shared with
-// VerifyRequest (RFC-0007 §8.5, request.ts).
+// key events, KeyState and InChain are in keylog.ts, the checks H1–H6 of the
+// supplied key history in history.ts, witness checkpoints and KeyFresh in
+// witness.ts (RFC-0002). Steps D1–D9 and S1–S8 are shared with VerifyRequest
+// (RFC-0007 §8.5, request.ts).
 
 import { hashref, parse, taggedInput } from "./canonical.ts";
 import type { JsonObject, JsonValue } from "./canonical.ts";
@@ -51,12 +52,17 @@ import {
   verifyChain,
 } from "./authority.ts";
 import type { AuthorityEntry, Delegation, RevocationStatus } from "./authority.ts";
+import { checkKeyHistory } from "./history.ts";
+import type { KeyHistoryInput } from "./history.ts";
 import { KeyLog, MAX_KEY_EVENTS, basisToPlain, reportToPlain, runKeyEvents, seal } from "./keylog.ts";
-import type { IdentityReport, KeyBasisEntry } from "./keylog.ts";
+import type { IdentityReport, KeyBasisEntry, KeyHistory } from "./keylog.ts";
+import { UsageError } from "./usage.ts";
 import { KeyFreshness, MAX_WITNESS_CHECKPOINTS, freshnessToPlain, keyRevocation, runCheckpoints } from "./witness.ts";
 import type { KeyFreshnessEntry, KeyRevocation } from "./witness.ts";
 
 export { CONTINUITY, SPEC, continuityRank } from "./schema.ts";
+export { UsageError } from "./usage.ts";
+export type { KeyHistoryInput } from "./history.ts";
 export type { AuthorityEntry } from "./authority.ts";
 export type { IdentityReport, KeyBasisEntry } from "./keylog.ts";
 export type { KeyFreshnessEntry, KeyRevocation } from "./witness.ts";
@@ -90,14 +96,13 @@ export interface Result {
   identities: IdentityReport[] | null;
   key_basis: KeyBasisEntry[] | null;
   key_freshness: KeyFreshnessEntry[] | null;
+  /** `snapshot_id` of each supplied key snapshot of a judged identity (RFC-0002 §7.5). */
+  key_snapshots: string[] | null;
   delegation_revocation: "none" | "fresh" | "unchecked" | null;
   authority: AuthorityEntry[] | null;
   dependency_check: "unsupported";
   supersession: "unchecked";
 }
-
-/** Raised when `at` is not a valid timestamp (RFC-0004 §8.1): no result. */
-export class UsageError extends Error {}
 
 export const TAG_AGREEMENT_VERSION = "warded/v1/agreement-version";
 export const TAG_CONSENT = "warded/v1/consent";
@@ -442,6 +447,7 @@ function invalid(error: string): Result {
     identities: null,
     key_basis: null,
     key_freshness: null,
+    key_snapshots: null,
     delegation_revocation: null,
     authority: null,
     dependency_check: "unsupported",
@@ -583,12 +589,31 @@ export function checkDelegationsAndStatuses(
 }
 
 /**
- * Verifies a bundle given as raw bytes at verification time `at`
- * (RFC-0004 §8). Throws UsageError if `at` is not a valid timestamp.
+ * The check of the verification time that the three entry points make first
+ * (RFC-0004 §8.1, RFC-0005 §9.1, RFC-0007 §8.1), then H1–H6 on the supplied
+ * key history. Either failure is a usage error, whatever the bundle.
  */
-export function verifyBundle(input: Uint8Array, at: string): Result {
+export function checkInputs(at: string, history: KeyHistoryInput | undefined): KeyHistory {
   if (!isTimestamp(at)) throw new UsageError("invalid verification time: " + JSON.stringify(at));
+  return checkKeyHistory(history);
+}
 
+/**
+ * Verifies a bundle given as raw bytes at verification time `at`, with the
+ * key history that the relying party supplies, if any (RFC-0004 §8). Throws
+ * UsageError if `at` is not a valid timestamp or if the history fails H1–H6
+ * (RFC-0002 §6.6).
+ */
+export function verifyBundle(input: Uint8Array, at: string, history?: KeyHistoryInput): Result {
+  return runBundle(input, at, checkInputs(at, history));
+}
+
+/**
+ * RFC-0004 §8 from step P1, for a valid `at` and a supplied key history that
+ * passed H1–H6. The embedded runs of VerifyNegotiation (RFC-0005 §9.8) and
+ * of VerifyRequest (RFC-0007 §8.7) receive that of the outer call.
+ */
+export function runBundle(input: Uint8Array, at: string, history: KeyHistory): Result {
   const indeterminate: string[] = [];
   let halted = false;
   let agreementId: string | null = null;
@@ -614,6 +639,7 @@ export function verifyBundle(input: Uint8Array, at: string): Result {
     let identities: IdentityReport[] | null = null;
     let keyBasis: KeyBasisEntry[] | null = null;
     let keyFreshness: KeyFreshnessEntry[] | null = null;
+    let keySnapshots: string[] | null = null;
     if (!halted) {
       authority = authorityEntries
         .slice()
@@ -628,6 +654,7 @@ export function verifyBundle(input: Uint8Array, at: string): Result {
       identities = keyLog.judgedReports();
       keyBasis = keyLog.keyBasis();
       keyFreshness = freshness.entries(identities);
+      keySnapshots = keyLog.judgedSnapshots();
     }
     // `agreement_id`, `lineage` and `depends_on` are set from A7.5 on, so
     // they stay null on a run halted at B1 or A7.1 (§9.3).
@@ -642,6 +669,7 @@ export function verifyBundle(input: Uint8Array, at: string): Result {
       identities,
       key_basis: keyBasis,
       key_freshness: keyFreshness,
+      key_snapshots: keySnapshots,
       delegation_revocation: delegationRevocation,
       authority,
       dependency_check: "unsupported" as const,
@@ -713,9 +741,10 @@ export function verifyBundle(input: Uint8Array, at: string): Result {
   const ruleUnsupported = rule !== "unanimous";
   if (ruleUnsupported) indeterminate.push("E_UNSUPPORTED_CONSENT_RULE");
 
-  // K1–K9 (RFC-0002 §6): pending notes once K1–K7 have run for every
-  // element; the derived state is then fixed for D9, S8, C9a and C14a.
-  const kel = runKeyEvents(keyEventElements);
+  // K1–K9 (RFC-0002 §6) on the bundle's key events, then the supplied ones:
+  // pending notes once K1–K7 have run for every element; the derived state is
+  // then fixed for D9, S8, C9a and C14a.
+  const kel = runKeyEvents(keyEventElements, history);
   if (!kel.ok) return invalid(kel.code);
   indeterminate.push(...kel.notes);
   keyLog = kel.log;
@@ -874,6 +903,7 @@ export function resultToPlain(r: Result): Record<string, unknown> {
     identities: r.identities === null ? null : r.identities.map(reportToPlain),
     key_basis: r.key_basis === null ? null : r.key_basis.map(basisToPlain),
     key_freshness: r.key_freshness === null ? null : r.key_freshness.map(freshnessToPlain),
+    key_snapshots: r.key_snapshots,
     delegation_revocation: r.delegation_revocation,
     authority:
       r.authority === null

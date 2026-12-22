@@ -24,6 +24,7 @@ const (
 	EDuplicateCheckpoint = keylog.EDuplicateCheckpoint
 	EKeyStateStale       = keylog.EKeyStateStale
 	EKeyStateConflict    = keylog.EKeyStateConflict
+	EKeySnapshotConflict = keylog.EKeySnapshotConflict
 )
 
 // Values of key_revocation for results that rely only on did:warded actors
@@ -35,6 +36,22 @@ const (
 	KeyRevocationUnchecked = "unchecked"
 	KeyRevocationFresh     = "fresh"
 )
+
+// ErrInvalidHistory is returned, wrapped, when the supplied key history
+// fails one of the checks H1–H6 (RFC-0002 §6.6). No result is produced
+// (RFC-0004 §8.1).
+var ErrInvalidHistory = keylog.ErrInvalidHistory
+
+// checkInputs checks the inputs beside the bundle, before any step of an
+// algorithm: the verification time, then the supplied key history (H1–H6).
+// A failure is a usage error, and no result is produced. It runs once per
+// call: the embedded runs of a call share the checked history.
+func checkInputs(at string, history keylog.History) (*keylog.CheckedHistory, error) {
+	if !canonical.IsTimestamp(at) {
+		return nil, ErrInvalidTime
+	}
+	return keylog.CheckHistory(history)
+}
 
 // keyJudge holds the key state that steps K1–K9 derived for one run
 // (RFC-0002 §6.4), the usable witness checkpoints of CP1–CP7 (§6.5) and
@@ -50,12 +67,13 @@ type keyJudge struct {
 	fresh  map[string]keylog.Freshness // KeyFresh, memoized per identity
 }
 
-// keySteps runs K1–K9 (RFC-0002 §6) on the key_events of a bundle. It
+// keySteps runs K1–K9 (RFC-0002 §6) on the presented key events: the
+// key_events of a bundle, then the supplied elements of history. It
 // returns the INVALID code of the first failing step (then judge is nil),
 // or the judge and the pending notes (K1 notes first, then K4 notes). at
 // is the verification time, read only by KeyFresh.
-func keySteps(elems []canonical.Value, at string) (judge *keyJudge, notes []string, code string) {
-	st := keylog.Check(elems)
+func keySteps(elems []canonical.Value, history *keylog.CheckedHistory, at string) (judge *keyJudge, notes []string, code string) {
+	st := keylog.CheckWithHistory(elems, history)
 	if st.Code != "" {
 		return nil, nil, st.Code
 	}
@@ -126,6 +144,13 @@ func (j *keyJudge) keyBasis() []keylog.KeyBasis { return keylog.SortBasis(j.basi
 // identities, in the same order, [] if none.
 func (j *keyJudge) keyFreshness(identities []keylog.IdentityReport) []keylog.FreshnessReport {
 	return j.st.FreshnessReports(identities, j.keyFresh)
+}
+
+// keySnapshots is the key_snapshots member of a result (RFC-0002 §7.5): the
+// snapshot_id of each supplied key snapshot whose identity has a report in
+// identities, sorted, [] if none.
+func (j *keyJudge) keySnapshots(identities []keylog.IdentityReport) []string {
+	return j.st.KeySnapshots(identities)
 }
 
 // keyRevocation computes key_revocation over the actors a result of

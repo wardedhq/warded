@@ -1,0 +1,14 @@
+{
+  "id": "713-history-usage-snapshot-as-log",
+  "description": "RFC-0002 §6.6 H2: the supplied log is the key snapshot of alice-w, not a key event log (L1). The bundle is that of kel-baseline (VALID); the history is a usage error: no result.",
+  "category": "usage",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "key_history": {
+    "logs": [
+      "log-1.json"
+    ],
+    "snapshots": []
+  },
+  "expected_usage_error": true
+}

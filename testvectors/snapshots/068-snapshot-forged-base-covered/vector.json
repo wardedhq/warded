@@ -1,0 +1,16 @@
+{
+  "id": "068-snapshot-forged-base-covered",
+  "description": "RFC-0002 §8.2 N3 (Conflict before Gap and Fork), §6.3 KC: the base of snapshot-forged-base; the log holds rotation 1, which contradicts its record, the other rotation 1 and a rotation 3 whose parent is missing (E_KEY_SNAPSHOT_CONFLICT).",
+  "category": "adversarial",
+  "invariants": [],
+  "entry": "snapshot",
+  "identity": "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+  "anchor": null,
+  "base": "base-snapshot.json",
+  "expected": {
+    "error": "E_KEY_SNAPSHOT_CONFLICT",
+    "snapshot_id": null,
+    "sequence": null
+  },
+  "expected_snapshot": null
+}

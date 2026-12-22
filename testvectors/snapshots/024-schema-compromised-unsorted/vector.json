@@ -1,0 +1,12 @@
+{
+  "id": "024-schema-compromised-unsorted",
+  "description": "RFC-0002 §8.1 S1: life-cycle-terminal whose record 2 declares alice-op-1 and alice-op-2 in descending order (E_SCHEMA).",
+  "category": "invalid",
+  "invariants": [],
+  "entry": "check-snapshot",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_SCHEMA",
+    "snapshot_id": null
+  }
+}

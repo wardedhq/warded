@@ -165,6 +165,7 @@ const NULL_RESULT = {
   identities: null,
   key_basis: null,
   key_freshness: null,
+  key_snapshots: null,
   agreement: null,
 };
 
@@ -187,6 +188,7 @@ function validResult(over: Record<string, unknown> = {}): Record<string, unknown
     identities: [],
     key_basis: [],
     key_freshness: [],
+    key_snapshots: [],
     agreement: null,
     ...over,
   };
@@ -258,6 +260,7 @@ describe("baseline (RFC-0007 §9.2)", () => {
       "identities",
       "key_basis",
       "key_freshness",
+      "key_snapshots",
       "agreement",
     ]);
   });

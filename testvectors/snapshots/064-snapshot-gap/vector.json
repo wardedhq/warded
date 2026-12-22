@@ -1,0 +1,16 @@
+{
+  "id": "064-snapshot-gap",
+  "description": "RFC-0002 §8.2 N3 (Gap): alice-w's inception and rotation 2, without rotation 1; the anchor is the inception, which resolves, but an event of alice-w is missing (E_KEL_MISSING).",
+  "category": "indeterminate",
+  "invariants": [],
+  "entry": "snapshot",
+  "identity": "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+  "anchor": "sha256:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+  "base": null,
+  "expected": {
+    "error": "E_KEL_MISSING",
+    "snapshot_id": null,
+    "sequence": null
+  },
+  "expected_snapshot": null
+}

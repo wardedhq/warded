@@ -25,11 +25,12 @@ import (
 
 // Files of a witness directory.
 const (
-	keyFile   = "key"     // the seed of the witness key, b64url and a newline, mode 0600
-	lockFile  = "lock"    // present while sign runs
-	stateDir  = "state"   // per identity, two files named by the hex of its identifier
-	logExt    = ".json"   // the key events the witness accepted: a key event log
-	signedExt = ".signed" // one record per checkpoint signed, oldest first
+	keyFile     = "key"       // the seed of the witness key, b64url and a newline, mode 0600
+	lockFile    = "lock"      // present while sign runs
+	stateDir    = "state"     // per identity, files named by the hex of its identifier
+	logExt      = ".json"     // the last key events that the witness accepted: a key event log
+	snapshotExt = ".snapshot" // the key snapshot of the chain that the witness accepted
+	signedExt   = ".signed"   // one record per checkpoint signed, oldest first
 )
 
 const didPrefix = "did:warded:"
@@ -48,11 +49,50 @@ type record struct {
 	IssuedAt string `json:"issued_at"`
 }
 
-// state is what the witness holds for one identity.
+// state is what the witness holds for one identity. The snapshot is the one
+// that SnapshotKeyEvents made from every key event accepted. A key event of
+// the log that has no record there is one side of a fork (WO-4), or was
+// written by a run that was interrupted.
 type state struct {
-	log    []byte            // the bytes of the log file, nil if there is none
-	events []canonical.Value // its key events
-	signed []record          // oldest first
+	events   []canonical.Value // the key events of the log file
+	snapshot []byte            // nil if there is none
+	records  []canonical.Value // the records of the snapshot
+	signed   []record          // oldest first
+}
+
+// index returns the position in the chain of the key event id, or -1.
+func (s state) index(id string) int {
+	return slices.IndexFunc(s.records, func(r canonical.Value) bool {
+		e, _ := r.Get("event")
+		return e.Str == id
+	})
+}
+
+// missing merges events and returns those that have no record in the
+// snapshot.
+func (s state) missing(events []canonical.Value) []canonical.Value {
+	return slices.DeleteFunc(keylog.Merge(events), func(e canonical.Value) bool {
+		p, _ := e.Get("payload")
+		return s.index(keylog.EventID(p)) >= 0
+	})
+}
+
+// fork returns the sequence at which events and the chain of the identity x
+// that the witness accepted hold two key events with one parent, or nil.
+func (s state) fork(x string, events []canonical.Value) (*int64, error) {
+	var h keylog.History
+	if s.snapshot != nil {
+		h.Snapshots = [][]byte{s.snapshot}
+	}
+	checked, err := keylog.CheckHistory(h)
+	if err != nil {
+		return nil, err
+	}
+	st := keylog.CheckWithHistory(events, checked)
+	if st.Code != "" {
+		return nil, nil // SnapshotKeyEvents refuses them
+	}
+	return st.Report(x).Fork, nil
 }
 
 // last returns the record of the last checkpoint signed, or nil.
@@ -130,103 +170,141 @@ func (w *witness) lock() (unlock func(), err error) {
 	return func() { _ = os.Remove(path) }, nil
 }
 
-// group is the key events of one identity.
+// group is the key events of one identity, log by log.
 type group struct {
 	identity string
-	events   []canonical.Value
+	logs     [][]canonical.Value
 }
 
-// splitLog parses a key event log and returns its key events by identity,
-// sorted by identifier. It rejects a log that VerifyKeyEvents finds
-// INVALID, and one with an element of a reserved type: that may be a key
+// splitLogs parses key event logs and returns their key events by identity,
+// sorted by identifier. It rejects them all if VerifyKeyEvents finds one
+// INVALID, or if one has an element of a reserved type: that may be a key
 // event of any identity, so nothing can be attested (WO-1).
-func splitLog(data []byte) ([]group, error) {
-	if res := keylog.VerifyKeyEvents(data); res.Verdict == keylog.Invalid {
-		return nil, fmt.Errorf("the key event log is %s", outcome(res))
-	}
-	v, err := canonical.Parse(data)
-	if err != nil {
-		return nil, err
-	}
-	list, _ := v.Get("key_events")
-	events := map[string][]canonical.Value{}
-	var ids []string
-	for _, e := range list.Elems {
-		x, ok := keylog.EventIdentity(e)
-		if !ok {
-			return nil, fmt.Errorf("the key event log is %s %s", keylog.Indeterminate, keylog.EUnsupportedKeyEvent)
+func splitLogs(logs [][]byte) ([]group, error) {
+	byIdentity := map[string]*group{}
+	for i, data := range logs {
+		if res := keylog.VerifyKeyEvents(data); res.Verdict == keylog.Invalid {
+			return nil, fmt.Errorf("key event log %d is %s %s", i+1, res.Verdict, *res.Error)
 		}
-		if events[x] == nil {
-			ids = append(ids, x)
+		v, err := canonical.Parse(data)
+		if err != nil {
+			return nil, err
 		}
-		events[x] = append(events[x], e)
+		list, _ := v.Get("key_events")
+		events := map[string][]canonical.Value{}
+		for _, e := range list.Elems {
+			x, ok := keylog.EventIdentity(e)
+			if !ok {
+				return nil, fmt.Errorf("key event log %d is %s %s", i+1, keylog.Indeterminate, keylog.EUnsupportedKeyEvent)
+			}
+			events[x] = append(events[x], e)
+		}
+		for x, es := range events {
+			if byIdentity[x] == nil {
+				byIdentity[x] = &group{identity: x}
+			}
+			byIdentity[x].logs = append(byIdentity[x].logs, es)
+		}
 	}
-	slices.Sort(ids)
-	groups := make([]group, len(ids))
-	for i, x := range ids {
-		groups[i] = group{identity: x, events: events[x]}
+	groups := make([]group, 0, len(byIdentity))
+	for _, g := range byIdentity {
+		groups = append(groups, *g)
 	}
+	slices.SortFunc(groups, func(a, b group) int { return strings.Compare(a.identity, b.identity) })
 	return groups, nil
 }
 
-// outcome renders the verdict and the code of a key event log result.
-func outcome(res keylog.Result) string {
-	if res.Error == nil {
-		return res.Verdict
+// follow accepts the key events of g, log by log, then attests the latest
+// one. It returns what attest does; an error of accept ends it.
+func (w *witness) follow(g group, now func() time.Time) (cp canonical.Value, why string, err error) {
+	for _, events := range g.logs {
+		if err := w.accept(g.identity, events); err != nil {
+			return canonical.Value{}, "", err
+		}
 	}
-	return res.Verdict + " " + *res.Error
+	return w.attest(g.identity, now())
 }
 
-// attest merges events into the key events that the witness holds for the
-// identity x and signs a checkpoint of the latest one at the time now
-// (WO-1 to WO-6). It returns the checkpoint; or, in why, the reason for
-// which the witness has nothing to attest; or an error when it must not
-// sign, or cannot read or store its state.
-func (w *witness) attest(x string, events []canonical.Value, now time.Time) (cp canonical.Value, why string, err error) {
+// accept adds key events to those that the witness holds for the identity
+// x, if they extend the chain that it accepted (WO-1): SnapshotKeyEvents
+// makes the key snapshot of the longer chain from the events that the
+// witness lacks, on top of its own snapshot (RFC-0002 §8.2). It returns an
+// error, and keeps nothing, when they do not; but it keeps the two key
+// events of a fork, so that every later run ends here (WO-4).
+func (w *witness) accept(x string, events []canonical.Value) error {
+	st, err := w.read(x)
+	if err != nil {
+		return err
+	}
+	// The key events of the log file first: they matter after a fork or an
+	// interrupted run only.
+	for i, part := range [][]canonical.Value{st.events, events} {
+		part = st.missing(part)
+		if len(part) == 0 {
+			continue
+		}
+		fork, err := st.fork(x, part)
+		if err != nil {
+			return err
+		}
+		if fork != nil {
+			if err := w.writeLog(x, &st, part); err != nil {
+				return err
+			}
+			return fmt.Errorf("fork: two key events at sequence %d have the same parent; this witness never signs for this identity again: send %s to its holder",
+				*fork, w.path(x, "*"+logExt))
+		}
+		made, err := keylog.SnapshotKeyEvents(canonical.Encode(keylog.Log(part...)), x, "", st.snapshot)
+		if err != nil {
+			return err
+		}
+		if made.Error != nil && i == 0 {
+			return fmt.Errorf("the key events of %s give %s: part of the state was lost; remove %s and %s, then give the full history of the holder",
+				w.path(x, logExt), *made.Error, w.path(x, "*"+logExt), w.path(x, snapshotExt))
+		}
+		if made.Error != nil {
+			return fmt.Errorf("its key events give %s", *made.Error)
+		}
+		if err := w.writeLog(x, &st, part); err != nil {
+			return err
+		}
+		if err := replaceFile(w.path(x, snapshotExt), made.Snapshot); err != nil {
+			return err
+		}
+		if err := st.setSnapshot(made.Snapshot); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// attest signs a checkpoint of the latest key event that the witness
+// accepted for the identity x, at the time now (WO-2 to WO-6). It returns
+// the checkpoint; or, in why, the reason for which the witness has nothing
+// to attest; or an error when it must not sign, or cannot read or store its
+// state.
+func (w *witness) attest(x string, now time.Time) (cp canonical.Value, why string, err error) {
 	none := canonical.Value{}
 	st, err := w.read(x)
 	if err != nil {
 		return none, "", err
 	}
-	merged := keylog.Merge(slices.Concat(st.events, events))
-	log := canonical.Encode(keylog.Log(merged...))
-	res := keylog.VerifyKeyEvents(log)
-	i := slices.IndexFunc(res.Identities, func(r keylog.IdentityReport) bool { return r.Identity == x })
-
-	// WO-4: both events stay in the state, so every later run ends here.
-	if i >= 0 && res.Identities[i].Fork != nil {
-		if err := w.writeLog(x, st, log); err != nil {
-			return none, "", err
-		}
-		return none, "", fmt.Errorf("fork: two key events at sequence %d have the same parent; this witness never signs for this identity again: send %s to its holder",
-			*res.Identities[i].Fork, w.path(x, logExt))
+	if len(st.records) == 0 {
+		return none, "", errors.New("the witness holds no key event of it")
 	}
-	// WO-1: anything but one valid chain is refused, and not kept.
-	if res.Verdict != keylog.Valid || i < 0 {
-		return none, "", fmt.Errorf("its key event log is %s", outcome(res))
-	}
-	tip, sequence := *res.Identities[i].Tip, *res.Identities[i].Sequence
-	payloads := map[string]canonical.Value{}
-	for _, e := range merged {
-		p, _ := e.Get("payload")
-		payloads[keylog.EventID(p)] = p
-	}
-	// WO-3, WO-5: the log is one chain, so if it holds the last head signed
-	// its tip is that head or one of its descendants. If it does not, part
-	// of the state was lost.
+	sequence := len(st.records) - 1
+	head, _ := st.records[sequence].Get("event")
+	tip := head.Str
+	// WO-3, WO-5: the snapshot is one chain, so if it holds the last head
+	// signed its tip is that head or one of its descendants. If it does not,
+	// part of the state was lost.
 	last := st.last()
-	if last != nil {
-		if _, ok := payloads[last.Head]; !ok {
-			return none, "", fmt.Errorf("its key event log lacks %s, the head of the last checkpoint signed: the state was lost, give the full log of the holder", last.Head)
-		}
-	}
-	if err := w.writeLog(x, st, log); err != nil {
-		return none, "", err
+	if last != nil && st.index(last.Head) < 0 {
+		return none, "", fmt.Errorf("the key events that the witness holds lack %s, the head of the last checkpoint signed: the state was lost, give the full history of the holder", last.Head)
 	}
 	// WO-2.
-	if !designates(payloads[tip], w.did) {
-		prev, _ := payloads[tip].Get("prev")
-		if !designates(payloads[prev.Str], w.did) {
+	if !designates(st.records[sequence], w.did) {
+		if sequence == 0 || !designates(st.records[sequence-1], w.did) {
 			return none, "neither its latest key event nor the parent of that event designates this witness", nil
 		}
 		if last != nil && last.Head == tip {
@@ -242,16 +320,16 @@ func (w *witness) attest(x string, events []canonical.Value, now time.Time) (cp 
 		return none, "", fmt.Errorf("the clock reads %s, before the last checkpoint signed (%s)", at, last.IssuedAt)
 	}
 	// WO-5: the record is on disk before the checkpoint exists.
-	if err := w.writeSigned(x, append(st.signed, record{Head: tip, Sequence: sequence, IssuedAt: at})); err != nil {
+	if err := w.writeSigned(x, append(st.signed, record{Head: tip, Sequence: int64(sequence), IssuedAt: at})); err != nil {
 		return none, "", err
 	}
-	return keylog.SignCheckpoint(keylog.NewCheckpoint(x, sequence, tip, w.did, at), w.sk), "", nil
+	return keylog.SignCheckpoint(keylog.NewCheckpoint(x, int64(sequence), tip, w.did, at), w.sk), "", nil
 }
 
-// designates reports whether the key event payload p lists the did:key
-// did in its witnesses.
-func designates(p canonical.Value, did string) bool {
-	ws, _ := p.Get("witnesses")
+// designates reports whether the key event that the record r summarizes
+// lists the did:key did in its witnesses.
+func designates(r canonical.Value, did string) bool {
+	ws, _ := r.Get("witnesses")
 	keys, _ := ws.Get("keys")
 	return slices.ContainsFunc(keys.Elems, func(k canonical.Value) bool { return k.Str == did })
 }
@@ -265,8 +343,18 @@ func (w *witness) path(x, ext string) string {
 // read reads the state of the identity x, empty if the witness has none.
 func (w *witness) read(x string) (state, error) {
 	var st state
-	path := w.path(x, logExt)
+	path := w.path(x, snapshotExt)
 	data, err := os.ReadFile(path)
+	if err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return state{}, err
+	}
+	if err == nil {
+		if err := st.setSnapshot(data); err != nil {
+			return state{}, fmt.Errorf("%s: %w", path, err)
+		}
+	}
+	path = w.path(x, logExt)
+	data, err = os.ReadFile(path)
 	if err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return state{}, err
 	}
@@ -276,7 +364,7 @@ func (w *witness) read(x string) (state, error) {
 			return state{}, fmt.Errorf("%s: %w", path, err)
 		}
 		list, _ := v.Get("key_events")
-		st.log, st.events = data, list.Elems
+		st.events = list.Elems
 	}
 	path = w.path(x, signedExt)
 	data, err = os.ReadFile(path)
@@ -302,13 +390,50 @@ func (w *witness) read(x string) (state, error) {
 	}
 }
 
-// writeLog stores log as the key event log of the identity x, unless st,
-// its state, already holds these bytes.
-func (w *witness) writeLog(x string, st state, log []byte) error {
-	if bytes.Equal(st.log, log) {
+// setSnapshot makes data, a key snapshot, that of s.
+func (s *state) setSnapshot(data []byte) error {
+	if c := keylog.CheckKeySnapshot(data); c.Error != nil {
+		return fmt.Errorf("not a key snapshot: %s", *c.Error)
+	}
+	v, err := canonical.Parse(data)
+	if err != nil {
+		return err
+	}
+	records, _ := v.Get("records")
+	s.snapshot, s.records = data, records.Elems
+	return nil
+}
+
+// writeLog adds events to the log file of the identity x and to st, its
+// state. A key event log is limited (RFC-0002 §8): when events do not fit,
+// the file is kept as <hex>-<n>.json, where n counts from 1, and a new one
+// holds events alone.
+func (w *witness) writeLog(x string, st *state, events []canonical.Value) error {
+	all := keylog.Merge(slices.Concat(st.events, events))
+	if len(all) == len(st.events) {
 		return nil
 	}
-	return replaceFile(w.path(x, logExt), log)
+	log := canonical.Encode(keylog.Log(all...))
+	if len(all) > keylog.MaxEvents || len(log) > canonical.MaxSize {
+		for n := 1; ; n++ {
+			full := w.path(x, fmt.Sprintf("-%d%s", n, logExt))
+			if _, err := os.Lstat(full); err == nil {
+				continue
+			} else if !errors.Is(err, fs.ErrNotExist) {
+				return err
+			}
+			if err := os.Rename(w.path(x, logExt), full); err != nil {
+				return err
+			}
+			break
+		}
+		all, log = events, canonical.Encode(keylog.Log(events...))
+	}
+	if err := replaceFile(w.path(x, logExt), log); err != nil {
+		return err
+	}
+	st.events = all
+	return nil
 }
 
 // writeSigned stores the records of the checkpoints signed for x.
@@ -341,7 +466,7 @@ func (w *witness) summaries() ([]summary, error) {
 	for _, e := range entries {
 		ext := filepath.Ext(e.Name())
 		x := didPrefix + strings.TrimSuffix(e.Name(), ext)
-		if (ext == logExt || ext == signedExt) && identity.IsDIDWarded(x) {
+		if (ext == logExt || ext == snapshotExt || ext == signedExt) && identity.IsDIDWarded(x) {
 			ids = append(ids, x)
 		}
 	}
@@ -356,10 +481,8 @@ func (w *witness) summaries() ([]summary, error) {
 		if last := st.last(); last != nil {
 			s.Head, s.Sequence, s.IssuedAt = &last.Head, &last.Sequence, &last.IssuedAt
 		}
-		for _, r := range keylog.VerifyKeyEvents(st.log).Identities {
-			if r.Identity == x {
-				s.Fork = r.Fork
-			}
+		if s.Fork, err = st.fork(x, st.missing(st.events)); err != nil {
+			return nil, err
 		}
 		out = append(out, s)
 	}

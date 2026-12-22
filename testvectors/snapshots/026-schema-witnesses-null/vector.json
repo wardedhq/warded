@@ -1,0 +1,12 @@
+{
+  "id": "026-schema-witnesses-null",
+  "description": "RFC-0002 §8.1 S1: the snapshot of alice-x's witnessed inception with witnesses null; an absent member is absent, never null (E_SCHEMA).",
+  "category": "invalid",
+  "invariants": [],
+  "entry": "check-snapshot",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_SCHEMA",
+    "snapshot_id": null
+  }
+}

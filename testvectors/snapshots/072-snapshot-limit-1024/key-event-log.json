@@ -1,0 +1,41 @@
+{
+  "type": "warded.key-event-log",
+  "key_events": [
+    {
+      "payload": {
+        "type": "warded.key-event",
+        "kind": "rotation",
+        "identity": "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+        "sequence": 1023,
+        "prev": "sha256:2e0e407bd9ba17514dba8f38f48d5b9541e834380eae98959148e6594b2f35a8",
+        "nonce": "Vq8HY5PnVyy9AADcuZ992w",
+        "key": "did:key:z6MkjSDm18AH9M8X87e2aiAHiP2DgdKq3GzV8v5mpe242duW",
+        "next": {
+          "threshold": 2,
+          "digests": [
+            "sha256:435945e889572ab5fcc26576fdec20d302ecdc6be902483bcbb0c48eb5549d9f",
+            "sha256:7a99aef9703d75d90f2bf9f3e8969096ddef3ab176c7c98bb124abe090e0fad0",
+            "sha256:9b8c119c30d9156df8d05793a259cda002b0df59733fa4be5a33a77793f7250b"
+          ]
+        }
+      },
+      "signatures": [
+        {
+          "alg": "Ed25519",
+          "key": "did:key:z6MkjSDm18AH9M8X87e2aiAHiP2DgdKq3GzV8v5mpe242duW",
+          "value": "8PyP1QQGFy7aeqdZ7hFiwdvUWUR2JxoLLWImnZgY-dQ6R474YEt4xYvcTvfNcrvuuoFGilEpwJAHeqx58mDfBA"
+        },
+        {
+          "alg": "Ed25519",
+          "key": "did:key:z6MkqhXuvSiiWxUGX84hLgFeN5hWC6a9RY2JufeGYDZAE6zD",
+          "value": "12ltqcGJ4O_RDf1Sj8qpZzyWcu90yM3Qa22utPiTZC0iQFwugDpH57RjBqIQkMYZNlJD56NxY0n5OMs_Nt1VDQ"
+        },
+        {
+          "alg": "Ed25519",
+          "key": "did:key:z6MksbXQekU7F7vznHv1YMVPpANREAHLPdkbu2UhyaEExWvk",
+          "value": "A51Vs4ZJP_DjmQb7ouS0cX7zrF0CtK1DZVTaOV9vuXuSVfA3UPONSyBEDxPv0_c9coVA_HH0RkukcEXdxZf0CA"
+        }
+      ]
+    }
+  ]
+}

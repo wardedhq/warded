@@ -1,0 +1,33 @@
+{
+  "id": "729-kel-history-log-own-copy-signers",
+  "description": "RFC-0002 K3, §6.3 K9 clause 2: key_events holds the inception and a copy of rotation 1 signed by alice-rot-1 and alice-op-2 only, one rotation key where the inception asks for two; the supplied log holds the inception and the genuine copy, with the same event_id, which passes H6. The copy of the bundle is the one that is judged, and K9 has not checked it yet: INVALID E_KEL_AUTHORITY, as without the history.",
+  "category": "invalid",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "key_history": {
+    "logs": [
+      "log-1.json"
+    ],
+    "snapshots": []
+  },
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_KEL_AUTHORITY",
+    "agreement_id": null,
+    "version_id": null,
+    "lineage": null,
+    "depends_on": null,
+    "state": null,
+    "missing_consents": null,
+    "window": null,
+    "key_revocation": "unsupported",
+    "identities": null,
+    "key_basis": null,
+    "key_freshness": null,
+    "key_snapshots": null,
+    "delegation_revocation": null,
+    "authority": null,
+    "dependency_check": "unsupported",
+    "supersession": "unchecked"
+  }
+}

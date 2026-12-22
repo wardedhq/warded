@@ -1,0 +1,16 @@
+{
+  "id": "058-snapshot-invalid-other-identity",
+  "description": "RFC-0002 §8.2 N1: alice-w's inception, and bob-w's inception with a rotation 1 signed by keys that it never committed to. A log that fails the key event steps for one identity makes no snapshot of another (E_KEL_AUTHORITY).",
+  "category": "invalid",
+  "invariants": [],
+  "entry": "snapshot",
+  "identity": "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+  "anchor": null,
+  "base": null,
+  "expected": {
+    "error": "E_KEL_AUTHORITY",
+    "snapshot_id": null,
+    "sequence": null
+  },
+  "expected_snapshot": null
+}

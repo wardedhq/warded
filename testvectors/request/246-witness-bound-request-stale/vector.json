@@ -39,6 +39,7 @@
         "witnessed_at": null
       }
     ],
+    "key_snapshots": [],
     "agreement": {
       "verdict": "VALID",
       "error": null,

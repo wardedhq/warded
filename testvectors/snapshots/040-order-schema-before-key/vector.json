@@ -1,0 +1,12 @@
+{
+  "id": "040-order-schema-before-key",
+  "description": "RFC-0002 §8.1: key-rejected with a seals member in the last record. S1 checks every record before S2 checks any key (E_SCHEMA).",
+  "category": "invalid",
+  "invariants": [],
+  "entry": "check-snapshot",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_SCHEMA",
+    "snapshot_id": null
+  }
+}

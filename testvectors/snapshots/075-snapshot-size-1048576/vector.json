@@ -1,0 +1,16 @@
+{
+  "id": "075-snapshot-size-1048576",
+  "description": "RFC-0002 §8.2 N5: the base has alice-w's inception and 444 made-up records, nearly all as large as the rules allow; the log holds a terminal rotation signed by the rotation keys that the last of them commits to. The key snapshot has exactly 1 MiB (1048576 bytes) in its warded-jcs-v1 form, the maximum.",
+  "category": "valid",
+  "invariants": [],
+  "entry": "snapshot",
+  "identity": "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+  "anchor": null,
+  "base": "base-snapshot.json",
+  "expected": {
+    "error": null,
+    "snapshot_id": "sha256:4c1adecf6b310e46d96b5220050be6a2b3efe8b6055f71a764a3983fcdd61539",
+    "sequence": 445
+  },
+  "expected_snapshot": "expected-snapshot.json"
+}

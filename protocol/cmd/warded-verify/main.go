@@ -6,16 +6,27 @@
 // and the key events of did:warded actors), negotiation bundles (RFC-0005,
 // including declared conflicts), request bundles (RFC-0007, resource
 // requests under resource delegations) and key event logs (RFC-0002 §8),
-// merges key events, and canonicalizes warded-json-v1 documents.
+// makes and checks key snapshots (RFC-0002 §8.1, §8.2), merges key events,
+// and canonicalizes warded-json-v1 documents.
 //
-//	warded-verify verify --at <timestamp> <bundle-file>
-//	warded-verify verify-negotiation --at <timestamp> <negotiation-file>
-//	warded-verify verify-request --at <timestamp> [--owner <actor>] [--server <actor>] <request-bundle-file>
+//	warded-verify verify --at <timestamp> [<key history>] <bundle-file>
+//	warded-verify verify-negotiation --at <timestamp> [<key history>] <negotiation-file>
+//	warded-verify verify-request --at <timestamp> [--owner <actor>] [--server <actor>] [<key history>] <request-bundle-file>
 //	warded-verify keys <key-event-log-file>
+//	warded-verify keys snapshot --identity <did:warded> [--anchor <event_id>] [--base <file>] [--out <file>] [--check <file>] <key-event-log-file>
+//	warded-verify keys check-snapshot <key-snapshot-file>
 //	warded-verify keys merge <file> <file>...
 //	warded-verify canonicalize <file>
 //
-// A file argument of "-" reads standard input (at most once).
+// A file argument of "-" reads standard input, at most once per command
+// over all the files it names. <key history> is the key history that the
+// caller holds and supplies (RFC-0002 §6.6): "--key-events <file>" for a
+// key event log and "--key-snapshot <file>" for a key snapshot, each any
+// number of times, in any position; the order of the logs is that of the
+// arguments. They are two options because a log proves itself, while a
+// snapshot is trusted (RFC-0002 §5.12). A history that fails one of H1 to
+// H6 is a usage error, whatever the bundle.
+//
 // verify-negotiation takes the same arguments as verify and prints the
 // RFC-0005 §11.3 result object. verify-request prints the RFC-0007 §9.2
 // result object, and takes in addition the expected owner and server, each
@@ -28,8 +39,19 @@
 // server, whether it matches, mismatches, or was not compared (no
 // expected value given, or no value in the result). keys runs
 // VerifyKeyEvents, which takes no verification time, and prints its
-// result object (RFC-0002 §8); a file named "merge" is given as
-// "./merge".
+// result object (RFC-0002 §8); a file named "merge", "snapshot" or
+// "check-snapshot" is given as "./merge", and so on.
+//
+// keys snapshot runs SnapshotKeyEvents (RFC-0002 §8.2) on one key event log
+// for the identity given: up to its tip, or to the event_id given with
+// --anchor, extending the key snapshot given with --base. It prints one
+// line, the object {error, snapshot_id, sequence}, and with --out writes
+// the snapshot, in canonical form, to that file, only when it exits 0.
+// --check compares the snapshot_id with that of the key snapshot in the
+// file given: the audit of a snapshot by whoever holds the log. keys
+// check-snapshot runs CheckKeySnapshot (RFC-0002 §8.1) and prints its
+// result object. Neither says that a snapshot is true: only making it
+// again from the logs does.
 //
 // keys merge is assembler tooling of this command only, not a
 // verification entry point: the TypeScript verifier has no such command,
@@ -61,13 +83,16 @@
 // key events and checkpoints of a bundle serve its own run only (RFC-0007
 // §5.1). keys merge does not verify the result.
 //
-// Exit codes: verify, verify-negotiation, verify-request and keys 0 VALID,
-// 1 INVALID, 2 INDETERMINATE; verify-request 3 when the result is VALID
-// but names another owner or server than the one given with --owner or
-// --server; canonicalize and keys merge 0 success, 1 rejected input
-// (printed as {"error": code}); 64 usage error (bad arguments, invalid
-// --at, an --owner or --server that is not an actor identifier,
-// unreadable input).
+// Exit codes: verify, verify-negotiation, verify-request, keys and keys
+// check-snapshot 0 VALID, 1 INVALID, 2 INDETERMINATE; verify-request 3 when
+// the result is VALID but names another owner or server than the one given
+// with --owner or --server; keys snapshot 0 success, 1 an error or a
+// snapshot other than that of --check; canonicalize and keys merge 0
+// success, 1 rejected input (printed as {"error": code}); 64 usage error,
+// with nothing on standard output (bad arguments, invalid --at, a supplied
+// key history that fails H1 to H6, an --owner or --server that is not an
+// actor identifier, an --identity or --anchor of the wrong form, unreadable
+// input).
 package main
 
 import (
@@ -94,22 +119,29 @@ const (
 )
 
 const usage = `usage:
-  warded-verify verify --at <timestamp> <bundle-file>
-  warded-verify verify-negotiation --at <timestamp> <negotiation-file>
-  warded-verify verify-request --at <timestamp> [--owner <actor>] [--server <actor>] <request-bundle-file>
+  warded-verify verify --at <timestamp> [<key history>] <bundle-file>
+  warded-verify verify-negotiation --at <timestamp> [<key history>] <negotiation-file>
+  warded-verify verify-request --at <timestamp> [--owner <actor>] [--server <actor>] [<key history>] <request-bundle-file>
   warded-verify keys <key-event-log-file>
+  warded-verify keys snapshot --identity <did:warded> [--anchor <event_id>] [--base <file>] [--out <file>] [--check <file>] <key-event-log-file>
+  warded-verify keys check-snapshot <key-snapshot-file>
   warded-verify keys merge <file> <file>...
   warded-verify canonicalize <file>
-A file of "-" reads standard input. verify-request compares the owner and
+A file of "-" reads standard input, once at most. <key history> is what
+you hold yourself about did:warded identities: --key-events <file> for a
+key event log, --key-snapshot <file> for a key snapshot you trust, each
+any number of times (RFC-0002 §6.6). verify-request compares the owner and
 the server of its result with --owner and --server, if given, and reports
 on stderr whether each matches or was not compared; it exits 3 when the
-result is VALID but names another owner or server. keys merge is
-assembler tooling of this Go command only, not a verification entry point
-(the TypeScript verifier has no such command): it merges the key events of
-the files by event_id, and their witness checkpoints by checkpoint_id,
-into the first file and, for a negotiation bundle or a request bundle,
-also into each embedded bundle that judges their identity (RFC-0002 §5.9,
-§5.11). It does not verify its output.
+result is VALID but names another owner or server. keys snapshot makes a
+key snapshot from a key event log (RFC-0002 §8.2): it prints the
+snapshot_id, writes the snapshot to --out, and compares it with --check.
+keys merge is assembler tooling of this Go command only, not a
+verification entry point (the TypeScript verifier has no such command): it
+merges the key events of the files by event_id, and their witness
+checkpoints by checkpoint_id, into the first file and, for a negotiation
+bundle or a request bundle, also into each embedded bundle that judges
+their identity (RFC-0002 §5.9, §5.11). It does not verify its output.
 `
 
 func main() {
@@ -129,8 +161,15 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	case "verify-request":
 		return cmdVerifyRequest(args[1:], stdin, stdout, stderr)
 	case "keys":
-		if len(args) > 1 && args[1] == "merge" {
-			return cmdKeysMerge(args[2:], stdin, stdout, stderr)
+		if len(args) > 1 {
+			switch args[1] {
+			case "merge":
+				return cmdKeysMerge(args[2:], stdin, stdout, stderr)
+			case "snapshot":
+				return cmdKeysSnapshot(args[2:], stdin, stdout, stderr)
+			case "check-snapshot":
+				return cmdKeysCheckSnapshot(args[2:], stdin, stdout, stderr)
+			}
 		}
 		return cmdKeys(args[1:], stdin, stdout, stderr)
 	case "canonicalize":
@@ -143,31 +182,31 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 
 // verifyFunc runs one verification entry point and returns the result
 // object to print and its verdict.
-type verifyFunc func(data []byte, at string) (result any, verdict string, err error)
+type verifyFunc func(data []byte, at string, history keylog.History) (result any, verdict string, err error)
 
-func verifyBundle(data []byte, at string) (any, string, error) {
-	res, err := verifier.Verify(data, at)
+func verifyBundle(data []byte, at string, history keylog.History) (any, string, error) {
+	res, err := verifier.VerifyWithHistory(data, at, history)
 	return res, res.Verdict, err
 }
 
-func verifyNegotiation(data []byte, at string) (any, string, error) {
-	res, err := verifier.VerifyNegotiation(data, at)
+func verifyNegotiation(data []byte, at string, history keylog.History) (any, string, error) {
+	res, err := verifier.VerifyNegotiationWithHistory(data, at, history)
 	return res, res.Verdict, err
 }
 
 func cmdVerify(args []string, stdin io.Reader, stdout, stderr io.Writer, verify verifyFunc) int {
-	opts, file, err := parseVerifyArgs(args)
+	opts, err := parseVerifyArgs(args)
 	if err != nil {
 		warn(stderr, err)
 		printUsage(stderr)
 		return exitUsage
 	}
-	data, err := readInput(file, stdin)
+	data, history, err := readVerifyInputs(opts, stdin)
 	if err != nil {
 		warn(stderr, err)
 		return exitUsage
 	}
-	res, verdict, err := verify(data, opts["at"])
+	res, verdict, err := verify(data, opts.one["at"], history)
 	if err != nil {
 		warn(stderr, err)
 		return exitUsage
@@ -195,11 +234,11 @@ func verdictExit(verdict string) int {
 // with --owner and --server (RFC-0007 §11.9): one line on stderr per
 // field, and exit 3 when a VALID result names another owner or server.
 func cmdVerifyRequest(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
-	opts, file, err := parseVerifyArgs(args, "owner", "server")
+	opts, err := parseVerifyArgs(args, "owner", "server")
 	if err == nil {
 		// The first invalid value is reported, --owner before --server.
 		for _, name := range []string{"owner", "server"} {
-			if v, ok := opts[name]; ok && !identity.IsActorSyntax(v) {
+			if v, ok := opts.one[name]; ok && !identity.IsActorSyntax(v) {
 				err = fmt.Errorf("--%s %q is not an actor identifier (did:key or did:warded)", name, v)
 				break
 			}
@@ -210,12 +249,12 @@ func cmdVerifyRequest(args []string, stdin io.Reader, stdout, stderr io.Writer) 
 		printUsage(stderr)
 		return exitUsage
 	}
-	data, err := readInput(file, stdin)
+	data, history, err := readVerifyInputs(opts, stdin)
 	if err != nil {
 		warn(stderr, err)
 		return exitUsage
 	}
-	res, err := verifier.VerifyRequest(data, opts["at"])
+	res, err := verifier.VerifyRequestWithHistory(data, opts.one["at"], history)
 	if err != nil {
 		warn(stderr, err)
 		return exitUsage
@@ -229,7 +268,7 @@ func cmdVerifyRequest(args []string, stdin io.Reader, stdout, stderr io.Writer) 
 		name string
 		got  *string
 	}{{"owner", res.Owner}, {"server", res.Server}} {
-		want, given := opts[c.name]
+		want, given := opts.one[c.name]
 		switch {
 		case !given:
 			warn(stderr, c.name+": not compared with any expected "+c.name+" (no --"+c.name+")")
@@ -274,6 +313,102 @@ func cmdKeys(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	default:
 		return 2
 	}
+}
+
+// cmdKeysSnapshot runs SnapshotKeyEvents (RFC-0002 §8.2) on one key event
+// log and prints its result object, which does not hold the snapshot:
+// --out names the file it is written to, and --check a key snapshot to
+// compare it with. Nothing is written unless the command exits 0.
+func cmdKeysSnapshot(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
+	opts, err := parseArgs(args, []string{"identity", "anchor", "base", "out", "check"}, nil)
+	x, anchor := opts.one["identity"], opts.one["anchor"]
+	_, anchored := opts.one["anchor"]
+	switch {
+	case err != nil:
+	case len(opts.files) != 1:
+		err = errors.New("expected exactly one key event log file")
+	case !identity.IsDIDWarded(x):
+		err = fmt.Errorf("--identity %q is not a did:warded identifier", x)
+	case anchored && !canonical.IsHashRef(anchor):
+		err = fmt.Errorf("--anchor %q is not an event_id", anchor)
+	case opts.one["out"] == "-":
+		err = errors.New("--out needs a file: standard output holds the result")
+	}
+	if err != nil {
+		warn(stderr, err)
+		printUsage(stderr)
+		return exitUsage
+	}
+	in := inputs{stdin: stdin}
+	log := in.read(opts.files[0])
+	var base, check []byte
+	if name, ok := opts.one["base"]; ok {
+		base = in.read(name)
+	}
+	checkName, checked := opts.one["check"]
+	if checked {
+		check = in.read(checkName)
+	}
+	if in.err != nil {
+		warn(stderr, in.err)
+		return exitUsage
+	}
+	res, err := keylog.SnapshotKeyEvents(log, x, anchor, base)
+	if err != nil {
+		warn(stderr, err)
+		return exitUsage
+	}
+	code := 0
+	if res.Error != nil {
+		code = 1
+	}
+	if checked && code == 0 {
+		switch c := keylog.CheckKeySnapshot(check); {
+		case c.Verdict != keylog.Valid:
+			warn(stderr, "check: "+checkName+" is not a key snapshot ("+*c.Error+")")
+			code = 1
+		case *c.SnapshotID != *res.SnapshotID:
+			warn(stderr, "check: MISMATCH: "+checkName+" has the snapshot_id "+*c.SnapshotID)
+			code = 1
+		default:
+			warn(stderr, "check: "+checkName+" is this key snapshot")
+		}
+	}
+	if out, ok := opts.one["out"]; ok && code == 0 {
+		if err := replaceFile(out, res.Snapshot); err != nil {
+			warn(stderr, err)
+			return exitUsage
+		}
+	}
+	if err := writeJSON(stdout, res); err != nil {
+		warn(stderr, err)
+		return exitUsage
+	}
+	return code
+}
+
+// cmdKeysCheckSnapshot runs CheckKeySnapshot (RFC-0002 §8.1) on one file.
+func cmdKeysCheckSnapshot(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
+	opts, err := parseArgs(args, nil, nil)
+	if err == nil && len(opts.files) != 1 {
+		err = errors.New("expected exactly one key snapshot file")
+	}
+	if err != nil {
+		warn(stderr, err)
+		printUsage(stderr)
+		return exitUsage
+	}
+	data, err := readInput(opts.files[0], stdin)
+	if err != nil {
+		warn(stderr, err)
+		return exitUsage
+	}
+	res := keylog.CheckKeySnapshot(data)
+	if err := writeJSON(stdout, res); err != nil {
+		warn(stderr, err)
+		return exitUsage
+	}
+	return verdictExit(res.Verdict)
 }
 
 // cmdKeysMerge merges the key events of two or more JSON objects, by
@@ -563,16 +698,27 @@ func cmdCanonicalize(args []string, stdin io.Reader, stdout, stderr io.Writer) i
 	return 0
 }
 
-// parseVerifyArgs implements the argument grammar shared with the
-// TypeScript CLI: "--at <ts>" or "--at=<ts>" exactly once, and each of the
-// options named in extra ("--name <value>" or "--name=<value>") at most
-// once, in any position; exactly one positional file ("-" is stdin); any
-// other argument starting with "-" (including "-at" and "--") is a usage
-// error. It returns the option values by name ("at" always present).
-func parseVerifyArgs(args []string, extra ...string) (opts map[string]string, file string, err error) {
-	names := append([]string{"at"}, extra...)
-	opts = map[string]string{}
-	var files []string
+// options holds the arguments of a command: the options that are given at
+// most once, those that are given any number of times, in order, and the
+// positional arguments.
+type options struct {
+	one   map[string]string
+	many  map[string][]string
+	files []string
+}
+
+// parseArgs implements the argument grammar shared with the TypeScript CLI:
+// each option as "--name <value>" or "--name=<value>", in any position, at
+// most once for the names of single and any number of times for those of
+// repeated; any other argument starting with "-", but "-" itself (stdin), is
+// a usage error; every other argument is a file.
+func parseArgs(args, single, repeated []string) (options, error) {
+	opts := options{one: map[string]string{}, many: map[string][]string{}}
+	isRepeated := map[string]bool{}
+	for _, n := range repeated {
+		isRepeated[n] = true
+	}
+	names := append(append([]string{}, single...), repeated...)
 	for i := 0; i < len(args); i++ {
 		a := args[i]
 		name, value, isOpt := "", "", false
@@ -580,7 +726,7 @@ func parseVerifyArgs(args []string, extra ...string) (opts map[string]string, fi
 			switch {
 			case a == "--"+n:
 				if i+1 >= len(args) {
-					return nil, "", fmt.Errorf("--%s requires a value", n)
+					return options{}, fmt.Errorf("--%s requires a value", n)
 				}
 				i++
 				name, value, isOpt = n, args[i], true
@@ -592,24 +738,99 @@ func parseVerifyArgs(args []string, extra ...string) (opts map[string]string, fi
 			}
 		}
 		switch {
+		case isOpt && isRepeated[name]:
+			opts.many[name] = append(opts.many[name], value)
 		case isOpt:
-			if _, dup := opts[name]; dup {
-				return nil, "", fmt.Errorf("--%s given more than once", name)
+			if _, dup := opts.one[name]; dup {
+				return options{}, fmt.Errorf("--%s given more than once", name)
 			}
-			opts[name] = value
+			opts.one[name] = value
 		case a != "-" && strings.HasPrefix(a, "-"):
-			return nil, "", fmt.Errorf("unknown option %s", a)
+			return options{}, fmt.Errorf("unknown option %s", a)
 		default:
-			files = append(files, a)
+			opts.files = append(opts.files, a)
 		}
 	}
-	if _, ok := opts["at"]; !ok {
-		return nil, "", errors.New("missing --at <timestamp>")
+	return opts, nil
+}
+
+// parseVerifyArgs is parseArgs for the three verification commands: "--at"
+// exactly once, the options named in extra at most once, the supplied key
+// history ("--key-events" and "--key-snapshot") any number of times, and
+// exactly one file.
+func parseVerifyArgs(args []string, extra ...string) (options, error) {
+	opts, err := parseArgs(args, append([]string{"at"}, extra...), []string{"key-events", "key-snapshot"})
+	if err != nil {
+		return options{}, err
 	}
-	if len(files) != 1 {
-		return nil, "", errors.New("expected exactly one input file")
+	if _, ok := opts.one["at"]; !ok {
+		return options{}, errors.New("missing --at <timestamp>")
 	}
-	return opts, files[0], nil
+	if len(opts.files) != 1 {
+		return options{}, errors.New("expected exactly one input file")
+	}
+	return opts, nil
+}
+
+// readVerifyInputs reads the bundle and the supplied key history of a
+// verification command.
+func readVerifyInputs(opts options, stdin io.Reader) ([]byte, keylog.History, error) {
+	in := inputs{stdin: stdin}
+	data := in.read(opts.files[0])
+	var h keylog.History
+	for _, name := range opts.many["key-events"] {
+		h.Logs = append(h.Logs, in.read(name))
+	}
+	for _, name := range opts.many["key-snapshot"] {
+		h.Snapshots = append(h.Snapshots, in.read(name))
+	}
+	return data, h, in.err
+}
+
+// inputs reads the files of one command. err is the first failure: a file
+// that cannot be read, or "-" given more than once.
+type inputs struct {
+	stdin io.Reader
+	used  bool // stdin is read
+	err   error
+}
+
+func (in *inputs) read(name string) []byte {
+	if in.err != nil {
+		return nil
+	}
+	if name == "-" {
+		if in.used {
+			in.err = errors.New("standard input given more than once")
+			return nil
+		}
+		in.used = true
+	}
+	data, err := readInput(name, in.stdin)
+	if err != nil {
+		in.err = err
+	}
+	return data
+}
+
+// replaceFile writes data to the file name through a new file beside it,
+// which then takes its place: whatever fails, name holds its old content or
+// data. A relying party extends its own key snapshot in place that way
+// (--base F --out F) and never loses it.
+func replaceFile(name string, data []byte) error {
+	tmp := name + ".tmp"
+	f, err := os.OpenFile(tmp, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o666)
+	if err != nil {
+		return err
+	}
+	_, err = f.Write(data)
+	if err = errors.Join(err, f.Sync(), f.Close()); err == nil {
+		err = os.Rename(tmp, name)
+	}
+	if err != nil {
+		return errors.Join(err, os.Remove(tmp))
+	}
+	return nil
 }
 
 // readInput reads a file (or stdin for "-") as raw bytes. At most

@@ -1,0 +1,52 @@
+{
+  "type": "warded.key-snapshot",
+  "identity": "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+  "records": [
+    {
+      "event": "sha256:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+      "nonce": "11LY9Uefh8RfC_q8b2fRQg",
+      "key": "did:key:z6MkjSDm18AH9M8X87e2aiAHiP2DgdKq3GzV8v5mpe242duW",
+      "next": {
+        "threshold": 2,
+        "digests": [
+          "sha256:4d86682a964eecdd02d7de1e4eff3525ba4cbff1ce826f59423c8c8846268646",
+          "sha256:aecae7e7d0f56a005e771cf53520e97d5d919a21164f2814c8ec27199b29ab43",
+          "sha256:ce2c2599b6fbbb712cff652456d668496323bace5eec3626cdda82359d42d591"
+        ]
+      }
+    },
+    {
+      "event": "sha256:4b346012f9c12075e802e8811989b657c549ad128bb29cfa2f8e30a8e48cff3d",
+      "nonce": "E5KiR0UG90Mgl1AGlJZkRg",
+      "key": "did:key:z6MkeXATEjyXENzBXBxgC5EHk2JE5aqd7qMGGtDpLUH1e2Sj",
+      "next": {
+        "threshold": 2,
+        "digests": [
+          "sha256:870ea1f6fd3aba5d942008dbfec6d9d94bfbd77f19086fb7f5b0209b3ad4f410",
+          "sha256:b5b351bd6a797bffeb2edd6530301ef29916852d72721ab4599f7ccafc0b29b7",
+          "sha256:d6b542aaa8128b7514b05a6a21fa66ea7392c80076ec61faf2bc72deb194074f"
+        ]
+      }
+    },
+    {
+      "event": "sha256:85892bca55dc6b1643b686ca73bd78f8af92bbb2c9256c2e9416a2f55a3a1410",
+      "nonce": "FvZj4VMNDHbXhcBgEpKiAw",
+      "key": "did:key:z6MkjH7gtvoDUhmGku799inNThoEqEjhFwL3CUGgKkdWKf8B",
+      "next": {
+        "threshold": 2,
+        "digests": [
+          "sha256:21ddb711d31f923869a8b5c965ed3b3b6a2320e3479c828e1a5678e144d99260",
+          "sha256:ed999dac7856ba568d67dd3edc935bc14ba611f8fd81863598dc28d82d558d7b",
+          "sha256:f56808aa06da7ea3bf263473bf5d46ef7740d716a075607596ff25268cc7cf8f"
+        ]
+      },
+      "compromised": [
+        "did:key:z6MkjSDm18AH9M8X87e2aiAHiP2DgdKq3GzV8v5mpe242duW"
+      ]
+    },
+    {
+      "event": "sha256:a02ea97865aee80152cbfa9456051e776416771dec003bdab091d69f1d754877",
+      "nonce": "2siSgnAe537s__IGQDZoKg"
+    }
+  ]
+}

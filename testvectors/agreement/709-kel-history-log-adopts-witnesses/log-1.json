@@ -1,0 +1,50 @@
+{
+  "type": "warded.key-event-log",
+  "key_events": [
+    {
+      "payload": {
+        "type": "warded.key-event.witnessed",
+        "kind": "rotation",
+        "identity": "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+        "sequence": 1,
+        "prev": "sha256:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+        "nonce": "BCg_OrajGXY1rN3egBK6OA",
+        "key": "did:key:z6MkngqzeyT2LdMPaw1gUgpXNSrEW4G8DdtJs3EczCqoCLyc",
+        "next": {
+          "threshold": 2,
+          "digests": [
+            "sha256:3a43edca7707ae54bcfac73dbea30705841b4151e4cb0b6a7a93315cb46028a7",
+            "sha256:7a368dc334ea25a6bcf4b0769af6d14c002da87951d7ccb98a4808707f9c6fd6",
+            "sha256:b508404d299b37d38dc2c5dae463d3f039021bb4e4f0e9f979cfb94749dfdb40"
+          ]
+        },
+        "witnesses": {
+          "threshold": 2,
+          "keys": [
+            "did:key:z6MkgH4KGPMGngsxAyaKnTdj6mNBsEb6eifKSQxfHhgsgNZu",
+            "did:key:z6MkkwGj4kS4bGB5ARQzUccj3txMtSF1j2jY5obJxKsyfGKq",
+            "did:key:z6Mkoh57NMfi53i8ZknEsUicENU1kP5CgScApgMKhrHZksWD"
+          ],
+          "max_age": 86400
+        }
+      },
+      "signatures": [
+        {
+          "alg": "Ed25519",
+          "key": "did:key:z6MkngqzeyT2LdMPaw1gUgpXNSrEW4G8DdtJs3EczCqoCLyc",
+          "value": "GfqYlhRIlerWBkWW9FGPYaQhb6o87x0VqHcFN307VnAzWwVRR9PEcmfyrjc53uhBK6Phpp950YK5hfbFVxs5BA"
+        },
+        {
+          "alg": "Ed25519",
+          "key": "did:key:z6MkqhXuvSiiWxUGX84hLgFeN5hWC6a9RY2JufeGYDZAE6zD",
+          "value": "5aD-qZOc7RQ-gBxNqv0Bs_TKW-HL98eX0IDd2IdzZWrF2gqIZvsK8jmPZdYVfu8MYMra-zNcqj18Xj7KJuryAQ"
+        },
+        {
+          "alg": "Ed25519",
+          "key": "did:key:z6MksbXQekU7F7vznHv1YMVPpANREAHLPdkbu2UhyaEExWvk",
+          "value": "ys2mUAEv2VVJEMEfkYy26KxZ3TYRQGojjS33-ZqQBP_JShhwzJ0tsubj-wgG16cgEwzLmBvHUP96xlMd814rCA"
+        }
+      ]
+    }
+  ]
+}

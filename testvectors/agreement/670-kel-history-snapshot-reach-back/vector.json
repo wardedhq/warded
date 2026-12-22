@@ -1,0 +1,48 @@
+{
+  "id": "670-kel-history-snapshot-reach-back",
+  "description": "RFC-0002 §6.3 K9 clause 3, §7.1 KS5: the supplied key snapshot summarizes the inception and rotation 1; key_events holds rotation 2, which declares alice-op-1, an op key of record 0 below the anchor. The declaration is accepted against the records: INDETERMINATE E_KEY_COMPROMISED, missing [alice-w]; report sequence 2, compromised [alice-op-1].",
+  "category": "indeterminate",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "key_history": {
+    "logs": [],
+    "snapshots": [
+      "snapshot-1.json"
+    ]
+  },
+  "expected": {
+    "verdict": "INDETERMINATE",
+    "error": "E_KEY_COMPROMISED",
+    "agreement_id": "sha256:193d3fdabe3ce80e2da81be58470362a1aac5e4677be10fe4106c506107e3960",
+    "version_id": "sha256:193d3fdabe3ce80e2da81be58470362a1aac5e4677be10fe4106c506107e3960",
+    "lineage": [],
+    "depends_on": [],
+    "state": "PROPOSED",
+    "missing_consents": [
+      "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0"
+    ],
+    "window": null,
+    "key_revocation": "unsupported",
+    "identities": [
+      {
+        "identity": "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+        "tip": "sha256:85892bca55dc6b1643b686ca73bd78f8af92bbb2c9256c2e9416a2f55a3a1410",
+        "sequence": 2,
+        "terminal": false,
+        "fork": null,
+        "compromised": [
+          "did:key:z6MkjSDm18AH9M8X87e2aiAHiP2DgdKq3GzV8v5mpe242duW"
+        ]
+      }
+    ],
+    "key_basis": [],
+    "key_freshness": [],
+    "key_snapshots": [
+      "sha256:2cf94d7479b3f4c1000eeaaad04725d7c555a01842b34e8a761be2754ba00332"
+    ],
+    "delegation_revocation": "none",
+    "authority": [],
+    "dependency_check": "unsupported",
+    "supersession": "unchecked"
+  }
+}

@@ -24,9 +24,16 @@ type reqVector struct {
 	at     string
 	exp    RequestResult
 	raw    json.RawMessage // the expected result as written
+	hist   keylog.History  // the supplied key history
 }
 
-// requestVectors loads every request/ vector.
+// verify runs VerifyRequest on a bundle with the key history of v.
+func (v reqVector) verify(bundle []byte, at string) (RequestResult, error) {
+	return VerifyRequestWithHistory(bundle, at, v.hist)
+}
+
+// requestVectors loads every request/ vector that expects a result
+// (TestHistoryUsageErrors runs the others).
 func requestVectors(t testing.TB) []reqVector {
 	t.Helper()
 	var index struct {
@@ -48,6 +55,7 @@ func requestVectors(t testing.TB) []reqVector {
 		var d struct {
 			VerificationTime string          `json:"verification_time"`
 			Expected         json.RawMessage `json:"expected"`
+			historyDescriptor
 		}
 		db, err := os.ReadFile(filepath.Join(dir, "vector.json"))
 		if err != nil {
@@ -56,7 +64,10 @@ func requestVectors(t testing.TB) []reqVector {
 		if err := json.Unmarshal(db, &d); err != nil {
 			t.Fatal(err)
 		}
-		v := reqVector{id: filepath.Base(p), at: d.VerificationTime, raw: d.Expected}
+		if d.ExpectedUsageError {
+			continue
+		}
+		v := reqVector{id: filepath.Base(p), at: d.VerificationTime, raw: d.Expected, hist: d.history(t, dir)}
 		if err := json.Unmarshal(d.Expected, &v.exp); err != nil {
 			t.Fatal(err)
 		}
@@ -73,7 +84,7 @@ func requestVectors(t testing.TB) []reqVector {
 func TestRequestVectors(t *testing.T) {
 	for _, v := range requestVectors(t) {
 		t.Run(v.id, func(t *testing.T) {
-			got, err := VerifyRequest(v.bundle, v.at)
+			got, err := v.verify(v.bundle, v.at)
 			if err != nil {
 				t.Fatalf("malformed vector: %v", err)
 			}
@@ -106,7 +117,7 @@ func TestRequestResultJSON(t *testing.T) {
 		t.Fatal(err)
 	}
 	got, _ := json.Marshal(r)
-	const want = `{"verdict":"INVALID","error":"E_SCHEMA","request_id":null,"owner":null,"agent":null,"server":null,"action":null,"resource":null,"resources":null,"args":null,"authority":null,"delegation_revocation":null,"key_revocation":"unsupported","identities":null,"key_basis":null,"key_freshness":null,"agreement":null}`
+	const want = `{"verdict":"INVALID","error":"E_SCHEMA","request_id":null,"owner":null,"agent":null,"server":null,"action":null,"resource":null,"resources":null,"args":null,"authority":null,"delegation_revocation":null,"key_revocation":"unsupported","identities":null,"key_basis":null,"key_freshness":null,"key_snapshots":null,"agreement":null}`
 	if string(got) != want {
 		t.Errorf("got  %s\nwant %s", got, want)
 	}
@@ -124,7 +135,7 @@ func TestRequestInvalidIndependentOfTime(t *testing.T) {
 	times := []string{"1970-01-01T00:00:00Z", "2026-12-10T08:59:00Z", "2026-12-10T09:30:00Z", "2026-12-11T00:00:00Z", "9999-12-31T23:59:59Z"}
 	for _, v := range requestVectors(t) {
 		for _, at := range times {
-			r, err := VerifyRequest(v.bundle, at)
+			r, err := v.verify(v.bundle, at)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -167,7 +178,7 @@ func TestRequestPermutations(t *testing.T) {
 				changed = true
 			}
 		}
-		r, err := VerifyRequest(canonical.Encode(b), v.at)
+		r, err := v.verify(canonical.Encode(b), v.at)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -196,7 +207,7 @@ func TestRequestArgsDisclosure(t *testing.T) {
 			t.Fatal(err)
 		}
 		b.Delete("args")
-		r, err := VerifyRequest(canonical.Encode(b), v.at)
+		r, err := v.verify(canonical.Encode(b), v.at)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -216,7 +227,8 @@ func TestRequestArgsDisclosure(t *testing.T) {
 
 // TestRequestAgreementStandalone checks RFC-0007 §8.7 step 2: every
 // agreement summary equals the corresponding fields of the standalone
-// RFC-0004 result of the embedded bundle, verified at the same time.
+// RFC-0004 result of the embedded bundle, verified at the same time with
+// the same supplied key history.
 func TestRequestAgreementStandalone(t *testing.T) {
 	n := 0
 	for _, v := range requestVectors(t) {
@@ -228,7 +240,7 @@ func TestRequestAgreementStandalone(t *testing.T) {
 			t.Fatal(err)
 		}
 		emb, _ := b.Get("agreement")
-		r, err := Verify(canonical.Encode(emb), v.at)
+		r, err := VerifyWithHistory(canonical.Encode(emb), v.at, v.hist)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -272,6 +284,7 @@ func checkRequestConsistent(t testing.TB, r RequestResult) {
 		r.KeyBasis == nil || r.KeyFreshness == nil {
 		fail("request fields, identities, key_basis or key_freshness null")
 	}
+	checkSnapshots(t, r.Identities, r.KeySnapshots)
 	checkFreshness(t, r.Identities, r.KeyFreshness)
 	if r.Owner == nil && (r.Resources != nil || r.Authority != nil || r.DelegationRevocation != nil || r.Agreement != nil) {
 		fail("chain not resolved, but chain fields set")
@@ -373,7 +386,7 @@ func TestCheckLinkDifferentialRequest(t *testing.T) {
 		if len(sts) > 32 || len(kes) > 256 || len(cps) > 256 {
 			continue
 		}
-		l, err := CheckLinkWith(dels[0], sts, kes, LinkInputs{Checkpoints: cps}, v.at)
+		l, err := CheckLinkWith(dels[0], sts, kes, LinkInputs{Checkpoints: cps, History: v.hist}, v.at)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -391,7 +404,8 @@ func TestCheckLinkDifferentialRequest(t *testing.T) {
 			}
 		}
 		if r.Verdict == Valid {
-			if l.Verdict != Valid || !reflect.DeepEqual(l.Identities, r.Identities) || !reflect.DeepEqual(l.KeyBasis, r.KeyBasis) {
+			if l.Verdict != Valid || !reflect.DeepEqual(l.Identities, r.Identities) || !reflect.DeepEqual(l.KeyBasis, r.KeyBasis) ||
+				!reflect.DeepEqual(l.KeySnapshots, r.KeySnapshots) {
 				lj, _ := json.Marshal(l)
 				t.Errorf("%s: VALID request, link %s", v.id, lj)
 			}
@@ -436,7 +450,7 @@ func TestCheckLinkDifferentialConsent(t *testing.T) {
 		if len(dels) != 1 || len(sts) > 32 || len(kes) > 256 || len(cps) > 256 {
 			continue
 		}
-		l, err := CheckLinkWith(dels[0], sts, kes, LinkInputs{Checkpoints: cps}, d.VerificationTime)
+		l, err := CheckLinkWith(dels[0], sts, kes, LinkInputs{Checkpoints: cps, History: d.history(t, dir)}, d.VerificationTime)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -550,6 +564,7 @@ func checkLinkConsistent(t testing.TB, l LinkResult) {
 		l.KeyBasis == nil || l.KeyFreshness == nil {
 		fail("link fields")
 	}
+	checkSnapshots(t, l.Identities, l.KeySnapshots)
 	checkFreshness(t, l.Identities, l.KeyFreshness)
 	if l.Verdict == Valid && l.DelegationRevocation == nil {
 		fail("VALID but not counted")

@@ -1,0 +1,46 @@
+{
+  "id": "676-kel-history-snapshot-promotion",
+  "description": "RFC-0002 §5.7 (no promotion), §6.3 K9 clause 3, §7.1 KS0: the participants and consents of kel-promotion (INVALID E_KEL inline); the inception and rotation 1 are known only from the supplied key snapshot, and key_events holds rotation 2, whose op key alice-rot-2 is a rotation key that record 0 committed to. Clause 3 reads every record: INDETERMINATE E_KEY_SNAPSHOT_CONFLICT, missing [the identity]; its report in the null form.",
+  "category": "adversarial",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "key_history": {
+    "logs": [],
+    "snapshots": [
+      "snapshot-1.json"
+    ]
+  },
+  "expected": {
+    "verdict": "INDETERMINATE",
+    "error": "E_KEY_SNAPSHOT_CONFLICT",
+    "agreement_id": "sha256:e67e1bac801586f877246a88ea777dd61e859120d3177620f812f26ea67c4753",
+    "version_id": "sha256:e67e1bac801586f877246a88ea777dd61e859120d3177620f812f26ea67c4753",
+    "lineage": [],
+    "depends_on": [],
+    "state": "PROPOSED",
+    "missing_consents": [
+      "did:warded:22087ecc61bef24e3c4ed6404e89c0c2523786ee85e0e1812609867be6d0c463"
+    ],
+    "window": null,
+    "key_revocation": "unsupported",
+    "identities": [
+      {
+        "identity": "did:warded:22087ecc61bef24e3c4ed6404e89c0c2523786ee85e0e1812609867be6d0c463",
+        "tip": null,
+        "sequence": null,
+        "terminal": null,
+        "fork": null,
+        "compromised": []
+      }
+    ],
+    "key_basis": [],
+    "key_freshness": [],
+    "key_snapshots": [
+      "sha256:c0a3e054154c1cd604f8ab1119557c3e4d2596846a6f16741ede65642b5016cc"
+    ],
+    "delegation_revocation": "none",
+    "authority": [],
+    "dependency_check": "unsupported",
+    "supersession": "unchecked"
+  }
+}

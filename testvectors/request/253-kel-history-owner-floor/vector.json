@@ -1,0 +1,46 @@
+{
+  "id": "253-kel-history-owner-floor",
+  "description": "RFC-0007 C10, §11.1, RFC-0002 §7.1 KS5: key_events holds alice-w's inception only, and the root is signed by alice-op-1; the relying party's key snapshot summarizes her hard rotation 1, which declares that key and names alice-op-2, the signer of the status. INDETERMINATE E_KEY_COMPROMISED; owner null; report sequence 1, compromised [alice-op-1].",
+  "category": "indeterminate",
+  "invariants": [],
+  "verification_time": "2026-12-10T09:03:00Z",
+  "key_history": {
+    "logs": [],
+    "snapshots": [
+      "snapshot-1.json"
+    ]
+  },
+  "expected": {
+    "verdict": "INDETERMINATE",
+    "error": "E_KEY_COMPROMISED",
+    "request_id": "sha256:073e0cef04cd165cde87729a1c712e401f4beb6da7d7d168b3e07671fc163284",
+    "owner": null,
+    "agent": "did:key:z6MkeiBDeo3KRL84h69esRpTYb5jZ8BGC47Yg8BMRwpoNLho",
+    "server": "did:key:z6Mkgqkihigo2vWRRhsikHiyWwwSGdZfKfNNuNy87qB99tWS",
+    "action": "msg.send",
+    "resource": "wa:12025550101@s.whatsapp.net",
+    "resources": null,
+    "args": "verified",
+    "authority": null,
+    "delegation_revocation": null,
+    "key_revocation": "unsupported",
+    "identities": [
+      {
+        "identity": "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+        "tip": "sha256:ef04c3723089023c2e1f2c4c4cbc739ff1876f938bb81b48609f2eab28973d53",
+        "sequence": 1,
+        "terminal": false,
+        "fork": null,
+        "compromised": [
+          "did:key:z6MkjSDm18AH9M8X87e2aiAHiP2DgdKq3GzV8v5mpe242duW"
+        ]
+      }
+    ],
+    "key_basis": [],
+    "key_freshness": [],
+    "key_snapshots": [
+      "sha256:653e70aaec558412c5408fa2d2963e9e3adb8309785510c76807020d67e289f0"
+    ],
+    "agreement": null
+  }
+}

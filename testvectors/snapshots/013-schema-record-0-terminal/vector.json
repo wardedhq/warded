@@ -1,0 +1,12 @@
+{
+  "id": "013-schema-record-0-terminal",
+  "description": "RFC-0002 §8.1 S1: inception-only whose record has neither key nor next; an inception has both (E_SCHEMA).",
+  "category": "invalid",
+  "invariants": [],
+  "entry": "check-snapshot",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_SCHEMA",
+    "snapshot_id": null
+  }
+}

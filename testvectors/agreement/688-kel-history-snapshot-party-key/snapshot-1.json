@@ -1,0 +1,32 @@
+{
+  "type": "warded.key-snapshot",
+  "identity": "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+  "records": [
+    {
+      "event": "sha256:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+      "nonce": "11LY9Uefh8RfC_q8b2fRQg",
+      "key": "did:key:z6MkjSDm18AH9M8X87e2aiAHiP2DgdKq3GzV8v5mpe242duW",
+      "next": {
+        "threshold": 2,
+        "digests": [
+          "sha256:4d86682a964eecdd02d7de1e4eff3525ba4cbff1ce826f59423c8c8846268646",
+          "sha256:aecae7e7d0f56a005e771cf53520e97d5d919a21164f2814c8ec27199b29ab43",
+          "sha256:ce2c2599b6fbbb712cff652456d668496323bace5eec3626cdda82359d42d591"
+        ]
+      }
+    },
+    {
+      "event": "sha256:5f40caee81b78b5280e00c189525dfdff73da3713e1af4478c2185ddf4d82943",
+      "nonce": "kbKcZNHjqz71u1gcIlvMCw",
+      "key": "did:key:z6MkeiBDeo3KRL84h69esRpTYb5jZ8BGC47Yg8BMRwpoNLho",
+      "next": {
+        "threshold": 2,
+        "digests": [
+          "sha256:7ad88d61a30a353fd2f677fd243dbf8a6324d11d75714c347179ea5b6a07658f",
+          "sha256:8d12c56d18e0d8b9a16d9c626ded89421903f297a87e54a6441b117ddf0e896b",
+          "sha256:a69e703cef94a952471d4367564b35b5bdc1dc828f46228bdb29ba05eb8a4167"
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "id": "723-history-usage-log-invalid",
+  "description": "RFC-0002 §6.6 H6: the supplied log holds alice-w's inception and the rotation of kel-history-log-joint-authority, which K9 clause 2 rejects (E_KEL_AUTHORITY). The bundle is that of kel-baseline (VALID); the history is a usage error: no result.",
+  "category": "usage",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "key_history": {
+    "logs": [
+      "log-1.json"
+    ],
+    "snapshots": []
+  },
+  "expected_usage_error": true
+}

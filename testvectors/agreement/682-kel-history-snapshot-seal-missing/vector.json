@@ -1,0 +1,48 @@
+{
+  "id": "682-kel-history-snapshot-seal-missing",
+  "description": "RFC-0002 §5.12 (seals on demand), §7.1 KS5: kel-history-snapshot-seal-presented without key_events. A record has no seals: INDETERMINATE E_KEY_COMPROMISED, missing [alice-w]; the same report. Presenting the sealing rotation resolves it.",
+  "category": "indeterminate",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "key_history": {
+    "logs": [],
+    "snapshots": [
+      "snapshot-1.json"
+    ]
+  },
+  "expected": {
+    "verdict": "INDETERMINATE",
+    "error": "E_KEY_COMPROMISED",
+    "agreement_id": "sha256:193d3fdabe3ce80e2da81be58470362a1aac5e4677be10fe4106c506107e3960",
+    "version_id": "sha256:193d3fdabe3ce80e2da81be58470362a1aac5e4677be10fe4106c506107e3960",
+    "lineage": [],
+    "depends_on": [],
+    "state": "PROPOSED",
+    "missing_consents": [
+      "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0"
+    ],
+    "window": null,
+    "key_revocation": "unsupported",
+    "identities": [
+      {
+        "identity": "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+        "tip": "sha256:0d009e63585cdf29e927b7bdf723accc5e7f3820c1f0405602c13ccd1bcea26b",
+        "sequence": 1,
+        "terminal": false,
+        "fork": null,
+        "compromised": [
+          "did:key:z6MkjSDm18AH9M8X87e2aiAHiP2DgdKq3GzV8v5mpe242duW"
+        ]
+      }
+    ],
+    "key_basis": [],
+    "key_freshness": [],
+    "key_snapshots": [
+      "sha256:1f80e5859266632558f917d7191ece6c74130437d5b151238eb626b03d3e1722"
+    ],
+    "delegation_revocation": "none",
+    "authority": [],
+    "dependency_check": "unsupported",
+    "supersession": "unchecked"
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "id": "056-snapshot-not-a-log",
+  "description": "RFC-0002 §8.2 N1 (L1): the log is the key snapshot of alice-w's inception (E_SCHEMA).",
+  "category": "invalid",
+  "invariants": [],
+  "entry": "snapshot",
+  "identity": "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+  "anchor": null,
+  "base": null,
+  "expected": {
+    "error": "E_SCHEMA",
+    "snapshot_id": null,
+    "sequence": null
+  },
+  "expected_snapshot": null
+}

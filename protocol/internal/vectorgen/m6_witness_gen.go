@@ -127,10 +127,11 @@ func (e reqExpected) fresh(es ...freshEntry) reqExpected {
 	return e
 }
 
-// hasWitnessed reports whether the bytes of a bundle hold a key event of
-// the witnessed type (RFC-0002 §5.10), at any depth.
+// hasWitnessed reports whether the bytes of a bundle and of its supplied
+// key history hold a key event of the witnessed type (RFC-0002 §5.10) or a
+// snapshot record of one (§5.12, a witnesses member), at any depth.
 func hasWitnessed(bundle []byte) bool {
-	return bytes.Contains(bundle, []byte(`"`+keylog.TypeKeyEventWitnessed+`"`))
+	return bytes.Contains(bundle, []byte(`"`+keylog.TypeKeyEventWitnessed+`"`)) || bytes.Contains(bundle, []byte(`"witnesses":`))
 }
 
 // defaultFreshness writes the key_freshness of an expectation that leaves

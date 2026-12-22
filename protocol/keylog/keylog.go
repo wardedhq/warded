@@ -8,14 +8,18 @@
 // validation steps K1–K9 and the derived key state (Check, State); the
 // judgement of a signature made for a did:warded actor (KeyState,
 // InChain) and the identity reports; witness checkpoints (§5.11), their
-// steps CP1–CP7 (§6.5) and KeyFresh (§7.6); and VerifyKeyEvents, the
-// entry point for a key event log.
+// steps CP1–CP7 (§6.5) and KeyFresh (§7.6); key snapshots (§5.12) with
+// CheckKeySnapshot (§8.1) and SnapshotKeyEvents (§8.2); the key history a
+// verifier supplies (History, CheckHistory: H1–H6, §6.6), which
+// CheckWithHistory reads beside the key events of a bundle; and
+// VerifyKeyEvents, the entry point for a key event log.
 //
-// Key events and witness checkpoints carry no spec member (RFC-0002
-// §5.8): nothing in this package depends on the protocol version of the
-// bundles that carry them. The builders do not validate what they build,
-// so that negative test vectors can be made; Check and CheckCheckpoints
-// decide what a list of key events or checkpoints establishes.
+// Key events, witness checkpoints and key snapshots carry no spec member
+// (RFC-0002 §5.8): nothing in this package depends on the protocol version
+// of the bundles that carry or rely on them. The builders do not validate
+// what they build, so that negative test vectors can be made; Check,
+// CheckCheckpoints and CheckKeySnapshot decide what a list of key events,
+// a list of checkpoints or a snapshot establishes.
 package keylog
 
 import (
@@ -31,6 +35,7 @@ const (
 	TypeKeyEvent          = "warded.key-event"
 	TypeKeyEventWitnessed = "warded.key-event.witnessed" // RFC-0002 §5.10
 	TypeCheckpoint        = "warded.witness-checkpoint"  // RFC-0002 §5.11
+	TypeSnapshot          = "warded.key-snapshot"        // RFC-0002 §5.12
 	TypeLog               = "warded.key-event-log"
 	KindInception         = "inception"
 	KindRotation          = "rotation"
@@ -42,6 +47,7 @@ const (
 	TagKeyEvent     = "warded/v1/key-event"             // signature, RFC-0006 §6.2
 	TagCheckpointID = "warded/v1/witness-checkpoint-id" // hash, RFC-0006 §5
 	TagCheckpoint   = "warded/v1/witness-checkpoint"    // signature, RFC-0006 §6.2
+	TagSnapshotID   = "warded/v1/key-snapshot-id"       // hash, RFC-0006 §5
 
 	MaxEvents      = 256 // key_events of a bundle or a log
 	MaxSignatures  = 9
@@ -55,6 +61,11 @@ const (
 	MinMaxAge      = 60       // witnesses.max_age, seconds
 	MaxMaxAge      = 31536000 // witnesses.max_age, seconds
 	MaxCheckpoints = 256      // witness_checkpoints of a bundle (RFC-0004 §7, RFC-0007 §5.1)
+
+	MaxRecords        = 1024 // records of a key snapshot (RFC-0002 §5.12)
+	MaxSuppliedLogs   = 16   // H1
+	MaxSnapshots      = 16   // H1
+	MaxSuppliedEvents = 768  // H5: supplied elements, after merging
 )
 
 // Error codes of RFC-0002 §8 (and RFC-0004 §11, RFC-0005 §15).
@@ -76,6 +87,10 @@ const (
 	ESignerMismatch      = "E_SIGNER_MISMATCH"      // CP4
 	EKeyStateStale       = "E_KEY_STATE_STALE"      // KeyFresh stale (RFC-0004 C9b, RFC-0003 C15.2)
 	EKeyStateConflict    = "E_KEY_STATE_CONFLICT"   // KeyFresh conflict
+
+	EKeySnapshotConflict = "E_KEY_SNAPSHOT_CONFLICT" // KS0; SnapshotKeyEvents N3
+	EKeySnapshot         = "E_KEY_SNAPSHOT"          // CheckKeySnapshot S3, S4; SnapshotKeyEvents N0
+	EKeySnapshotLimit    = "E_KEY_SNAPSHOT_LIMIT"    // SnapshotKeyEvents N5
 )
 
 // Bases of an ok judgement (RFC-0002 §7.1).
@@ -153,7 +168,7 @@ func (e Event) Value() canonical.Value {
 		v.Set("key", S(e.Key))
 	}
 	if e.Next != nil {
-		v.Set("next", canonical.Object(M("threshold", canonical.Int(e.Next.Threshold)), M("digests", strArray(e.Next.Digests))))
+		v.Set("next", e.Next.Value())
 	}
 	if e.Witnesses != nil {
 		v.Set("witnesses", e.Witnesses.Value())
@@ -165,6 +180,12 @@ func (e Event) Value() canonical.Value {
 		v.Set("seals", strArray(e.Seals))
 	}
 	return v
+}
+
+// Value returns the next member {threshold, digests}.
+func (n Next) Value() canonical.Value {
+	M := canonical.M
+	return canonical.Object(M("threshold", canonical.Int(n.Threshold)), M("digests", strArray(n.Digests)))
 }
 
 // Value returns the witnesses member {threshold, keys, max_age}.

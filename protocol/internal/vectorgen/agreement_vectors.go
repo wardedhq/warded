@@ -561,8 +561,15 @@ func (g *gen) agreementVectors() []agrVector {
 	// RFC-0004 C9b, RFC-0003 C15.2), then the key_freshness of every
 	// expectation that leaves it to the default.
 	vs = append(vs, g.witnessAgreementVectors()...)
+	// warded/0.8 supplied key history and key snapshot vectors (RFC-0002
+	// §5.12, §6.6, RFC-0004 §8.1), then the key_snapshots of every
+	// expectation that leaves it to the default.
+	vs = append(vs, g.historyAgreementVectors()...)
 	for i := range vs {
-		defaultFreshness(&vs[i].exp, vs[i].bundle, "agreement "+vs[i].name)
+		if !vs[i].usageError {
+			defaultFreshness(&vs[i].exp, vs[i].history.with(vs[i].bundle), "agreement "+vs[i].name)
+			defaultSnapshots(&vs[i].exp.KeySnapshots, vs[i].exp.Identities, vs[i].history, "agreement "+vs[i].name)
+		}
 	}
 	return vs
 }

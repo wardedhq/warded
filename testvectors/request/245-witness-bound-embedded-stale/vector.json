@@ -46,6 +46,7 @@
         "witnessed_at": "2026-12-10T08:00:00Z"
       }
     ],
+    "key_snapshots": [],
     "agreement": {
       "verdict": "INDETERMINATE",
       "error": "E_KEY_STATE_STALE",

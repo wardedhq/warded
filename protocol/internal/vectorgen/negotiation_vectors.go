@@ -905,10 +905,16 @@ func (g *gen) negotiationVectors() []negVector {
 	schemaEv("schema-event-spec-0-7", `RFC-0005 §4, V1, §21.1: e3 with spec "warded/0.7" (the previous version: the continuity set of RFC-0004 §4.1 covers agreements, not events) inside a warded/0.8 negotiation bundle`, "bob", set(e3.payload, "spec", S(fixturesSpec)))
 	vs = append(vs, g.continuityNegotiationVectors()...)
 	vs = append(vs, g.witnessNegotiationVectors()...)
+	vs = append(vs, g.historyNegotiationVectors()...)
 	for i := range vs {
+		if vs[i].usageError {
+			continue
+		}
+		defaultSnapshots(&vs[i].exp.KeySnapshots, vs[i].exp.Identities, vs[i].history, "negotiation "+vs[i].name)
 		for j := range vs[i].exp.Candidates {
 			if r := vs[i].exp.Candidates[j].Result; r != nil {
-				defaultFreshness(r, vs[i].bundle, "negotiation "+vs[i].name)
+				defaultFreshness(r, vs[i].history.with(vs[i].bundle), "negotiation "+vs[i].name)
+				defaultSnapshots(&r.KeySnapshots, r.Identities, vs[i].history, "negotiation "+vs[i].name+" (candidate)")
 			}
 		}
 	}

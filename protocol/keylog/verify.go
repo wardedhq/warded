@@ -4,8 +4,6 @@
 package keylog
 
 import (
-	"errors"
-
 	"github.com/wardedhq/warded/protocol/canonical"
 )
 
@@ -25,19 +23,14 @@ type Result struct {
 }
 
 // VerifyKeyEvents verifies a key event log on its own (RFC-0002 §8): P1,
-// L1, then K1–K9. It takes no verification time and, like the other entry
-// points, is pure.
+// L1, then K1–K9. It takes no verification time and no key history and,
+// like the other entry points, is pure.
 func VerifyKeyEvents(data []byte) Result {
 	ptr := func(s string) *string { return &s }
 	// P1. warded-json-v1 checks (RFC-0006 §2.1).
 	root, err := canonical.Parse(data)
 	if err != nil {
-		code := canonical.EJSON
-		var ce *canonical.Error
-		if errors.As(err, &ce) {
-			code = ce.Code
-		}
-		return Result{Verdict: Invalid, Error: ptr(code)}
+		return Result{Verdict: Invalid, Error: ptr(parseCode(err))}
 	}
 	// L1. A key event log.
 	elems, ok := checkLog(root)

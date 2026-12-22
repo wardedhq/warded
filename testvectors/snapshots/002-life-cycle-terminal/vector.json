@@ -1,0 +1,12 @@
+{
+  "id": "002-life-cycle-terminal",
+  "description": "RFC-0002 §5.12: the key snapshot of the log of keys/005-life-cycle: the inception, soft rotation 1, hard rotation 2 (compromised [alice-op-1]) and terminal rotation 3, whose record has only event and nonce. VALID.",
+  "category": "valid",
+  "invariants": [],
+  "entry": "check-snapshot",
+  "expected": {
+    "verdict": "VALID",
+    "error": null,
+    "snapshot_id": "sha256:e5ecc1acf4d190f554e4760e254bdd2cc84c014f04c47c18efe71dc320333787"
+  }
+}

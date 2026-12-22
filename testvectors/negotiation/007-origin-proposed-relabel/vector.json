@@ -65,6 +65,7 @@
           "identities": [],
           "key_basis": [],
           "key_freshness": [],
+          "key_snapshots": [],
           "delegation_revocation": "none",
           "authority": [],
           "dependency_check": "unsupported",
@@ -76,6 +77,7 @@
     "key_revocation": "unsupported",
     "identities": [],
     "key_basis": [],
+    "key_snapshots": [],
     "conflict_check": "declared",
     "time": "declared"
   }

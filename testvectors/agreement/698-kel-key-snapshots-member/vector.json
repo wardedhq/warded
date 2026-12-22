@@ -1,0 +1,27 @@
+{
+  "id": "698-kel-key-snapshots-member",
+  "description": "RFC-0004 B2, RFC-0002 §1: the bundle of kel-baseline with a member key_snapshots that holds the key snapshot of alice-w. A snapshot is an input of the verifier, never a part of a bundle: INVALID E_SCHEMA.",
+  "category": "invalid",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_SCHEMA",
+    "agreement_id": null,
+    "version_id": null,
+    "lineage": null,
+    "depends_on": null,
+    "state": null,
+    "missing_consents": null,
+    "window": null,
+    "key_revocation": "unsupported",
+    "identities": null,
+    "key_basis": null,
+    "key_freshness": null,
+    "key_snapshots": null,
+    "delegation_revocation": null,
+    "authority": null,
+    "dependency_check": "unsupported",
+    "supersession": "unchecked"
+  }
+}

@@ -1,0 +1,51 @@
+{
+  "id": "255-kel-history-bound-request-events-excluded",
+  "description": "RFC-0007 §5.1, QA step 6: the bundle of kel-history-bound-snapshot with alice-w's inception in the key_events of the request bundle and no supplied history. The key events of the request bundle never apply to the embedded bundle, whose run is INDETERMINATE E_KEL_MISSING: INDETERMINATE E_AGREEMENT_UNCONFIRMED; the chain is counted (key_revocation unchecked).",
+  "category": "indeterminate",
+  "invariants": [],
+  "verification_time": "2026-12-10T09:03:00Z",
+  "expected": {
+    "verdict": "INDETERMINATE",
+    "error": "E_AGREEMENT_UNCONFIRMED",
+    "request_id": "sha256:638691f4fc6e645be2bdc6296643a19e1086a1848f91e1ff79638ea144fa6d6e",
+    "owner": "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+    "agent": "did:key:z6MkeiBDeo3KRL84h69esRpTYb5jZ8BGC47Yg8BMRwpoNLho",
+    "server": "did:key:z6Mkgqkihigo2vWRRhsikHiyWwwSGdZfKfNNuNy87qB99tWS",
+    "action": "msg.send",
+    "resource": "wa:12025550101@s.whatsapp.net",
+    "resources": [
+      "wa:12025550101@s.whatsapp.net",
+      "wa:184467440737095@lid"
+    ],
+    "args": "verified",
+    "authority": {
+      "chain": [
+        "sha256:f4a0219f78dae1ab849aa54abc391140cdc0e717f9b6110a08d54bb796851799"
+      ],
+      "status_times": [
+        "2026-12-10T09:00:00Z"
+      ]
+    },
+    "delegation_revocation": "fresh",
+    "key_revocation": "unchecked",
+    "identities": [
+      {
+        "identity": "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+        "tip": "sha256:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+        "sequence": 0,
+        "terminal": false,
+        "fork": null,
+        "compromised": []
+      }
+    ],
+    "key_basis": [],
+    "key_freshness": [],
+    "key_snapshots": [],
+    "agreement": {
+      "verdict": "INDETERMINATE",
+      "error": "E_KEL_MISSING",
+      "version_id": "sha256:214d8d827f957e895641c9b2e4c7f2ae248e3744af2ea1ecc3453d60d52766b3",
+      "window": null
+    }
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "id": "069-snapshot-anchor-unknown",
+  "description": "RFC-0002 §8.2 N4: alice-w's inception and rotation 1; the anchor is the event_id of rotation 2, which the log does not hold (E_KEL_MISSING).",
+  "category": "indeterminate",
+  "invariants": [],
+  "entry": "snapshot",
+  "identity": "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+  "anchor": "sha256:4597d7edb92a46ecdb1ebf25f379f315e954f6615d101194fdf41faf1c86033f",
+  "base": null,
+  "expected": {
+    "error": "E_KEL_MISSING",
+    "snapshot_id": null,
+    "sequence": null
+  },
+  "expected_snapshot": null
+}

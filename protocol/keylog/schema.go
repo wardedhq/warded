@@ -193,47 +193,59 @@ func parseEvent(e canonical.Value) (*event, bool) {
 			return nil, false
 		}
 	}
-	if ev.nonce, ok = getString(p, "nonce"); !ok {
+	if !parseState(p, ev) {
 		return nil, false
-	}
-	if nb, ok := identity.DecodeB64URL(ev.nonce); !ok || len(nb) < MinNonce || len(nb) > MaxNonce {
-		return nil, false
-	}
-	if _, present := p.Get("key"); present {
-		if ev.key, ok = getString(p, "key"); !ok || !isDIDKey(ev.key) {
-			return nil, false
-		}
-	}
-	if n, present := p.Get("next"); present {
-		if !hasExactly(n, []string{"threshold", "digests"}, nil) {
-			return nil, false
-		}
-		dv, _ := n.Get("digests")
-		if ev.digests, ok = ascending(dv, 1, MaxDigests, canonical.IsHashRef); !ok {
-			return nil, false
-		}
-		if ev.threshold, ok = getInt(n, "threshold"); !ok || ev.threshold < 1 || ev.threshold > int64(len(ev.digests)) {
-			return nil, false
-		}
-	}
-	if c, present := p.Get("compromised"); present {
-		if ev.compromised, ok = ascending(c, 1, MaxCompromised, isDIDKey); !ok {
-			return nil, false
-		}
 	}
 	if s, present := p.Get("seals"); present {
 		if ev.seals, ok = ascending(s, 1, MaxSeals, canonical.IsHashRef); !ok {
 			return nil, false
 		}
 	}
-	if witnessed {
-		w, _ := p.Get("witnesses")
-		if ev.witnesses, ok = parseWitnesses(w); !ok {
-			return nil, false
-		}
-	}
 	ev.payload = p
 	return ev, true
+}
+
+// parseState reads into ev the members that a key event payload shares with
+// the record of a key snapshot (RFC-0002 §5.4, §5.10, §5.12), each when it
+// is present: nonce (b64url of 16–64 bytes, required), key, next,
+// compromised and witnesses. The caller has checked which of them p may and
+// must have.
+func parseState(p canonical.Value, ev *event) bool {
+	var ok bool
+	if ev.nonce, ok = getString(p, "nonce"); !ok {
+		return false
+	}
+	if nb, ok := identity.DecodeB64URL(ev.nonce); !ok || len(nb) < MinNonce || len(nb) > MaxNonce {
+		return false
+	}
+	if _, present := p.Get("key"); present {
+		if ev.key, ok = getString(p, "key"); !ok || !isDIDKey(ev.key) {
+			return false
+		}
+	}
+	if n, present := p.Get("next"); present {
+		if !hasExactly(n, []string{"threshold", "digests"}, nil) {
+			return false
+		}
+		dv, _ := n.Get("digests")
+		if ev.digests, ok = ascending(dv, 1, MaxDigests, canonical.IsHashRef); !ok {
+			return false
+		}
+		if ev.threshold, ok = getInt(n, "threshold"); !ok || ev.threshold < 1 || ev.threshold > int64(len(ev.digests)) {
+			return false
+		}
+	}
+	if c, present := p.Get("compromised"); present {
+		if ev.compromised, ok = ascending(c, 1, MaxCompromised, isDIDKey); !ok {
+			return false
+		}
+	}
+	if w, present := p.Get("witnesses"); present {
+		if ev.witnesses, ok = parseWitnesses(w); !ok {
+			return false
+		}
+	}
+	return true
 }
 
 // parseWitnesses checks the witnesses member of RFC-0002 §5.10: exactly
@@ -258,6 +270,55 @@ func parseWitnesses(w canonical.Value) (*Witnesses, bool) {
 		return nil, false
 	}
 	return &Witnesses{Threshold: threshold, Keys: keys, MaxAge: maxAge}, true
+}
+
+// parseSnapshot is step S1 (RFC-0002 §8.1): the value is a key snapshot
+// (§5.12). Every record has event and nonce; key and next go together, and
+// only the last record, and not the first, may lack them; compromised is
+// optional, except in the first record, which has none; witnesses is
+// optional. The events it returns carry what the records state and what
+// their places imply: the identity, sequence, kind and prev.
+func parseSnapshot(v canonical.Value) (*snapshot, bool) {
+	if !hasExactly(v, []string{"type", "identity", "records"}, nil) {
+		return nil, false
+	}
+	if t, ok := getString(v, "type"); !ok || t != TypeSnapshot {
+		return nil, false
+	}
+	x, ok := getString(v, "identity")
+	if !ok || !identity.IsDIDWarded(x) {
+		return nil, false
+	}
+	rv, _ := v.Get("records")
+	if rv.Kind != canonical.KindArray || len(rv.Elems) < 1 || len(rv.Elems) > MaxRecords {
+		return nil, false
+	}
+	s := &snapshot{identity: x, records: make([]*event, len(rv.Elems))}
+	for i, r := range rv.Elems {
+		ev := &event{kind: KindRotation, identity: x, sequence: int64(i)}
+		optional := []string{"key", "next", "compromised", "witnesses"}
+		if i == 0 {
+			ev.kind = KindInception
+			optional = []string{"key", "next", "witnesses"}
+		} else {
+			ev.prev = s.records[i-1].id
+		}
+		if !hasExactly(r, []string{"event", "nonce"}, optional) {
+			return nil, false
+		}
+		if ev.id, ok = getString(r, "event"); !ok || !canonical.IsHashRef(ev.id) {
+			return nil, false
+		}
+		if !parseState(r, ev) {
+			return nil, false
+		}
+		_, hasNext := r.Get("next")
+		if (ev.key != "") != hasNext || (ev.key == "" && (i == 0 || i < len(rv.Elems)-1)) {
+			return nil, false
+		}
+		s.records[i] = ev
+	}
+	return s, true
 }
 
 // checkLog is step L1 (RFC-0002 §8): the value is a key event log, and

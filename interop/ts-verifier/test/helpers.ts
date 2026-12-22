@@ -433,6 +433,26 @@ export function keyEventLog(events: Plain[]): { [k: string]: Plain } {
   return { type: "warded.key-event-log", key_events: events };
 }
 
+/**
+ * The record of a key event (RFC-0002 §5.12): its `event_id`, and the members
+ * of its payload that a record keeps.
+ */
+export function recordOf(e: KeyEvent): { [k: string]: Plain } {
+  const r: { [k: string]: Plain } = { event: e.id };
+  for (const m of ["nonce", "key", "next", "compromised", "witnesses"]) {
+    if (e.payload[m] !== undefined) r[m] = e.payload[m]!;
+  }
+  return r;
+}
+
+/**
+ * The key snapshot object (RFC-0002 §5.12) of a chain given from its
+ * inception to the anchor; `over` replaces members.
+ */
+export function makeKeySnapshot(chain: KeyEvent[], over: { [k: string]: Plain } = {}): { [k: string]: Plain } {
+  return { type: "warded.key-snapshot", identity: chain[0]!.identity, records: chain.map(recordOf), ...over };
+}
+
 /** An agreement whose participants are given as actor identifiers (either form). */
 export function makeAgreementOf(parts: { actor: string; role: string }[], extra: { [k: string]: Plain } = {}): {
   [k: string]: Plain;

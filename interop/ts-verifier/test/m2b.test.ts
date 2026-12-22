@@ -59,7 +59,7 @@ import {
   toJson,
 } from "./helpers.ts";
 import type { Envelope, KeyEvent, Link, Plain, TestKey } from "./helpers.ts";
-import { loadIndex, readJson } from "./vector-runner.ts";
+import { loadIndex, readBundleVector } from "./vector-runner.ts";
 
 const AT = "2026-12-08T12:00:00Z";
 const T9 = "2026-12-08T09:00:00Z";
@@ -567,6 +567,7 @@ describe("RFC-0004 with did:warded participants (C6, C9a, §9.3)", () => {
       identities: [report(ALICE), report(BOB)].sort((a, b) => ((a as { identity: string }).identity < (b as { identity: string }).identity ? -1 : 1)),
       key_basis: [],
       key_freshness: [],
+      key_snapshots: [],
       delegation_revocation: "none",
       authority: [],
       dependency_check: "unsupported",
@@ -911,7 +912,7 @@ describe("RFC-0005 with did:warded actors (V5, V9, G2, §11.3)", () => {
     assert.equal(result.error, "E_CONSENT_MISSING");
     assert.deepEqual(result.identities, []);
     const json = JSON.parse(negotiationResultToJson(r));
-    assert.deepEqual(Object.keys(json).slice(10, 13), ["key_revocation", "identities", "key_basis"]);
+    assert.deepEqual(Object.keys(json).slice(10, 14), ["key_revocation", "identities", "key_basis", "key_snapshots"]);
   });
 
   test("an embedded candidate judges its own key events only", () => {
@@ -1031,8 +1032,8 @@ describe("RFC-0005 with did:warded actors (V5, V9, G2, §11.3)", () => {
 // Order invariance over the shared vectors: the order of `key_events` (and,
 // in an RFC-0004 bundle, of `witness_checkpoints`, `delegations` and
 // `revocations`) affects only which error or note is reported first
-// (RFC-0002 §6, §8; RFC-0004 §7). witness.test.ts permutes the checkpoints
-// alone.
+// (RFC-0002 §6, §8; RFC-0004 §7). Each bundle is verified with the supplied
+// key history of its vector. witness.test.ts permutes the checkpoints alone.
 
 const vectorRoot = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "testvectors");
 const vectorIndex = loadIndex(vectorRoot);
@@ -1094,16 +1095,15 @@ describe("order invariance over the shared vectors", () => {
   test("agreement/: permuting key_events, witness_checkpoints, delegations and revocations changes only error", () => {
     let checked = 0;
     for (const id of vectorIndex.agreement) {
-      const dir = join(vectorRoot, id);
-      const input = readFileSync(join(dir, "bundle.json"));
+      const { input, at, history, usageError } = readBundleVector(vectorRoot, "agreement", id);
       const parsed = parse(input);
-      if (!parsed.ok || !(parsed.value instanceof Map) || !parsed.value.has("key_events")) continue;
-      const at = readJson(join(dir, "vector.json")).verification_time as string;
-      const base = verifyBundle(input, at);
+      if (usageError || !parsed.ok || !(parsed.value instanceof Map)) continue;
+      if (!parsed.value.has("key_events") && history === undefined) continue;
+      const base = verifyBundle(input, at, history);
       for (let seed = 1; seed <= 5; seed++) {
         const out = permuted(parsed.value, ["key_events", "delegations", "revocations", "witness_checkpoints"], seed);
         if (out === null) continue;
-        const r = verifyBundle(out, at);
+        const r = verifyBundle(out, at, history);
         assert.equal(r.verdict, base.verdict, `${id} seed ${seed}`);
         assert.equal(resultToJson({ ...r, error: null }), resultToJson({ ...base, error: null }), `${id} seed ${seed}`);
         checked++;

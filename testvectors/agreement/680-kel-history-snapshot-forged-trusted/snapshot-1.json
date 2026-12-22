@@ -1,0 +1,30 @@
+{
+  "type": "warded.key-snapshot",
+  "identity": "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+  "records": [
+    {
+      "event": "sha256:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+      "nonce": "11LY9Uefh8RfC_q8b2fRQg",
+      "key": "did:key:z6MkjSDm18AH9M8X87e2aiAHiP2DgdKq3GzV8v5mpe242duW",
+      "next": {
+        "threshold": 2,
+        "digests": [
+          "sha256:4d86682a964eecdd02d7de1e4eff3525ba4cbff1ce826f59423c8c8846268646",
+          "sha256:aecae7e7d0f56a005e771cf53520e97d5d919a21164f2814c8ec27199b29ab43",
+          "sha256:ce2c2599b6fbbb712cff652456d668496323bace5eec3626cdda82359d42d591"
+        ]
+      }
+    },
+    {
+      "event": "sha256:638832666dba78d805014df1fbcc70f4873f9a6059774f151b735002ba5c8824",
+      "nonce": "AfpBTsTaTbWD0SuI3dORxg",
+      "key": "did:key:z6MkjfffLokKQ2ueetos3jff8EWEjmVhDjhuUFuYBdF87EGE",
+      "next": {
+        "threshold": 1,
+        "digests": [
+          "sha256:8cb7fdde75967c4e602d3dafa818f216f923b1ef77b61ee73d6ae6d9cf257cd3"
+        ]
+      }
+    }
+  ]
+}

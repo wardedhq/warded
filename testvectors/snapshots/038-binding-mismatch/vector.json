@@ -1,0 +1,12 @@
+{
+  "id": "038-binding-mismatch",
+  "description": "RFC-0002 §8.1 S3: inception-only with bob-w's identifier: record 0 does not name the inception that the identity is derived from (E_KEY_SNAPSHOT).",
+  "category": "invalid",
+  "invariants": [],
+  "entry": "check-snapshot",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_KEY_SNAPSHOT",
+    "snapshot_id": null
+  }
+}

@@ -48,8 +48,11 @@ jobs:
           go test -run '^$' -fuzz='^FuzzVerifyRequest$' -fuzztime=20s ./verifier
           go test -run '^$' -fuzz='^FuzzCheckLink$' -fuzztime=20s ./verifier
           go test -run '^$' -fuzz='^FuzzCheckLinkWith$' -fuzztime=20s ./verifier
+          go test -run '^$' -fuzz='^FuzzVerifyWithHistory$' -fuzztime=20s ./verifier
           go test -run '^$' -fuzz='^FuzzVerifyKeyEvents$' -fuzztime=20s ./keylog
           go test -run '^$' -fuzz='^FuzzCheckpoints$' -fuzztime=20s ./keylog
+          go test -run '^$' -fuzz='^FuzzCheckKeySnapshot$' -fuzztime=20s ./keylog
+          go test -run '^$' -fuzz='^FuzzSnapshotKeyEvents$' -fuzztime=20s ./keylog
 
   govulncheck:
     name: govulncheck (protocol)

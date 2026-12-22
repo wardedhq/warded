@@ -1,0 +1,55 @@
+{
+  "id": "691-kel-history-snapshot-conflict-both-identities",
+  "description": "RFC-0002 §6.3 K9 clause 1 (anchored rotations), §7.1 KS0: participants alice-w and bob-w; key_events holds bob-w's inception and a rotation of bob-w whose prev is the event_id of alice-w's inception, known only from the supplied key snapshot of alice-w. Clause 1 fails; the conflict is marked for the rotation's identity and for its parent's: both consents are noted E_KEY_SNAPSHOT_CONFLICT, missing [alice-w, bob-w]; both reports in the null form; key_snapshots lists the one supplied snapshot.",
+  "category": "adversarial",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "key_history": {
+    "logs": [],
+    "snapshots": [
+      "snapshot-1.json"
+    ]
+  },
+  "expected": {
+    "verdict": "INDETERMINATE",
+    "error": "E_KEY_SNAPSHOT_CONFLICT",
+    "agreement_id": "sha256:51a530ef4df69d12f5a69ffc26dcacea8bc07f310ee9afadce61212dbbb625bc",
+    "version_id": "sha256:51a530ef4df69d12f5a69ffc26dcacea8bc07f310ee9afadce61212dbbb625bc",
+    "lineage": [],
+    "depends_on": [],
+    "state": "PROPOSED",
+    "missing_consents": [
+      "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+      "did:warded:ae5ba34f346856edc509703d0424585453b6645ac8d5e2823319a3fe8d3ca251"
+    ],
+    "window": null,
+    "key_revocation": "unsupported",
+    "identities": [
+      {
+        "identity": "did:warded:ae5ba34f346856edc509703d0424585453b6645ac8d5e2823319a3fe8d3ca251",
+        "tip": null,
+        "sequence": null,
+        "terminal": null,
+        "fork": null,
+        "compromised": []
+      },
+      {
+        "identity": "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+        "tip": null,
+        "sequence": null,
+        "terminal": null,
+        "fork": null,
+        "compromised": []
+      }
+    ],
+    "key_basis": [],
+    "key_freshness": [],
+    "key_snapshots": [
+      "sha256:2446b68e2aadc5c733e20c16e86053b3937801490928c648ecf99246d48a0c6c"
+    ],
+    "delegation_revocation": "none",
+    "authority": [],
+    "dependency_check": "unsupported",
+    "supersession": "unchecked"
+  }
+}

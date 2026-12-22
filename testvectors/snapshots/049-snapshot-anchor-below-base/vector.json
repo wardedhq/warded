@@ -1,0 +1,16 @@
+{
+  "id": "049-snapshot-anchor-below-base",
+  "description": "RFC-0002 §8.2 N4: the base goes to rotation 2, the log is empty and the anchor is the inception, an event that only a record of the base gives: one record, sequence 0.",
+  "category": "valid",
+  "invariants": [],
+  "entry": "snapshot",
+  "identity": "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+  "anchor": "sha256:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+  "base": "base-snapshot.json",
+  "expected": {
+    "error": null,
+    "snapshot_id": "sha256:2446b68e2aadc5c733e20c16e86053b3937801490928c648ecf99246d48a0c6c",
+    "sequence": 0
+  },
+  "expected_snapshot": "expected-snapshot.json"
+}

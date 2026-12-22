@@ -1,0 +1,46 @@
+{
+  "id": "734-kel-history-snapshot-names-rotation",
+  "description": "RFC-0002 §6.3 KC, §7.1 KS0: a participant whose identifier has the digits of the event_id of alice-w's rotation 1, not of an inception, and a supplied key snapshot of it whose only record is that rotation (well formed: record 0 binds to the identifier). key_events holds alice-w's inception and rotation 1, which covers the record and belongs to alice-w: a conflict of the participant, of which no event is left. KS0 comes before KS1: INDETERMINATE E_KEY_SNAPSHOT_CONFLICT, not E_KEL_MISSING; missing [the participant]; its report in the null form. SnapshotKeyEvents gives E_KEL_MISSING on the same material (snapshots/snapshot-base-names-rotation).",
+  "category": "adversarial",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "key_history": {
+    "logs": [],
+    "snapshots": [
+      "snapshot-1.json"
+    ]
+  },
+  "expected": {
+    "verdict": "INDETERMINATE",
+    "error": "E_KEY_SNAPSHOT_CONFLICT",
+    "agreement_id": "sha256:359199a6654d4c64b4c45d369217c65078882424e43af30b3d04d9dcdac41b62",
+    "version_id": "sha256:359199a6654d4c64b4c45d369217c65078882424e43af30b3d04d9dcdac41b62",
+    "lineage": [],
+    "depends_on": [],
+    "state": "PROPOSED",
+    "missing_consents": [
+      "did:warded:4b346012f9c12075e802e8811989b657c549ad128bb29cfa2f8e30a8e48cff3d"
+    ],
+    "window": null,
+    "key_revocation": "unsupported",
+    "identities": [
+      {
+        "identity": "did:warded:4b346012f9c12075e802e8811989b657c549ad128bb29cfa2f8e30a8e48cff3d",
+        "tip": null,
+        "sequence": null,
+        "terminal": null,
+        "fork": null,
+        "compromised": []
+      }
+    ],
+    "key_basis": [],
+    "key_freshness": [],
+    "key_snapshots": [
+      "sha256:44c4c4f37e89d4263f002556d296ecc5000433af737f1e743a03dae10f472842"
+    ],
+    "delegation_revocation": "none",
+    "authority": [],
+    "dependency_check": "unsupported",
+    "supersession": "unchecked"
+  }
+}

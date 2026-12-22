@@ -6,7 +6,7 @@
 // signs witness checkpoints of them, by the witness rules WO-1 to WO-6.
 //
 //	warded-witness init --dir <dir>
-//	warded-witness sign --dir <dir> <key-event-log-file>
+//	warded-witness sign --dir <dir> <key-event-log-file>...
 //	warded-witness show --dir <dir>
 //
 // It works on files only: it uses no network and runs no daemon. It is a
@@ -19,25 +19,34 @@
 // the value that an identity lists in the witnesses of its key events. It
 // never replaces a key.
 //
-// sign reads a key event log (RFC-0002 §8; "-" is standard input), which
+// sign reads key event logs (RFC-0002 §8; "-" is standard input), which
 // may hold only the new key events of an identity that the witness already
-// follows. For each identity of the log it merges the key events with
-// those it holds, keeps the result if it is one valid chain (WO-1), and
-// signs a checkpoint of the latest key event at the current time if that
-// event, or its parent, designates the witness (WO-2; once only if only
-// the parent does). It prints the checkpoints that it signed as one JSON
-// array: elements for the witness_checkpoints member of a bundle. For an
-// identity that has none, one line on stderr says why. Run it again at
-// least every max_age / 2 seconds, with the same log if nothing is new
-// (WO-7).
+// follows. For each identity of the logs, taken in order, it keeps the key
+// events that it lacks if they extend the one chain that it accepted
+// (WO-1), then signs a checkpoint of the latest key event at the current
+// time if that event, or its parent, designates the witness (WO-2; once
+// only if only the parent does). It prints the checkpoints that it signed
+// as one JSON array: elements for the witness_checkpoints member of a
+// bundle. For an identity that has none, one line on stderr says why. Run
+// it again at least every max_age / 2 seconds, with the same log if nothing
+// is new (WO-7).
 //
-// Two key events with the same parent are a fork: sign keeps both and
-// never signs for that identity again (WO-4). <dir>/state/<hex>.json, a
-// key event log, is then the evidence to send to the holder, where <hex>
-// ends the identifier of the identity.
+// A key event log holds at most 256 key events. Give the whole history of
+// a longer identity in one run, as several logs in the order of the chain:
+// sign signs nothing before it has read them all. It checks new key events
+// against its own key snapshot (RFC-0002 §5.12, §8.2) of the chain that it
+// accepted, so it can follow an identity up to 1024 key events.
+//
+// The state of an identity is in <dir>/state, in files named by <hex>,
+// which ends its identifier: <hex>.snapshot, the key snapshot; <hex>.json,
+// a key event log of the key events accepted last, after <hex>-1.json,
+// <hex>-2.json and so on for those of a long history; and <hex>.signed,
+// what was signed. Two key events with the same parent are a fork: sign
+// keeps both and never signs for that identity again (WO-4). The key event
+// logs are then the evidence to send to the holder.
 //
 // What it signed is on disk before a checkpoint is printed (WO-5). After a
-// restore of <dir> from a backup, give sign the full log of the holder:
+// restore of <dir> from a backup, give sign the full history of the holder:
 // the program cannot tell that its state is old.
 //
 // show prints one line of JSON: the did:key of the witness and, for each
@@ -46,7 +55,7 @@
 // null (RFC-0002 §7.5).
 //
 // Exit codes: 0 success, including an identity for which the witness has
-// nothing to sign; 1 sign refused at least one identity, or the whole log
+// nothing to sign; 1 sign refused at least one identity, or all the logs
 // (it prints the checkpoints of the others, or an empty array); 64 usage
 // error, unreadable input, or a directory that init did not prepare or
 // that another run is using.
@@ -72,12 +81,13 @@ const (
 
 const usage = `usage:
   warded-witness init --dir <dir>
-  warded-witness sign --dir <dir> <key-event-log-file>
+  warded-witness sign --dir <dir> <key-event-log-file>...
   warded-witness show --dir <dir>
-init creates a witness key in <dir> and prints its did:key. sign merges a
-key event log ("-" is standard input) with what <dir> holds and prints the
-witness checkpoints that it signs at the current time, as a JSON array.
-show prints what the witness last signed for each identity.
+init creates a witness key in <dir> and prints its did:key. sign adds the
+key events of the logs ("-" is standard input), in order, to what <dir>
+holds, then prints the witness checkpoints that it signs at the current
+time, as a JSON array. show prints what the witness last signed for each
+identity.
 `
 
 func main() {
@@ -90,13 +100,12 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer, now func() ti
 		printUsage(stderr)
 		return exitUsage
 	}
-	files := map[string]int{"init": 0, "sign": 1, "show": 0}
-	n, ok := files[args[0]]
+	takesFiles, ok := map[string]bool{"init": false, "sign": true, "show": false}[args[0]]
 	if !ok {
 		printUsage(stderr)
 		return exitUsage
 	}
-	dir, file, err := parseArgs(args[1:], n)
+	dir, files, err := parseArgs(args[1:], takesFiles)
 	if err != nil {
 		warn(stderr, err)
 		printUsage(stderr)
@@ -106,7 +115,7 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer, now func() ti
 	case "init":
 		return cmdInit(dir, stdout, stderr)
 	case "sign":
-		return cmdSign(dir, file, stdin, stdout, stderr, now)
+		return cmdSign(dir, files, stdin, stdout, stderr, now)
 	default:
 		return cmdShow(dir, stdout, stderr)
 	}
@@ -124,11 +133,15 @@ func cmdInit(dir string, stdout, stderr io.Writer) int {
 	return 0
 }
 
-func cmdSign(dir, file string, stdin io.Reader, stdout, stderr io.Writer, now func() time.Time) int {
-	data, err := readInput(file, stdin)
-	if err != nil {
-		warn(stderr, err)
-		return exitUsage
+func cmdSign(dir string, files []string, stdin io.Reader, stdout, stderr io.Writer, now func() time.Time) int {
+	var logs [][]byte
+	for _, file := range files {
+		data, err := readInput(file, stdin)
+		if err != nil {
+			warn(stderr, err)
+			return exitUsage
+		}
+		logs = append(logs, data)
 	}
 	w, err := open(dir)
 	if err != nil {
@@ -144,13 +157,13 @@ func cmdSign(dir, file string, stdin io.Reader, stdout, stderr io.Writer, now fu
 
 	code := 0
 	cps := []canonical.Value{}
-	groups, err := splitLog(data)
+	groups, err := splitLogs(logs)
 	if err != nil {
 		warn(stderr, "nothing signed:", err)
 		code = exitRefused
 	}
 	for _, g := range groups {
-		cp, why, err := w.attest(g.identity, g.events, now())
+		cp, why, err := w.follow(g, now)
 		switch {
 		case err != nil:
 			warn(stderr, g.identity+": refused:", err)
@@ -189,37 +202,41 @@ func cmdShow(dir string, stdout, stderr io.Writer) int {
 }
 
 // parseArgs reads "--dir <dir>" or "--dir=<dir>", exactly once and in any
-// position, and exactly n file arguments, 0 or 1 ("-" is standard input).
-// Any other argument that starts with "-" is an error.
-func parseArgs(args []string, n int) (dir, file string, err error) {
-	var dirs, files []string
+// position, and the file arguments: at least one if the command takes them,
+// otherwise none ("-", at most once, is standard input). Any other argument
+// that starts with "-" is an error.
+func parseArgs(args []string, takesFiles bool) (dir string, files []string, err error) {
+	var dirs []string
+	stdin := 0
 	for i := 0; i < len(args); i++ {
 		a := args[i]
 		switch {
 		case a == "--dir":
 			if i+1 >= len(args) {
-				return "", "", errors.New("--dir requires a value")
+				return "", nil, errors.New("--dir requires a value")
 			}
 			i++
 			dirs = append(dirs, args[i])
 		case strings.HasPrefix(a, "--dir="):
 			dirs = append(dirs, strings.TrimPrefix(a, "--dir="))
 		case a != "-" && strings.HasPrefix(a, "-"):
-			return "", "", fmt.Errorf("unknown option %s", a)
+			return "", nil, fmt.Errorf("unknown option %s", a)
 		default:
+			if a == "-" {
+				stdin++
+			}
 			files = append(files, a)
 		}
 	}
-	if len(dirs) != 1 || dirs[0] == "" {
-		return "", "", errors.New("--dir <dir> must be given once")
+	switch {
+	case len(dirs) != 1 || dirs[0] == "":
+		return "", nil, errors.New("--dir <dir> must be given once")
+	case takesFiles != (len(files) > 0):
+		return "", nil, fmt.Errorf("%d file arguments", len(files))
+	case stdin > 1:
+		return "", nil, errors.New("standard input given more than once")
 	}
-	if len(files) != n {
-		return "", "", fmt.Errorf("%d file arguments, want %d", len(files), n)
-	}
-	if n == 1 {
-		file = files[0]
-	}
-	return dirs[0], file, nil
+	return dirs[0], files, nil
 }
 
 // readInput reads a file (or stdin for "-") as raw bytes, at most

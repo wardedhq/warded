@@ -13,7 +13,6 @@
 
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { hashref, parse, serialize, sha256, toHex, utf8Encode } from "../src/canonical.ts";
@@ -22,6 +21,7 @@ import { TAG_REVOCATION_STATUS } from "../src/authority.ts";
 import { b64urlDecode, b64urlEncode, didKeyFromPublicKey } from "../src/identity.ts";
 import { keyEventsResultToJson, runKeyEvents, verifyKeyEvents } from "../src/keylog.ts";
 import type { KeyEventsResult, KeyLog, WitnessConfig } from "../src/keylog.ts";
+import type { KeyHistoryInput } from "../src/history.ts";
 import {
   TAG_NEGOTIATION_EVENT,
   TAG_NEGOTIATION_EVENT_ID,
@@ -56,7 +56,8 @@ import {
   witnessedBy,
 } from "./helpers.ts";
 import type { Envelope, Head, KeyEvent, Link, Plain, TestKey } from "./helpers.ts";
-import { FIELDS, REQ_FIELDS, loadIndex, readJson } from "./vector-runner.ts";
+import { FIELDS, REQ_FIELDS, loadIndex, readBundleVector } from "./vector-runner.ts";
+import type { BundleCategory } from "./vector-runner.ts";
 
 type Obj = { [k: string]: Plain };
 
@@ -1397,13 +1398,18 @@ function permutations(list: JsonValue[]): JsonValue[][] {
   return out;
 }
 
-/** The vectors of `category` whose bundle parses to an object, with their bundle and time. */
-function* parsedVectors(category: "agreement" | "request" | "negotiation"): Generator<{ id: string; bundle: JsonObject; at: string }> {
-  const file = { agreement: "bundle.json", request: "request-bundle.json", negotiation: "negotiation.json" }[category];
+/**
+ * The vectors of `category` whose bundle parses to an object and which have a
+ * result (no usage error), with their bundle, time and supplied key history.
+ */
+function* parsedVectors(
+  category: BundleCategory,
+): Generator<{ id: string; bundle: JsonObject; at: string; history: KeyHistoryInput | undefined }> {
   for (const id of vectorIndex[category]) {
-    const parsed = parse(readFileSync(join(vectorRoot, id, file)));
-    if (!parsed.ok || !(parsed.value instanceof Map)) continue;
-    yield { id, bundle: parsed.value, at: readJson(join(vectorRoot, id, "vector.json")).verification_time as string };
+    const { input, at, history, usageError } = readBundleVector(vectorRoot, category, id);
+    const parsed = parse(input);
+    if (usageError || !parsed.ok || !(parsed.value instanceof Map)) continue;
+    yield { id, bundle: parsed.value, at, history };
   }
 }
 
@@ -1416,13 +1422,13 @@ const withCheckpoints = (m: JsonObject, list: JsonValue[]): JsonObject => new Ma
 describe("the order of witness_checkpoints over the shared vectors (testvectors/README.md, Permutations)", () => {
   test("agreement/: error is the only member that can depend on it", () => {
     let vectors = 0;
-    for (const { id, bundle: b, at } of parsedVectors("agreement")) {
+    for (const { id, bundle: b, at, history } of parsedVectors("agreement")) {
       const list = checkpointsOf(b);
       if (list.length < 2) continue;
       vectors++;
-      const base = verifyBundle(serialize(b), at);
+      const base = verifyBundle(serialize(b), at, history);
       for (const [i, order] of permutations(list).entries()) {
-        const r = verifyBundle(serialize(withCheckpoints(b, order)), at);
+        const r = verifyBundle(serialize(withCheckpoints(b, order)), at, history);
         assert.equal(resultToJson({ ...r, error: null }), resultToJson({ ...base, error: null }), `${id} order ${i}`);
       }
     }
@@ -1432,13 +1438,13 @@ describe("the order of witness_checkpoints over the shared vectors (testvectors/
   test("request/: the same, for the request bundle's list and for the embedded one", () => {
     let vectors = 0;
     let embedded = 0;
-    for (const { id, bundle: b, at } of parsedVectors("request")) {
-      const base = verifyRequest(serialize(b), at);
+    for (const { id, bundle: b, at, history } of parsedVectors("request")) {
+      const base = verifyRequest(serialize(b), at, history);
       const list = checkpointsOf(b);
       if (list.length >= 2) {
         vectors++;
         for (const [i, order] of permutations(list).entries()) {
-          const r = verifyRequest(serialize(withCheckpoints(b, order)), at);
+          const r = verifyRequest(serialize(withCheckpoints(b, order)), at, history);
           assert.equal(requestResultToJson({ ...r, error: null }), requestResultToJson({ ...base, error: null }), `${id} order ${i}`);
         }
       }
@@ -1449,7 +1455,7 @@ describe("the order of witness_checkpoints over the shared vectors (testvectors/
       const noErrors = (r: RequestResult): string =>
         requestResultToJson({ ...r, error: null, agreement: r.agreement === null ? null : { ...r.agreement, error: null } });
       for (const [i, order] of permutations(innerList).entries()) {
-        const r = verifyRequest(serialize(new Map(b).set("agreement", withCheckpoints(inner as JsonObject, order))), at);
+        const r = verifyRequest(serialize(new Map(b).set("agreement", withCheckpoints(inner as JsonObject, order))), at, history);
         assert.equal(noErrors(r), noErrors(base), `${id} embedded order ${i}`);
       }
     }
@@ -1464,10 +1470,10 @@ describe("the order of witness_checkpoints over the shared vectors (testvectors/
       for (const c of o.candidates ?? []) if (c.result !== null) c.result.error = null;
       return JSON.stringify(o);
     };
-    for (const { id, bundle: b, at } of parsedVectors("negotiation")) {
+    for (const { id, bundle: b, at, history } of parsedVectors("negotiation")) {
       const elements = b.get("agreements");
       if (!Array.isArray(elements)) continue;
-      const base = noErrors(verifyNegotiation(serialize(b), at));
+      const base = noErrors(verifyNegotiation(serialize(b), at, history));
       elements.forEach((element, k) => {
         const list = checkpointsOf(element);
         if (list.length < 2) return;
@@ -1475,7 +1481,8 @@ describe("the order of witness_checkpoints over the shared vectors (testvectors/
         for (const [i, order] of permutations(list).entries()) {
           const changed = elements.slice();
           changed[k] = withCheckpoints(element as JsonObject, order);
-          assert.equal(noErrors(verifyNegotiation(serialize(new Map(b).set("agreements", changed)), at)), base, `${id} order ${i}`);
+          const r = verifyNegotiation(serialize(new Map(b).set("agreements", changed)), at, history);
+          assert.equal(noErrors(r), base, `${id} order ${i}`);
         }
       });
     }
@@ -1492,11 +1499,11 @@ describe("the verification time over the vectors with checkpoints (RFC-0004 §8.
       for (const code of invalid) assert.equal(code, invalid[0], id);
       runs++;
     };
-    for (const { id, bundle: b, at } of parsedVectors("agreement")) {
-      if (b.has("witness_checkpoints")) check(id, [at, ...times].map((t) => verifyBundle(serialize(b), t)));
+    for (const { id, bundle: b, at, history } of parsedVectors("agreement")) {
+      if (b.has("witness_checkpoints")) check(id, [at, ...times].map((t) => verifyBundle(serialize(b), t, history)));
     }
-    for (const { id, bundle: b, at } of parsedVectors("request")) {
-      if (b.has("witness_checkpoints")) check(id, [at, ...times].map((t) => verifyRequest(serialize(b), t)));
+    for (const { id, bundle: b, at, history } of parsedVectors("request")) {
+      if (b.has("witness_checkpoints")) check(id, [at, ...times].map((t) => verifyRequest(serialize(b), t, history)));
     }
     assert.ok(runs >= 70, "runs " + runs);
   });

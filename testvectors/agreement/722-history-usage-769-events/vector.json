@@ -1,0 +1,17 @@
+{
+  "id": "722-history-usage-769-events",
+  "description": "RFC-0002 §6.6 H5: kel-history-log-768-events with one more element of the reserved type: 769 supplied key events after merging; at most 768. The bundle is that of kel-baseline (VALID); the history is a usage error: no result.",
+  "category": "usage",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "key_history": {
+    "logs": [
+      "log-1.json",
+      "log-2.json",
+      "log-3.json",
+      "log-4.json"
+    ],
+    "snapshots": []
+  },
+  "expected_usage_error": true
+}

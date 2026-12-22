@@ -1,0 +1,14 @@
+{
+  "id": "727-history-usage-invalid-bundle",
+  "description": "RFC-0004 §8.1, RFC-0002 §6.6: the bundle of kel-key-snapshots-member (INVALID E_SCHEMA) with the history of history-usage-log-invalid. H1 to H6 run before P1: a usage error, no result.",
+  "category": "usage",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "key_history": {
+    "logs": [
+      "log-1.json"
+    ],
+    "snapshots": []
+  },
+  "expected_usage_error": true
+}

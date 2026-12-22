@@ -1,0 +1,30 @@
+{
+  "id": "710-history-usage-17-logs",
+  "description": "RFC-0002 §6.6 H1: 17 supplied logs, each holding alice-w's inception; at most 16. The bundle is that of kel-baseline (VALID); the history is a usage error: no result.",
+  "category": "usage",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "key_history": {
+    "logs": [
+      "log-1.json",
+      "log-2.json",
+      "log-3.json",
+      "log-4.json",
+      "log-5.json",
+      "log-6.json",
+      "log-7.json",
+      "log-8.json",
+      "log-9.json",
+      "log-10.json",
+      "log-11.json",
+      "log-12.json",
+      "log-13.json",
+      "log-14.json",
+      "log-15.json",
+      "log-16.json",
+      "log-17.json"
+    ],
+    "snapshots": []
+  },
+  "expected_usage_error": true
+}

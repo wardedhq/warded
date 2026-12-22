@@ -6,8 +6,8 @@
 - License of this document: CC-BY-4.0
 - Protocol version: `warded/0.8`, which supersedes `warded/0.7`. The same
   bump carries the other M6 protocol topics, witness checkpoints
-  (ADR-0012) and compaction of key event logs, each recorded in its own
-  ADR (M6-1).
+  (ADR-0012) and compaction of key event logs (ADR-0013), each recorded in
+  its own ADR (M6-1).
 - Discharges: the cross-spec continuity debt of ADR-0008 (decision D4)
   for agreements, and, by construction, the part of the ADR-0009
   continuity debt that concerns seals.
@@ -122,10 +122,10 @@ No object member, result key, error code or tag is added.
 
 The maintainer took every recommendation of the M6 integration plan. The
 three decisions below concern continuity. Decisions M6-4 to M6-9 concern
-witness checkpoints (ADR-0012) and compaction and are recorded with them;
-decision M6-9 (two new result members for key freshness and key snapshots)
-adds no member for continuity. Decisions M6-10 to M6-12 concern the
-warded-mcp gateway.
+witness checkpoints (ADR-0012) and compaction (ADR-0013) and are recorded
+there; decision M6-9 (two new result members for key freshness and key
+snapshots) adds no member for continuity. Decisions M6-10 to M6-12 concern
+the warded-mcp gateway.
 
 ### M6-1: Release vehicle — one `warded/0.8`, built on a release branch
 

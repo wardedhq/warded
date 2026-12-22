@@ -14,6 +14,10 @@
   witnesses in a new key event type, and its grants then count only while
   its key state is fresh. Key events of type `"warded.key-event"` keep
   their outcomes.
+- Follow-up (2026-12-10): ADR-0013 (`warded/0.8`) discharges the compaction
+  of key event logs and the sharing of logs by reference, which this
+  document required before 1.0 (Debt recorded): a verifier can supply key
+  event logs and key snapshots beside the bundle.
 - License of this document: CC-BY-4.0
 - Handoff §18 questions addressed: 1 (exact identity model and recovery
   mechanism) and 11 (key compromise and historical signature handling)
@@ -192,7 +196,7 @@ from the others (next section).
 | No way to end an identity (security) | A terminal rotation |
 | Withholding is the default attack (all) | D4: tips, forks and compromised keys in `identities`, VerifyKeyEvents, `key_revocation: "unchecked"`, a SHOULD to fetch the latest key events; witness checkpoints planned (M2b.1) |
 | Repudiation through retroactive declarations (all) | Stated in D2, RFC-0002 §9.2, RFC-0003 §11.3 and RFC-0005 §17; time evidence deferred |
-| Lifetime of a key event log (all) | 256 key events per bundle, the budget below, and compaction required before 1.0 |
+| Lifetime of a key event log (all) | 256 key events per bundle, the budget below, and compaction required before 1.0; *done by ADR-0013 (`warded/0.8`)* |
 | Identities with the same keys collided, and guardian sets were correlatable (minimal) | A random nonce in every key event; commitments salted with it |
 | Rotation ceremonies, keychain backups, signing logs (product) | Guidance for the gateway (Consequences) |
 | The same key as a `did:key` actor and a `did:warded` op key | Allowed; a declaration in the log never protects the `did:key` actor (RFC-0002 §4, §10) |
@@ -614,7 +618,11 @@ otherwise. The alternatives are kept for the record.
    `E_KEL_STALE`; (C) demoting the candidate's status. Both make a
    candidate's outcome depend on material outside its bundle, which
    RFC-0005 §3 P-d excludes, and B makes the whole record INDETERMINATE
-   for a fact about one candidate.
+   for a fact about one candidate. *Note (`warded/0.8`, M6): an embedded
+   result equals the standalone one with the same `at` and the same
+   supplied key history (ADR-0013). A declaration that the verifier
+   supplies therefore reaches every embedded bundle; one that only the
+   outer bundle holds still reaches none.*
 10. **Revocations signed by a key that is not judged ok: (B).** The
     `revoked` list of a status whose signing key is not judged ok for its
     issuer (declared compromised, unknown, after a gap, introduced after a
@@ -737,7 +745,7 @@ otherwise. The alternatives are kept for the record.
 | `did:warded` delegation audiences and delegated signers (a second key lookup in VerifyChain) | Later |
 | Several op keys per state; statements signed by a threshold (consent by k-of-n officers) | Later |
 | Identities delegated by an organisation, a sticky recovery tier, weighted thresholds | Later, each with its own ADR |
-| Compaction or checkpoints of key event logs, and logs shared by reference across bundles | **Required before 1.0** |
+| Compaction or checkpoints of key event logs, and logs shared by reference across bundles | **Required before 1.0**; *done by ADR-0013 (`warded/0.8`): key snapshots, and key event logs that the verifier supplies beside the bundle* |
 | A provenance or successor link from a `did:key` to a `did:warded`; participant replacement in an amendment (RFC-0004 A7.4) | EPIC 5 |
 | New key types, including post-quantum keys (a new key event `type` of the reserved family `warded.key-event.*`, and new tags where a construction changes) | Later |
 | Selective disclosure of key events; publication and discovery (a well-known file, export to `did:webvh`), which are transport | Later; not in the protocol |
@@ -754,7 +762,11 @@ otherwise. The alternatives are kept for the record.
   in clarification 15). A seal-heavy or frequently rotated identity, or a
   bundle with many identities, exhausts it long before the identities
   expire. Compaction or checkpoints, and logs shared by reference, are
-  **required before 1.0**.
+  **required before 1.0**. *Note (`warded/0.8`, M6): discharged by
+  ADR-0013. A verifier supplies the history as key event logs or as a key
+  snapshot, once for a bundle and every bundle embedded in it. What
+  remains: a run judges an identity from at most about 2048 key events
+  (RFC-0002 §9.7).*
 - **Withholding of key events** is unbounded until witness checkpoints
   exist (M2b.1, D4); it can also flip a result to or from `E_REVOKED`
   (confirmation 12). *Note (`warded/0.8`, M6): ADR-0012 bounds it for the
@@ -776,7 +788,10 @@ otherwise. The alternatives are kept for the record.
   must keep counting (RFC-0002 §5.8).*
 - **Seal capacity.** At most 256 seals per rotation and about 13 000 per
   bundle (RFC-0002 §10): a holder that must seal much history after a
-  compromise can exhaust a bundle. Compaction (above) is the remedy.
+  compromise can exhaust a bundle. Compaction (above) is the remedy. *Note
+  (`warded/0.8`, M6): discharged by ADR-0013. A run needs only the
+  rotations that seal the statements it judges, in the bundle or in a
+  supplied log.*
 
 ## Scenarios (informative)
 

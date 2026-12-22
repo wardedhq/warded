@@ -1,0 +1,12 @@
+{
+  "id": "041-order-key-before-binding",
+  "description": "RFC-0002 §8.1: key-rejected with bob-w's identifier: S2 runs before S3 (E_KEY).",
+  "category": "invalid",
+  "invariants": [],
+  "entry": "check-snapshot",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_KEY",
+    "snapshot_id": null
+  }
+}

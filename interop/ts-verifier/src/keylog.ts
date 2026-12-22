@@ -6,15 +6,19 @@
 // outcomes are those of `warded/0.6` (§5.8), and the witnessed key events of
 // ADR-0012, `"warded.key-event.witnessed"` (§5.10). The constructions of
 // §5.5 (`event_id`, `nextdigest`, `seal`), the same for both types; steps
-// K1–K7 per element with their pending notes, resolution K8, chain checks
-// K9, the derived state of §6.4 (`Witnesses(X)` included), the judgement
-// KeyState and InChain (§7), the identity reports and `key_basis` entries
-// (§7.5), and the standalone entry point VerifyKeyEvents (§8). RFC-0004
-// (verify.ts), RFC-0005 (negotiation.ts) and RFC-0007 (request.ts) run the
-// same steps through `runKeyEvents`. Witness checkpoints (§6.5) and
-// key-state freshness (§7.6) are in witness.ts.
+// K1–K7 per element with their pending notes; the resolution of the elements
+// (K8) and of the records of the supplied key snapshots (K8a, ADR-0013); the
+// chain checks KC and K9; the derived state of §6.4 (`Conflict(X)` and
+// `Witnesses(X)` included); the judgement KeyState and InChain (§7); the
+// identity reports, `key_basis` entries and `key_snapshots` (§7.5); and the
+// standalone entry point VerifyKeyEvents (§8). RFC-0004 (verify.ts),
+// RFC-0005 (negotiation.ts) and RFC-0007 (request.ts) run the same steps
+// through `runKeyEvents`, with the supplied key history that history.ts has
+// checked (H1–H6, §6.6). The two entry points on key snapshots (§8.1, §8.2)
+// are in snapshot.ts, witness checkpoints (§6.5) and key-state freshness
+// (§7.6) in witness.ts.
 
-import { hashref, parse, taggedInput } from "./canonical.ts";
+import { hashref, hashrefOfCanonicalText, parse, taggedInput } from "./canonical.ts";
 import type { JsonObject, JsonValue } from "./canonical.ts";
 import { checkSignatureEncoding, ed25519Verify, fullMatch, isValidKey, parseDidKey } from "./identity.ts";
 import {
@@ -77,15 +81,14 @@ export function identityOf(id: string): string {
   return DID_WARDED_PREFIX + id.slice(HASHREF_PREFIX.length);
 }
 
-/** `nextdigest(k, E) = hashref("warded/v1/next-key", {"key": k, "nonce": E.nonce})`. */
+/**
+ * `nextdigest(k, E) = hashref("warded/v1/next-key", {"key": k, "nonce": E.nonce})`.
+ * One run can need more than a million of them (§6.4, Bounds), so the
+ * canonical text is written directly: a `did:key` and a `b64url` nonce hold
+ * no character that `warded-jcs-v1` escapes.
+ */
 export function nextDigest(key: string, nonce: string): string {
-  return hashref(
-    TAG_NEXT_KEY,
-    new Map<string, JsonValue>([
-      ["key", key],
-      ["nonce", nonce],
-    ]),
-  );
+  return hashrefOfCanonicalText(TAG_NEXT_KEY, `{"key":"${key}","nonce":"${nonce}"}`);
 }
 
 /** `seal(T, P) = hashref("warded/v1/statement-seal", {"tag": T, "payload": P})`. */
@@ -113,10 +116,20 @@ export interface WitnessConfig {
   maxAge: number;
 }
 
-/** A key event that passed K1–K7 (a usable element, RFC-0002 §6.1). */
-export interface KeyEvent {
-  /** Position in the presented array. */
-  index: number;
+/** The `next` member: the commitment to the next rotation keys (RFC-0002 §5.4). */
+export interface NextCommitment {
+  threshold: number;
+  digests: string[];
+}
+
+/**
+ * A node (RFC-0002 §6.2, K8a): a key event presented as an element, or a
+ * **pure record node**, which stands for the event that a record of a
+ * supplied key snapshot summarizes and that no usable element is. K9, the
+ * derived state, KeyState and KeyFresh read nodes, whichever they are.
+ */
+export interface KeyNode {
+  /** `event_id(e)`, or the `event` of the record. */
   id: string;
   kind: "inception" | "rotation";
   /** `Id(e)` (RFC-0002 §6.2). */
@@ -125,17 +138,60 @@ export interface KeyEvent {
   prev: string | null;
   nonce: string;
   key: string | null;
-  next: { threshold: number; digests: string[] } | null;
+  next: NextCommitment | null;
+  /** `[]` when absent (§5.4 allows no empty array). */
   compromised: string[];
+  /** `[]` when absent, and always for a pure record node. */
   seals: string[];
   /** `witnesses` of a witnessed key event, null for the plain type. */
   witnesses: WitnessConfig | null;
+}
+
+/** A key event that passed K1–K7 (a usable element, RFC-0002 §6.1). */
+export interface KeyEvent extends KeyNode {
   /** `sigkeys(e)`, in signature order (strictly ascending). */
   sigkeys: string[];
 }
 
-/** A rotation with neither `key` nor `next` (RFC-0002 §5.3). */
-function isTerminal(e: KeyEvent): boolean {
+/**
+ * A key snapshot that CheckKeySnapshot accepts (RFC-0002 §5.12, §8.1), with
+ * each record read as its pure record node (§6.2, K8a).
+ */
+export interface KeySnapshot {
+  /** `snapshot_id` (§5.12). */
+  id: string;
+  identity: string;
+  /** `records[i]` is the node of `sequence` i. */
+  records: readonly KeyNode[];
+}
+
+/**
+ * An element after K1–K7, unless it failed: marked unusable at K1 (it then
+ * has no `event_id`) or at K4, or usable.
+ */
+export type CheckedElement =
+  | { mark: "K1" }
+  | { mark: "K4"; id: string }
+  | { mark: null; id: string; event: KeyEvent };
+
+/**
+ * A supplied key history that passed H1–H6 (RFC-0002 §6.6, history.ts), as
+ * every run of one call reads it.
+ */
+export interface KeyHistory {
+  /** The supplied elements that H4 kept, in order. */
+  elements: readonly CheckedElement[];
+  /** The supplied key snapshots: distinct identities, distinct events (H3). */
+  snapshots: readonly KeySnapshot[];
+  /** The supplied rotations that K9 examined at H6; all of them passed. */
+  examined: ReadonlySet<KeyNode>;
+}
+
+/** No supplied key history, which is the same as an empty one. */
+export const NO_HISTORY: KeyHistory = { elements: [], snapshots: [], examined: new Set() };
+
+/** A rotation with neither `key` nor `next` (RFC-0002 §5.3; §6.2 for a record). */
+function isTerminal(e: KeyNode): boolean {
   return e.kind === "rotation" && e.key === null;
 }
 
@@ -194,11 +250,16 @@ function signaturesOk(v: JsonValue | undefined): v is JsonObject[] {
 }
 
 /** `next`: exactly `threshold` and `digests`; 1–8 digests strictly ascending; 1 ≤ threshold ≤ |digests|. */
-function nextOk(v: JsonValue | undefined): boolean {
+export function nextOk(v: JsonValue | undefined): boolean {
   if (!isObject(v) || !hasExactMembers(v, ["threshold", "digests"])) return false;
   const digests = v.get("digests");
   if (!isAscendingStringArray(digests, 1, MAX_DIGESTS, isHashrefValue)) return false;
   return isIntegerIn(v.get("threshold"), 1, digests.length);
+}
+
+/** `compromised`: 1–16 `did:key` (rules 1–4), strictly ascending (§5.4). */
+export function compromisedOk(v: JsonValue | undefined): boolean {
+  return isAscendingStringArray(v, 1, MAX_COMPROMISED, isIdentifier);
 }
 
 /**
@@ -206,7 +267,7 @@ function nextOk(v: JsonValue | undefined): boolean {
  * `did:key` (rules 1–4) strictly ascending; 1 ≤ threshold ≤ |keys|;
  * `max_age` from 60 to 31536000.
  */
-function witnessesOk(v: JsonValue | undefined): boolean {
+export function witnessesOk(v: JsonValue | undefined): boolean {
   if (!isObject(v) || !hasExactMembers(v, ["threshold", "keys", "max_age"])) return false;
   const keys = v.get("keys");
   if (!isAscendingStringArray(keys, 1, MAX_WITNESSES, isIdentifier)) return false;
@@ -241,9 +302,7 @@ function payloadOk(p: JsonObject): boolean {
     if (!isDidWardedValue(p.get("identity"))) return false;
     if (!isIntegerIn(p.get("sequence"), 1, MAX_SEQUENCE)) return false;
     if (!isHashrefValue(p.get("prev"))) return false;
-    if (p.has("compromised") && !isAscendingStringArray(p.get("compromised"), 1, MAX_COMPROMISED, isIdentifier)) {
-      return false;
-    }
+    if (p.has("compromised") && !compromisedOk(p.get("compromised"))) return false;
     if (p.has("seals") && !isAscendingStringArray(p.get("seals"), 1, MAX_SEALS, isHashrefValue)) return false;
   } else {
     return false;
@@ -264,24 +323,20 @@ function keyEventSchemaOk(e: JsonValue): e is JsonObject {
   return payloadOk(p);
 }
 
-function readKeyEvent(index: number, id: string, p: JsonObject, sigs: readonly JsonObject[]): KeyEvent {
-  const kind = p.get("kind") as "inception" | "rotation";
-  const next = p.get("next");
-  const witnesses = p.get("witnesses");
+/**
+ * The members that a payload (§5.4, §5.10) and a record (§5.12) have in
+ * common, under the same names and with the same rules, once those hold.
+ */
+export function readCommonMembers(o: JsonObject): Pick<KeyNode, "nonce" | "key" | "next" | "compromised" | "witnesses"> {
+  const next = o.get("next");
+  const witnesses = o.get("witnesses");
   return {
-    index,
-    id,
-    kind,
-    identity: kind === "inception" ? identityOf(id) : (p.get("identity") as string),
-    sequence: p.get("sequence") as number,
-    prev: kind === "rotation" ? (p.get("prev") as string) : null,
-    nonce: p.get("nonce") as string,
-    key: p.has("key") ? (p.get("key") as string) : null,
+    nonce: o.get("nonce") as string,
+    key: o.has("key") ? (o.get("key") as string) : null,
     next: isObject(next)
       ? { threshold: next.get("threshold") as number, digests: next.get("digests") as string[] }
       : null,
-    compromised: (p.get("compromised") as string[] | undefined) ?? [],
-    seals: (p.get("seals") as string[] | undefined) ?? [],
+    compromised: (o.get("compromised") as string[] | undefined) ?? [],
     witnesses: isObject(witnesses)
       ? {
           threshold: witnesses.get("threshold") as number,
@@ -289,134 +344,464 @@ function readKeyEvent(index: number, id: string, p: JsonObject, sigs: readonly J
           maxAge: witnesses.get("max_age") as number,
         }
       : null,
+  };
+}
+
+function readKeyEvent(id: string, p: JsonObject, sigs: readonly JsonObject[]): KeyEvent {
+  const kind = p.get("kind") as "inception" | "rotation";
+  return {
+    id,
+    kind,
+    identity: kind === "inception" ? identityOf(id) : (p.get("identity") as string),
+    sequence: p.get("sequence") as number,
+    prev: kind === "rotation" ? (p.get("prev") as string) : null,
+    ...readCommonMembers(p),
+    seals: (p.get("seals") as string[] | undefined) ?? [],
     sigkeys: sigs.map((s) => s.get("key") as string),
   };
 }
 
 // ---------------------------------------------------------------------------
+// K1–K7, one element (RFC-0002 §6.1)
+
+type FailedElement = { mark: "failed"; code: string };
+
+/** An element that passed K1 and K2, with the `event_id` that K3 compares. */
+export interface OpenedElement {
+  mark: "opened";
+  id: string;
+  payload: JsonObject;
+  signatures: readonly JsonObject[];
+}
+
+/**
+ * K1, K2 and the `event_id` of one element. What K3 does with an `event_id`
+ * that an earlier element has depends on where the element comes from (§6.1,
+ * and H4 of §6.6), so the caller decides between this and `closeElement`.
+ */
+export function openElement(e: JsonValue): FailedElement | { mark: "K1" } | OpenedElement {
+  // K1
+  if (isReservedType(e)) return { mark: "K1" };
+  if (!keyEventSchemaOk(e)) return { mark: "failed", code: "E_SCHEMA" };
+  const payload = e.get("payload") as JsonObject;
+  const signatures = e.get("signatures") as JsonObject[];
+
+  // K2: `key`, then `compromised` entries, then `witnesses.keys` entries
+  // (witnessed type), then signature keys.
+  const keys = keysOf(readCommonMembers(payload));
+  for (const s of signatures) keys.push(s.get("key") as string);
+  if (!keysOk(keys)) return { mark: "failed", code: "E_KEY" };
+
+  return { mark: "opened", id: keyEventId(payload), payload, signatures };
+}
+
+/** The keys that a payload and a record name, in the order of K2 and S2. */
+export function keysOf(n: Pick<KeyNode, "key" | "compromised" | "witnesses">): string[] {
+  return [...(n.key === null ? [] : [n.key]), ...n.compromised, ...(n.witnesses?.keys ?? [])];
+}
+
+/** Rules 5–6 (§3.1) for `did:key` strings that satisfy rules 1–4. */
+export function keysOk(keys: readonly string[]): boolean {
+  return keys.every((k) => isValidKey(parseDidKey(k)!));
+}
+
+/** K4–K7 for an element that K3 let through. */
+export function closeElement(o: OpenedElement): FailedElement | CheckedElement {
+  const { id, payload, signatures: sigs } = o;
+  const failed = (code: string): FailedElement => ({ mark: "failed", code });
+
+  // K4
+  if (sigs.some((s) => s.get("alg") !== "Ed25519")) return { mark: "K4", id };
+
+  // K5: every signature's encoding before any verification.
+  const sigBytes: Uint8Array[] = [];
+  for (const s of sigs) {
+    const b = checkSignatureEncoding(s.get("value") as string);
+    if (b === null) return failed("E_SIGNATURE_ENCODING");
+    sigBytes.push(b);
+  }
+
+  // K6
+  const message = taggedInput(TAG_KEY_EVENT, payload);
+  for (let j = 0; j < sigs.length; j++) {
+    if (!ed25519Verify(parseDidKey(sigs[j]!.get("key") as string)!, message, sigBytes[j]!)) return failed("E_SIGNATURE");
+  }
+
+  const ev = readKeyEvent(id, payload, sigs);
+  // K7
+  if (ev.kind === "inception") {
+    if (!(ev.sigkeys.length === 1 && ev.sigkeys[0] === ev.key)) return failed("E_KEL_AUTHORITY");
+    if (ev.next!.digests.includes(nextDigest(ev.key!, ev.nonce))) return failed("E_KEL");
+    // Role separation (§5.10): no witness is the op key, nor a rotation key
+    // that the inception commits to.
+    for (const w of ev.witnesses?.keys ?? []) {
+      if (w === ev.key || ev.next!.digests.includes(nextDigest(w, ev.nonce))) return failed("E_KEL");
+    }
+  }
+  return { mark: null, id, event: ev };
+}
+
+// ---------------------------------------------------------------------------
+// K8, K8a, KC and K9 (RFC-0002 §6.2, §6.3)
+
+/** The resolved events of a run and the marks of KC and K9. */
+export interface Resolution {
+  /** `R1` by `event_id`: usable elements, and pure record nodes. */
+  nodes: ReadonlyMap<string, KeyNode>;
+  /** The usable rotations that are not resolved (dangling). */
+  dangling: readonly KeyEvent[];
+  /** The identities `X` with `Conflict(X)`. */
+  conflicts: ReadonlySet<string>;
+  /** The supplied key snapshots. */
+  snapshots: readonly KeySnapshot[];
+}
+
+function sameStrings(a: readonly string[], b: readonly string[]): boolean {
+  return a.length === b.length && a.every((x, i) => x === b[i]);
+}
+
+function sameNext(a: NextCommitment | null, b: NextCommitment | null): boolean {
+  if (a === null || b === null) return a === b;
+  return a.threshold === b.threshold && sameStrings(a.digests, b.digests);
+}
+
+function sameWitnesses(a: WitnessConfig | null, b: WitnessConfig | null): boolean {
+  if (a === null || b === null) return a === b;
+  return a.threshold === b.threshold && a.maxAge === b.maxAge && sameStrings(a.keys, b.keys);
+}
+
+/**
+ * KC for one covered record: the element `e` has the identity, `sequence`,
+ * kind and `prev` that K8a gives to the record `r`, and the same `nonce`,
+ * `key`, `next`, `compromised` and `witnesses`, or none where `r` has none.
+ * Seals are not compared: a record does not say what its event sealed.
+ */
+function agreesWithRecord(e: KeyEvent, r: KeyNode): boolean {
+  return (
+    e.identity === r.identity &&
+    e.sequence === r.sequence &&
+    e.kind === r.kind &&
+    e.prev === r.prev &&
+    e.nonce === r.nonce &&
+    e.key === r.key &&
+    sameNext(e.next, r.next) &&
+    sameStrings(e.compromised, r.compromised) &&
+    sameWitnesses(e.witnesses, r.witnesses)
+  );
+}
+
+/**
+ * `Anc(R)` for a rotation whose parent is `P`: `P` and every resolved event
+ * reachable from `P` through `prev`. It is a set, and the walk stops at an
+ * event it has already met: an element that contradicts a false key snapshot
+ * can close a loop (§6.3). No resolved event is reachable through an
+ * unresolved one, since a rotation whose parent is resolved is resolved.
+ */
+function ancestors(P: KeyNode, nodes: ReadonlyMap<string, KeyNode>): KeyNode[] {
+  const met = new Set<string>();
+  const anc: KeyNode[] = [];
+  let x: KeyNode | undefined = P;
+  while (x !== undefined && !met.has(x.id)) {
+    met.add(x.id);
+    anc.push(x);
+    x = x.prev === null ? undefined : nodes.get(x.prev);
+  }
+  return anc;
+}
+
+/**
+ * K9 for one resolved rotation `R` with parent `P`: the four clauses in
+ * order, and the code of the first that fails, or null. No clause compares
+ * `type`: a rotation of either type may have a parent of either type
+ * (§5.10).
+ */
+function checkRotation(R: KeyEvent, P: KeyNode, nodes: ReadonlyMap<string, KeyNode>): string | null {
+  // Clause 1.
+  if (R.identity !== P.identity || R.sequence !== P.sequence + 1 || isTerminal(P)) return "E_KEL";
+  const anc = ancestors(P, nodes);
+  const ancKeys = new Set<string>();
+  for (const a of anc) if (a.key !== null) ancKeys.add(a.key);
+  // Clause 2: signer rules 1–4 of §5.7 with respect to P.
+  const committed = P.next!;
+  const C = R.sigkeys.filter((k) => committed.digests.includes(nextDigest(k, P.nonce)));
+  let authorized = C.length >= committed.threshold; // rule 1
+  if (R.key !== null && (!R.sigkeys.includes(R.key) || C.includes(R.key))) authorized = false; // rule 2
+  for (const k of R.sigkeys) if (!C.includes(k) && k !== R.key) authorized = false; // rule 3
+  if (C.some((k) => ancKeys.has(k))) authorized = false; // rule 4
+  if (!authorized) return "E_KEL_AUTHORITY";
+  // Clause 3.
+  for (const c of R.compromised) if (!ancKeys.has(c)) return "E_KEL";
+  if (R.key !== null) {
+    if (R.compromised.includes(R.key)) return "E_KEL";
+    for (const a of anc) if (a.compromised.includes(R.key)) return "E_KEL";
+  }
+  // No self-commitment.
+  if (R.next !== null && R.next.digests.includes(nextDigest(R.key!, R.nonce))) return "E_KEL";
+  // No promotion (§5.7): no event of Anc(R) that has a `next`, the inception
+  // included, committed R.key as a rotation key, revealed or not. For A = P,
+  // rule 2 of clause 2 has already failed. An ancestor other than P can be a
+  // terminal rotation (no `next`) while K9 has not yet examined its child,
+  // which comes later in the order of U.
+  if (R.key !== null) {
+    for (const a of anc) {
+      if (a.next !== null && a.next.digests.includes(nextDigest(R.key, a.nonce))) return "E_KEL";
+    }
+  }
+  // Clause 4, for a witnessed rotation only: role separation (§5.10). No
+  // witness is the new op key, the op key of an event of Anc(R), or a
+  // rotation key that R commits to. A plain rotation may take a former
+  // witness as its op key.
+  for (const w of R.witnesses?.keys ?? []) {
+    if (w === R.key || ancKeys.has(w)) return "E_KEL";
+    if (R.next !== null && R.next.digests.includes(nextDigest(w, R.nonce))) return "E_KEL";
+  }
+  return null;
+}
+
+/**
+ * K8, K8a, KC and K9 over the usable elements, in the order of `U`, and the
+ * supplied key snapshots. A rotation whose chain of elements reaches an
+ * inception (`R0`) fails the run when it fails K9; an anchored one, whose
+ * chain goes through a pure record node, marks a conflict instead.
+ *
+ * `examined` holds supplied rotations that already passed K9 at H6. Unless KC
+ * marks a conflict here, they need no second check (§6.4, Bounds): each
+ * ancestor of such a rotation has the same `event_id` as at H6, hence the
+ * same members, whether an element or a record stands for it. The set holds
+ * the event objects of the history, so a copy that the bundle holds, whose
+ * signers may differ, is always checked.
+ */
+export function resolveKeyEvents(
+  usable: readonly KeyEvent[],
+  snapshots: readonly KeySnapshot[],
+  examined: ReadonlySet<KeyNode>,
+): { ok: false; code: string } | { ok: true; resolution: Resolution } {
+  const elements = new Map<string, KeyEvent>();
+  const childrenOf = new Map<string, KeyEvent[]>();
+  for (const e of usable) {
+    elements.set(e.id, e);
+    if (e.prev !== null) {
+      const c = childrenOf.get(e.prev);
+      if (c === undefined) childrenOf.set(e.prev, [e]);
+      else c.push(e);
+    }
+  }
+  const nodes = new Map<string, KeyNode>();
+  // Adds the given nodes, and every usable rotation whose `prev` is the
+  // `event_id` of a node already added.
+  const close = (roots: readonly KeyNode[]): void => {
+    const queue = roots.slice();
+    for (const n of queue) nodes.set(n.id, n);
+    for (let q = 0; q < queue.length; q++) {
+      for (const c of childrenOf.get(queue[q]!.id) ?? []) {
+        if (nodes.has(c.id)) continue;
+        nodes.set(c.id, c);
+        queue.push(c);
+      }
+    }
+  };
+
+  // K8: R0, from the usable inceptions.
+  close(usable.filter((e) => e.kind === "inception"));
+  const r0 = new Set(nodes.keys());
+
+  // K8a and KC: a usable element with the `event_id` of a record covers it
+  // and is the node, resolved or not; it then has to agree with the record.
+  // Every other record is a pure record node, and R1 grows from those too.
+  const conflicts = new Set<string>();
+  const pure: KeyNode[] = [];
+  for (const S of snapshots) {
+    for (const r of S.records) {
+      const e = elements.get(r.id);
+      if (e === undefined) pure.push(r);
+      else if (!agreesWithRecord(e, r)) conflicts.add(S.identity);
+    }
+  }
+  close(pure);
+
+  // K9: each resolved rotation that is an element, in the order of U, all
+  // four clauses before the next rotation.
+  const recheck = conflicts.size > 0;
+  for (const R of usable) {
+    if (R.kind !== "rotation" || !nodes.has(R.id)) continue;
+    if (!recheck && examined.has(R)) continue;
+    const P = nodes.get(R.prev!)!;
+    const code = checkRotation(R, P, nodes);
+    if (code === null) continue;
+    if (r0.has(R.id)) return { ok: false, code };
+    conflicts.add(R.identity);
+    conflicts.add(P.identity);
+  }
+
+  const dangling = usable.filter((e) => !nodes.has(e.id));
+  return { ok: true, resolution: { nodes, dangling, conflicts, snapshots } };
+}
+
+// ---------------------------------------------------------------------------
 // Derived state (RFC-0002 §6.4) and judgements (§7)
 
-/** The derived state of one identity `X` with a resolved inception. */
+/** The derived state of an identity `X` that is not in conflict and has a resolved event. */
 interface IdentityState {
-  /** `E(X)`. */
-  events: KeyEvent[];
   /** `Fork(X)`, or null. */
   fork: number | null;
   /** `Tip(X)`. */
-  tip: KeyEvent;
+  tip: KeyNode;
   /** `Current(X)`, or null for none. */
   current: string | null;
-  opKeys: Set<string>;
   compromised: Set<string>;
   seals: Set<string>;
 }
 
 const EMPTY: ReadonlySet<string> = new Set<string>();
 
+function deriveState(events: readonly KeyNode[]): IdentityState {
+  // Fork(X): the smallest `sequence` at which two distinct events share a `prev`.
+  const childrenOf = new Map<string, KeyNode[]>();
+  for (const e of events) {
+    if (e.prev === null) continue;
+    const c = childrenOf.get(e.prev);
+    if (c === undefined) childrenOf.set(e.prev, [e]);
+    else c.push(e);
+  }
+  let fork: number | null = null;
+  for (const siblings of childrenOf.values()) {
+    if (siblings.length < 2) continue;
+    for (const s of siblings) if (fork === null || s.sequence < fork) fork = s.sequence;
+  }
+  const prefix = fork === null ? events : events.filter((e) => e.sequence < fork!);
+  let tip = prefix[0]!;
+  for (const e of prefix) if (e.sequence > tip.sequence) tip = e;
+  const compromised = new Set<string>();
+  for (const e of events) for (const c of e.compromised) compromised.add(c);
+  const seals = new Set<string>();
+  for (const e of prefix) for (const s of e.seals) seals.add(s);
+  return { fork, tip, current: fork === null && !isTerminal(tip) ? tip.key : null, compromised, seals };
+}
+
 /**
  * The key state of one run after K1–K9: the derived state of every
  * identity, and the record of the judgements made during the run
  * (`judged` and the ok(superseded) / ok(sealed) triples, RFC-0004 §8.1).
+ * Under `Conflict(X)` only `OpKeys(X)` is defined, `Seals(X)` is empty and
+ * `Witnesses(X)` is none (RFC-0002 §6.4).
  */
 export class KeyLog {
-  private readonly states = new Map<string, IdentityState>();
+  private readonly nodes: ReadonlyMap<string, KeyNode>;
+  private readonly conflicts: ReadonlySet<string>;
+  private readonly snapshots: readonly KeySnapshot[];
+  /** `E(X)` for each identity that has a resolved event. */
+  private readonly events = new Map<string, KeyNode[]>();
   /** Identities named by a dangling rotation (`Gap`). */
-  private readonly gaps = new Set<string>();
-  /** True if some usable rotation is not resolved. */
-  readonly hasDangling: boolean;
-  /** True if some identity has a fork. */
-  readonly hasFork: boolean;
+  private readonly gaps: ReadonlySet<string>;
+  /** The states computed so far: a run judges few of the identities it holds. */
+  private readonly states = new Map<string, IdentityState>();
   private readonly judged = new Set<string>();
   private readonly basis = new Map<string, KeyBasisEntry>();
 
-  constructor(usable: readonly KeyEvent[], resolved: ReadonlySet<string>) {
-    const byIdentity = new Map<string, KeyEvent[]>();
-    let dangling = false;
-    for (const e of usable) {
-      if (!resolved.has(e.id)) {
-        // Only rotations can be dangling: every usable inception is resolved.
-        dangling = true;
-        this.gaps.add(e.identity);
-        continue;
-      }
-      const list = byIdentity.get(e.identity);
-      if (list === undefined) byIdentity.set(e.identity, [e]);
-      else list.push(e);
+  constructor(r: Resolution) {
+    this.nodes = r.nodes;
+    this.conflicts = r.conflicts;
+    this.snapshots = r.snapshots;
+    this.gaps = new Set(r.dangling.map((e) => e.identity));
+    for (const n of r.nodes.values()) {
+      const list = this.events.get(n.identity);
+      if (list === undefined) this.events.set(n.identity, [n]);
+      else list.push(n);
     }
-    this.hasDangling = dangling;
-    let anyFork = false;
-    for (const [X, events] of byIdentity) {
-      // Fork(X): the smallest `sequence` at which two distinct events share a `prev`.
-      const childrenOf = new Map<string, KeyEvent[]>();
-      for (const e of events) {
-        if (e.prev === null) continue;
-        const c = childrenOf.get(e.prev);
-        if (c === undefined) childrenOf.set(e.prev, [e]);
-        else c.push(e);
-      }
-      let fork: number | null = null;
-      for (const siblings of childrenOf.values()) {
-        if (siblings.length < 2) continue;
-        for (const s of siblings) if (fork === null || s.sequence < fork) fork = s.sequence;
-      }
-      if (fork !== null) anyFork = true;
-      const prefix = fork === null ? events : events.filter((e) => e.sequence < fork!);
-      let tip = prefix[0]!;
-      for (const e of prefix) if (e.sequence > tip.sequence) tip = e;
-      const opKeys = new Set<string>();
-      const compromised = new Set<string>();
-      for (const e of events) {
-        if (e.key !== null) opKeys.add(e.key);
-        for (const c of e.compromised) compromised.add(c);
-      }
-      const seals = new Set<string>();
-      for (const e of prefix) for (const s of e.seals) seals.add(s);
-      this.states.set(X, {
-        events,
-        fork,
-        tip,
-        current: fork === null && !isTerminal(tip) ? tip.key : null,
-        opKeys,
-        compromised,
-        seals,
-      });
-    }
-    this.hasFork = anyFork;
   }
 
   /** A log with no key events. */
   static empty(): KeyLog {
-    return new KeyLog([], new Set());
+    return new KeyLog({ nodes: new Map(), dangling: [], conflicts: EMPTY, snapshots: [] });
   }
 
-  /** `OpKeys(X)` (empty for an identity without a resolved inception). */
+  /** The state of `X`, or null if `Conflict(X)` or if `E(X)` is empty. */
+  private state(X: string): IdentityState | null {
+    const known = this.states.get(X);
+    if (known !== undefined) return known;
+    const events = this.events.get(X);
+    if (events === undefined || this.conflicts.has(X)) return null;
+    const st = deriveState(events);
+    this.states.set(X, st);
+    return st;
+  }
+
+  /** `Conflict(X)`: KC or K9 marked a conflict with a supplied key snapshot. */
+  inConflict(X: string): boolean {
+    return this.conflicts.has(X);
+  }
+
+  /** `E(X)` is not empty. */
+  hasEvents(X: string): boolean {
+    return this.events.has(X);
+  }
+
+  /** `Gap(X)`: some dangling rotation names `X`. */
+  hasGap(X: string): boolean {
+    return this.gaps.has(X);
+  }
+
+  /** `Fork(X)`, or null for none (and where it is not defined). */
+  fork(X: string): number | null {
+    return this.state(X)?.fork ?? null;
+  }
+
+  /** True if some usable rotation is not resolved. */
+  get hasDangling(): boolean {
+    return this.gaps.size > 0;
+  }
+
+  /** True if some identity has a fork. */
+  get hasFork(): boolean {
+    return [...this.events.keys()].some((X) => this.fork(X) !== null);
+  }
+
+  /**
+   * The chain from the inception of `X` to `Tip(X)`, or to the event of
+   * `E(X)` whose `event_id` is `anchor`; null if there is no such event
+   * (SnapshotKeyEvents, §8.2, N4). For an `X` with resolved events and
+   * neither conflict nor fork, so that `E(X)` is one chain.
+   */
+  chainTo(X: string, anchor: string | null): KeyNode[] | null {
+    const end = anchor === null ? this.state(X)?.tip : this.nodes.get(anchor);
+    if (end === undefined || end.identity !== X) return null;
+    return ancestors(end, this.nodes).reverse();
+  }
+
+  /** `OpKeys(X)`, on every branch, and under a conflict too. */
   opKeys(X: string): ReadonlySet<string> {
-    return this.states.get(X)?.opKeys ?? EMPTY;
+    const keys = new Set<string>();
+    for (const e of this.events.get(X) ?? []) if (e.key !== null) keys.add(e.key);
+    return keys;
   }
 
-  /** `InChain(X, k)` (RFC-0002 §7.3). */
+  /**
+   * `InChain(X, k)` (RFC-0002 §7.3): `E(X)` is not empty and `k` is in
+   * `OpKeys(X)`, whether or not `X` is in conflict.
+   */
   inChain(X: string, k: string): boolean {
-    const st = this.states.get(X);
-    return st !== undefined && st.opKeys.has(k);
+    return this.events.get(X)?.some((e) => e.key === k) ?? false;
   }
 
   /**
    * `Witnesses(X)` (RFC-0002 §6.4): the configuration of `Tip(X)`, or null
    * for none, which is the case when `E(X)` is empty (always so for a
-   * `did:key`) and when the tip is not a witnessed key event. Under a fork
-   * the tip is the last event before it.
+   * `did:key`), when the tip is not a witnessed key event, and under a
+   * conflict. Under a fork the tip is the last event before it.
    */
   witnesses(X: string): WitnessConfig | null {
-    return this.states.get(X)?.tip.witnesses ?? null;
+    return this.state(X)?.tip.witnesses ?? null;
   }
 
   /**
-   * True if some event of `E(X)`, on any branch and not only the tip, has
-   * this `event_id` and this `sequence` (the consistency of a witness
-   * checkpoint, RFC-0002 §7.6, KF2).
+   * True if some event of `E(X)`, on any branch and not only the tip,
+   * presented or summarized by a record, has this `event_id` and this
+   * `sequence` (the consistency of a witness checkpoint, RFC-0002 §7.6,
+   * KF2).
    */
   holdsEvent(X: string, id: string, sequence: number): boolean {
-    return this.states.get(X)?.events.some((e) => e.id === id && e.sequence === sequence) ?? false;
+    const e = this.nodes.get(id);
+    return e !== undefined && e.identity === X && e.sequence === sequence;
   }
 
   /**
@@ -434,19 +819,22 @@ export class KeyLog {
   }
 
   private judge(X: string, k: string, sealOf: () => string): KeyStateResult {
-    const st = this.states.get(X);
-    // KS1: no resolved inception.
-    if (st === undefined) return { ok: false, code: "E_KEL_MISSING" };
+    // KS0: a key event contradicts a supplied key snapshot, or fails against it.
+    if (this.conflicts.has(X)) return { ok: false, code: "E_KEY_SNAPSHOT_CONFLICT" };
+    // KS1: no inception of X, presented or summarized.
+    const st = this.state(X);
+    if (st === null) return { ok: false, code: "E_KEL_MISSING" };
     // KS2: a gap.
     if (this.gaps.has(X)) return { ok: false, code: "E_KEL_MISSING" };
     // KS3: unknown key.
-    if (!st.opKeys.has(k)) return { ok: false, code: "E_KEY_UNKNOWN" };
+    if (!this.inChain(X, k)) return { ok: false, code: "E_KEY_UNKNOWN" };
     // KS4: every event introducing k is at or after the fork.
     const f = st.fork;
-    if (f !== null && st.events.every((e) => e.key !== k || e.sequence >= f)) {
+    if (f !== null && this.events.get(X)!.every((e) => e.key !== k || e.sequence >= f)) {
       return { ok: false, code: "E_KEL_DUPLICITY" };
     }
-    // KS5: declared compromised; sealed in the prefix or not.
+    // KS5: declared compromised; sealed in the prefix or not. Only presented
+    // rotations have seals.
     if (st.compromised.has(k)) {
       return st.seals.has(sealOf()) ? { ok: true, basis: "sealed" } : { ok: false, code: "E_KEY_COMPROMISED" };
     }
@@ -454,10 +842,13 @@ export class KeyLog {
     return k === st.current ? { ok: true, basis: "current" } : { ok: true, basis: "superseded" };
   }
 
-  /** The identity report of `X` (RFC-0002 §7.5). */
+  /**
+   * The identity report of `X` (RFC-0002 §7.5); it names no state if `E(X)`
+   * is empty or `X` is in conflict.
+   */
   report(X: string): IdentityReport {
-    const st = this.states.get(X);
-    if (st === undefined) return { identity: X, tip: null, sequence: null, terminal: null, fork: null, compromised: [] };
+    const st = this.state(X);
+    if (st === null) return { identity: X, tip: null, sequence: null, terminal: null, fork: null, compromised: [] };
     return {
       identity: X,
       tip: st.tip.id,
@@ -480,9 +871,20 @@ export class KeyLog {
     );
   }
 
-  /** One report per resolved inception, sorted by identifier (VerifyKeyEvents, §8). */
+  /**
+   * `key_snapshots` (§7.5): the `snapshot_id` of each supplied key snapshot
+   * whose identity has a report, in byte order.
+   */
+  judgedSnapshots(): string[] {
+    return this.snapshots
+      .filter((s) => this.judged.has(s.identity))
+      .map((s) => s.id)
+      .sort(byteCompare);
+  }
+
+  /** One report per identity with resolved events, sorted by identifier (VerifyKeyEvents, §8). */
   resolvedReports(): IdentityReport[] {
-    return [...this.states.keys()].sort(byteCompare).map((X) => this.report(X));
+    return [...this.events.keys()].sort(byteCompare).map((X) => this.report(X));
   }
 }
 
@@ -491,160 +893,61 @@ export class KeyLog {
 
 export type KeyEventsOutcome = { ok: false; code: string } | { ok: true; notes: string[]; log: KeyLog };
 
-const fail = (code: string): KeyEventsOutcome => ({ ok: false, code });
-
 /**
- * Steps K1–K9 on the presented key events, in their order. Returns the
- * failing code, or the pending notes (every K1 note, then every K4 note,
- * each in array order) and the derived key state. No step reads `at`.
+ * Steps K1–K9 on the presented key events `U`: the elements that the bundle
+ * or the log holds (`own`), in their order, then the supplied elements of
+ * `history`. Returns the failing code, or the pending notes (every K1 note,
+ * then every K4 note, each in the order of `U`) and the derived key state. No
+ * step reads `at`.
  */
-export function runKeyEvents(elements: readonly JsonValue[]): KeyEventsOutcome {
+export function runKeyEvents(own: readonly JsonValue[], history: KeyHistory = NO_HISTORY): KeyEventsOutcome {
+  const fail = (code: string): KeyEventsOutcome => ({ ok: false, code });
   let k1Notes = 0;
   let k4Notes = 0;
   const ids = new Set<string>();
   const usable: KeyEvent[] = [];
+  const keep = (c: CheckedElement): void => {
+    if (c.mark === "K1") k1Notes++;
+    else if (c.mark === "K4") k4Notes++;
+    else usable.push(c.event);
+  };
 
-  // K1–K7, each element in array order.
-  for (let i = 0; i < elements.length; i++) {
-    const e = elements[i]!;
-    // K1
-    if (isReservedType(e)) {
-      k1Notes++;
+  // K1–K7, each own element in array order.
+  for (const e of own) {
+    const o = openElement(e);
+    if (o.mark === "failed") return fail(o.code);
+    if (o.mark === "K1") {
+      keep(o);
       continue;
     }
-    if (!keyEventSchemaOk(e)) return fail("E_SCHEMA");
-    const payload = e.get("payload") as JsonObject;
-    const sigs = e.get("signatures") as JsonObject[];
-
-    // K2: `key`, then `compromised` entries, then `witnesses.keys` entries
-    // (witnessed type), then signature keys.
-    const keys: string[] = [];
-    if (payload.has("key")) keys.push(payload.get("key") as string);
-    for (const c of (payload.get("compromised") as string[] | undefined) ?? []) keys.push(c);
-    const witnesses = payload.get("witnesses");
-    if (isObject(witnesses)) keys.push(...(witnesses.get("keys") as string[]));
-    for (const s of sigs) keys.push(s.get("key") as string);
-    for (const k of keys) if (!isValidKey(parseDidKey(k)!)) return fail("E_KEY");
-
     // K3
-    const id = keyEventId(payload);
-    if (ids.has(id)) return fail("E_DUPLICATE_KEY_EVENT");
-    ids.add(id);
-
-    // K4
-    if (sigs.some((s) => s.get("alg") !== "Ed25519")) {
-      k4Notes++;
-      continue;
-    }
-
-    // K5: every signature's encoding before any verification.
-    const sigBytes: Uint8Array[] = [];
-    for (const s of sigs) {
-      const b = checkSignatureEncoding(s.get("value") as string);
-      if (b === null) return fail("E_SIGNATURE_ENCODING");
-      sigBytes.push(b);
-    }
-
-    // K6
-    const message = taggedInput(TAG_KEY_EVENT, payload);
-    for (let j = 0; j < sigs.length; j++) {
-      if (!ed25519Verify(parseDidKey(sigs[j]!.get("key") as string)!, message, sigBytes[j]!)) return fail("E_SIGNATURE");
-    }
-
-    const ev = readKeyEvent(i, id, payload, sigs);
-    // K7
-    if (ev.kind === "inception") {
-      if (!(ev.sigkeys.length === 1 && ev.sigkeys[0] === ev.key)) return fail("E_KEL_AUTHORITY");
-      if (ev.next!.digests.includes(nextDigest(ev.key!, ev.nonce))) return fail("E_KEL");
-      // Role separation (§5.10): no witness is the op key, nor a rotation
-      // key that the inception commits to.
-      for (const w of ev.witnesses?.keys ?? []) {
-        if (w === ev.key || ev.next!.digests.includes(nextDigest(w, ev.nonce))) return fail("E_KEL");
-      }
-    }
-    usable.push(ev);
+    if (ids.has(o.id)) return fail("E_DUPLICATE_KEY_EVENT");
+    ids.add(o.id);
+    const c = closeElement(o);
+    if (c.mark === "failed") return fail(c.code);
+    keep(c);
   }
 
-  // Pending notes: K1 first, then K4, each in array order.
+  // The supplied elements: H4 has run K1–K7 on them, and none failed. K3
+  // merges one whose event the bundle holds, even in an unusable copy: it
+  // takes no further part and adds no note.
+  for (const c of history.elements) {
+    if (c.mark !== "K1") {
+      if (ids.has(c.id)) continue;
+      ids.add(c.id);
+    }
+    keep(c);
+  }
+
+  // Pending notes: K1 first, then K4, each in the order of U.
   const notes: string[] = [];
   for (let n = 0; n < k1Notes; n++) notes.push("E_UNSUPPORTED_KEY_EVENT");
   for (let n = 0; n < k4Notes; n++) notes.push("E_UNSUPPORTED_ALG");
 
-  // K8: the smallest set containing every usable inception and every usable
-  // rotation whose `prev` is the `event_id` of a resolved event.
-  const byId = new Map<string, KeyEvent>();
-  const childrenOf = new Map<string, KeyEvent[]>();
-  for (const e of usable) {
-    byId.set(e.id, e);
-    if (e.prev !== null) {
-      const c = childrenOf.get(e.prev);
-      if (c === undefined) childrenOf.set(e.prev, [e]);
-      else c.push(e);
-    }
-  }
-  const resolved = new Set<string>();
-  const queue: KeyEvent[] = usable.filter((e) => e.kind === "inception");
-  for (const e of queue) resolved.add(e.id);
-  for (let q = 0; q < queue.length; q++) {
-    for (const c of childrenOf.get(queue[q]!.id) ?? []) {
-      if (resolved.has(c.id)) continue;
-      resolved.add(c.id);
-      queue.push(c);
-    }
-  }
-
-  // K9: each resolved rotation in array order, all four clauses before the
-  // next rotation. No clause compares `type`: a rotation of either type may
-  // have a parent of either type (§5.10).
-  for (const R of usable) {
-    if (R.kind !== "rotation" || !resolved.has(R.id)) continue;
-    const P = byId.get(R.prev!)!;
-    // Clause 1.
-    if (R.identity !== P.identity || R.sequence !== P.sequence + 1 || isTerminal(P)) return fail("E_KEL");
-    // Anc(R): P and every event reachable from P through `prev`.
-    const anc: KeyEvent[] = [];
-    for (let x: KeyEvent | undefined = P; x !== undefined; x = x.prev === null ? undefined : byId.get(x.prev)) {
-      anc.push(x);
-    }
-    const ancKeys = new Set<string>();
-    for (const a of anc) if (a.key !== null) ancKeys.add(a.key);
-    // Clause 2: signer rules 1–4 of §5.7 with respect to P.
-    const committed = P.next!;
-    const C = R.sigkeys.filter((k) => committed.digests.includes(nextDigest(k, P.nonce)));
-    let authorized = C.length >= committed.threshold; // rule 1
-    if (R.key !== null && (!R.sigkeys.includes(R.key) || C.includes(R.key))) authorized = false; // rule 2
-    for (const k of R.sigkeys) if (!C.includes(k) && k !== R.key) authorized = false; // rule 3
-    if (C.some((k) => ancKeys.has(k))) authorized = false; // rule 4
-    if (!authorized) return fail("E_KEL_AUTHORITY");
-    // Clause 3.
-    for (const c of R.compromised) if (!ancKeys.has(c)) return fail("E_KEL");
-    if (R.key !== null) {
-      if (R.compromised.includes(R.key)) return fail("E_KEL");
-      for (const a of anc) if (a.compromised.includes(R.key)) return fail("E_KEL");
-    }
-    // No self-commitment.
-    if (R.next !== null && R.next.digests.includes(nextDigest(R.key!, R.nonce))) return fail("E_KEL");
-    // No promotion (§5.7): no event of Anc(R) that has a `next`, the
-    // inception included, committed R.key as a rotation key, revealed or
-    // not. For A = P, rule 2 of clause 2 has already failed. An ancestor
-    // other than P can be a terminal rotation (no `next`) while K9 has not
-    // yet examined its child, which comes later in array order.
-    if (R.key !== null) {
-      for (const a of anc) {
-        if (a.next !== null && a.next.digests.includes(nextDigest(R.key, a.nonce))) return fail("E_KEL");
-      }
-    }
-    // Clause 4, for a witnessed rotation only: role separation (§5.10). No
-    // witness is the new op key, the op key of an event of Anc(R), or a
-    // rotation key that R commits to. A plain rotation may take a former
-    // witness as its op key.
-    for (const w of R.witnesses?.keys ?? []) {
-      if (w === R.key || ancKeys.has(w)) return fail("E_KEL");
-      if (R.next !== null && R.next.digests.includes(nextDigest(w, R.nonce))) return fail("E_KEL");
-    }
-  }
-
-  return { ok: true, notes, log: new KeyLog(usable, resolved) };
+  // K8, K8a, KC and K9.
+  const r = resolveKeyEvents(usable, history.snapshots, history.examined);
+  if (!r.ok) return fail(r.code);
+  return { ok: true, notes, log: new KeyLog(r.resolution) };
 }
 
 // ---------------------------------------------------------------------------
@@ -657,24 +960,37 @@ export interface KeyEventsResult {
 }
 
 /**
+ * Steps P1 and L1 (RFC-0002 §8) on the raw bytes of a key event log: its
+ * elements, or the failing code.
+ */
+export function readKeyEventLog(input: Uint8Array): { ok: false; code: string } | { ok: true; elements: readonly JsonValue[] } {
+  const schema = { ok: false as const, code: "E_SCHEMA" };
+  // P1
+  const parsed = parse(input);
+  if (!parsed.ok) return { ok: false, code: parsed.error };
+  const log = parsed.value;
+  // L1
+  if (!isObject(log) || !hasExactMembers(log, ["type", "key_events"])) return schema;
+  if (log.get("type") !== KEY_EVENT_LOG_TYPE) return schema;
+  const elements = log.get("key_events");
+  if (!Array.isArray(elements) || elements.length > MAX_KEY_EVENTS) return schema;
+  return { ok: true, elements };
+}
+
+/**
  * Verifies a key event log given as raw bytes (RFC-0002 §8), with key events
  * of either defined type. A log has no `witness_checkpoints` member and the
  * entry point takes no `at`: it does not judge freshness (§7.6), and the
- * result is the same object for witnessed key events.
+ * result is the same object for witnessed key events. It takes no supplied
+ * key history either (§6.6): it judges one log alone.
  */
 export function verifyKeyEvents(input: Uint8Array): KeyEventsResult {
   const invalid = (error: string): KeyEventsResult => ({ verdict: "INVALID", error, identities: null });
-  // P1
-  const parsed = parse(input);
-  if (!parsed.ok) return invalid(parsed.error);
-  const log = parsed.value;
-  // L1
-  if (!isObject(log) || !hasExactMembers(log, ["type", "key_events"])) return invalid("E_SCHEMA");
-  if (log.get("type") !== KEY_EVENT_LOG_TYPE) return invalid("E_SCHEMA");
-  const elements = log.get("key_events");
-  if (!Array.isArray(elements) || elements.length > MAX_KEY_EVENTS) return invalid("E_SCHEMA");
+  // P1, L1
+  const log = readKeyEventLog(input);
+  if (!log.ok) return invalid(log.code);
   // K1–K9
-  const r = runKeyEvents(elements);
+  const r = runKeyEvents(log.elements);
   if (!r.ok) return invalid(r.code);
   const identities = r.log.resolvedReports();
   if (r.notes.length > 0) return { verdict: "INDETERMINATE", error: r.notes[0]!, identities };

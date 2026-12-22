@@ -1,0 +1,15 @@
+{
+  "id": "718-history-usage-event-in-two-snapshots",
+  "description": "RFC-0002 §6.6 H3: two supplied key snapshots, of alice-w and of bob-w, that both have a record of alice-w's rotation 1. The bundle is that of kel-baseline (VALID); the history is a usage error: no result.",
+  "category": "usage",
+  "invariants": [],
+  "verification_time": "2026-12-08T12:00:00Z",
+  "key_history": {
+    "logs": [],
+    "snapshots": [
+      "snapshot-1.json",
+      "snapshot-2.json"
+    ]
+  },
+  "expected_usage_error": true
+}

@@ -1,0 +1,16 @@
+{
+  "id": "071-snapshot-limit-1025",
+  "description": "RFC-0002 §8.2 N5, §9.7: the base has 1024 records, the maximum: alice-w's inception and 1023 rotations that keep alice-op-1; the log holds rotation 1024. The chain has 1025 events (E_KEY_SNAPSHOT_LIMIT).",
+  "category": "invalid",
+  "invariants": [],
+  "entry": "snapshot",
+  "identity": "did:warded:b29cede50112d255aaea4a909a25098819f33996547c6dc714f2449f8cf23dd0",
+  "anchor": null,
+  "base": "base-snapshot.json",
+  "expected": {
+    "error": "E_KEY_SNAPSHOT_LIMIT",
+    "snapshot_id": null,
+    "sequence": null
+  },
+  "expected_snapshot": null
+}
