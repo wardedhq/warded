@@ -1,0 +1,27 @@
+{
+  "id": "229-warded-owner-declared-status-own-leaf",
+  "description": "RFC-0003 §8 RevokedSet, RFC-0002 §7.4, RFC-0007 C14 (did:warded owners held by a gateway; the request twin of the agreement vector kel-declared-key-revokes-own): warded-owner-compromised-sealed (hard rotation 1 names alice-op-2, declares alice-op-1 and lists the seal of the root, signed by alice-op-1; a status signed by alice-op-2 lists the root as active) plus an unsealed status signed by alice-op-1 (issued at 09:01:00Z) that lists the root in revoked. The root is judged ok(sealed) at D9; that status is not judged ok, but alice-op-1 is in alice-w's chain and signed the root, so its revoked list counts for the root. A declared key still revokes what it signed: INVALID E_REVOKED.",
+  "category": "invalid",
+  "invariants": [
+    "NEG-010"
+  ],
+  "verification_time": "2026-12-10T09:03:00Z",
+  "expected": {
+    "verdict": "INVALID",
+    "error": "E_REVOKED",
+    "request_id": null,
+    "owner": null,
+    "agent": null,
+    "server": null,
+    "action": null,
+    "resource": null,
+    "resources": null,
+    "args": null,
+    "authority": null,
+    "delegation_revocation": null,
+    "key_revocation": "unsupported",
+    "identities": null,
+    "key_basis": null,
+    "agreement": null
+  }
+}

@@ -1235,6 +1235,10 @@
     "request/222-twin-valid-two-link",
     "request/223-twin-warded-owner-soft-rotation",
     "request/224-twin-bound-independence-request-only",
-    "request/225-twin-chain-8-links"
+    "request/225-twin-chain-8-links",
+    "request/226-warded-owner-keep-key-rotation",
+    "request/227-warded-owner-revoking-status-sealed",
+    "request/228-warded-owner-revoking-status-unsealed",
+    "request/229-warded-owner-declared-status-own-leaf"
   ]
 }

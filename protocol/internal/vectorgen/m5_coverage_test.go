@@ -624,6 +624,11 @@ var requestChecklist = map[string]string{
 	"warded-owner-unauthorized-rotation":   "INVALID E_KEL_AUTHORITY",
 	"warded-owner-leaf-expired":            "INDETERMINATE E_AUTHORITY_EXPIRED",
 	"warded-bound-counterparty-key-events": "INDETERMINATE E_AGREEMENT_UNCONFIRMED",
+	// did:warded owners held by a gateway (M5.1).
+	"warded-owner-keep-key-rotation":        "VALID",
+	"warded-owner-revoking-status-sealed":   "INVALID E_REVOKED",
+	"warded-owner-revoking-status-unsealed": "VALID",
+	"warded-owner-declared-status-own-leaf": "INVALID E_REVOKED",
 	// Every code.
 	"code-k1-schema":          "INVALID E_SCHEMA",
 	"code-k1-reserved-type":   "INDETERMINATE E_UNSUPPORTED_KEY_EVENT",

@@ -145,8 +145,8 @@ amended: Warded accepts no external capability format. The Go reference
 verifier and the clean-room TypeScript verifier implement it; both
 reproduce every `agreement/` and `negotiation/` vector, re-minted under
 `warded/0.7` with the M5 coverage added, and the new `request/` vectors
-(VerifyRequest). Enforcement by the WhatsApp gateway
-(wardedhq/warded-mcp) is the next step; its profile is summarized in
+(VerifyRequest). Enforcement is merged in the WhatsApp gateway
+(wardedhq/warded-mcp), off by default; its profile is summarized in
 ADR-0010 and is not part of the protocol.
 
 | Document | Content | Status |

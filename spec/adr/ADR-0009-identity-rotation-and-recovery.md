@@ -590,7 +590,7 @@ otherwise. The alternatives are kept for the record.
    every `warded/0.6` verifier.
 9. **Key events presented only in the outer negotiation bundle: (A).**
    Documentation only: outer key events never apply to embedded bundles
-   (ADR-0007 P-d: an embedded result equals the standalone one);
+   (RFC-0005 §3 P-d: an embedded result equals the standalone one);
    assemblers add a declaration to every embedded bundle that judges the
    identity, and a consumer that holds newer key events than a candidate's
    `identities` adds them to its embedded bundle and verifies again before
@@ -599,8 +599,8 @@ otherwise. The alternatives are kept for the record.
    shows the compromise. Rejected: (B) an outer cross-check note
    `E_KEL_STALE`; (C) demoting the candidate's status. Both make a
    candidate's outcome depend on material outside its bundle, which
-   ADR-0007 P-d excludes, and B makes the whole record INDETERMINATE for a
-   fact about one candidate.
+   RFC-0005 §3 P-d excludes, and B makes the whole record INDETERMINATE
+   for a fact about one candidate.
 10. **Revocations signed by a key that is not judged ok: (B).** The
     `revoked` list of a status whose signing key is not judged ok for its
     issuer (declared compromised, unknown, after a gap, introduced after a
